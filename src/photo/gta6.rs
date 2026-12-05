@@ -652,7 +652,9 @@ fn photograph_kits(
                 let first_res = drawable_at(parts[0].0);
                 let all_res = first_res.iter().chain(beside.iter().map(|p| &p.resource));
                 for res in all_res {
-                    let Some(dr) = crate::state::gta6_resource::drawable_of(res, None) else {
+                    let Some(dr) =
+                        crate::state::gta6::bodies::gta6_resource::drawable_of(res, None)
+                    else {
                         continue;
                     };
                     let lower = dr.name.to_ascii_lowercase();
@@ -747,7 +749,8 @@ fn photograph_kits(
 /// authored around `(0, 0, 0)` instead of ped space, which would sit on the floor between the feet
 /// without an attachment transform.
 fn is_origin_attached_prop(resource: &or_io::gta6::headerless::Resource) -> bool {
-    let Some(drawable) = crate::state::gta6_resource::drawable_of(resource, None) else {
+    let Some(drawable) = crate::state::gta6::bodies::gta6_resource::drawable_of(resource, None)
+    else {
         return false;
     };
     let lower = drawable.name.to_ascii_lowercase();

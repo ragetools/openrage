@@ -7,7 +7,7 @@ use or_io::gta5::text::Gxt2;
 use or_io::gta5::File as _;
 
 use super::document::{self, DocPayload, DocumentKind, RpfNodeId};
-use super::gta6_save;
+use super::gta6::bodies::gta6_save;
 use super::jobs::lock;
 use super::payload_handlers;
 use super::prefs::RpfOutputMode;
@@ -498,7 +498,7 @@ pub(super) fn serialize_payload(
             None => serialize_archive_records(v.session.file_records()?, rpf_mode, crypto),
         },
         DocPayload::Text(t) => Ok(t.encode()),
-        DocPayload::Meta(m) => super::gta6_meta_save::meta_bytes(m, || {
+        DocPayload::Meta(m) => super::gta6::bodies::gta6_meta_save::meta_bytes(m, || {
             super::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
         })
         .map_err(|e| format!("meta serialize: {e}")),

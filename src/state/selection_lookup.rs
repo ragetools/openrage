@@ -39,7 +39,8 @@ pub fn ydd_first_entry_hash(payload: &DocPayload) -> Option<u32> {
         }
         // A GTA VI dictionary of several drawables waits for one to be chosen from its list.
         DocPayload::Gta6Drawable(resource) => {
-            let mut drawables = crate::state::gta6_resource::dictionary_drawables(resource);
+            let mut drawables =
+                crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource);
             let (code, _) = drawables.next()?;
             return drawables.next().is_none().then_some(code);
         }

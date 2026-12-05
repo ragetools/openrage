@@ -59,7 +59,9 @@ pub(in crate::state) fn keep(
 ) {
     let parts = crate::state::rpf9_scan::scanned_skeleton(&gta6.rpf9, path)
         .ok()
-        .zip(crate::state::gta6_resource::drawable_of(read, None))
+        .zip(crate::state::gta6::bodies::gta6_resource::drawable_of(
+            read, None,
+        ))
         .filter(|(skeleton, _)| !points(skeleton, Mat4::IDENTITY).is_empty())
         .map(|(skeleton, drawable)| {
             let labels = crate::state::gta6_names::labels(&gta6.install, archive);

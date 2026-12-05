@@ -19,7 +19,7 @@ use or_io::gta6::headerless::{
 
 use crate::state::document::Document;
 use crate::state::edit_history::Change;
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::texture_edit::TextureEdit;
 use crate::state::{AppState, DocPayload, DocumentId};
 
@@ -141,7 +141,7 @@ impl AppState {
             MaterialEdit::Constant { .. } => tr!("Set a material value").to_string(),
             MaterialEdit::TextureKey { key, .. } => tr!(
                 "Bind {name}",
-                name = crate::state::gta6_resource::texture_name(&self.gta6, *key)
+                name = crate::state::gta6::bodies::gta6_resource::texture_name(&self.gta6, *key)
             ),
         };
         let gta6 = self.gta6.clone();
@@ -375,9 +375,11 @@ fn shaders_of(resource: &Resource) -> Vec<(Option<u32>, Vec<Shader>)> {
     match resource {
         Resource::Drawable(d) => vec![(None, d.shaders.clone())],
         Resource::DrawableWithBound(r) => vec![(None, r.drawable.shaders.clone())],
-        Resource::Dictionary(_) => crate::state::gta6_resource::dictionary_drawables(resource)
-            .map(|(code, d)| (Some(code), d.shaders.clone()))
-            .collect(),
+        Resource::Dictionary(_) => {
+            crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
+                .map(|(code, d)| (Some(code), d.shaders.clone()))
+                .collect()
+        }
         _ => Vec::new(),
     }
 }

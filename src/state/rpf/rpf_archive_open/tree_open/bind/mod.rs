@@ -9,7 +9,7 @@ use or_io::container::rpf::BodyForm;
 
 use crate::state::document::DocumentId;
 use crate::state::extract_job::ExtractItem;
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::rpf::Rpf9Session;
 use crate::state::{AppState, DocPayload, Document, RpfEntryBinding};
 
@@ -51,7 +51,7 @@ fn row_body(
             return Ok(Box::new(move || {
                 meta.ensure_text_current();
                 let keys = || crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok();
-                crate::state::gta6_meta_save::meta_bytes(&meta, keys)
+                crate::state::gta6::bodies::gta6_meta_save::meta_bytes(&meta, keys)
             }));
         }
     }

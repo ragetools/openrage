@@ -11,9 +11,9 @@ use or_renderer::game_shaders::mesh::Image;
 
 use super::{infer_uv_atlas, ParticleTextureCache};
 use crate::render::gta6_drawable::{meshes_at, srgb_key};
+use crate::state::gta6::bodies::gta6_resource::{drawable_lines_stamp, texture_name};
 use crate::state::gta6::particles::gta6_particle_models::{found_count, found_drawable};
 use crate::state::gta6::particles::gta6_particles::sprites::{self, Sprite, SHAPE_SLOT};
-use crate::state::gta6_resource::{drawable_lines_stamp, texture_name};
 use crate::state::{texture_resolution, AppState, DocumentId};
 
 /// Each image by the name it is cached under; `None` for a name no texture was found for.

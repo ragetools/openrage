@@ -6,11 +6,11 @@ use std::sync::Arc;
 use or_io::gta6::headerless::{ParameterValue, Shader};
 
 use super::*;
-use crate::state::gta6_edit::{drawable_code, texture_key, MaterialEdit};
-use crate::state::gta6_material_declared::declared_default;
-use crate::state::gta6_resource::{
+use crate::state::gta6::bodies::gta6_resource::{
     drawable_lines_stamp, drawable_of, effect_def, parameter_rows, texture_name,
 };
+use crate::state::gta6_edit::{drawable_code, texture_key, MaterialEdit};
+use crate::state::gta6_material_declared::declared_default;
 
 /// Each shader's parameter rows: a name, whether the words are floats, and the default the effect
 /// sets for a constant of its size.

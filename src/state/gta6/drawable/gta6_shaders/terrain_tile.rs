@@ -52,8 +52,10 @@ pub(crate) fn worn(state: &AppState) -> Option<Arc<Tile>> {
     let DocPayload::Gta6Drawable(resource) = &doc.payload else {
         return None;
     };
-    let drawable =
-        crate::state::gta6_resource::drawable_of(resource, state.selection.selected(doc.id))?;
+    let drawable = crate::state::gta6::bodies::gta6_resource::drawable_of(
+        resource,
+        state.selection.selected(doc.id),
+    )?;
     let (tile, cell) = terrain_tile::cell_of(&drawable.name)?;
     let (key, source) = source_of(state, doc, tile)?;
     let tiles = tiles_of(&state.gta6, key, source)?;

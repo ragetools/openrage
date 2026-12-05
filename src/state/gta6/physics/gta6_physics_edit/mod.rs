@@ -14,8 +14,8 @@ use or_io::gta6::headerless::{
 
 use crate::state::document::Document;
 use crate::state::edit_history::Change;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6_edit::EditSections;
-use crate::state::gta6_resource_save::EditedSave;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// What an edit of a GTA VI bound sets.

@@ -443,8 +443,11 @@ fn unheld_material_keys(
         return Vec::new();
     };
     // A dictionary's drawable is picked only by a selection, so every one of them is walked.
-    let drawables = (crate::state::gta6_resource::drawable_of(resource, None).into_iter())
-        .chain(crate::state::gta6_resource::dictionary_drawables(resource).map(|(_, d)| d));
+    let drawables = (crate::state::gta6::bodies::gta6_resource::drawable_of(resource, None)
+        .into_iter())
+    .chain(
+        crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource).map(|(_, d)| d),
+    );
     let held = |key: u64| {
         let name = format!("hash_{key:016X}");
         (state.documents.iter())
@@ -453,8 +456,9 @@ fn unheld_material_keys(
     // The parts a run draws beside the drawable bind maps too, and so do the states a ped's
     // parts are worn in.
     let beside = beside.into_iter().flatten();
-    let beside =
-        beside.filter_map(|part| crate::state::gta6_resource::drawable_of(&part.resource, None));
+    let beside = beside.filter_map(|part| {
+        crate::state::gta6::bodies::gta6_resource::drawable_of(&part.resource, None)
+    });
     let shaders = drawables
         .chain(beside)
         .flat_map(|drawable| &drawable.shaders);
@@ -726,7 +730,7 @@ mod tests {
     use or_io::gta6::headerless::{Drawable, Geometry, Model, Palette, Resource, Shader, Vertices};
 
     use super::*;
-    use crate::state::gta6_resource::texture_name;
+    use crate::state::gta6::bodies::gta6_resource::texture_name;
 
     #[test]
     fn a_key_the_pack_index_states_as_srgb_is_the_base_colour_before_its_pack_opens() {

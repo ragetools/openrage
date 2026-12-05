@@ -6,7 +6,7 @@ use std::sync::Arc;
 use or_io::gta6::other_bodies::{Gta6HeightGrid, Gta6HeightMap, OtherBody};
 
 use crate::state::document::{DocPayload, Document};
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 
 mod cell;
 

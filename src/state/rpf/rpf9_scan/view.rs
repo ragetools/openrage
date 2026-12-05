@@ -48,7 +48,7 @@ impl View {
             Self::Archive => "rpf",
             Self::TextTable => "rsc",
             Self::AudioData => "rel",
-            Self::Identified(body) => crate::state::gta6_other_bodies::ext(body),
+            Self::Identified(body) => crate::state::gta6::bodies::gta6_other_bodies::ext(body),
             Self::Effects => "rsc",
             Self::Bytes => "bin",
         }
@@ -69,7 +69,7 @@ pub fn view_of(find: &Rpf9ScanFind) -> Result<View, String> {
             }
             Rpf9Content::TextTable => Ok(View::TextTable),
             Rpf9Content::AudioData => Ok(View::AudioData),
-            Rpf9Content::Identified(body) => crate::state::gta6_other_bodies::view(body),
+            Rpf9Content::Identified(body) => crate::state::gta6::bodies::gta6_other_bodies::view(body),
             Rpf9Content::ResourceShaped => Ok(match run.signature {
                 Some(s) if s.role().is_some_and(drawn) => View::Drawable,
                 signature => signature.map_or(View::Headerless, View::Facts),

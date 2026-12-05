@@ -9,7 +9,7 @@ use or_io::authoring::{FormatChoice, TextureBuildOptions};
 use or_io::codec::texture::GrcTextureFormat;
 
 use crate::state::document::DocPayload;
-use crate::state::gta6_resource::{drawable_of, texture_name};
+use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
 use crate::state::selection::{DictPart, SelectionKey};
 use crate::state::selection_lookup::texture_selection_key;
 use crate::state::textures::{
@@ -108,7 +108,7 @@ pub fn sized_for_gta6(
     let mut hasher = std::hash::DefaultHasher::new();
     (
         doc,
-        crate::state::gta6_resource::drawable_lines_stamp(state),
+        crate::state::gta6::bodies::gta6_resource::drawable_lines_stamp(state),
     )
         .hash(&mut hasher);
     // Where each open document is, which tells one session's documents from another's.

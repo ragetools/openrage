@@ -107,7 +107,7 @@ pub(crate) fn draw_gta6_drawable(
     doc_id: DocumentId,
     selection: Option<SelectionKey>,
 ) {
-    use crate::state::gta6_resource::{
+    use crate::state::gta6::bodies::gta6_resource::{
         body_lines, dictionary_drawables, drawable_lines_stamp, drawable_of, material_rows,
         Material,
     };
@@ -246,7 +246,10 @@ pub(crate) fn draw_gta6_drawable(
 /// Each material as GTA V's material inspector lists one: a name, then what it holds; one out of
 /// view takes only its height, since a drawable lists hundreds and laying them all out every frame
 /// cost the frame tens of milliseconds.
-fn draw_materials(ui: &mut egui::Ui, materials: &[crate::state::gta6_resource::Material]) {
+fn draw_materials(
+    ui: &mut egui::Ui,
+    materials: &[crate::state::gta6::bodies::gta6_resource::Material],
+) {
     // A label does not wrap here: its height is its first line's and each further line's, measured
     // as a label lays them out.
     let laid = |text: egui::RichText| {

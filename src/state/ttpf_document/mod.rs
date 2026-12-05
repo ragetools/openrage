@@ -632,9 +632,9 @@ pub(super) fn texture_naming_work(
     };
     let (stems, keys): (Vec<&str>, HashSet<u64>) = match payload {
         DocPayload::Gta6Drawable(body) => {
-            let drawables = super::gta6_resource::dictionary_drawables(body)
+            let drawables = super::gta6::bodies::gta6_resource::dictionary_drawables(body)
                 .map(|(_, d)| d)
-                .chain(super::gta6_resource::drawable_of(body, None));
+                .chain(super::gta6::bodies::gta6_resource::drawable_of(body, None));
             let bound = drawables
                 .flat_map(|d| &d.shaders)
                 .flat_map(|s| &s.texture_keys);

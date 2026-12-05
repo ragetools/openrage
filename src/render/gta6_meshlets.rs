@@ -10,7 +10,7 @@ use or_renderer::gta6::meshlets::{
 use or_renderer::gta6::overrides::{Gta6DrawOverrides, Part};
 use or_renderer::gta6::terrain::TerrainCache;
 
-use crate::state::gta6_resource::{drawable_of, effect_name};
+use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name};
 use crate::state::gta6_shaders::layer_index as gta6_layer_index;
 use crate::state::{gta6_shaders, AppState, DocPayload};
 

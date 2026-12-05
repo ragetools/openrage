@@ -110,9 +110,12 @@ fn gathered(
     let keys = match keys.is_empty() {
         false => keys,
         true => {
-            let drawables = crate::state::gta6_resource::dictionary_drawables(resource)
-                .map(|(_, d)| d)
-                .chain(crate::state::gta6_resource::drawable_of(resource, None));
+            let drawables =
+                crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
+                    .map(|(_, d)| d)
+                    .chain(crate::state::gta6::bodies::gta6_resource::drawable_of(
+                        resource, None,
+                    ));
             let bound_keys = drawables
                 .flat_map(|d| &d.shaders)
                 .flat_map(|s| &s.texture_keys);

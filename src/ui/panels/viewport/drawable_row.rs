@@ -5,7 +5,7 @@ use crate::render::gta6_drawable;
 use crate::render::lines::embedded_bound;
 use crate::render::viewport::bones;
 use crate::render::viewport::pick::levels;
-use crate::state::gta6_resource::{dictionary_drawables, drawable_of};
+use crate::state::gta6::bodies::gta6_resource::{dictionary_drawables, drawable_of};
 use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::accessible_name::named;
 use crate::ui::commands::{self, Action, Command, Target};

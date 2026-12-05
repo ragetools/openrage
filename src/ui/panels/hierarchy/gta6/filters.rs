@@ -81,7 +81,7 @@ pub(crate) fn summary(resource: &Resource, selection: SelectionKey) -> Option<St
         .dict_hash()
         .and_then(|code| listed.iter().position(|(c, _)| *c == code));
     let Some(at) = picked else {
-        if crate::state::gta6_resource::dictionary_drawables(resource)
+        if crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
             .next()
             .is_some()
         {

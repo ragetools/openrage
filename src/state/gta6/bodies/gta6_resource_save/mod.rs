@@ -28,7 +28,7 @@ pub enum EditedSave {
         edit: Arc<EditSections>,
     },
     /// A file's bytes, which its kind's own writer makes on the worker.
-    Written(Arc<crate::state::gta6_other_bodies_save::Write>),
+    Written(Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write>),
     /// A whole file the document wrote, such as an audio container with a stream replaced.
     Bytes(Vec<u8>),
 }

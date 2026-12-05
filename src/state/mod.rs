@@ -43,10 +43,6 @@ pub(crate) use gta6::anim::{
     gta6_entry_skeletons, gta6_expression_edit, gta6_face, gta6_filter_edit, gta6_filter_entries,
     gta6_set_finding,
 };
-pub(crate) use gta6::bodies::{
-    gta6_meta_save, gta6_other_bodies, gta6_other_bodies_save, gta6_resource, gta6_resource_save,
-    gta6_save,
-};
 pub(crate) use gta6::drawable::{
     gta6_constant_types, gta6_edit, gta6_effect_facts, gta6_effects, gta6_export, gta6_fragment,
     gta6_fragment_records, gta6_gltf_import, gta6_head, gta6_material_declared,
