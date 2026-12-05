@@ -38,7 +38,6 @@ mod navmesh_edit;
 mod particles;
 mod photo;
 mod project;
-mod registry;
 mod retarget;
 mod rpf;
 #[cfg(test)]
