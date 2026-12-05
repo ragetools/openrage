@@ -2,7 +2,7 @@
 //! two mods writing one path wins, with each mod's kind, status and files.
 
 use egui_phosphor::regular as ph;
-use or_project::asi::{self, AsiReport, HookFit, LoaderKind};
+use or_project::install::asi::{self, AsiReport, HookFit, LoaderKind};
 use or_title::mods::{ClaimKind, InstalledMod, ModPlace, ModStatus};
 
 use super::question;

@@ -1,8 +1,8 @@
 //! A table-form tree nested twice the old fixed cap reads whole, one nested past what a save
 //! writes is refused, and one that contains itself is refused.
 
-use super::table_form::tests::{body, member, open, pointer, Class};
-use super::table_layout::DEPTH;
+use super::form::tests::{body, member, open, pointer, Class};
+use super::layout::DEPTH;
 use crate::meta::binary::hash_index::default_hash_index;
 use crate::meta::instance::value::{MetaInstance, Value};
 

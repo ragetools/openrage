@@ -130,9 +130,9 @@ pub(super) fn encode(
         .then(crate::meta::binary::hash_index::title_names);
     if layout.is_table_form() {
         #[cfg(feature = "gta6")]
-        return super::table_layout::write(layout, instance);
+        return super::table::layout::write(layout, instance);
         #[cfg(not(feature = "gta6"))]
-        return Err(super::table_form::TableFormError::NoGta6.into());
+        return Err(super::table::form::TableFormError::NoGta6.into());
     }
     if layout.psin.len() < 8 {
         return Err(MetaError::Other("pso: layout has no PSIN payload".into()));

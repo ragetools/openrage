@@ -5,7 +5,7 @@
 use crate::gta6::hash::name_hash64;
 use crate::hash::literal_string_hash as lit;
 use crate::meta::binary::hash_index::default_hash_index;
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::{MetaInstance, Value};
 
 /// The root structure of a tile's bounds body.
@@ -182,12 +182,12 @@ fn bounds(of: &MetaInstance) -> Option<Bounds> {
 
 /// The root of the table-form document `bytes`, held to be `wanted`.
 fn root_of(bytes: &[u8], wanted: u32) -> Result<MetaInstance, TerrainTileError> {
-    let model = table_form::model_of(bytes)?;
+    let model = table::form::model_of(bytes)?;
     let found = (model.block(model.root_block_id as i32)).map_or(0, |b| b.data_type);
     if found != wanted {
         return Err(TerrainTileError::NotTheTile { found, wanted });
     }
-    Ok(table_form::decode(&model)?)
+    Ok(table::form::decode(&model)?)
 }
 
 impl TileBounds {

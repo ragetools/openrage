@@ -412,8 +412,8 @@ fn apply_in_place_and_package_installer_share_one_transactional_store() {
     )
     .expect("applied in place");
 
-    // `gta6_mod::installed` sees what `gta6_mods::apply` installed in `.openrage/`.
-    let now = crate::gta6_mod::installed(&root).expect("reads unified state");
+    // `package::installed` sees what `easy_install::apply` installed in `.openrage/`.
+    let now = crate::install::gta6::package::installed(&root).expect("reads unified state");
     assert_eq!(now.order, ["zeta"]);
     assert_eq!(now.archives, ["test.rpf"]);
 
@@ -423,12 +423,12 @@ fn apply_in_place_and_package_installer_share_one_transactional_store() {
     pkg_body[0x20000 + 100..0x20000 + 4100].fill(b'b');
     std::fs::create_dir_all(pkg_dir.join("bodies")).unwrap();
     std::fs::write(pkg_dir.join("bodies/a.bin"), &pkg_body).unwrap();
-    let pkg = crate::gta6_mod::ModPackage {
+    let pkg = crate::install::gta6::package::ModPackage {
         name: "alpha".into(),
         version: "1.0".into(),
         author: "a test".into(),
         about: String::new(),
-        files: vec![crate::gta6_mod::ModFile {
+        files: vec![crate::install::gta6::package::ModFile {
             archive: "test.rpf".into(),
             row: vec!["docs/a.txt".into()],
             body: "bodies/a.bin".into(),
@@ -436,7 +436,7 @@ fn apply_in_place_and_package_installer_share_one_transactional_store() {
     };
     pkg.write(&pkg_dir).unwrap();
     let installed_report =
-        crate::gta6_mod::install(&root, &keys(), &[(pkg_dir, pkg)], &mut |_, _| true)
+        crate::install::gta6::package::install(&root, &keys(), &[(pkg_dir, pkg)], &mut |_, _| true)
             .expect("package installs over unified store");
     assert_eq!(installed_report.patched, ["test.rpf"]);
     assert_eq!(read_back(&root.join("test.rpf"), 0), pkg_body);
@@ -446,7 +446,7 @@ fn apply_in_place_and_package_installer_share_one_transactional_store() {
         "the pristine original was never overwritten"
     );
 
-    // `gta6_mods::revert` restores the unified store back to pristine.
+    // `easy_install::revert` restores the unified store back to pristine.
     revert(&root).expect("reverted");
     assert_eq!(std::fs::read(root.join("test.rpf")).unwrap(), archive());
     // Only the install journal, which recorded the package install, stays.

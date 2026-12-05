@@ -66,7 +66,7 @@ use or_io::gta6::headerless::{
 use or_io::gta6::mission_tables::Body as MissionBody;
 use or_io::gta6::other_bodies::{Gta6HeightGrid, Gta6HeightMap, OtherBody};
 use or_io::meta::binary::hash_index::title_names;
-use or_io::meta::binary::pso::table_strings::write_adding_strings;
+use or_io::meta::binary::pso::table::strings::write_adding_strings;
 use or_io::meta::binary::rbm::gta6 as headerless_meta;
 use or_io::meta::binary::rbm::gta6_grow_tree::write_grown;
 use or_io::meta::binary::{parse_meta_binary_full, ContainerLayout};

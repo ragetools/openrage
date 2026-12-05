@@ -7,7 +7,7 @@ use crate::meta::schema::SchemaLibrary;
 
 use super::super::super::reader::{GTA6_COUNT_FIRST_ARRAY, GTA6_GROUP_MAP, GTA6_STRING_HASH};
 use super::super::super::schema::{string_subtype, ARRAY_INFO_NAME_HASH};
-use super::super::super::table_layout::block_order;
+use super::super::super::table::layout::block_order;
 use super::super::{packed, PAD};
 
 const ROOT: u32 = 0xE1E1_0001;

@@ -1,5 +1,5 @@
 use super::*;
-use crate::meta::binary::pso::table_form::tests::{body, member, pointer, Class};
+use crate::meta::binary::pso::table::form::tests::{body, member, pointer, Class};
 use crate::meta::instance::value::Value;
 
 const PAIR: u32 = 0x0000_0105;

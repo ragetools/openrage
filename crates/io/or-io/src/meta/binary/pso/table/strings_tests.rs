@@ -3,7 +3,7 @@ use crate::container::rpf::gta6_strings::tests::clean_keys;
 use crate::meta::binary::hash_index::default_hash_index;
 use crate::meta::binary::pso::string_blob::CATEGORY_1_RUN;
 use crate::meta::binary::pso::string_names::registered_strings;
-use crate::meta::binary::pso::table_form::tests::{body, member, open, Class};
+use crate::meta::binary::pso::table::form::tests::{body, member, open, Class};
 use crate::meta::instance::value::{HashedString, Value};
 
 const ROOT: u32 = 0x2000_0008;
@@ -61,7 +61,7 @@ fn with_lsns(bytes: &[u8], blob: &[u8]) -> Vec<u8> {
     }
     let n = out.len();
     out[n - 12..n - 8].copy_from_slice(&(n as u32).to_be_bytes());
-    super::super::chks::write_checksum(&mut out);
+    super::super::super::chks::write_checksum(&mut out);
     out
 }
 
@@ -350,7 +350,7 @@ mod build {
         let end = saved.len();
         let stored = u32::from_be_bytes(saved[end - 8..end - 4].try_into().unwrap());
         assert_eq!(
-            super::super::super::chks::checksum(&saved),
+            super::super::super::super::chks::checksum(&saved),
             Some(stored),
             "the saved checksum satisfies the loader's rule"
         );

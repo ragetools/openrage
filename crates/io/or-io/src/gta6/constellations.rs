@@ -3,7 +3,7 @@
 
 use crate::hash::literal_string_hash as lit;
 use crate::meta::binary::hash_index::default_hash_index;
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::{MetaInstance, Value};
 
 const STARS: u32 = lit(b"stars");
@@ -34,7 +34,7 @@ pub struct Star {
 
 /// The stars of the catalogue document `bytes`, in its order.
 pub fn read(bytes: &[u8]) -> Result<Vec<Star>, ConstellationError> {
-    let tree = table_form::decode(&table_form::model_of(bytes)?)?;
+    let tree = table::form::decode(&table::form::model_of(bytes)?)?;
     let Some(Value::Array(stars)) = tree.get(&name(STARS)) else {
         return Err(ConstellationError::NoStars);
     };

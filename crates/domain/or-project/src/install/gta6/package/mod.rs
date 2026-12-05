@@ -2,7 +2,7 @@
 //! installed into a GTA VI install as patched copies of the archives they touch, each original kept.
 //!
 //! Shares the transactional `.openrage/` patching, backup/restore, and verification engine in
-//! [`crate::gta6_mod_engine`] with [`crate::gta6_mods`] (`install.xml` mods folders).
+//! [`super::engine`] with [`super::easy_install`] (`install.xml` mods folders).
 //!
 //! ⚠ Every archive an install puts in place is a patched copy ([`PATCHED_NOTE`]): a body that does
 //! not fit its row refuses the whole install, as only a rebuilt archive could hold it, and the game
@@ -20,12 +20,12 @@ use serde::{Deserialize, Serialize};
 pub mod archive_diff;
 pub mod changes;
 
-use crate::gta6_mod_engine::{
+use crate::install::gta6::engine::{
     self as engine, archive_key, beside, io_at, kept_path, relative_inside, row_key, row_text,
     Kept, OriginalSource, PlannedWrite, PreparedCommit, State, LEGACY_BACKUP_SUFFIX, STATE_DIR,
     STATE_FORMAT,
 };
-use crate::install_journal::PackageLists;
+use crate::install::journal::PackageLists;
 
 /// The `format` a package's manifest states.
 pub const MOD_FORMAT: &str = "openrage-gta6-mod";
@@ -335,7 +335,7 @@ pub fn install(
         .cloned()
         .collect();
     if !archives.is_empty() {
-        crate::install_journal::record_package_install(install, &archives, lists);
+        crate::install::journal::record_package_install(install, &archives, lists);
     }
     Ok(report)
 }
@@ -350,7 +350,7 @@ pub fn uninstall_all(install: &Path) -> Result<(), ModError> {
             before,
             after: Vec::new(),
         };
-        crate::install_journal::record_package_install(install, &restored, lists);
+        crate::install::journal::record_package_install(install, &restored, lists);
     }
     Ok(())
 }

@@ -14,7 +14,7 @@ use std::collections::HashMap;
 
 use super::schema::{PsoType, RbmClass, RbmClassEntry, RbmModel};
 use crate::meta::binary::layout::RbmLayout;
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::Value;
 use crate::meta::instance::MetaInstance;
@@ -31,7 +31,7 @@ type TableCut = (bool, usize);
 
 /// Whether `instance` adds a pair to or takes one from a map of the tree `layout`'s body stores.
 pub(super) fn pairs_changed(layout: &RbmLayout, instance: &MetaInstance) -> Result<bool> {
-    let stored = table_form::decode(&layout.model)?;
+    let stored = table::form::decode(&layout.model)?;
     if !instance_keys_differ(&stored, instance) {
         return Ok(false);
     }

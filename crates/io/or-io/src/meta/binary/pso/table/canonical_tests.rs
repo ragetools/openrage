@@ -1,5 +1,5 @@
-use super::super::table_form::tests::{body, member, open, pointer, Class, ELEMENT, ROOT};
-use super::super::table_layout::block_order;
+use super::super::form::tests::{body, member, open, pointer, Class, ELEMENT, ROOT};
+use super::super::layout::block_order;
 use crate::meta::binary::hash_index::default_hash_index;
 use crate::meta::binary::{write_meta_binary, BinaryFormat, MetaLayout};
 use crate::meta::error::Result;

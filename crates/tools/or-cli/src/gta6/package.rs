@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use or_project::gta6_mod::{
+use or_project::install::gta6::package::{
     conflicts, install, installed, plan_install, uninstall_all, InstallReport, ModPackage,
     PATCHED_NOTE,
 };

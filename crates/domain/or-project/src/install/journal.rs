@@ -43,7 +43,7 @@ pub enum StepKind {
     Create,
     Move,
     Remove,
-    /// A GTA VI mod list installed through `gta6_mod`, which keeps its own originals.
+    /// A GTA VI mod list installed through `gta6::package`, which keeps its own originals.
     Package,
 }
 
@@ -328,7 +328,7 @@ impl InstallJournal {
         })
     }
 
-    /// Record a GTA VI mod list install that `gta6_mod` already made, with its own originals kept.
+    /// Record a GTA VI mod list install that `gta6::package` already made, with its own originals kept.
     pub fn record_package(
         &mut self,
         label: &str,
@@ -518,7 +518,8 @@ impl InstallJournal {
             label: step.label.clone(),
             why,
         };
-        let now = crate::gta6_mod::installed(&self.install).map_err(|e| failed(e.to_string()))?;
+        let now = crate::install::gta6::package::installed(&self.install)
+            .map_err(|e| failed(e.to_string()))?;
         let after = step.package.as_ref().map_or(&[][..], |l| &l.after[..]);
         if !now.order.is_empty() {
             if now.order != after {
@@ -528,7 +529,7 @@ impl InstallJournal {
                 )));
             }
             // The engine directly, which records no step of its own while this journal is held.
-            crate::gta6_mod_engine::uninstall_all_reporting(&self.install)
+            crate::install::gta6::engine::uninstall_all_reporting(&self.install)
                 .map_err(|e| failed(e.to_string()))?;
         }
         self.forget(step.id)
@@ -597,7 +598,7 @@ impl InstallJournal {
     }
 }
 
-/// Record a completed `gta6_mod` install as one step, logged rather than failed: the install is made.
+/// Record a completed `gta6::package` install as one step, logged rather than failed: the install is made.
 pub fn record_package_install(install: &Path, archives: &[String], lists: PackageLists) {
     let label = if lists.after.is_empty() {
         "Take every GTA VI mod out".to_owned()

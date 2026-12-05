@@ -6,9 +6,9 @@ use crate::meta::binary::rbm::schema::RbmModel;
 use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::MetaInstance;
 
-use super::sections::{split_sections, RawPsoSection};
-use super::table_form::TableFormError;
-use super::table_layout::{emit, lay_out, lay_out_in_place, where_they_miss, Held, Laid};
+use super::super::sections::{split_sections, RawPsoSection};
+use super::form::TableFormError;
+use super::layout::{emit, lay_out, lay_out_in_place, where_they_miss, Held, Laid};
 
 /// `instance` in the canonical form, where `laid`, the unedited `original` laid out by the rules,
 /// differs from `stored` only in where its blocks are; refused by what the rules miss otherwise.
@@ -73,8 +73,8 @@ fn only_the_order_differs(
 /// values of `expected` where one is given.
 fn is_fixed_point(bytes: &[u8], expected: Option<&MetaInstance>) -> Result<bool> {
     let sections = split_sections(bytes)?;
-    let model = super::table_form::model(&sections)?;
-    let read = super::table_form::decode(&model)?;
+    let model = super::form::model(&sections)?;
+    let read = super::form::decode(&model)?;
     if expected.is_some_and(|expected| *expected != read) {
         return Ok(false);
     }
@@ -83,5 +83,5 @@ fn is_fixed_point(bytes: &[u8], expected: Option<&MetaInstance>) -> Result<bool>
 }
 
 #[cfg(test)]
-#[path = "table_canonical_tests.rs"]
+#[path = "canonical_tests.rs"]
 mod tests;

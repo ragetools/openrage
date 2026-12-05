@@ -12,9 +12,9 @@ use crate::meta::binary::rbm::schema::RbmModel;
 use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::MetaInstance;
 
-use super::sections::RawPsoSection;
-use super::string_blob;
-use super::table_layout::{free_namespace, texts_to_add, Held};
+use super::super::sections::RawPsoSection;
+use super::super::string_blob;
+use super::layout::{free_namespace, texts_to_add, Held};
 
 const LSNS: [u8; 4] = *b"LSNS";
 
@@ -30,7 +30,7 @@ pub fn write_adding_strings(
 ) -> Result<Vec<u8>> {
     match &layout.container {
         ContainerLayout::Pso(pso) if pso.is_table_form() => {
-            super::table_layout::write_with_keys(pso, instance, keys)
+            super::layout::write_with_keys(pso, instance, keys)
         }
         _ => Err(strings_bad(
             "only a table-form document takes texts into LSNS",
@@ -104,5 +104,5 @@ pub(super) fn add_texts(
 }
 
 #[cfg(test)]
-#[path = "table_strings_tests.rs"]
+#[path = "strings_tests.rs"]
 mod tests;

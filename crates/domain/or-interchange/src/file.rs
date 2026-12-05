@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use or_io::container::resource::ResourceType;
 use or_io::decl::{Gen8, Gen9};
 use or_io::gta5::drawable::DrawableTarget;
 use or_io::gta5::formats::target_of_path;
@@ -63,8 +64,8 @@ where
     GtaFragType<T>: File,
 {
     let mut pushed = Vec::new();
-    match ext {
-        "ydr" => {
+    match ResourceType::from_extension(ext) {
+        Some(ResourceType::Ydr) => {
             let d = GtaDrawable::<T>::from_bytes(bytes)?;
             builder.push(&name_of(&d, stem), &d.base, options);
             pushed.push(0);
@@ -72,7 +73,7 @@ where
         // ⚠ `--entry` is what makes export and import symmetric. A whole
         // dictionary's meshes cannot be imported back into one entry, so
         // editing entry 3 means exporting entry 3.
-        "ydd" => {
+        Some(ResourceType::Ydd) => {
             let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(bytes)?;
             for (index, entry) in dict.entries.iter().enumerate() {
                 let Some(entry) = entry.as_deref() else {
@@ -125,9 +126,9 @@ pub fn replace_mesh(
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
-    let destination = match ext.as_str() {
-        "ydr" => Destination::Ydr,
-        "ydd" => Destination::Ydd(entry),
+    let destination = match ResourceType::from_extension(&ext) {
+        Some(ResourceType::Ydr) => Destination::Ydr,
+        Some(ResourceType::Ydd) => Destination::Ydd(entry),
         _ => Destination::Yft(entry),
     };
     let replaced = match target_of_path(Path::new(name), bytes) {

@@ -319,5 +319,5 @@ impl Occlusion {
 }
 
 #[cfg(test)]
-#[path = "world_occlusion_tests.rs"]
+#[path = "occlusion_tests.rs"]
 mod tests;

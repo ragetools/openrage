@@ -256,7 +256,7 @@ The owner chose option C: one shared frame host in which each game runs its own 
 
 The host is in `or-renderer` and owns the mechanics once: device pages and the texture pool, instancing, culling and occlusion, the streaming budget, render targets and the scheduling of passes, picking and read-back, and the editor's overlays, which draw in a neutral pass after the game's frame, so they work for every title and in the fallback.
 
-Most of it exists in the world files of `src/render/viewport/` and in `crates/runtime/or-renderer/src/world.rs`, and is moved, typed on the core's model; `src/render/viewport/world_occlusion.rs` names GTA VI's occluders today. What does not exist is pages that hold a game's own vertex layout, a pool bound by a game's sampler names, an id pass to pick by, and a scheduler of declared steps.
+Most of it exists in the world files of `src/render/viewport/` and in `crates/runtime/or-renderer/src/world.rs`, and is moved, typed on the core's model; `src/render/viewport/world/layout/occlusion.rs` names GTA VI's occluders today. What does not exist is pages that hold a game's own vertex layout, a pool bound by a game's sampler names, an id pass to pick by, and a scheduler of declared steps.
 
 ### The render profile
 
@@ -406,12 +406,12 @@ It lands in five parts, each on its own check:
 
 ### One session, one host, panels by capability (R71c)
 
-Read `src/render/viewport/world.rs` and its neighbours, `crates/runtime/or-renderer/src/world.rs`, the five world viewer panel files, `src/self_check/shots/world.rs` and `src/ui/panels/status_bar.rs`.
+Read `src/render/viewport/world/mod.rs` and its neighbours, `crates/runtime/or-renderer/src/world.rs`, the five world viewer panel files, `src/self_check/shots/world.rs` and `src/ui/panels/status_bar.rs`.
 
 It lands in four parts, each on the shots, dumps and digests of R71b:
 
 1. **The session** of [the app](#the-app); `viewer()` gone from every call site and the shots steps addressed to a session; the five single-valued statics made fields of a session or of the opened install; the fallback-only switch, with its shot added to the script; the core's `Pose` in place of the panel's own; the architecture tests of the host and the app, with their ledgers.
-2. **The host.** The bridge's mechanics moved to `or-renderer` a module at a time, beginning with `src/render/viewport/world_budget.rs` and the pages, which are `crates/runtime/or-renderer/src/game_shaders/geometry/store/pages.rs` since [R74c](Roadmap.md#r74c-one-store-with-a-model-as-its-file-lays-it); occlusion typed on the core's occluders; the selection's instances carrying their node; the bridge reduced to handing a session to the host.
+2. **The host.** The bridge's mechanics moved to `or-renderer` a module at a time, beginning with `src/render/viewport/world/budget.rs` and the pages, which are `crates/runtime/or-renderer/src/game_shaders/geometry/store/pages.rs` since [R74c](Roadmap.md#r74c-one-store-with-a-model-as-its-file-lays-it); occlusion typed on the core's occluders; the selection's instances carrying their node; the bridge reduced to handing a session to the host.
 3. **The panels and the preferences**, by capability and slot, the old preferences read once.
 4. **The fake title drawn**, by the self-check and by a test of `or-renderer` that fails when the frame paints nothing, the renderer's test packs made reachable outside its tests.
 

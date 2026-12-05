@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use or_io::codec::texture::{decode_level, DecodeSupport, GrcTextureFormat, TextureSource};
+use or_io::container::resource::ResourceType;
 use or_io::decl::Gen8;
 use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::{File as _, GtaDrawable, PgDictionary, PtxFxList};
@@ -160,8 +161,8 @@ fn scan_bytes(
         .unwrap_or_default()
         .to_ascii_lowercase();
 
-    match ext.as_str() {
-        "ytd" => {
+    match ResourceType::from_extension(&ext) {
+        Some(ResourceType::Ytd) => {
             let dict =
                 crate::texture::Listing::from_bytes(path, data).map_err(|e| e.to_string())?;
             for texture in dict.textures() {
@@ -174,13 +175,13 @@ fn scan_bytes(
                 census.record(&seen, source, verify);
             }
         }
-        "ydr" => {
+        Some(ResourceType::Ydr) => {
             let drawable = GtaDrawable::<Gen8>::from_bytes(data).map_err(|e| e.to_string())?;
             if let Some(dict) = embedded(&drawable) {
                 census.record_dictionary(dict, source, verify);
             }
         }
-        "ydd" => {
+        Some(ResourceType::Ydd) => {
             let dict = PgDictionary::<GtaDrawable>::from_bytes(data).map_err(|e| e.to_string())?;
             for drawable in dict.entries.iter().flatten() {
                 if let Some(embedded) = embedded(drawable) {
@@ -188,13 +189,13 @@ fn scan_bytes(
                 }
             }
         }
-        "ypt" => {
+        Some(ResourceType::Ypt) => {
             let list = PtxFxList::<Gen8>::from_bytes(data).map_err(|e| e.to_string())?;
             if let Some(dict) = list.texture_dict.as_deref() {
                 census.record_dictionary(dict, source, verify);
             }
         }
-        other => return Err(format!("not a texture-bearing extension: .{other}")),
+        _ => return Err(format!("not a texture-bearing extension: .{ext}")),
     }
     Ok(())
 }

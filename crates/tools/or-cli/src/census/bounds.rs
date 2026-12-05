@@ -14,6 +14,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use or_io::codec::mesh::{aabb_slot_of, aabb_slots, model_aabbs, Aabb, AabbBuilder, VertexReader};
+use or_io::container::resource::ResourceType;
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_io::decl::{Gen8, Gen9, Shared};
 use or_io::gta5::drawable::DrawableTarget;
@@ -702,12 +703,12 @@ where
     PgDictionary<GtaDrawable<T>>: or_io::gta5::File,
     GtaFragType<T>: or_io::gta5::File,
 {
-    match ext {
-        "ydr" => match GtaDrawable::<T>::from_bytes(data) {
+    match ResourceType::from_extension(ext) {
+        Some(ResourceType::Ydr) => match GtaDrawable::<T>::from_bytes(data) {
             Ok(d) => census.drawable(logical, &d),
             Err(_) => return false,
         },
-        "ydd" => match PgDictionary::<GtaDrawable<T>>::from_bytes(data) {
+        Some(ResourceType::Ydd) => match PgDictionary::<GtaDrawable<T>>::from_bytes(data) {
             Ok(dict) => {
                 for (i, entry) in dict.entries.iter().flatten().enumerate() {
                     census.drawable(&format!("{logical}[{i}]"), entry);
@@ -715,7 +716,7 @@ where
             }
             Err(_) => return false,
         },
-        "yft" => match GtaFragType::<T>::from_bytes(data) {
+        Some(ResourceType::Yft) => match GtaFragType::<T>::from_bytes(data) {
             Ok(frag) => {
                 for (i, d) in frag.drawables().into_iter().enumerate() {
                     census.drawable(&format!("{logical}[{i}]"), d);

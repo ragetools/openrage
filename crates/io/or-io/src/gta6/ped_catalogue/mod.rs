@@ -8,7 +8,7 @@
 
 use crate::hash::literal_string_hash as lit;
 use crate::meta::binary::hash_index::default_hash_index;
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::{MetaInstance, Value};
 
 /// The root class of a ped catalogue.
@@ -352,7 +352,7 @@ pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<PedCatalogue> {
         return Err(PedCatalogueError::NotACatalogue(root));
     }
     let model = crate::meta::binary::rbm::gta6::read_model(virtual_section, physical)?;
-    read_tree(&table_form::decode(&model)?)
+    read_tree(&table::form::decode(&model)?)
 }
 
 /// The members of `instance` this reader follows, by the name the value tree gives each hash.

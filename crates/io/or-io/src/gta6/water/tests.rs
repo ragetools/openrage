@@ -1,5 +1,5 @@
 use super::*;
-use crate::meta::binary::pso::table_form::tests::{body, member, pointer, Class};
+use crate::meta::binary::pso::table::form::tests::{body, member, pointer, Class};
 
 fn quad(min: [i16; 2], max: [i16; 2], z: f32, kind: u8) -> [u8; QUAD_SIZE] {
     let mut q = [0u8; QUAD_SIZE];

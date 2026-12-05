@@ -18,7 +18,7 @@ use super::sections::{
     chks_states_gta6, split_sections, PmapHeaderKind, PmapSection, PsoArrayHeader, PsoPointer,
     PsoSection, RawPsoSection,
 };
-use super::table_form;
+use super::table;
 
 pub fn parse(library: &SchemaLibrary, bytes: &[u8]) -> Result<MetaInstance> {
     let mut diags = DecodeGaps::lenient();
@@ -39,8 +39,8 @@ pub(crate) fn parse_full(
     diags: &mut DecodeGaps,
 ) -> Result<(MetaInstance, PsoParts)> {
     let sections = split_sections(bytes)?;
-    if table_form::is_table_form(&sections) {
-        let instance = table_form::read(&sections)?;
+    if table::form::is_table_form(&sections) {
+        let instance = table::form::read(&sections)?;
         let pmap = PmapSection {
             root_id: 0,
             header_kind: PmapHeaderKind::Legacy { unk_0eh: 0 },

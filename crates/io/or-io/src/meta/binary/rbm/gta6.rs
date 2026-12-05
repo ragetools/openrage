@@ -6,7 +6,7 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 
 use crate::meta::binary::layout::{ContainerLayout, MetaLayout, RbmLayout};
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::binary::rbm::reader::{read_u16_le, read_u32_le, read_u64_le};
 use crate::meta::binary::{BinaryFormat, RBM_PRD0_MARKER_LE};
 use crate::meta::error::{MetaError, Result};
@@ -31,11 +31,11 @@ pub enum Gta6RbmError {
 #[cfg(feature = "gta6")]
 pub fn write_sections(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u8>, Vec<u8>)> {
     let _names = crate::meta::binary::hash_index::title_names();
-    use crate::meta::binary::pso::table_layout::{
+    use crate::meta::binary::pso::table::layout::{
         free_namespace, lay_out_in_place, where_they_miss,
     };
     let model = &layout.model;
-    let (laid, mut held) = lay_out_in_place(model, &table_form::decode(model)?, None)?;
+    let (laid, mut held) = lay_out_in_place(model, &table::form::decode(model)?, None)?;
     let virtual_section = (layout.decompressed)
         .get(..layout.virtual_page_size)
         .unwrap_or(layout.decompressed.as_slice());
@@ -257,7 +257,7 @@ pub fn open(virtual_section: &[u8], physical_section: &[u8]) -> Result<(MetaInst
     let model = read_model(virtual_section, physical_section)?;
     let head = header(virtual_section)?;
     let facts = header_facts(virtual_section)?;
-    let instance = table_form::decode(&model)?;
+    let instance = table::form::decode(&model)?;
     // The words that sit where GTA V's header has them are carried; GTA V's
     // name pointer has no GTA VI counterpart.
     let mut unknown_50h = [0u32; 8];
@@ -383,7 +383,7 @@ pub fn read_model(virtual_section: &[u8], physical_section: &[u8]) -> Result<Rbm
                         "a value of enum {name_hash:#010X} holds {last:#X} at +0xC, where every measured one holds 0"
                     )));
                 }
-                table_form::enum_value(v, name_hash)
+                table::form::enum_value(v, name_hash)
             })
             .collect::<Result<Vec<_>>>()?;
         enum_order.push(name_hash);

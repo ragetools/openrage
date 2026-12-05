@@ -52,7 +52,7 @@ use or_io::gta6::headerless::{
 };
 use or_io::gta6::text::{read as read_text, TextItem, TextTable};
 use or_io::meta::binary::hash_index::title_names;
-use or_io::meta::binary::pso::table_strings::write_adding_strings;
+use or_io::meta::binary::pso::table::strings::write_adding_strings;
 use or_io::meta::binary::rbm::gta6 as headerless_meta;
 use or_io::meta::binary::{parse_meta_binary_full, ContainerLayout};
 use or_io::meta::{write_meta_binary, DecodeGaps, MetaInstance, SchemaLibrary, Value};

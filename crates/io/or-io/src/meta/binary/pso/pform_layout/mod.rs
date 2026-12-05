@@ -23,8 +23,8 @@ use super::schema::{
     PsoStructEntry, PsoStructInfo, ARRAY_INFO_NAME_HASH,
 };
 use super::sections::{PmapEntry, PmapSection, PsoSection};
-use super::table_form::TableFormError;
-use super::table_layout::{block_order, DEPTH};
+use super::table::form::TableFormError;
+use super::table::layout::{block_order, DEPTH};
 
 /// The block that holds string bytes, named by the type code of a character.
 const STRING_BLOCK: u32 = 0x01;

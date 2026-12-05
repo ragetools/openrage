@@ -21,6 +21,7 @@ use or_interchange::{
     replace_geometry_named, Bone, ExtractOptions, ImportOptions, LodSelection, Object, Scene,
     SceneBuilder,
 };
+use or_io::container::resource::ResourceType;
 use or_io::decl::{File, Gen8, Gen9};
 use or_io::gta5::{DrawableTarget, GtaDrawable, GtaFragType, PgDictionary, RmcDrawable};
 use or_io::Generation;
@@ -234,38 +235,44 @@ pub(crate) fn target_of(bytes: &[u8], extension: &str) -> Result<Generation, Vec
 pub fn reference_skeleton(extension: &str, bytes: &[u8]) -> Result<Vec<Bone>, Problem> {
     let first = |mut problems: Vec<Problem>| problems.remove(0);
     let target = target_of(bytes, extension).map_err(first)?;
+    let resource = ResourceType::from_extension(extension)
+        .filter(|r| matches!(r, ResourceType::Yft | ResourceType::Ydr))
+        .ok_or_else(|| {
+            Problem::new(format!(
+                "a reference skeleton is read from a .yft or a .ydr, and this is a .{extension}"
+            ))
+        })?;
     if target == Generation::Gen9 {
-        skeleton_in::<Gen9>(extension, bytes)
+        skeleton_in::<Gen9>(resource, bytes)
     } else {
-        skeleton_in::<Gen8>(extension, bytes)
+        skeleton_in::<Gen8>(resource, bytes)
     }
 }
 
-fn skeleton_in<T: DrawableTarget>(extension: &str, bytes: &[u8]) -> Result<Vec<Bone>, Problem>
+fn skeleton_in<T: DrawableTarget>(
+    resource: ResourceType,
+    bytes: &[u8],
+) -> Result<Vec<Bone>, Problem>
 where
     GtaDrawable<T>: File,
     GtaFragType<T>: File,
 {
+    let extension = resource.extension();
     let unreadable = |e: or_io::Error| Problem::new(format!("cannot read the .{extension}: {e}"));
-    let bones = match extension {
-        "yft" => {
+    let bones = match resource {
+        ResourceType::Yft => {
             let fragment = GtaFragType::<T>::from_bytes(bytes).map_err(unreadable)?;
             fragment
                 .drawables()
                 .into_iter()
                 .find_map(|d| d.base.skeleton.as_deref().map(bones_of))
         }
-        "ydr" => GtaDrawable::<T>::from_bytes(bytes)
+        _ => GtaDrawable::<T>::from_bytes(bytes)
             .map_err(unreadable)?
             .base
             .skeleton
             .as_deref()
             .map(bones_of),
-        other => {
-            return Err(Problem::new(format!(
-                "a reference skeleton is read from a .yft or a .ydr, and this is a .{other}"
-            )))
-        }
     };
     bones
         .filter(|b| !b.is_empty())

@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use or_project::gta6_mod::{self, conflicts, ModPackage};
+use or_project::install::gta6::package::{self, conflicts, ModPackage};
 
 use super::mod_package::{Ended, Gta6Mods, Running};
 use crate::platform::file_dialogs;
@@ -120,7 +120,7 @@ fn apply(
 ) -> Result<Ended, String> {
     let folders = &asked.folders;
     if folders.is_empty() {
-        gta6_mod::uninstall_all(install).map_err(|e| e.to_string())?;
+        package::uninstall_all(install).map_err(|e| e.to_string())?;
         return Ok(Ended::Applied {
             install: install.to_path_buf(),
             count: 0,
@@ -134,7 +134,7 @@ fn apply(
         let package = ModPackage::read(folder).map_err(|e| e.to_string())?;
         packages.push((folder.clone(), package));
     }
-    let report = gta6_mod::install(install, &keys, &packages, &mut |done, total| {
+    let report = package::install(install, &keys, &packages, &mut |done, total| {
         job.tick(done, total)
     })
     .map_err(|e| e.to_string())?;
@@ -160,7 +160,7 @@ impl AppState {
             .and_then(|i| read_listed().remove(&i.display().to_string()))
             .unwrap_or_default();
         let installed =
-            (install.as_deref()).map(|i| gta6_mod::installed(i).map_err(|e| e.to_string()));
+            (install.as_deref()).map(|i| package::installed(i).map_err(|e| e.to_string()));
         let mods = self.panels.get_or_default_mut::<Gta6Mods>();
         mods.read_for = install;
         mods.installed = installed;

@@ -1,6 +1,6 @@
 use super::*;
 use crate::meta::binary::layout::ContainerLayout;
-use crate::meta::binary::pso::table_form::tests::{
+use crate::meta::binary::pso::table::form::tests::{
     body, hash_maps_and_wide_values, member, open, pointer, sample, Class, KIND,
 };
 use crate::meta::binary::{write_meta_binary, BinaryFormat, MetaLayout};
@@ -151,7 +151,10 @@ fn an_edited_tree_lays_out_again_reads_back_and_is_a_fixed_point() {
     let tail = &written[written.len() - 12..];
     assert_eq!(&tail[..4], &(written.len() as u32).to_be_bytes());
     let stored_sum = u32::from_be_bytes(tail[4..8].try_into().unwrap());
-    assert_eq!(super::super::chks::checksum(&written), Some(stored_sum));
+    assert_eq!(
+        super::super::super::chks::checksum(&written),
+        Some(stored_sum)
+    );
     assert_ne!(stored_sum, CHECKSUM);
     assert_eq!(&tail[8..], b"zppp");
     // The Vec3V's fourth word is carried too.
@@ -159,7 +162,7 @@ fn an_edited_tree_lays_out_again_reads_back_and_is_a_fixed_point() {
         panic!("a PSO layout")
     };
     let sections = sections_of(pso);
-    let model = super::super::table_form::model(&sections).expect("a model");
+    let model = super::super::form::model(&sections).expect("a model");
     let root = model.block(model.root_block_id as i32).expect("the root");
     assert_eq!(&root.data[0x44..0x48], &7.0f32.to_le_bytes());
 }
@@ -192,7 +195,7 @@ fn a_hash_table_keeps_its_stored_places_while_its_keys_are_the_ones_stored() {
     slots[..8].copy_from_slice(&words(&[keys[1], 60]));
     // The edited slots changed the body, so reseed its CHKS (a save recomputes it) before the
     // byte-identical assertion.
-    super::super::chks::write_checksum(&mut bytes);
+    super::super::super::chks::write_checksum(&mut bytes);
     let (mut instance, layout) = open(&bytes).expect("it reads");
     assert_eq!(write(&instance, &layout).expect("it writes"), bytes);
 

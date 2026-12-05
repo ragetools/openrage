@@ -2,7 +2,7 @@
 //! Undo for the newest and Undo back to here for any.
 
 use egui_phosphor::regular as ph;
-use or_project::install_journal::StepId;
+use or_project::install::journal::StepId;
 
 use crate::state::AppState;
 use crate::ui::theme;

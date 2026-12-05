@@ -28,11 +28,11 @@ use or_io::gta6::headerless::{
 };
 use or_io::gta6::text::{key_of, read as read_text, TextItem, TextTable};
 use or_io::meta::binary::layout::ContainerLayout;
-use or_io::meta::binary::pso::table_strings::write_adding_strings;
+use or_io::meta::binary::pso::table::strings::write_adding_strings;
 use or_io::meta::binary::{parse_meta_binary_full, write_meta_binary};
 use or_io::meta::{BinaryFormat, DecodeGaps, MetaDocument};
 use or_job::{Cancel, Progress};
-use or_project::gta6_mod::{ModFile, ModPackage, PATCHED_NOTE};
+use or_project::install::gta6::package::{ModFile, ModPackage, PATCHED_NOTE};
 
 use or_gta6_interchange::bulk::{
     entry_name, member_stems, numbered, roots_of, BulkExport, BulkRoot,

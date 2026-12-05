@@ -13,10 +13,10 @@ use crate::meta::binary::rbm::schema::{PsoType, RbmClass, RbmClassEntry, RbmMode
 use crate::meta::error::Result;
 use crate::meta::instance::value::{MetaInstance, Value};
 
-use super::table_values::*;
+use super::values::*;
 
-use super::sections::{PsoSection, RawPsoSection};
-use super::table_form::{
+use super::super::sections::{PsoSection, RawPsoSection};
+use super::form::{
     bitset_len, class_of, malformed, ARRAY_INFO_NAME_HASH, BYTES_16, COUNTED_ARRAY,
     COUNTED_POINTER, EMPTY_CONTROL, GROUP_MAP, GROUP_SET, INLINE_BITSET, PADDED_U32, SLOT_MAP,
     SLOT_SET, TAG, TAGGED_ARRAY, TAGGED_POINTER, WIDE_HASH, WIDE_NS_HASH,
@@ -27,7 +27,7 @@ const BUCKETS: [usize; 11] = [11, 29, 53, 103, 211, 409, 647, 1031, 1291, 2053, 
 /// The most blocks a packed pointer's 12-bit id names.
 const MAX_BLOCKS: usize = 0xFFF;
 /// How deep a written tree may nest.
-pub(super) const DEPTH: usize = 64;
+pub(in crate::meta::binary::pso) const DEPTH: usize = 64;
 /// The most bytes a block holds, unless one region is larger: that one takes an empty block.
 const BLOCK_CAP: usize = 1 << 20;
 
@@ -74,18 +74,18 @@ pub(crate) fn write_with_keys(
 ) -> Result<Vec<u8>> {
     let _names = crate::meta::binary::hash_index::title_names();
     let mut sections = sections_of(layout);
-    let model = super::table_form::model(&sections)?;
+    let model = super::form::model(&sections)?;
     let stored: Vec<u8> = sections.iter().flat_map(|s| s.bytes.clone()).collect();
-    let original = super::table_form::decode(&model)?;
+    let original = super::form::decode(&model)?;
     let (laid, mut held) = lay_out(&model, &original, None)?;
-    let grown = super::table_strings::add_texts(&mut sections, &model, instance, &mut held, keys)?;
+    let grown = super::strings::add_texts(&mut sections, &model, instance, &mut held, keys)?;
     // With an added text the stored document is the one whose `LSNS` holds it.
     let stored_now: Vec<u8> = match grown {
         true => sections.iter().flat_map(|s| s.bytes.clone()).collect(),
         false => stored.clone(),
     };
     let mut bytes = if emit(&sections, &laid) != stored_now {
-        super::table_canonical::write(
+        super::canonical::write(
             &sections,
             &model,
             &stored_now,
@@ -101,7 +101,7 @@ pub(crate) fn write_with_keys(
     // The loader recomputes the `CHKS` and rejects a mismatch, so a changed body gets a fresh
     // checksum; a no-op save keeps the stored bytes, stale value and all, byte for byte.
     if bytes != stored {
-        super::chks::write_checksum(&mut bytes);
+        super::super::chks::write_checksum(&mut bytes);
     }
     Ok(bytes)
 }
@@ -1013,7 +1013,7 @@ impl<'m> Writer<'m, '_> {
     fn hold_plain(&mut self, hash: u32, value: &Value) -> Result<()> {
         let key = plain_hash(hash);
         if hash != 0 && self.held.is_some_and(|held| !held.contains(&key)) {
-            self.add_text(super::string_blob::CATEGORY_1_RUN, hash, value)?;
+            self.add_text(super::super::string_blob::CATEGORY_1_RUN, hash, value)?;
         }
         self.laid.insert(key);
         Ok(())
@@ -1049,7 +1049,7 @@ impl<'m> Writer<'m, '_> {
             return Ok(false);
         };
         let category = run - 0x101;
-        if super::string_names::category_hash(category, text.as_bytes()) != Some(hash) {
+        if super::super::string_names::category_hash(category, text.as_bytes()) != Some(hash) {
             return Err(self.fail(format!(
                 "holds the text \"{text}\", which run {run:#X} registers under another hash than the {hash:#X} the member holds, so it cannot be added"
             )));
@@ -1790,7 +1790,7 @@ fn key_hash(ty: PsoType, bits: u64) -> u64 {
 /// inserted, the table growing before a new type would fill its buckets.
 // ⚠ A second block of a type goes right after the one before it in its bucket, not at the head,
 // and is no new key: the growth step counts types, not blocks.
-pub(super) fn block_order(blocks: &[(u32, Vec<u8>)]) -> Result<Vec<usize>> {
+pub(in crate::meta::binary::pso) fn block_order(blocks: &[(u32, Vec<u8>)]) -> Result<Vec<usize>> {
     let mut last = HashMap::new();
     let before: Vec<Option<usize>> = (blocks.iter().enumerate())
         .map(|(i, (ty, _))| last.insert(*ty, i))
@@ -1896,9 +1896,9 @@ fn class_name(class: &RbmClass) -> String {
 }
 
 #[cfg(test)]
-#[path = "table_layout_tests.rs"]
+#[path = "layout_tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "table_layout_grow_tests.rs"]
+#[path = "layout_grow_tests.rs"]
 mod grow_tests;

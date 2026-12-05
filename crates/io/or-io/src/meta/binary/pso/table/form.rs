@@ -17,9 +17,9 @@ use crate::meta::binary::RBM_PRD0_MARKER_LE;
 use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::{MetaInstance, Value};
 
-use super::data_names::{DataNames, Unnamed};
-use super::sections::{PsoSection, RawPsoSection, LSCH_IDENT};
-use super::table_layout::DEPTH;
+use super::super::data_names::{DataNames, Unnamed};
+use super::super::sections::{PsoSection, RawPsoSection, LSCH_IDENT};
+use super::layout::DEPTH;
 
 /// What stops a document in GTA VI's table form from being read or saved.
 #[derive(Debug, thiserror::Error)]
@@ -166,7 +166,7 @@ fn decode_with(model: &RbmModel, names: &DataNames) -> Result<(MetaInstance, Unn
 /// The type table and blocks of a table-form document's bytes.
 #[cfg(feature = "gta6")]
 pub(crate) fn model_of(bytes: &[u8]) -> Result<RbmModel> {
-    model(&super::sections::split_sections(bytes)?)
+    model(&super::super::sections::split_sections(bytes)?)
 }
 
 /// The structure `class` at `at` of block `block` (from 0) and everything below it, read as the
@@ -1559,7 +1559,7 @@ pub(crate) mod tests {
         frame(&mut out, b"CHKS", &chks);
         // A real body carries the checksum the loader's rule produces; a save recomputes it, so a
         // fixture built with a zero checksum would not survive a byte-identical round trip. Seed it.
-        super::super::chks::write_checksum(&mut out);
+        super::super::super::chks::write_checksum(&mut out);
         out
     }
 

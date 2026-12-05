@@ -17,7 +17,6 @@ use crate::dlc::{
     SetupData,
 };
 
-#[path = "gta6_mount_table.rs"]
 pub mod table;
 
 use table::{entry_path, split_extension, Entry, Table, KIND_FILE};
@@ -568,9 +567,7 @@ pub fn bind_by_table(packs: &[Pack], tables: &[Listed<'_>], maps: &[MapFact]) ->
 }
 
 #[cfg(test)]
-#[path = "gta6_mount_tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "gta6_mount_bind_tests.rs"]
 mod bind_tests;

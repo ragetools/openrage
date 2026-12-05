@@ -12,7 +12,7 @@ use or_io::container::rpf::{
     GROUP_ENTRY_ROW, GROUP_NAME32, GROUP_NAME64, RPF9_MAGIC,
 };
 use or_io::gta6::hash::{name_hash32, name_hash64};
-use or_project::gta6::{
+use or_project::install::gta6::{
     build, revert, Gta6Edit, Gta6Op, Gta6Project, Gta6ProjectError, GTA6_MANIFEST,
 };
 use sha2::{Digest, Sha256};

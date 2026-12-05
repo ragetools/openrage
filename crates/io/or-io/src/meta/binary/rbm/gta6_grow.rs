@@ -7,7 +7,7 @@
 //! section grows only by packing that section again: both are refused.
 
 use crate::container::rpf::{grow_section, Rpf9GrowError, Rpf9Section, Rpf9Sections};
-use crate::meta::binary::pso::table_form::fixed_width;
+use crate::meta::binary::pso::table::form::fixed_width;
 use crate::meta::error::MetaError;
 
 use super::gta6::read_model;
@@ -558,7 +558,7 @@ pub(crate) mod tests {
     use super::*;
     use crate::container::rpf::{read_rpf9_body, write_rpf9_resource, Rpf9Form};
     use crate::meta::binary::hash_index::default_hash_index;
-    use crate::meta::binary::pso::table_form;
+    use crate::meta::binary::pso::table;
     use crate::meta::instance::value::Value;
 
     const VIRTUAL: u64 = 0x5000_0000;
@@ -677,7 +677,7 @@ pub(crate) mod tests {
     /// The structures of the root's two arrays, as the table form decodes them.
     fn decoded(s: &Rpf9Sections) -> [Vec<(i64, f64)>; 2] {
         let model = read_model(&s.virtual_section, &s.physical).expect("it reads");
-        let root = table_form::decode(&model).expect("it decodes");
+        let root = table::form::decode(&model).expect("it decodes");
         let name = |hash: u32| default_hash_index().name_or_literal(hash);
         let pairs = |array: u32| -> Vec<(i64, f64)> {
             let Some(Value::Array(items)) = root.get(&name(array)) else {

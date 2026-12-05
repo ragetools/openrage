@@ -1,6 +1,6 @@
 //! GTA V Shaded-mode helpers for a fed world: shader material bindings, instanced grass batches,
 //! model and map far lights, and per-entity profile values. Keeping these here leaves
-//! `world_plain.rs` free of GTA V concrete types.
+//! `plain.rs` free of GTA V concrete types.
 
 use std::collections::HashMap;
 use std::sync::Arc;

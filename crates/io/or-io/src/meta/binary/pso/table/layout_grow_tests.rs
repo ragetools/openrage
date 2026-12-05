@@ -1,5 +1,5 @@
 use super::*;
-use crate::meta::binary::pso::table_form::tests::{body, member, open, pointer, Class};
+use crate::meta::binary::pso::table::form::tests::{body, member, open, pointer, Class};
 use crate::meta::binary::{write_meta_binary, BinaryFormat, MetaLayout};
 
 // Type hashes whose residues modulo 11 order the block table: 1, then 3, then 5.
@@ -73,7 +73,10 @@ fn a_table_keyed_by_64_bit_integers_keeps_its_slots_and_refuses_to_grow() {
         "only the edited value moves outside the checksum"
     );
     let stored_sum = u32::from_be_bytes(written[chk..chk + 4].try_into().unwrap());
-    assert_eq!(super::super::chks::checksum(&written), Some(stored_sum));
+    assert_eq!(
+        super::super::super::chks::checksum(&written),
+        Some(stored_sum)
+    );
     assert_ne!(
         &bytes[chk..chk + 4],
         &written[chk..chk + 4],

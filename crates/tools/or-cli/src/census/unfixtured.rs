@@ -16,6 +16,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use or_io::container::resource::ResourceType;
 use or_io::decl::{Gen8, Gen9, OpenEnum, Raw, View};
 use or_io::desc::Image;
 use or_io::gta5::drawable::DrawableTarget;
@@ -316,14 +317,16 @@ fn census_cloth_tuning<T: DrawableTarget>(census: &mut Census, source: &str, ima
 }
 
 /// Each drawable's tint pointer, as the file states it, in the order the owned value holds them.
-fn tint_pointers<T: DrawableTarget>(ext: &str, data: &[u8]) -> Vec<u64> {
+fn tint_pointers<T: DrawableTarget>(resource: ResourceType, data: &[u8]) -> Vec<u64> {
     let Some((pages, virtual_size)) = image_of(data) else {
         return Vec::new();
     };
     let image = Image::new(pages.bytes(), virtual_size);
     let read = || -> Result<Vec<u64>, or_io::decl::Error> {
-        Ok(match ext {
-            "ydr" => vec![{ View::<Raw<GtaDrawable<T>>>::at_offset(image, 0)?.tint_data }.raw()],
+        Ok(match resource {
+            ResourceType::Ydr => {
+                vec![{ View::<Raw<GtaDrawable<T>>>::at_offset(image, 0)?.tint_data }.raw()]
+            }
             _ => {
                 let dict = View::<Raw<PgDictionary<GtaDrawable<T>>>>::at_offset(image, 0)?;
                 let entries = dict.entries()?;
@@ -338,18 +341,25 @@ fn tint_pointers<T: DrawableTarget>(ext: &str, data: &[u8]) -> Vec<u64> {
     read().unwrap_or_default()
 }
 
-fn census_at<T: DrawableTarget>(census: &mut Census, logical: &str, ext: &str, data: &[u8])
-where
+fn census_at<T: DrawableTarget>(
+    census: &mut Census,
+    logical: &str,
+    resource: ResourceType,
+    data: &[u8],
+) where
     GtaDrawable<T>: File,
     PgDictionary<GtaDrawable<T>>: File,
     GtaFragType<T>: File,
 {
     let shaders = |d: &GtaDrawable<T>| d.shader_group.as_deref().map_or(0, |g| g.shaders.len());
-    match ext {
-        "ydr" => match GtaDrawable::<T>::from_bytes(data) {
+    match resource {
+        ResourceType::Ydr => match GtaDrawable::<T>::from_bytes(data) {
             Ok(d) => {
                 census.files_read += 1;
-                let tint = tint_pointers::<T>(ext, data).first().copied().unwrap_or(0);
+                let tint = tint_pointers::<T>(resource, data)
+                    .first()
+                    .copied()
+                    .unwrap_or(0);
                 census.drawable(logical, tint, shaders(&d));
                 if let Some(b) = d.bound.as_deref() {
                     census.bound(logical, b);
@@ -357,10 +367,10 @@ where
             }
             Err(_) => census.files_refused += 1,
         },
-        "ydd" => match PgDictionary::<GtaDrawable<T>>::from_bytes(data) {
+        ResourceType::Ydd => match PgDictionary::<GtaDrawable<T>>::from_bytes(data) {
             Ok(dict) => {
                 census.files_read += 1;
-                let tints = tint_pointers::<T>(ext, data);
+                let tints = tint_pointers::<T>(resource, data);
                 for (i, entry) in dict.entries.iter().flatten().enumerate() {
                     let tint = tints.get(i).copied().unwrap_or(0);
                     census.drawable(&format!("{logical}[{i}]"), tint, shaders(entry));
@@ -386,18 +396,20 @@ fn census_file(census: &mut Census, logical: &str, data: &[u8]) {
     };
     census.files_seen += 1;
 
-    match ext.as_str() {
-        "ybn" => match PhBoundAny::from_bytes(data) {
+    match ResourceType::from_extension(&ext) {
+        Some(ResourceType::Ybn) => match PhBoundAny::from_bytes(data) {
             Ok(bound) => {
                 census.files_read += 1;
                 census.bound(logical, &bound);
             }
             Err(_) => census.files_refused += 1,
         },
-        "ydr" | "ydd" | "yft" => match or_io::gta5::formats::target_of_path(&path, data) {
-            Generation::Gen9 => census_at::<Gen9>(census, logical, &ext, data),
-            _ => census_at::<Gen8>(census, logical, &ext, data),
-        },
+        Some(resource @ (ResourceType::Ydr | ResourceType::Ydd | ResourceType::Yft)) => {
+            match or_io::gta5::formats::target_of_path(&path, data) {
+                Generation::Gen9 => census_at::<Gen9>(census, logical, resource, data),
+                _ => census_at::<Gen8>(census, logical, resource, data),
+            }
+        }
         _ => {
             census.files_seen -= 1;
         }

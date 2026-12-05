@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use crate::container::resource::ResourceType;
 use crate::decl::{File, Gen8};
 use crate::error::Error;
 use crate::gta5::gen8::{EntryData, GrcInstanceData};
@@ -79,6 +80,17 @@ pub fn materials_in(path: &Path, bytes: &[u8]) -> Result<Vec<MaterialRef>, Error
         .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
+    let resource = ResourceType::from_extension(&extension)
+        .filter(|r| {
+            matches!(
+                r,
+                ResourceType::Ydr | ResourceType::Ydd | ResourceType::Yft | ResourceType::Ypt
+            )
+        })
+        .ok_or_else(|| Error::Invalid {
+            what: format!("`.{extension}`"),
+            why: "it does not name a shader, so it has no materials to check".into(),
+        })?;
     #[cfg(feature = "gen9")]
     {
         use crate::container::resource::{ResourceEnvelope, Rsc7};
@@ -86,13 +98,13 @@ pub fn materials_in(path: &Path, bytes: &[u8]) -> Result<Vec<MaterialRef>, Error
             .zip(Rsc7::peek(bytes).ok())
             .map(|(format, seal)| format.target_of_version(seal.version()));
         if matches!(target, Some(Ok(crate::Generation::Gen9))) {
-            return read::<crate::decl::Gen9>(&extension, bytes);
+            return read::<crate::decl::Gen9>(resource, bytes);
         }
     }
-    read::<Gen8>(&extension, bytes)
+    read::<Gen8>(resource, bytes)
 }
 
-fn read<T>(extension: &str, bytes: &[u8]) -> Result<Vec<MaterialRef>, Error>
+fn read<T>(resource: ResourceType, bytes: &[u8]) -> Result<Vec<MaterialRef>, Error>
 where
     T: DrawableTarget,
     T::InstanceData: Shader,
@@ -101,17 +113,17 @@ where
     GtaFragType<T>: File,
     PtxFxList<T>: File,
 {
-    Ok(match extension {
-        "ydr" => of_drawable(&GtaDrawable::<T>::from_bytes(bytes)?.base, ""),
-        "ydd" => {
+    Ok(match resource {
+        ResourceType::Ydr => of_drawable(&GtaDrawable::<T>::from_bytes(bytes)?.base, ""),
+        ResourceType::Ydd => {
             let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(bytes)?;
             keyed(
                 &dict.codes,
                 dict.entries.iter().map(|d| d.as_deref().map(|d| &d.base)),
             )
         }
-        "yft" => of_fragment(&GtaFragType::<T>::from_bytes(bytes)?.base),
-        "ypt" => {
+        ResourceType::Yft => of_fragment(&GtaFragType::<T>::from_bytes(bytes)?.base),
+        _ => {
             let list = PtxFxList::<T>::from_bytes(bytes)?;
             let mut out: Vec<MaterialRef> = (list.particle_rule_dict.iter())
                 .flat_map(|d| d.entries.iter().flatten())
@@ -124,12 +136,6 @@ where
                 ));
             }
             out
-        }
-        other => {
-            return Err(Error::Invalid {
-                what: format!("`.{other}`"),
-                why: "it does not name a shader, so it has no materials to check".into(),
-            })
         }
     })
 }

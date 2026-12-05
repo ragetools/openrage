@@ -7,7 +7,7 @@
 
 use crate::hash::literal_string_hash as lit;
 use crate::meta::binary::hash_index::default_hash_index;
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::binary::rbm::schema::{RbmClass, RbmModel};
 use crate::meta::{MetaInstance, Value};
 
@@ -166,7 +166,7 @@ pub fn read(model: &RbmModel) -> Result<AnimSceneBody> {
     if scene_root(model).is_none() {
         return Err(AnimSceneError::NotAScene(root_class(model)));
     }
-    read_tree(model, &table_form::decode(model)?)
+    read_tree(model, &table::form::decode(model)?)
 }
 
 /// The root block's class, 0 where the root names no block.

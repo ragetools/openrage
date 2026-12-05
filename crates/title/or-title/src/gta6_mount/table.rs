@@ -315,5 +315,5 @@ pub fn entry_offset(archive: &Path, path: &str, keys: &GtaViKeys) -> Option<u64>
 }
 
 #[cfg(test)]
-#[path = "gta6_mount_table_tests.rs"]
+#[path = "table_tests.rs"]
 mod tests;
