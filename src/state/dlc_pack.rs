@@ -217,6 +217,7 @@ impl AppState {
                     progress.reached(written, total);
                     !cancel.is_set()
                 })
+                .map_err(|e| e.to_string())
             });
     }
 

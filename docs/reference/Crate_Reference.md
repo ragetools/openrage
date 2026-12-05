@@ -2487,10 +2487,10 @@ draws any pass over the whole target by a quad with the textures it is given, an
 light a G-buffer with the game's `directional` pass, reflecting the `sky` of the day, after `shadow` has multiplied the sun's shadow into the G-buffer and `ambient` has darkened the
 ambient scales of the G-buffer by the game's `ssao` passes, `dome` draws the sky of the day with its clouds, and the discs of the sun and the moon on it, where nothing was drawn, `point_lights` and `spot_lights` add the light of the particles as spheres of the game's `point` pass and cones of its `spot` pass, both through `light_volumes`, `fog_volumes` lays their fog over the lit frame as spheres of the game's `vfx_fogvolume` pass, `bloom` blurs the bright part of the lit frame and adds it back, and `antialias` draws the mapped frame to the screen, and `sprite` draws
 a particle's sprites with a pass of `ptfx_sprite` (a `SpritePass` for each kind of batch, read
-from a second, per-instance vertex buffer), which `particle_sprites` lays a frame's batches out for;
+from a second, per-instance vertex buffer), which `particles::sprites` lays a frame's batches out for;
 `trail` and `model` do the same for a trail's
-strip and a model's indexed mesh, which `particle_trails` and `particle_meshes` lay out, and
-`particle_game` bundles the three hosts for a kind of target. `or-shader-tool` depends on it under its
+strip and a model's indexed mesh, which `particles::trails` and `particles::meshes` lay out, and
+`particles::game` bundles the three hosts for a kind of target. `or-shader-tool` depends on it under its
 `native-front` and `device-check` features, so the check builds a pass the way the
 renderer will. `gpu_timer` writes a timestamp between the stages of a frame on a device that has
 timestamp queries (`gpu_timer::FEATURES`) and reads them back a frame late, so that the viewport

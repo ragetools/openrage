@@ -1,5 +1,5 @@
 use super::*;
-use crate::particle_models::ModelVertex;
+use crate::particles::meshes::layout::ModelVertex;
 
 fn vertex(x: f32, y: f32) -> ModelVertex {
     ModelVertex {

@@ -9,7 +9,7 @@ use glam::Vec3;
 use or_renderer::game_shaders::engine::EngineConstants;
 use or_renderer::game_shaders::pack::GamePack;
 use or_renderer::game_shaders::pipeline::Target;
-use or_renderer::particle_sprites::GameSprites;
+use or_renderer::particles::sprites::GameSprites;
 use or_renderer::particles::{
     ParticleAlignment, ParticleBatch, ParticleBlendMode, ParticleInstance,
 };
@@ -104,7 +104,7 @@ fn main() {
             let sprites: Vec<_> = batch
                 .instances
                 .iter()
-                .map(|i| or_renderer::particle_sprites::sprite_of(i, batch, eye))
+                .map(|i| or_renderer::particles::sprites::sprite_of(i, batch, eye))
                 .collect();
             made += sprites.len();
         }

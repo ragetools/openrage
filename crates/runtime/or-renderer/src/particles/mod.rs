@@ -1,3 +1,9 @@
+pub mod game;
+pub mod meshes;
+mod slots;
+pub mod sprites;
+pub mod trails;
+
 use bytemuck::{Pod, Zeroable};
 use std::sync::Arc;
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
@@ -299,17 +305,12 @@ impl ParticleBatch {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum ParticleCullMode {
+    #[default]
     None,
     Front,
     Back,
-}
-
-impl Default for ParticleCullMode {
-    fn default() -> Self {
-        Self::None
-    }
 }
 
 impl ParticleCullMode {

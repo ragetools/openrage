@@ -28,16 +28,53 @@ const NATIVES_UPSTREAM: [(&str, &str, &str, bool); 3] = [
     ("CSY0N/GTA-V-Crossmaps", "main", "Enhanced Crossmap.h", true),
 ];
 
+/// Why the natives lists could not be read or fetched.
+#[derive(Debug, thiserror::Error)]
+pub enum NativesError {
+    #[error("the downloaded natives in {}: {source}", dir.display())]
+    Read {
+        dir: PathBuf,
+        #[source]
+        source: or_io::Error,
+    },
+    #[cfg(feature = "download-natives")]
+    #[error("{url}: {source}")]
+    Fetch {
+        url: String,
+        #[source]
+        source: ureq::Error,
+    },
+    #[error("{url} answered `{commit}`, which is not a commit")]
+    NotACommit { url: String, commit: String },
+    #[error("{url}: {source}")]
+    Unreadable {
+        url: String,
+        #[source]
+        source: or_io::Error,
+    },
+    #[error("write {}: {source}", path.display())]
+    Write {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("the download manifest: {0}")]
+    Manifest(#[source] serde_json::Error),
+}
+
 /// Where `script download-natives` writes, under the configuration directory the app also uses.
 pub fn natives_dir(config_root: &Path) -> PathBuf {
     config_root.join("natives")
 }
 
 /// The lists a download left in `dir`, or none when nothing was downloaded.
-pub fn downloaded_natives(dir: &Path) -> Result<NativeDbSet, String> {
+pub fn downloaded_natives(dir: &Path) -> Result<NativeDbSet, NativesError> {
     NativeDbSet::from_download(dir)
         .map(Option::unwrap_or_default)
-        .map_err(|e| format!("the downloaded natives in {}: {e}", dir.display()))
+        .map_err(|source| NativesError::Read {
+            dir: dir.to_path_buf(),
+            source,
+        })
 }
 
 /// Fetch every [`NATIVES_UPSTREAM`] file at its branch's current commit into `dir`, recording the commits.
@@ -46,7 +83,7 @@ pub fn downloaded_natives(dir: &Path) -> Result<NativeDbSet, String> {
 /// user chose, and no test calls it. Nothing is written unless every file
 /// arrives and reads.
 #[cfg(feature = "download-natives")]
-pub fn download_natives(dir: &Path) -> Result<Vec<DownloadedFile>, String> {
+pub fn download_natives(dir: &Path) -> Result<Vec<DownloadedFile>, NativesError> {
     let agent = ureq::Agent::config_builder()
         .user_agent(concat!("openrage/", env!("CARGO_PKG_VERSION")))
         .build()
@@ -59,11 +96,14 @@ pub fn download_natives(dir: &Path) -> Result<Vec<DownloadedFile>, String> {
             .header("Accept", "application/vnd.github.sha")
             .call()
             .and_then(|mut r| r.body_mut().read_to_string())
-            .map_err(|e| format!("{url}: {e}"))?
+            .map_err(|source| NativesError::Fetch {
+                url: url.clone(),
+                source,
+            })?
             .trim()
             .to_owned();
         if commit.len() != 40 || !commit.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(format!("{url} answered `{commit}`, which is not a commit"));
+            return Err(NativesError::NotACommit { url, commit });
         }
         let url = format!(
             "https://raw.githubusercontent.com/{repo}/{commit}/{}",
@@ -73,7 +113,10 @@ pub fn download_natives(dir: &Path) -> Result<Vec<DownloadedFile>, String> {
             .get(&url)
             .call()
             .and_then(|mut r| r.body_mut().read_to_vec())
-            .map_err(|e| format!("{url}: {e}"))?;
+            .map_err(|source| NativesError::Fetch {
+                url: url.clone(),
+                source,
+            })?;
         let file = DownloadedFile {
             file: path.rsplit('/').next().unwrap_or(path).to_owned(),
             repo: repo.to_owned(),
@@ -88,17 +131,18 @@ pub fn download_natives(dir: &Path) -> Result<Vec<DownloadedFile>, String> {
         } else {
             NativeDb::parse(file.label(), &bytes).map(drop)
         };
-        reads.map_err(|e| format!("{url}: {e}"))?;
+        reads.map_err(|source| NativesError::Unreadable { url, source })?;
         fetched.push((file, bytes));
     }
-    std::fs::create_dir_all(dir).map_err(|e| format!("create {}: {e}", dir.display()))?;
+    let written = |path: PathBuf| move |source| NativesError::Write { path, source };
+    std::fs::create_dir_all(dir).map_err(written(dir.to_path_buf()))?;
     for (file, bytes) in &fetched {
         let at = dir.join(&file.file);
-        std::fs::write(&at, bytes).map_err(|e| format!("write {}: {e}", at.display()))?;
+        std::fs::write(&at, bytes).map_err(written(at))?;
     }
     let files: Vec<DownloadedFile> = fetched.into_iter().map(|(file, _)| file).collect();
-    let manifest = serde_json::to_vec_pretty(&files).map_err(|e| e.to_string())?;
+    let manifest = serde_json::to_vec_pretty(&files).map_err(NativesError::Manifest)?;
     let at = dir.join(DOWNLOAD_MANIFEST);
-    std::fs::write(&at, manifest).map_err(|e| format!("write {}: {e}", at.display()))?;
+    std::fs::write(&at, manifest).map_err(written(at))?;
     Ok(files)
 }

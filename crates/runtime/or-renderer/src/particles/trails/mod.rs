@@ -1,5 +1,7 @@
 //! The trails of particle batches drawn with the game's own `ptfx_trail` passes: each batch's strip is laid out as the vertex stage reads it and drawn with the technique its rule names.
 
+pub mod layout;
+
 use std::sync::Arc;
 
 use glam::Vec3;
@@ -9,9 +11,9 @@ use crate::game_shaders::engine::EngineConstants;
 use crate::game_shaders::pack::GamePack;
 use crate::game_shaders::pipeline::Target;
 use crate::game_shaders::trail::{TrailPass, TrailPoint, MIN_POINTS};
-use crate::particle_slots::{Prepared, Slots};
+use crate::particles::slots::{Prepared, Slots};
+use crate::particles::trails::layout::{TrailBatch, TrailVertex};
 use crate::particles::ParticleCullMode;
-use crate::trails::{TrailBatch, TrailVertex};
 
 /// A vertex of a batch as the game's vertex stage reads it, its normal the direction to the eye.
 pub fn point_of(vertex: &TrailVertex, eye: Vec3) -> TrailPoint {

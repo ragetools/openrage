@@ -86,6 +86,7 @@ impl MeshletSession {
     /// pack stores it.
     // ponytail: past the cap every map is let go at once; let go the least lately used when a
     // session that opens many models shows the decode again.
+    #[allow(clippy::result_unit_err)]
     pub fn decoded<D: FnOnce() -> Option<Image> + Send + 'static>(
         &self,
         key: u64,

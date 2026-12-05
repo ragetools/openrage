@@ -996,7 +996,7 @@ fn headless_gpu() -> Result<(std::sync::Arc<wgpu::Device>, std::sync::Arc<wgpu::
         backend_options: wgpu::BackendOptions::default(),
         display: None,
     }));
-    let adapter = or_renderer::instance::headless_adapter(&instance)?;
+    let adapter = or_renderer::instance::headless_adapter(&instance).map_err(|e| e.to_string())?;
     tracing::info!(backend = ?adapter.get_info().backend, adapter = %adapter.get_info().name, "the self-check's device");
 
     let adapter_features = adapter.features();

@@ -2,7 +2,7 @@ use glam::{Vec3, Vec4};
 use or_io::gta5::particle::{PtxParticleRule, ShaderVar};
 use or_io::gta5::PtxFxList;
 use or_particle_model::behaviour::Behaviour;
-use or_renderer::trails::{
+use or_renderer::particles::trails::layout::{
     trail_tessellation_enabled, TrailBatch, TrailVertex, MAX_TRAIL_TESSELLATION,
 };
 use or_renderer::ParticleBlendMode;
@@ -392,7 +392,7 @@ fn first_texture_name(shader_vars: &[ShaderVar]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use or_renderer::trails::MAX_TRAIL_CONTROL_POINTS;
+    use or_renderer::particles::trails::layout::MAX_TRAIL_CONTROL_POINTS;
 
     #[test]
     fn a_hostile_tessellation_cannot_decide_the_allocation() {

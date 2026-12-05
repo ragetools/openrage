@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use crate::dlc::{
     ArchiveSwitch, ChangeSetsInMode, ContentChangeSet, ContentXml, DataFileEntry, DlcList,
-    ExtraTitleUpdateData, ListItem, MapMode, SetupData,
+    ExtraTitleUpdateData, ListItem, SetupData,
 };
 use crate::game::Game;
 use crate::install::materials::GtaInstall;
@@ -310,9 +310,7 @@ pub fn build_mounted_game_with(
     cutoff: DlcCutoff,
     options: MountOptions,
 ) -> Result<MountedGame, VfsBuildError> {
-    let mut vfs = Vfs::new();
-    let mut roots: Vec<MountRoot> = Vec::new();
-    let mut diagnostics = Diagnostics::new();
+    let mut mounting = Mounting::new(install, &crypto, options);
 
     // This mount is GTA V's: a folder no profile claims mounts by Legacy's rules.
     let game = Game::detect_from_root(&install.root).unwrap_or(Game::GtaVLegacy);
@@ -324,18 +322,12 @@ pub fn build_mounted_game_with(
     if !common_path.exists() {
         return Err(VfsBuildError::MissingCommon { path: common_path });
     }
-    let opened = open_install_archive(
-        &install.root,
-        &common_path,
-        options,
-        &crypto,
-        &mut diagnostics,
-    )?;
+    let opened = mounting.open_install_archive(&common_path)?;
     let common_dev =
         Arc::new(ArchiveDevice::new(Arc::clone(&opened.archive)).with_label(opened.label.clone()));
-    vfs.mount("common:", common_dev.clone());
-    vfs.mount("commoncrc:", common_dev);
-    roots.push(MountRoot {
+    mounting.vfs.mount("common:", common_dev.clone());
+    mounting.vfs.mount("commoncrc:", common_dev);
+    mounting.roots.push(MountRoot {
         device: "common".into(),
         archive: opened.archive,
         container: opened.label,
@@ -346,15 +338,15 @@ pub fn build_mounted_game_with(
     });
 
     for path in glob_platform_packs(&install.root) {
-        match open_install_archive(&install.root, &path, options, &crypto, &mut diagnostics) {
+        match mounting.open_install_archive(&path) {
             Ok(opened) => {
                 let dev = Arc::new(
                     ArchiveDevice::new(Arc::clone(&opened.archive))
                         .with_label(opened.label.clone()),
                 );
-                vfs.mount("platform:", dev.clone());
-                vfs.mount("platformcrc:", dev);
-                roots.push(MountRoot {
+                mounting.vfs.mount("platform:", dev.clone());
+                mounting.vfs.mount("platformcrc:", dev);
+                mounting.roots.push(MountRoot {
                     device: "platform".into(),
                     archive: opened.archive,
                     container: opened.label,
@@ -364,7 +356,7 @@ pub fn build_mounted_game_with(
                     patch: None,
                 });
             }
-            Err(e) => diagnostics.push(
+            Err(e) => mounting.diagnostics.push(
                 Diagnostic::warning(
                     keys::DLC_PACK_UNREADABLE,
                     format!("archive did not open: {e:?}"),
@@ -376,31 +368,25 @@ pub fn build_mounted_game_with(
 
     let update_path = install.update_rpf();
     let update_mount: Option<UpdateMount> = if update_path.exists() {
-        let opened = open_install_archive(
-            &install.root,
-            &update_path,
-            options,
-            &crypto,
-            &mut diagnostics,
-        )?;
+        let opened = mounting.open_install_archive(&update_path)?;
         let update = opened.archive;
         let tu_common = Arc::new(
             ArchiveDevice::with_sub_root(Arc::clone(&update), "common")
                 .with_label(opened.label.clone()),
         );
-        vfs.mount("common:", tu_common.clone());
-        vfs.mount("commoncrc:", tu_common);
+        mounting.vfs.mount("common:", tu_common.clone());
+        mounting.vfs.mount("commoncrc:", tu_common);
         let tu_platform = Arc::new(
             ArchiveDevice::with_sub_root(Arc::clone(&update), "x64")
                 .with_label(opened.label.clone()),
         );
-        vfs.mount("platform:", tu_platform.clone());
-        vfs.mount("platformcrc:", tu_platform);
-        vfs.mount(
+        mounting.vfs.mount("platform:", tu_platform.clone());
+        mounting.vfs.mount("platformcrc:", tu_platform);
+        mounting.vfs.mount(
             "update:",
             Arc::new(ArchiveDevice::new(Arc::clone(&update)).with_label(opened.label.clone())),
         );
-        roots.push(MountRoot {
+        mounting.roots.push(MountRoot {
             device: TITLE_UPDATE_DEVICE.into(),
             archive: Arc::clone(&update),
             container: opened.label.clone(),
@@ -427,28 +413,22 @@ pub fn build_mounted_game_with(
         .map(|rel| install.root.join(rel))
         .filter(|path| path.exists())
     {
-        let opened = open_install_archive(
-            &install.root,
-            &update2_path,
-            options,
-            &crypto,
-            &mut diagnostics,
-        )?;
+        let opened = mounting.open_install_archive(&update2_path)?;
         for (device, sub_root) in [("common", "common"), ("platform", "x64")] {
             let half = Arc::new(
                 ArchiveDevice::with_sub_root(Arc::clone(&opened.archive), sub_root)
                     .with_label(opened.label.clone()),
             );
-            vfs.mount(&format!("{device}:"), half.clone());
-            vfs.mount(&format!("{device}crc:"), half);
+            mounting.vfs.mount(&format!("{device}:"), half.clone());
+            mounting.vfs.mount(&format!("{device}crc:"), half);
         }
-        vfs.mount(
+        mounting.vfs.mount(
             "update2:",
             Arc::new(
                 ArchiveDevice::new(Arc::clone(&opened.archive)).with_label(opened.label.clone()),
             ),
         );
-        roots.push(MountRoot {
+        mounting.roots.push(MountRoot {
             device: "update2".into(),
             archive: opened.archive,
             container: opened.label,
@@ -465,38 +445,32 @@ pub fn build_mounted_game_with(
     // disagree about which copy of a pack exists.
     for dir in dlcpacks_dirs(&install.root, options) {
         if dir.is_dir() {
-            vfs.mount(
+            mounting.vfs.mount(
                 "dlcpacks:",
                 Arc::new(super::folder_device::FolderDevice::new(&dir)),
             );
         }
     }
 
-    let mut packs: Vec<MountedPack> = Vec::new();
-
     if update_path.exists() {
-        register_title_update(&vfs, options.mode, &mut packs, &mut diagnostics);
+        mounting.register_title_update();
     }
 
     let listed = if cutoff == DlcCutoff::BaseGame {
         Vec::new()
     } else {
-        mount_dlc(
-            install,
-            &crypto,
-            &cutoff,
-            game,
-            update_mount.as_ref(),
-            options,
-            &mut vfs,
-            &mut roots,
-            &mut packs,
-            &mut diagnostics,
-        )?
+        mounting.mount_dlc(&cutoff, game, update_mount.as_ref())?
     };
 
-    report_overlay(&install.root, options, &roots, &mut diagnostics);
+    mounting.report_overlay();
 
+    let Mounting {
+        vfs,
+        roots,
+        packs,
+        diagnostics,
+        ..
+    } = mounting;
     Ok(MountedGame {
         vfs,
         packs,
@@ -525,34 +499,6 @@ struct OpenedArchive {
     stamp: Option<FileStamp>,
 }
 
-fn open_install_archive(
-    install_root: &Path,
-    install_path: &Path,
-    options: MountOptions,
-    crypto: &Arc<dyn RpfCryptoProvider>,
-    diagnostics: &mut Diagnostics,
-) -> Result<OpenedArchive, VfsBuildError> {
-    let (path, origin) = resolve_archive(install_root, install_path, options);
-    let stamp = FileStamp::of(&path);
-    let archive = open_rpf_file(&path, Arc::clone(crypto))?;
-    let label = file_label(install_root, &path);
-    if origin.is_overlay() {
-        diagnostics.push(
-            Diagnostic::info(
-                keys::ARCHIVE_FROM_OVERLAY,
-                "read from the mods overlay rather than the install's own copy",
-            )
-            .at(label.clone()),
-        );
-    }
-    Ok(OpenedArchive {
-        archive,
-        origin,
-        label,
-        stamp,
-    })
-}
-
 fn dlcpacks_dirs(install_root: &Path, options: MountOptions) -> Vec<PathBuf> {
     let install = [
         install_root.join("x64").join("dlcpacks"),
@@ -573,240 +519,385 @@ fn dlcpacks_dirs(install_root: &Path, options: MountOptions) -> Vec<PathBuf> {
         .collect()
 }
 
-/// What the mount read, where the user can see it.
-///
-/// ⚠ **Zero is the interesting number.** An overlay that matched nothing is
-/// what a user gets for putting it in the wrong place or spelling a path
-/// wrong, and it is indistinguishable from having no overlay at all unless
-/// something says so.
-fn report_overlay(
-    install_root: &Path,
+/// The game as far as it is mounted, which each phase of the mount reads and adds to.
+struct Mounting<'a> {
+    install: &'a GtaInstall,
+    crypto: &'a Arc<dyn RpfCryptoProvider>,
     options: MountOptions,
-    roots: &[MountRoot],
-    diagnostics: &mut Diagnostics,
-) {
-    let overlay = overlay_root(install_root);
-    if !overlay.is_dir() {
-        return;
-    }
-    if !options.reads_the_overlay() {
-        diagnostics.info(
-            keys::OVERLAY_NOT_READ,
-            format!(
-                "a mods overlay exists at {} and overlay-first resolution is off; \
-                 the install's own archives were read",
-                overlay.display()
-            ),
-        );
-        return;
-    }
-    let from_overlay = roots.iter().filter(|r| r.origin.is_overlay()).count();
-    diagnostics.info(
-        keys::OVERLAY_RESOLVED,
-        format!(
-            "mods overlay at {}: {from_overlay} of {} mounted archive(s) came from it",
-            overlay.display(),
-            roots.len()
-        ),
-    );
+    vfs: Vfs,
+    roots: Vec<MountRoot>,
+    packs: Vec<MountedPack>,
+    diagnostics: Diagnostics,
 }
 
-#[allow(clippy::too_many_arguments)]
-fn mount_dlc(
-    install: &GtaInstall,
-    crypto: &Arc<dyn RpfCryptoProvider>,
-    cutoff: &DlcCutoff,
-    game: Game,
-    update_mount: Option<&UpdateMount>,
-    options: MountOptions,
-    vfs: &mut Vfs,
-    roots: &mut Vec<MountRoot>,
-    packs: &mut Vec<MountedPack>,
-    diagnostics: &mut Diagnostics,
-) -> Result<Vec<ListedPack>, VfsBuildError> {
-    // A list that is not there names no pack, so a level cannot be one of its packs.
-    let no_list = || match cutoff {
-        DlcCutoff::Level(level) => Err(VfsBuildError::LevelNotListed {
-            level: level.clone(),
-            listed: 0,
-        }),
-        _ => Ok(Vec::new()),
-    };
-    let dlclist_bytes = vfs.open("common:/data/dlclist.xml");
-    let Some(bytes) = dlclist_bytes else {
-        diagnostics.warn(
-            keys::DLCLIST_MISSING,
-            "common:/data/dlclist.xml not found; no DLC was mounted",
+/// A pack of the DLC list whose archive and setup read, before it is mounted.
+struct Discovered {
+    setup: SetupData,
+    archive: Arc<RpfArchive>,
+    source_path: PathBuf,
+    container: String,
+    source: DlcSource,
+    origin: ArchiveOrigin,
+    stamp: Option<FileStamp>,
+    /// Its place in `listed`.
+    listed_at: usize,
+}
+
+/// What the DLC list holds for a mount: the packs to mount in mount order, and the rest.
+struct Discovery {
+    discovered: Vec<Discovered>,
+    listed: Vec<ListedPack>,
+    /// Each a root's container and a folder of that root.
+    folders_left_out: Vec<(String, String)>,
+}
+
+impl<'a> Mounting<'a> {
+    fn new(
+        install: &'a GtaInstall,
+        crypto: &'a Arc<dyn RpfCryptoProvider>,
+        options: MountOptions,
+    ) -> Self {
+        Self {
+            install,
+            crypto,
+            options,
+            vfs: Vfs::new(),
+            roots: Vec::new(),
+            packs: Vec::new(),
+            diagnostics: Diagnostics::new(),
+        }
+    }
+
+    fn open_install_archive(
+        &mut self,
+        install_path: &Path,
+    ) -> Result<OpenedArchive, VfsBuildError> {
+        let install_root = &self.install.root;
+        let (path, origin) = resolve_archive(install_root, install_path, self.options);
+        let stamp = FileStamp::of(&path);
+        let archive = open_rpf_file(&path, Arc::clone(self.crypto))?;
+        let label = file_label(install_root, &path);
+        if origin.is_overlay() {
+            self.diagnostics.push(
+                Diagnostic::info(
+                    keys::ARCHIVE_FROM_OVERLAY,
+                    "read from the mods overlay rather than the install's own copy",
+                )
+                .at(label.clone()),
+            );
+        }
+        Ok(OpenedArchive {
+            archive,
+            origin,
+            label,
+            stamp,
+        })
+    }
+
+    fn register_title_update(&mut self) {
+        let Some(bytes) = self.vfs.open("update:/content.xml") else {
+            return;
+        };
+        let content = match ContentXml::parse(&bytes) {
+            Ok(c) => c,
+            Err(e) => {
+                self.diagnostics.push(
+                    Diagnostic::warning(
+                        keys::CONTENT_XML_PARSE_FAILED,
+                        format!("content.xml did not parse: {e}"),
+                    )
+                    .at("update:"),
+                );
+                return;
+            }
+        };
+        let (mut data_files, change_sets) =
+            merge_registry(&self.vfs, content, &mut self.diagnostics);
+        // ⚠ The title update's own setup is not read, so this one names no group
+        // and a mode leaves none of its change sets out.
+        let setup = SetupData {
+            name_hash: "TitleUpdate".to_string(),
+            device_name: TITLE_UPDATE_DEVICE.to_string(),
+            ..Default::default()
+        };
+        let in_mode = setup.change_sets_in(&change_sets, self.options.mode);
+        apply_effective_disabled(&mut data_files, &in_mode.files_to_enable);
+        for df in &mut data_files {
+            df.filename = expand_platform(&df.filename);
+        }
+        self.packs.push(MountedPack {
+            name_hash: "TitleUpdate".to_string(),
+            device_name: TITLE_UPDATE_DEVICE.to_string(),
+            setup,
+            data_files,
+            source_path: PathBuf::from("update/update.rpf"),
+            change_sets_left_out: in_mode.left_out,
+            change_sets_unstated: in_mode.unstated,
+            switches: in_mode.switches,
+        });
+    }
+
+    /// What the mount read, where the user can see it.
+    ///
+    /// ⚠ **Zero is the interesting number.** An overlay that matched nothing is
+    /// what a user gets for putting it in the wrong place or spelling a path
+    /// wrong, and it is indistinguishable from having no overlay at all unless
+    /// something says so.
+    fn report_overlay(&mut self) {
+        let overlay = overlay_root(&self.install.root);
+        if !overlay.is_dir() {
+            return;
+        }
+        if !self.options.reads_the_overlay() {
+            self.diagnostics.info(
+                keys::OVERLAY_NOT_READ,
+                format!(
+                    "a mods overlay exists at {} and overlay-first resolution is off; \
+                     the install's own archives were read",
+                    overlay.display()
+                ),
+            );
+            return;
+        }
+        let from_overlay = self.roots.iter().filter(|r| r.origin.is_overlay()).count();
+        self.diagnostics.info(
+            keys::OVERLAY_RESOLVED,
+            format!(
+                "mods overlay at {}: {from_overlay} of {} mounted archive(s) came from it",
+                overlay.display(),
+                self.roots.len()
+            ),
         );
-        return no_list();
-    };
-    let list = match DlcList::parse(&bytes) {
-        Ok(l) => l,
-        Err(e) => {
-            diagnostics.warn(
-                keys::DLCLIST_PARSE_FAILED,
-                format!("dlclist.xml did not parse; no DLC was mounted: {e}"),
+    }
+
+    /// Mount the packs of the DLC list as `cutoff` takes them, each patched by the title update.
+    fn mount_dlc(
+        &mut self,
+        cutoff: &DlcCutoff,
+        game: Game,
+        update_mount: Option<&UpdateMount>,
+    ) -> Result<Vec<ListedPack>, VfsBuildError> {
+        // A list that is not there names no pack, so a level cannot be one of its packs.
+        let no_list = || match cutoff {
+            DlcCutoff::Level(level) => Err(VfsBuildError::LevelNotListed {
+                level: level.clone(),
+                listed: 0,
+            }),
+            _ => Ok(Vec::new()),
+        };
+        let dlclist_bytes = self.vfs.open("common:/data/dlclist.xml");
+        let Some(bytes) = dlclist_bytes else {
+            self.diagnostics.warn(
+                keys::DLCLIST_MISSING,
+                "common:/data/dlclist.xml not found; no DLC was mounted",
             );
             return no_list();
-        }
-    };
-
-    // ⚠ The level is a place in the list, taken before any pack is opened, so it
-    // holds whatever order the packs' setups mount them in and whether or not
-    // the pack it names mounts.
-    let stop = match cutoff {
-        DlcCutoff::Level(level) => {
-            let names = || list.paths.iter().map(|entry| dlc_pack_name(entry));
-            let wanted = level.trim();
-            let at = names().position(|name| !name.is_empty() && name.eq_ignore_ascii_case(wanted));
-            Some(at.ok_or_else(|| VfsBuildError::LevelNotListed {
-                level: level.clone(),
-                listed: names().filter(|name| !name.is_empty()).count(),
-            })?)
-        }
-        _ => None,
-    };
-
-    let etud = vfs
-        .open("update:/common/data/ExtraTitleUpdateData.meta")
-        .and_then(|b| ExtraTitleUpdateData::parse(&b).ok())
-        .unwrap_or_default();
-
-    struct Discovered {
-        setup: SetupData,
-        archive: Arc<RpfArchive>,
-        source_path: PathBuf,
-        container: String,
-        source: DlcSource,
-        origin: ArchiveOrigin,
-        stamp: Option<FileStamp>,
-        /// Its place in `listed`.
-        listed_at: usize,
-    }
-    let mut discovered: Vec<Discovered> = Vec::new();
-    let mut listed: Vec<ListedPack> = Vec::new();
-    // Each a root's container and a folder of that root.
-    let mut folders_left_out: Vec<(String, String)> = Vec::new();
-    let mut skipped_gen9 = 0usize;
-    for (at, entry) in list.paths.iter().enumerate() {
-        let name = dlc_pack_name(entry);
-        if name.is_empty() {
-            continue;
-        }
-        if let Some(stop) = stop.filter(|stop| at > *stop) {
-            // ⚠ A list can name a pack twice: one named at or before the level is
-            // mounted, and its folders are not the ones to skip.
-            let kept = (list.paths[..=stop].iter())
-                .any(|entry| dlc_pack_name(entry).eq_ignore_ascii_case(&name));
-            if !kept {
-                folders_left_out.extend(folders_of_a_pack_left_out(
-                    install,
-                    roots,
-                    &name,
-                    crypto,
-                    options,
-                    update_mount.map(|update| (update, &etud)),
-                    diagnostics,
-                ));
-            }
-            listed.push(ListedPack {
-                name,
-                state: ListedPackState::LeftOut,
-            });
-            continue;
-        }
-        let listed_at = listed.len();
-        listed.push(ListedPack {
-            name: name.clone(),
-            state: ListedPackState::Skipped,
-        });
-        if !game.accepts_dlc_pack(&name) {
-            skipped_gen9 += 1;
-            continue;
-        }
-        let Some(located) = locate_dlc(install, roots, &name, crypto, options, diagnostics) else {
-            continue;
         };
-        let Ok(setup_bytes) = located.archive.read("setup2.xml") else {
-            diagnostics.push(
-                Diagnostic::warning(keys::SETUP2_MISSING, "setup2.xml missing; pack skipped")
-                    .at(name.clone()),
-            );
-            continue;
-        };
-        let setup = match SetupData::parse(&setup_bytes) {
-            Ok(s) => s,
+        let list = match DlcList::parse(&bytes) {
+            Ok(l) => l,
             Err(e) => {
-                diagnostics.push(
-                    Diagnostic::warning(
-                        keys::SETUP2_PARSE_FAILED,
-                        format!("setup2.xml did not parse; pack skipped: {e}"),
-                    )
-                    .at(name.clone()),
+                self.diagnostics.warn(
+                    keys::DLCLIST_PARSE_FAILED,
+                    format!("dlclist.xml did not parse; no DLC was mounted: {e}"),
                 );
+                return no_list();
+            }
+        };
+
+        let etud = self
+            .vfs
+            .open("update:/common/data/ExtraTitleUpdateData.meta")
+            .and_then(|b| ExtraTitleUpdateData::parse(&b).ok())
+            .unwrap_or_default();
+
+        let Discovery {
+            discovered,
+            mut listed,
+            folders_left_out,
+        } = self.discover_dlc(&list, cutoff, game, update_mount, &etud)?;
+        for d in discovered {
+            let listed_at = d.listed_at;
+            self.mount_pack(d, update_mount, &etud);
+            listed[listed_at].state = ListedPackState::Mounted;
+        }
+
+        for (container, folder) in folders_left_out {
+            for root in self.roots.iter_mut().filter(|r| r.container == container) {
+                root.left_out.push(folder.clone());
+            }
+        }
+        Ok(listed)
+    }
+
+    /// The packs of `list` that `cutoff` and `game` take and whose archive and setup read, in mount order.
+    fn discover_dlc(
+        &mut self,
+        list: &DlcList,
+        cutoff: &DlcCutoff,
+        game: Game,
+        update_mount: Option<&UpdateMount>,
+        etud: &ExtraTitleUpdateData,
+    ) -> Result<Discovery, VfsBuildError> {
+        // ⚠ The level is a place in the list, taken before any pack is opened, so it
+        // holds whatever order the packs' setups mount them in and whether or not
+        // the pack it names mounts.
+        let stop = match cutoff {
+            DlcCutoff::Level(level) => {
+                let names = || list.paths.iter().map(|entry| dlc_pack_name(entry));
+                let wanted = level.trim();
+                let at =
+                    names().position(|name| !name.is_empty() && name.eq_ignore_ascii_case(wanted));
+                Some(at.ok_or_else(|| VfsBuildError::LevelNotListed {
+                    level: level.clone(),
+                    listed: names().filter(|name| !name.is_empty()).count(),
+                })?)
+            }
+            _ => None,
+        };
+
+        let mut discovered: Vec<Discovered> = Vec::new();
+        let mut listed: Vec<ListedPack> = Vec::new();
+        let mut folders_left_out: Vec<(String, String)> = Vec::new();
+        let mut skipped_gen9 = 0usize;
+        for (at, entry) in list.paths.iter().enumerate() {
+            let name = dlc_pack_name(entry);
+            if name.is_empty() {
                 continue;
             }
-        };
-        discovered.push(Discovered {
-            setup,
-            archive: located.archive,
-            source_path: located.source_path,
-            container: located.container,
-            source: located.source,
-            origin: located.origin,
-            stamp: located.stamp,
-            listed_at,
-        });
-    }
+            if let Some(stop) = stop.filter(|stop| at > *stop) {
+                // ⚠ A list can name a pack twice: one named at or before the level is
+                // mounted, and its folders are not the ones to skip.
+                let kept = (list.paths[..=stop].iter())
+                    .any(|entry| dlc_pack_name(entry).eq_ignore_ascii_case(&name));
+                if !kept {
+                    folders_left_out.extend(folders_of_a_pack_left_out(
+                        self.install,
+                        &self.roots,
+                        &name,
+                        self.crypto,
+                        self.options,
+                        update_mount.map(|update| (update, etud)),
+                        &mut self.diagnostics,
+                    ));
+                }
+                listed.push(ListedPack {
+                    name,
+                    state: ListedPackState::LeftOut,
+                });
+                continue;
+            }
+            let listed_at = listed.len();
+            listed.push(ListedPack {
+                name: name.clone(),
+                state: ListedPackState::Skipped,
+            });
+            if !game.accepts_dlc_pack(&name) {
+                skipped_gen9 += 1;
+                continue;
+            }
+            let Some(located) = locate_dlc(
+                self.install,
+                &self.roots,
+                &name,
+                self.crypto,
+                self.options,
+                &mut self.diagnostics,
+            ) else {
+                continue;
+            };
+            let Ok(setup_bytes) = located.archive.read("setup2.xml") else {
+                self.diagnostics.push(
+                    Diagnostic::warning(keys::SETUP2_MISSING, "setup2.xml missing; pack skipped")
+                        .at(name.clone()),
+                );
+                continue;
+            };
+            let setup = match SetupData::parse(&setup_bytes) {
+                Ok(s) => s,
+                Err(e) => {
+                    self.diagnostics.push(
+                        Diagnostic::warning(
+                            keys::SETUP2_PARSE_FAILED,
+                            format!("setup2.xml did not parse; pack skipped: {e}"),
+                        )
+                        .at(name.clone()),
+                    );
+                    continue;
+                }
+            };
+            discovered.push(Discovered {
+                setup,
+                archive: located.archive,
+                source_path: located.source_path,
+                container: located.container,
+                source: located.source,
+                origin: located.origin,
+                stamp: located.stamp,
+                listed_at,
+            });
+        }
 
-    if skipped_gen9 > 0 {
-        diagnostics.info(
-            keys::GEN9_PACKS_SKIPPED,
-            format!(
-                "Legacy install: skipped {skipped_gen9} Enhanced-only (g9ec) pack(s) that the Legacy game does not load"
-            ),
-        );
-    }
+        if skipped_gen9 > 0 {
+            self.diagnostics.info(
+                keys::GEN9_PACKS_SKIPPED,
+                format!(
+                    "Legacy install: skipped {skipped_gen9} Enhanced-only (g9ec) pack(s) that the Legacy game does not load"
+                ),
+            );
+        }
 
-    discovered.sort_by(|a, b| a.setup.mount_cmp(&b.setup));
+        discovered.sort_by(|a, b| a.setup.mount_cmp(&b.setup));
 
-    if let DlcCutoff::NameHash(target) = cutoff {
-        match discovered
-            .iter()
-            .position(|d| d.setup.name_hash.eq_ignore_ascii_case(target))
-        {
-            Some(idx) => {
-                let dropped: Vec<Discovered> = discovered.drain(idx + 1..).collect();
-                for dropped in dropped {
-                    listed[dropped.listed_at].state = ListedPackState::LeftOut;
-                    // ⚠ A pack named twice may still be mounted by its other entry, and its folders are then not the ones to skip.
-                    let kept = (discovered.iter()).any(|d| {
-                        d.setup
-                            .name_hash
-                            .eq_ignore_ascii_case(&dropped.setup.name_hash)
-                    });
-                    if !kept {
-                        folders_left_out.extend(folders_of_a_located_pack(
-                            &dropped.source,
-                            Some(&dropped.setup),
-                            update_mount.map(|update| (update, &etud)),
-                        ));
+        if let DlcCutoff::NameHash(target) = cutoff {
+            match discovered
+                .iter()
+                .position(|d| d.setup.name_hash.eq_ignore_ascii_case(target))
+            {
+                Some(idx) => {
+                    let dropped: Vec<Discovered> = discovered.drain(idx + 1..).collect();
+                    for dropped in dropped {
+                        listed[dropped.listed_at].state = ListedPackState::LeftOut;
+                        // ⚠ A pack named twice may still be mounted by its other entry, and its folders are then not the ones to skip.
+                        let kept = (discovered.iter()).any(|d| {
+                            d.setup
+                                .name_hash
+                                .eq_ignore_ascii_case(&dropped.setup.name_hash)
+                        });
+                        if !kept {
+                            folders_left_out.extend(folders_of_a_located_pack(
+                                &dropped.source,
+                                Some(&dropped.setup),
+                                update_mount.map(|update| (update, etud)),
+                            ));
+                        }
                     }
                 }
+                None => self.diagnostics.warn(
+                    keys::DLC_TARGET_NOT_FOUND,
+                    format!("--dlc target '{target}' is not in dlclist; including all DLC"),
+                ),
             }
-            None => diagnostics.warn(
-                keys::DLC_TARGET_NOT_FOUND,
-                format!("--dlc target '{target}' is not in dlclist; including all DLC"),
-            ),
         }
+
+        Ok(Discovery {
+            discovered,
+            listed,
+            folders_left_out,
+        })
     }
 
-    for mut d in discovered {
+    /// Mount `d` on its device, patch it from the title update, register its content and mount its sub-packs.
+    fn mount_pack(
+        &mut self,
+        mut d: Discovered,
+        update_mount: Option<&UpdateMount>,
+        etud: &ExtraTitleUpdateData,
+    ) {
         let device = device_of(&d.setup);
         let base_dev =
             Arc::new(ArchiveDevice::new(Arc::clone(&d.archive)).with_label(d.container.clone()));
-        vfs.mount(&format!("{device}:"), base_dev.clone());
-        vfs.mount(&format!("{device}CRC:"), base_dev);
+        self.vfs.mount(&format!("{device}:"), base_dev.clone());
+        self.vfs.mount(&format!("{device}CRC:"), base_dev);
 
         let mut patched_by = None;
         if let (Some(update), Some(patch_path)) = (update_mount, etud.mount_for(&device)) {
@@ -815,8 +906,8 @@ fn mount_dlc(
                     ArchiveDevice::with_sub_root(Arc::clone(&update.archive), sub_root)
                         .with_label(update.label.clone()),
                 );
-                vfs.mount(&format!("{device}:"), patch.clone());
-                vfs.mount(&format!("{device}CRC:"), patch);
+                self.vfs.mount(&format!("{device}:"), patch.clone());
+                self.vfs.mount(&format!("{device}CRC:"), patch);
                 patched_by = (!sub_root.is_empty()).then(|| format!("update:/{sub_root}/"));
             }
         }
@@ -829,7 +920,7 @@ fn mount_dlc(
         let patched = etud.mount_for(&device).and_then(|base_path| {
             let sep = if base_path.ends_with('/') { "" } else { "/" };
             let full = format!("{base_path}{sep}{dat}");
-            vfs.open(&full).map(|b| (b, full))
+            self.vfs.open(&full).map(|b| (b, full))
         });
         // ⚠ The groups that name the change sets are the patched setup's where the title update
         // carries one: a patch that adds a change set to a pack's content names it there, and
@@ -837,14 +928,14 @@ fn mount_dlc(
         let patched_setup = etud.mount_for(&device).and_then(|base_path| {
             let sep = if base_path.ends_with('/') { "" } else { "/" };
             let from = format!("{base_path}{sep}setup2.xml");
-            vfs.open(&from).map(|bytes| (bytes, from))
+            self.vfs.open(&from).map(|bytes| (bytes, from))
         });
         match patched_setup.map(|(bytes, from)| (SetupData::parse(&bytes), from)) {
             Some((Ok(patched), _)) => {
                 d.setup.content_change_sets = patched.content_change_sets;
                 d.setup.content_change_set_groups = patched.content_change_set_groups;
             }
-            Some((Err(e), from)) => diagnostics.push(
+            Some((Err(e), from)) => self.diagnostics.push(
                 Diagnostic::warning(
                     keys::SETUP2_PARSE_FAILED,
                     format!("the title update's setup2.xml did not parse; the pack's own groups stand: {e}"),
@@ -866,12 +957,13 @@ fn mount_dlc(
         match content_bytes {
             Some((cbytes, from)) => match ContentXml::parse(&cbytes) {
                 Ok(content) => {
-                    let (mut files, change_sets) = merge_registry(vfs, content, diagnostics);
-                    in_mode = d.setup.change_sets_in(&change_sets, options.mode);
+                    let (mut files, change_sets) =
+                        merge_registry(&self.vfs, content, &mut self.diagnostics);
+                    in_mode = d.setup.change_sets_in(&change_sets, self.options.mode);
                     apply_effective_disabled(&mut files, &in_mode.files_to_enable);
                     data_files = files;
                 }
-                Err(e) => diagnostics.push(
+                Err(e) => self.diagnostics.push(
                     Diagnostic::warning(
                         keys::CONTENT_XML_PARSE_FAILED,
                         format!("content.xml did not parse: {e}"),
@@ -879,13 +971,13 @@ fn mount_dlc(
                     .at(from.clone()),
                 ),
             },
-            None => diagnostics.push(
+            None => self.diagnostics.push(
                 Diagnostic::warning(keys::DATA_FILE_MISSING, format!("{dat} missing"))
                     .at(device.clone()),
             ),
         }
 
-        roots.push(MountRoot {
+        self.roots.push(MountRoot {
             device: device.clone(),
             archive: Arc::clone(&d.archive),
             container: d.container.clone(),
@@ -895,44 +987,9 @@ fn mount_dlc(
             patch: patched_by,
         });
 
-        for n in 1..=d.setup.sub_pack_count {
-            let sub_name = format!("dlc{n}.rpf");
-            match open_sub_pack(install, &d.source, &sub_name, crypto, options, diagnostics) {
-                Some((sub_archive, sub_container, sub_origin, sub_stamp)) => {
-                    // ⚠ Labelled: `locate` says where a file sits by its device's
-                    // label, and an unlabelled one answers a path inside the
-                    // archive that no walk from the install root finds.
-                    //
-                    // ⚠ On `{device}CRC:` too, as `dlc.rpf` is: a content file
-                    // writes a pack's path against either.
-                    let sub_dev = Arc::new(
-                        ArchiveDevice::new(Arc::clone(&sub_archive))
-                            .with_label(sub_container.clone()),
-                    );
-                    vfs.mount(&format!("{device}:"), sub_dev.clone());
-                    vfs.mount(&format!("{device}CRC:"), sub_dev);
-                    roots.push(MountRoot {
-                        device: device.clone(),
-                        archive: sub_archive,
-                        container: sub_container,
-                        origin: sub_origin,
-                        stamp: sub_stamp,
-                        left_out: Vec::new(),
-                        patch: None,
-                    });
-                }
-                None => diagnostics.push(
-                    Diagnostic::warning(
-                        keys::SUB_PACK_MISSING,
-                        format!("sub-pack {sub_name} not found"),
-                    )
-                    .at(device.clone()),
-                ),
-            }
-        }
+        self.mount_sub_packs(&d.source, d.setup.sub_pack_count, &device);
 
-        listed[d.listed_at].state = ListedPackState::Mounted;
-        packs.push(MountedPack {
+        self.packs.push(MountedPack {
             name_hash: d.setup.name_hash.clone(),
             device_name: device,
             setup: d.setup,
@@ -944,12 +1001,51 @@ fn mount_dlc(
         });
     }
 
-    for (container, folder) in folders_left_out {
-        for root in roots.iter_mut().filter(|r| r.container == container) {
-            root.left_out.push(folder.clone());
+    /// Mount `dlc1.rpf` to `dlc{count}.rpf` beside the pack at `source` on its `device`.
+    fn mount_sub_packs(&mut self, source: &DlcSource, count: u32, device: &str) {
+        for n in 1..=count {
+            let sub_name = format!("dlc{n}.rpf");
+            match open_sub_pack(
+                self.install,
+                source,
+                &sub_name,
+                self.crypto,
+                self.options,
+                &mut self.diagnostics,
+            ) {
+                Some((sub_archive, sub_container, sub_origin, sub_stamp)) => {
+                    // ⚠ Labelled: `locate` says where a file sits by its device's
+                    // label, and an unlabelled one answers a path inside the
+                    // archive that no walk from the install root finds.
+                    //
+                    // ⚠ On `{device}CRC:` too, as `dlc.rpf` is: a content file
+                    // writes a pack's path against either.
+                    let sub_dev = Arc::new(
+                        ArchiveDevice::new(Arc::clone(&sub_archive))
+                            .with_label(sub_container.clone()),
+                    );
+                    self.vfs.mount(&format!("{device}:"), sub_dev.clone());
+                    self.vfs.mount(&format!("{device}CRC:"), sub_dev);
+                    self.roots.push(MountRoot {
+                        device: device.to_string(),
+                        archive: sub_archive,
+                        container: sub_container,
+                        origin: sub_origin,
+                        stamp: sub_stamp,
+                        left_out: Vec::new(),
+                        patch: None,
+                    });
+                }
+                None => self.diagnostics.push(
+                    Diagnostic::warning(
+                        keys::SUB_PACK_MISSING,
+                        format!("sub-pack {sub_name} not found"),
+                    )
+                    .at(device.to_string()),
+                ),
+            }
         }
     }
-    Ok(listed)
 }
 
 /// The device a pack mounts on: the one its setup names, else one made from its name.
@@ -1033,53 +1129,6 @@ fn folders_of_a_located_pack(
         }
     }
     folders
-}
-
-fn register_title_update(
-    vfs: &Vfs,
-    mode: Option<MapMode>,
-    packs: &mut Vec<MountedPack>,
-    diagnostics: &mut Diagnostics,
-) {
-    let Some(bytes) = vfs.open("update:/content.xml") else {
-        return;
-    };
-    let content = match ContentXml::parse(&bytes) {
-        Ok(c) => c,
-        Err(e) => {
-            diagnostics.push(
-                Diagnostic::warning(
-                    keys::CONTENT_XML_PARSE_FAILED,
-                    format!("content.xml did not parse: {e}"),
-                )
-                .at("update:"),
-            );
-            return;
-        }
-    };
-    let (mut data_files, change_sets) = merge_registry(vfs, content, diagnostics);
-    // ⚠ The title update's own setup is not read, so this one names no group
-    // and a mode leaves none of its change sets out.
-    let setup = SetupData {
-        name_hash: "TitleUpdate".to_string(),
-        device_name: TITLE_UPDATE_DEVICE.to_string(),
-        ..Default::default()
-    };
-    let in_mode = setup.change_sets_in(&change_sets, mode);
-    apply_effective_disabled(&mut data_files, &in_mode.files_to_enable);
-    for df in &mut data_files {
-        df.filename = expand_platform(&df.filename);
-    }
-    packs.push(MountedPack {
-        name_hash: "TitleUpdate".to_string(),
-        device_name: TITLE_UPDATE_DEVICE.to_string(),
-        setup,
-        data_files,
-        source_path: PathBuf::from("update/update.rpf"),
-        change_sets_left_out: in_mode.left_out,
-        change_sets_unstated: in_mode.unstated,
-        switches: in_mode.switches,
-    });
 }
 
 /// `path` with `%PLATFORM%`, in any case, spelled as the PC build's `x64`.
@@ -1420,32 +1469,22 @@ mod tests {
         )
         .unwrap();
 
-        let mut vfs = Vfs::new();
-        vfs.mount(
+        let install = GtaInstall {
+            root: dir.path().to_path_buf(),
+        };
+        let provider: Arc<dyn RpfCryptoProvider> = Arc::new(NoOpCryptoProvider::new());
+        let mut mounting = Mounting::new(&install, &provider, MountOptions::default());
+        mounting.vfs.mount(
             "common:",
             Arc::new(super::super::folder_device::FolderDevice::new(
                 dir.path().join("common"),
             )),
         );
-        let install = GtaInstall {
-            root: dir.path().to_path_buf(),
-        };
-        let provider: Arc<dyn RpfCryptoProvider> = Arc::new(NoOpCryptoProvider::new());
-        let mut diagnostics = Diagnostics::new();
-        mount_dlc(
-            &install,
-            &provider,
-            &DlcCutoff::All,
-            game,
-            None,
-            MountOptions::default(),
-            &mut vfs,
-            &mut Vec::new(),
-            &mut Vec::new(),
-            &mut diagnostics,
-        )
-        .expect("no level is asked for, so none is refused");
-        diagnostics
+        mounting
+            .mount_dlc(&DlcCutoff::All, game, None)
+            .expect("no level is asked for, so none is refused");
+        mounting
+            .diagnostics
             .messages()
             .iter()
             .filter(|d| d.key == keys::DLC_RPF_MISSING)

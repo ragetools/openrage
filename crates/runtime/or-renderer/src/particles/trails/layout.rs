@@ -1,4 +1,4 @@
-//! The trails of particle batches as the preview lays them out for `particle_trails`, which draws them with the game's own passes.
+//! The trails of particle batches as the preview lays them out for `particles::trails`, which draws them with the game's own passes.
 
 use crate::particles::ParticleBlendMode;
 use std::sync::Arc;

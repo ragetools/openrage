@@ -1,4 +1,4 @@
-//! The models of particle batches as the preview lays them out for `particle_meshes`, which draws them with the game's own passes.
+//! The models of particle batches as the preview lays them out for `particles::meshes`, which draws them with the game's own passes.
 
 use crate::particles::ParticleBlendMode;
 use std::sync::Arc;

@@ -100,6 +100,7 @@ fn target() -> Target {
 }
 
 /// One surface of the sky effect drawn by pass number `pass` of `route`'s technique with `textures`, or `None` where the pack cannot draw it.
+#[allow(clippy::too_many_arguments)]
 fn sky_scene(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
