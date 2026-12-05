@@ -29,7 +29,7 @@ pub(super) fn draw_ydr_drawable_texture(
         empty(ui, "(shader group has no texture dictionary)");
         return;
     };
-    let found = (td.entries.iter().flatten()).find(|t| name_hash(&t.name) == target);
+    let found = (td.entries.iter().flatten()).find(|t| texture_selection_key(&t.name) == target);
     match found {
         Some(tex) => draw_drawable_texture(ui, tex, internals),
         None => empty(ui, "Selection is no longer valid"),

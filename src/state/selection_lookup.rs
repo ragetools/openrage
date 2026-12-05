@@ -89,7 +89,7 @@ pub fn yld_selected_cloth(
     dict.entries.get(index)?.as_deref()
 }
 
-pub fn name_hash(name: &str) -> u64 {
+pub fn texture_selection_key(name: &str) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut h = std::collections::hash_map::DefaultHasher::new();
     name.hash(&mut h);
@@ -104,7 +104,7 @@ pub fn texture_name_for_selection(payload: &DocPayload, selection: SelectionKey)
         .entries
         .iter()
         .flatten()
-        .find(|t| name_hash(&t.name) == target)
+        .find(|t| texture_selection_key(&t.name) == target)
         .map(|t| t.name.clone())
 }
 
@@ -120,7 +120,7 @@ pub fn ypt_texture_name_for_selection(
         dict.entries
             .iter()
             .flatten()
-            .find(|t| name_hash(T::texture_name(t)) == target)
+            .find(|t| texture_selection_key(T::texture_name(t)) == target)
             .map(|t| T::texture_name(t).to_string())
     }, else None)
 }
@@ -143,7 +143,7 @@ pub fn ydr_drawable_texture_name_for_selection(
     fn named<T: Lookup>(drawable: &or_io::gta5::RmcDrawable<T>, target: u64) -> Option<String> {
         let dict = crate::state::textures::drawable_textures(drawable)?;
         (dict.entries.iter().flatten())
-            .find(|t| name_hash(T::texture_name(t)) == target)
+            .find(|t| texture_selection_key(T::texture_name(t)) == target)
             .map(|t| T::texture_name(t).to_string())
     }
     match payload {

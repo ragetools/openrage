@@ -64,7 +64,7 @@ use or_particle_model::domain::PtxDomainShape;
 use crate::platform::file_dialogs;
 use crate::state::explorer::{self, SortKey, SortOrder};
 use crate::state::navigation::Location;
-use crate::state::selection_lookup::name_hash;
+use crate::state::selection_lookup::texture_selection_key;
 use crate::state::{
     capabilities, AppState, DictPart, DocPayload, Document, DocumentId, DocumentKind,
     RpfNodeBacking, RpfNodeId, RpfSessionNode, SelectionKey, YptDomainKind,

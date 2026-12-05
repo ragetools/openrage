@@ -145,7 +145,7 @@ pub(super) fn section_drawable_textures(
                 if filter_active && !name.to_ascii_lowercase().contains(&filter_lc) {
                     continue;
                 }
-                let sel = SelectionKey::DrawableTexture(name_hash(name));
+                let sel = SelectionKey::DrawableTexture(texture_selection_key(name));
                 let selected = state.selection.is_selected(doc_id, sel);
                 let label_color = if selected {
                     theme::ACCENT_TEXT

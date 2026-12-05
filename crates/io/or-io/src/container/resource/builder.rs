@@ -61,7 +61,7 @@ impl DatResourceSizes {
     }
 
     pub fn to_flags(&self) -> Result<u32, Error> {
-        if !self.validate_tail_chunks() {
+        if !self.tail_chunks_valid() {
             return Err(Error::Invalid {
                 what: format!("RSC7 tail chunks for leaf_shift={}", self.leaf_shift),
                 why: format!(
@@ -184,7 +184,7 @@ impl DatResourceSizes {
         self.leaf_shift > 3
     }
 
-    pub fn validate_tail_chunks(&self) -> bool {
+    pub fn tail_chunks_valid(&self) -> bool {
         if self.leaf_shift == 0
             && (self.has_tail2 || self.has_tail4 || self.has_tail8 || self.has_tail16)
         {
@@ -495,7 +495,7 @@ mod tests {
         let flags = dat_encode_resource_flags(4096).expect("it fits");
         let sizes = DatResourceSizes::from_flags(flags);
         assert!(
-            sizes.validate_tail_chunks(),
+            sizes.tail_chunks_valid(),
             "Encoded flags should respect tail restrictions: {:?}",
             sizes
         );
@@ -503,7 +503,7 @@ mod tests {
         let flags = dat_encode_resource_flags(12288).expect("it fits");
         let sizes = DatResourceSizes::from_flags(flags);
         assert!(
-            sizes.validate_tail_chunks(),
+            sizes.tail_chunks_valid(),
             "Encoded flags should respect tail restrictions: {:?}",
             sizes
         );
@@ -511,7 +511,7 @@ mod tests {
         let flags = dat_encode_resource_flags(1_000_000).expect("it fits");
         let sizes = DatResourceSizes::from_flags(flags);
         assert!(
-            sizes.validate_tail_chunks(),
+            sizes.tail_chunks_valid(),
             "Encoded flags should respect tail restrictions: {:?}",
             sizes
         );

@@ -11,7 +11,7 @@ use or_io::codec::texture::GrcTextureFormat;
 use crate::state::document::DocPayload;
 use crate::state::gta6_resource::{drawable_of, texture_name};
 use crate::state::selection::{DictPart, SelectionKey};
-use crate::state::selection_lookup::name_hash;
+use crate::state::selection_lookup::texture_selection_key;
 use crate::state::textures::{
     DocumentTexture, Texture, TextureListing, TextureResolution, TextureSource,
 };
@@ -73,7 +73,7 @@ pub(crate) fn list_with(
             DocumentTexture {
                 selection_id: match entry {
                     Some(hash) => SelectionKey::dict_part(hash, DictPart::Texture(i as u32)),
-                    None => SelectionKey::DrawableTexture(name_hash(&name)),
+                    None => SelectionKey::DrawableTexture(texture_selection_key(&name)),
                 },
                 name,
                 width: held.map_or(0, |t| t.width),
