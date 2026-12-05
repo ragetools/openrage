@@ -7,7 +7,7 @@
 //! `the_key_snapshot_is_in_the_tree_once` holds the tree to that one embed.
 
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 
 use super::extractor::aes_key_from_executable;
 use super::keys::PC_AES_KEY_LEN;
@@ -413,9 +413,10 @@ impl Rdr2CryptoProvider {
     }
 
     fn note_missing(&self, key_id: u32) {
-        if let Ok(mut set) = self.missed.lock() {
-            set.insert(key_id);
-        }
+        self.missed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(key_id);
     }
 
     fn holds(&self, key_id: u32) -> bool {
@@ -475,10 +476,8 @@ impl Rdr2CryptoProvider {
 
 impl RpfCryptoProvider for Rdr2CryptoProvider {
     fn missing_keys(&self) -> Vec<u32> {
-        self.missed
-            .lock()
-            .map(|set| set.iter().copied().collect())
-            .unwrap_or_default()
+        let missed = self.missed.lock().unwrap_or_else(PoisonError::into_inner);
+        missed.iter().copied().collect()
     }
 
     fn supports(&self, encryption: RpfEncryption) -> bool {

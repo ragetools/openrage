@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 
 use or_io::gta5::shaders::fxc::{DxbcBlob, GrcEffect, GrcProgramStage};
 use or_renderer::game_shaders::link::match_interpolation;
@@ -186,14 +186,15 @@ fn build_pipelines(
                         compile_linked(compiler, vertex, pixel.as_ref())
                     }))
                     .unwrap_or_else(|_| Err("building the pipeline panicked".into()));
-                    if let Ok(mut all) = results.lock() {
-                        all.insert(pair.key.clone(), result);
-                    }
+                    results
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .insert(pair.key.clone(), result);
                 }
             });
         }
     });
-    results.into_inner().unwrap_or_default()
+    results.into_inner().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Judge every program of `effects`, then each pass, and with a `compiler` build the passes of a vertex and a pixel stage as pipelines.
@@ -221,14 +222,14 @@ pub(crate) fn check_effects(
                 while let Some(&(e, p)) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
                     let program = &effects[e].0.programs[p];
                     let outcome = judge(blob_of(effects, e, p), program.stage, compiler);
-                    if let Ok(mut all) = outcomes.lock() {
-                        all[e][p] = Some(outcome);
-                    }
+                    outcomes.lock().unwrap_or_else(PoisonError::into_inner)[e][p] = Some(outcome);
                 }
             });
         }
     });
-    let outcomes = outcomes.into_inner().unwrap_or_default();
+    let outcomes = outcomes
+        .into_inner()
+        .unwrap_or_else(PoisonError::into_inner);
     for (e, (effect, _)) in effects.iter().enumerate() {
         tally.add_effect(effect, &|p| outcomes[e][p].clone());
     }

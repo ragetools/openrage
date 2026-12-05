@@ -6,7 +6,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use glam::{Mat4, Quat, Vec3};
 use or_io::container::rpf::{GtaViKeys, NameResolver};
@@ -14,6 +14,7 @@ use or_io::gta6::cutscene::sample::{self, ClipSource};
 use or_io::gta6::cutscene::{self, Cutscene, Play, SceneFile};
 use or_title::gta6_cutscenes::{self as catalogue, Row};
 
+use crate::state::jobs::lock;
 use crate::state::rpf::Rpf9Session;
 use crate::state::rpf9_scan::rpf9_table;
 
@@ -21,10 +22,6 @@ pub(crate) mod cast;
 
 /// A worker's answer, there once it is in.
 type Slot<T> = Arc<Mutex<Option<T>>>;
-
-fn lock<T>(slot: &Slot<T>) -> MutexGuard<'_, Option<T>> {
-    slot.lock().unwrap_or_else(|p| p.into_inner())
-}
 
 /// The cutscenes of one install, listed on a worker.
 #[derive(Default)]

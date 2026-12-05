@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use or_io::container::rpf::{Rpf9Role, Rpf9Signature};
 use or_io::gta6::anim::{
@@ -15,6 +15,7 @@ use or_io::gta6::headerless::{
 };
 
 use super::AnimSession;
+use crate::state::jobs::lock;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The first bone of every face skeleton.
@@ -29,10 +30,6 @@ type FaceSkeletons = BTreeMap<PathBuf, Vec<(u32, Skeleton)>>;
 pub(super) struct FaceCache {
     faces: Arc<Mutex<FaceSkeletons>>,
     expressions: Arc<Mutex<BTreeMap<PathBuf, Expressions>>>,
-}
-
-fn lock<T>(map: &Mutex<T>) -> MutexGuard<'_, T> {
-    map.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// What a headerless body opened from a scan adds to what the Animation workspace plays with.

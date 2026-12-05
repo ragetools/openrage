@@ -16,7 +16,7 @@ use or_job::{Cancel, Progress};
 
 use crate::state::document::{DocPayload, HexDocument, MetaDocument};
 use crate::state::extract_job::{run_extraction, ExtractItem, OnClash};
-use crate::state::jobs::{file_name, JobKind, RunningJob};
+use crate::state::jobs::{file_name, lock, JobKind, RunningJob};
 use crate::state::rpf::Rpf9Session;
 use crate::state::rpf9_counted_names::counted_scan;
 use crate::state::rpf9_kept::Kept;
@@ -294,12 +294,6 @@ impl Drop for Rpf9ScanDocument {
     fn drop(&mut self) {
         self.cancel.set();
     }
-}
-
-fn lock(found: &Mutex<Found>) -> MutexGuard<'_, Found> {
-    found
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Scan the file from `start` a slice at a time, publishing each slice's rows, until it ends or is

@@ -17,7 +17,7 @@ use or_io::gta6::text::{TextItem, TextQuery};
 use or_io::gta6::text_language::{read_table, tables_of, LanguageTable};
 use or_job::{Cancel, Progress};
 
-use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
+use crate::state::jobs::{file_name, lock, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
 use crate::state::rpf_archive_open::tree_verbs::{
     as_read_said, patched_said, plan_save, with_kept, write_planned, Found as RowAt, Replaced,
@@ -82,10 +82,6 @@ pub(super) struct TextSearchCache {
     saved: std::sync::Arc<Mutex<Vec<Result<String, String>>>>,
     /// The body a line opened and the key to show in it, until its view is drawn.
     focus: std::sync::Arc<Mutex<Option<(PathBuf, u32)>>>,
-}
-
-fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
-    held.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Why a search or a save is not started while one runs.

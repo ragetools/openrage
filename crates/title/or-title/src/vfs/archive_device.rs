@@ -1,5 +1,5 @@
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use super::device::FileDevice;
 use super::path::is_archive_segment;
@@ -142,7 +142,10 @@ impl ArchiveDevice {
 
     /// How many nested archives this device is holding open.
     pub fn nested_cache_len(&self) -> usize {
-        self.nested_cache.lock().map(|g| g.len()).unwrap_or(0)
+        self.nested_cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .len()
     }
 
     /// The entries of one directory in archive order; `None` when `relative_dir` names no directory.
@@ -261,9 +264,10 @@ impl FileDevice for ArchiveDevice {
     }
 
     fn invalidate(&self) {
-        if let Ok(mut guard) = self.nested_cache.lock() {
-            guard.clear();
-        }
+        self.nested_cache
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
     }
 }
 
@@ -480,15 +484,18 @@ fn open_nested_cached(
     cache: &NestedCache,
 ) -> or_io::Result<Arc<RpfArchive>> {
     let key = normalise(nested_display);
-    if let Ok(mut guard) = cache.lock() {
-        if let Some(existing) = guard.get(&key) {
-            return Ok(existing);
-        }
+    if let Some(existing) = cache
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .get(&key)
+    {
+        return Ok(existing);
     }
     let nested = Arc::new(parent.open_nested(entry_index)?);
-    if let Ok(mut guard) = cache.lock() {
-        guard.insert(key, Arc::clone(&nested));
-    }
+    cache
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(key, Arc::clone(&nested));
     Ok(nested)
 }
 
