@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use super::*;
-use crate::state::gta6_install_scan::{self as install, Hit, InstallFind, InstallFound, MOST_HITS};
+use crate::state::gta6::install::gta6_install_scan::{
+    self as install, Hit, InstallFind, InstallFound, MOST_HITS,
+};
 use crate::state::rpf9_scan::rpf9_table::gta6_keys_held::{gta6_keys, Gta6Keys};
 use crate::state::rpf9_scan::{Ended, RowKind};
 use crate::ui::panels::inspector::rpf9_row_kind_label as kind_label;
@@ -61,7 +63,7 @@ fn fallback(ui: &mut egui::Ui, state: &mut AppState, root: &Path, keys: &Gta6Key
 /// The names harvest of the folder at `root`: its button, or its Stop while it runs, and how many
 /// names are held.
 fn names_row(ui: &mut egui::Ui, state: &mut AppState, root: &Path) {
-    use crate::state::gta6_names;
+    use crate::state::gta6::install::gta6_names;
     ui.horizontal_wrapped(|ui| {
         ui.strong(tr!("Names"));
         if gta6_names::harvesting(&state.gta6.install) {
@@ -97,7 +99,8 @@ fn is_gta_vi(ui: &egui::Ui, root: &Path) -> bool {
         return known;
     }
     let game = or_title::Game::detect_from_root(root);
-    let known = root.is_dir() && game.is_some_and(crate::state::gta_vi::read_by_scan);
+    let known =
+        root.is_dir() && game.is_some_and(crate::state::gta6::install::gta_vi::read_by_scan);
     ui.data_mut(|d| d.insert_temp(id, known));
     known
 }

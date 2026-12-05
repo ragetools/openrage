@@ -383,7 +383,7 @@ impl AppState {
     pub fn harvest_names_of_the_open_gta6_folder(&mut self) {
         let is_gta_vi = |folder: &PathBuf| {
             let game = or_title::Game::detect_from_root(folder);
-            folder.is_dir() && game.is_some_and(crate::state::gta_vi::read_by_scan)
+            folder.is_dir() && game.is_some_and(crate::state::gta6::install::gta_vi::read_by_scan)
         };
         let tabs = (self.active_document().into_iter()).chain(self.documents.iter());
         let root = tabs.filter_map(|doc| doc.path.clone()).find(is_gta_vi);

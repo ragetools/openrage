@@ -109,8 +109,8 @@ pub fn view_of(find: &Rpf9ScanFind) -> Result<View, String> {
             archive = format!("{archive:#X}"),
             end = format!("{:#X}", find.offset + find.span),
         )),
-        Rpf9BodyKind::FirstEntry { .. } if crate::state::gta6_first_entry::ends(find) => {
-            Err(crate::state::gta6_first_entry::banner(find))
+        Rpf9BodyKind::FirstEntry { .. } if crate::state::gta6::install::gta6_first_entry::ends(find) => {
+            Err(crate::state::gta6::install::gta6_first_entry::banner(find))
         }
         Rpf9BodyKind::FirstEntry { .. } => Err(tr!(
             "The first entry after an archive's table, where its header puts it. Its bytes start no format the scan knows and where it ends is not known, so no view shows it."

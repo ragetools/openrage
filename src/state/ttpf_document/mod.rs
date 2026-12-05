@@ -48,7 +48,11 @@ pub(crate) fn known_name(
     key: u64,
 ) -> Option<String> {
     let learned = names(ttpf).get(&key).cloned();
-    named_by(learned, &super::gta6_names::vocabulary(install), key)
+    named_by(
+        learned,
+        &super::gta6::install::gta6_names::vocabulary(install),
+        key,
+    )
 }
 
 pub(super) fn named_by(
@@ -156,7 +160,7 @@ impl TtpfDocument {
         if known_name(&self.ttpf, &self.install, entry.key).is_some() {
             return None;
         }
-        super::gta6_names::texture_use_label(&self.install, entry.key)
+        super::gta6::install::gta6_names::texture_use_label(&self.install, entry.key)
     }
 
     /// The texture [`Self::name`] names, or whose key a name of the user's hashes to.

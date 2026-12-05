@@ -134,13 +134,14 @@ pub(crate) fn of_index(
     let maps = (index.maps.iter()).filter(|m| at_rest.allows(m)).map(|m| {
         let (low, high) = m.boxes().entities;
         Counted {
-            head: crate::state::gta6_names::name32(install, m.name).and_then(|name| head_of(&name)),
+            head: crate::state::gta6::install::gta6_names::name32(install, m.name)
+                .and_then(|name| head_of(&name)),
             middle: (low + high) / 2.0,
             top: high.z,
             side: (high.x - low.x).max(high.y - low.y),
         }
     });
-    let vocabulary = crate::state::gta6_names::vocabulary(install);
+    let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(install);
     places(maps, MOST, &|at| {
         super::map::place_at(index, &vocabulary, at)
     })

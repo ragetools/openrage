@@ -175,7 +175,9 @@ fn draw_game_row(
                         } else {
                             tr!("Open as a folder")
                         });
-                        if !profile.is_supported() || crate::state::gta_vi::read_by_scan(game) {
+                        if !profile.is_supported()
+                            || crate::state::gta6::install::gta_vi::read_by_scan(game)
+                        {
                             open = open.on_hover_text(profile.description());
                         }
                         if open.clicked() {

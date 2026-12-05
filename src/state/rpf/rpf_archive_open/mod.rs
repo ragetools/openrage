@@ -25,7 +25,7 @@ pub(in crate::state) fn open_archive_from_disk_with(
     };
     let opened = RpfArchive::open_with(path, crypto);
     opened.map(Arc::new).map_err(|e| {
-        crate::state::gta_vi::rpf9_unopened_at(path, &e)
+        crate::state::gta6::install::gta_vi::rpf9_unopened_at(path, &e)
             .unwrap_or_else(|| format!("open '{}': {e}", path.display()))
     })
 }
@@ -41,7 +41,8 @@ pub(in crate::state) fn gta6_tree(
     let crypto = gta6_crypto(rpf9, path)?;
     let opened = RpfArchive::open_with(path, crypto)
         .map_err(|e| {
-            crate::state::gta_vi::rpf9_unopened_at(path, &e).unwrap_or_else(|| e.to_string())
+            crate::state::gta6::install::gta_vi::rpf9_unopened_at(path, &e)
+                .unwrap_or_else(|| e.to_string())
         })
         .and_then(crate::state::rpf_session::RpfDocument::new);
     match opened {

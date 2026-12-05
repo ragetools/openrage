@@ -75,7 +75,7 @@ fn draw_game_row(ui: &mut egui::Ui, state: &mut AppState, game: Game) {
             if is_active {
                 ui.colored_label(theme::SUCCESS, tr!("(active)"));
             }
-            if crate::state::gta_vi::read_by_scan(game) {
+            if crate::state::gta6::install::gta_vi::read_by_scan(game) {
                 let keys = crate::state::rpf9_scan::rpf9_table::gta6_keys_held::gta6_keys(
                     &state.gta6.rpf9,
                 );

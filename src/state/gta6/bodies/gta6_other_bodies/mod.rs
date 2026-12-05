@@ -106,7 +106,9 @@ pub(in crate::state) fn payload(
             nodes::keep(bodies, path, outline);
             lines
         }
-        OtherBody::ObjectTrees => crate::state::gta6_object_trees::lines(install, bytes)?,
+        OtherBody::ObjectTrees => {
+            crate::state::gta6::install::gta6_object_trees::lines(install, bytes)?
+        }
     };
     Ok(crate::state::document_io::text_payload(
         path,
@@ -160,7 +162,7 @@ fn move_lines(
     let mut lines = vec![
         tr!(
             "A GTA VI MoVE network at version 0x13 whose name hash is {hash}: lists of {a}, {b} and {d} entries, then a root node of type {kind}, index {index} and id {id}.",
-            hash = crate::state::gta6_names::said32(install, head.name_hash),
+            hash = crate::state::gta6::install::gta6_names::said32(install, head.name_hash),
             a = head.list_a.len(),
             b = head.list_b.len(),
             d = head.list_d.len(),
@@ -494,7 +496,7 @@ fn named(install: &crate::state::gta6::install::InstallSession, hash: u32) -> St
 
 /// The name the harvested text holds for `hash`, marked as from the text.
 fn text_name(install: &crate::state::gta6::install::InstallSession, hash: u32) -> Option<String> {
-    crate::state::gta6_names::name32(install, hash).map(|name| from_the_text(&name))
+    crate::state::gta6::install::gta6_names::name32(install, hash).map(|name| from_the_text(&name))
 }
 
 fn from_the_text(name: &str) -> String {

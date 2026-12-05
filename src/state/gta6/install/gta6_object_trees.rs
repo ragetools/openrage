@@ -34,7 +34,7 @@ pub(in crate::state) fn lines(
             "{key}: a root of type {tag}, alone in its tree; it points at [{children}]",
             "{key}: a root of type {tag} and {count} objects in its tree; it points at [{children}]",
             tree.len(),
-            key = crate::state::gta6_names::said32(install, root.key),
+            key = crate::state::gta6::install::gta6_names::said32(install, root.key),
             tag = format!("{:#010X}", root.type_tag),
             children = children.join(", "),
         ));

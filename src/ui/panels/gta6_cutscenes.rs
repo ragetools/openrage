@@ -172,7 +172,8 @@ fn kind_label(kind: EntityKind) -> &'static str {
 
 /// Draw the panel: with no GTA VI folder set, what to do about it.
 pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
-    let Some(root) = crate::state::gta_vi::install(&state.prefs).map(|(_, root)| root.clone())
+    let Some(root) =
+        crate::state::gta6::install::gta_vi::install(&state.prefs).map(|(_, root)| root.clone())
     else {
         theme::empty_message(
             ui,

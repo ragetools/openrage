@@ -174,7 +174,7 @@ pub(super) fn photograph(
     options: &Options,
     tally: &mut Tally,
 ) -> Result<(), String> {
-    let root = crate::state::gta_vi::install(&state.prefs)
+    let root = crate::state::gta6::install::gta_vi::install(&state.prefs)
         .map(|(_, root)| root.clone())
         .ok_or("no GTA VI build is set; open one in OpenRage first")?;
     let only = match only {

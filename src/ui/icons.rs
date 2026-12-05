@@ -241,7 +241,7 @@ pub fn rpf_node_icon(
         RpfNodeBacking::Archive {
             open_error: Some(error),
             ..
-        } if !crate::state::gta_vi::is_rpf9_refusal(error) => IconBadge::new(
+        } if !crate::state::gta6::install::gta_vi::is_rpf9_refusal(error) => IconBadge::new(
             ph::ARCHIVE,
             theme::STATE_ERROR.get(),
             tr!("RPF archive (failed to open)"),

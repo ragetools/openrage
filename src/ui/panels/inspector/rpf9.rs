@@ -20,8 +20,8 @@ pub(super) fn draw_rpf9(ui: &mut egui::Ui, state: &mut AppState, doc_id: Documen
         Some(header) => {
             ui.heading(tr!("GTA VI Archive"));
             ui.separator();
-            ui.label(crate::state::gta_vi::rpf9_why());
-            ui.label(crate::state::gta_vi::rpf9_facts(header));
+            ui.label(crate::state::gta6::install::gta_vi::rpf9_why());
+            ui.label(crate::state::gta6::install::gta_vi::rpf9_facts(header));
             if nested {
                 ui.label(tr!(
                     "It is nested in {file} at {at}, and the offsets below are that file's.",
@@ -175,7 +175,7 @@ pub(super) fn draw_scan_rows(ui: &mut egui::Ui, state: &mut AppState, doc_id: Do
     list.seek(&found.rows);
     let filtering = list.filtering(found.rows.len());
     let (jumped, scroll) = (list.jumped, std::mem::take(&mut list.scroll));
-    let names = crate::state::gta6_names::labels(&state.gta6.install, &scan.path);
+    let names = crate::state::gta6::install::gta6_names::labels(&state.gta6.install, &scan.path);
     let name_of = |row: &Row| match row {
         Row::Body(find) => names.get(&find.offset).map(String::as_str),
         Row::Missing { .. } => None,

@@ -4,8 +4,8 @@
 use super::*;
 use crate::state::{
     document_io, gta6::audio::gta6_dialogue, gta6::audio::gta6_text,
-    gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource, gta6::particles::gta6_particles,
-    gta6_effect_facts, gta6_entry_skeletons, gta6_face, gta6_head, gta6_name_pool,
+    gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource, gta6::install::gta6_name_pool,
+    gta6::particles::gta6_particles, gta6_effect_facts, gta6_entry_skeletons, gta6_face, gta6_head,
     gta6_weapon_parts, ttpf_document,
 };
 
@@ -147,7 +147,7 @@ pub(super) fn body_payload(
                     label,
                     extension: Some(if fragment { "#ft" } else { "#dr" }),
                 };
-                crate::state::gta6_learned_names::learn(
+                crate::state::gta6::install::gta6_learned_names::learn(
                     &gta6.install,
                     archive,
                     find.offset,

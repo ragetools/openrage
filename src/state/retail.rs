@@ -117,7 +117,7 @@ fn holds_install_marker(dir: &Path) -> bool {
 /// Whether `path` is, or is under, an install of GTA VI: a configured one, as spelled or resolved,
 /// or a folder its profile claims.
 fn in_a_gta_vi_install(path: &Path, prefs: &Prefs) -> bool {
-    let gta_vi = |game: Game| game.is_gta_vi() || super::gta_vi::read_by_scan(game);
+    let gta_vi = |game: Game| game.is_gta_vi() || super::gta6::install::gta_vi::read_by_scan(game);
     (Game::all().filter(|&game| gta_vi(game)))
         .filter_map(|game| prefs.game_paths.get(game))
         .any(|root| inside(root, path))

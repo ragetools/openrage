@@ -332,7 +332,7 @@ fn install_of(path: &Path) -> Option<PathBuf> {
     path.ancestors()
         .find(|dir| {
             let game = || or_title::Game::detect_from_root(dir);
-            dir.is_dir() && game().is_some_and(crate::state::gta_vi::read_by_scan)
+            dir.is_dir() && game().is_some_and(crate::state::gta6::install::gta_vi::read_by_scan)
         })
         .map(Path::to_path_buf)
 }

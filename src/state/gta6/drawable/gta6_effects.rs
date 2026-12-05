@@ -250,7 +250,7 @@ impl AppState {
     /// Start reading the effects of the GTA VI install folder's `shaders.rpf` once for each folder
     /// set, unless the app already knows effects.
     fn start_install_effects(&self) {
-        let Some((_, root)) = crate::state::gta_vi::install(&self.prefs) else {
+        let Some((_, root)) = crate::state::gta6::install::gta_vi::install(&self.prefs) else {
             return;
         };
         if !crate::state::gta6::bodies::gta6_resource::kept_effects_ready(&self.gta6.bodies) {
@@ -279,7 +279,7 @@ impl AppState {
             .collect();
         // ⚠ Only by the state whose folder it was started for: another state of the process would
         // say the end in its own job list, and the one that asked would wait for it for ever.
-        let root = crate::state::gta_vi::install(&self.prefs).map(|(_, root)| root);
+        let root = crate::state::gta6::install::gta_vi::install(&self.prefs).map(|(_, root)| root);
         if let Some((_, read)) =
             (install_read(&self.gta6.drawable).as_mut()).filter(|(of, _)| root == Some(of))
         {

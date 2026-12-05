@@ -173,7 +173,7 @@ fn rows_used_by(
     if needle.is_empty() {
         return None;
     }
-    let uses = crate::state::gta6_names::texture_uses(install);
+    let uses = crate::state::gta6::install::gta6_names::texture_uses(install);
     let entries = &ttpf.pack.entries;
     let stamp: UsedByStamp = (needle, Arc::as_ptr(&uses) as usize, entries.len());
     let id = egui::Id::new(("ttpf_used_by_rows", doc_id));
@@ -182,7 +182,7 @@ fn rows_used_by(
         return Some(rows);
     }
     let keys = entries.iter().map(|entry| entry.key);
-    let rows = Arc::new(crate::state::gta6_names::used_by_model(
+    let rows = Arc::new(crate::state::gta6::install::gta6_names::used_by_model(
         keys, &uses, &stamp.0,
     ));
     ui.data_mut(|d| d.insert_temp(id, (stamp, rows.clone())));

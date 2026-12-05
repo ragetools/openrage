@@ -111,7 +111,7 @@ impl Tables<'_> {
                             let [x, y, z] = element.position;
                             let [a, b, c] = element.rotation;
                             leaf_row(ui, |ui| {
-                                ui.label(crate::state::gta6_names::said32(
+                                ui.label(crate::state::gta6::install::gta6_names::said32(
                                     self.install,
                                     element.archetype,
                                 ));
@@ -120,7 +120,7 @@ impl Tables<'_> {
                                     at = format!("{at:#X}"),
                                     position = format!("{x:.3} {y:.3} {z:.3}"),
                                     rotation = format!("{a:.3} {b:.3} {c:.3}"),
-                                    link = crate::state::gta6_names::said32(self.install, element.link)
+                                    link = crate::state::gta6::install::gta6_names::said32(self.install, element.link)
                                 )));
                             });
                         }

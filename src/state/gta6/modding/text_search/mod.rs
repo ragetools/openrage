@@ -361,7 +361,8 @@ impl AppState {
         let path = self.document(doc_id)?.path.as_deref()?;
         let (archive, _) = scanned_body(path)?;
         let is_gta_vi = |dir: &Path| {
-            or_title::Game::detect_from_root(dir).is_some_and(crate::state::gta_vi::read_by_scan)
+            or_title::Game::detect_from_root(dir)
+                .is_some_and(crate::state::gta6::install::gta_vi::read_by_scan)
         };
         let install = archive.ancestors().skip(1).find(|&dir| is_gta_vi(dir));
         install.or(archive.parent()).map(Path::to_path_buf)

@@ -35,7 +35,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 fn scanned_title_of_the_tab(state: &AppState) -> Option<Game> {
     let path = state.active_document()?.path.as_deref()?;
     Game::all().find(|&game| {
-        crate::state::gta_vi::read_by_scan(game)
+        crate::state::gta6::install::gta_vi::read_by_scan(game)
             && (state.prefs.game_paths.get(game)).is_some_and(|root| path.starts_with(root))
     })
 }
@@ -49,7 +49,7 @@ fn world_title(state: &AppState) -> Option<Game> {
             .failed
             .is_some()
     };
-    let (build, _) = crate::state::gta_vi::install(&state.prefs)?;
+    let (build, _) = crate::state::gta6::install::gta_vi::install(&state.prefs)?;
     (shown && !failed()).then_some(build)
 }
 

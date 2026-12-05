@@ -439,7 +439,7 @@ impl RenderBridge {
         use crate::state::gta6_shaders;
         // The install's folder where one is set, else the folder above the drawable's own archive.
         let install = || {
-            let set = crate::state::gta_vi::install(&state.prefs)
+            let set = crate::state::gta6::install::gta_vi::install(&state.prefs)
                 .map(|(_, root)| root.join("shaders.rpf"));
             set.or_else(|| {
                 let path = state.document(doc)?.path.as_deref()?;

@@ -17,7 +17,7 @@ pub(crate) fn activate_game_and_wait(
     frame: impl FnMut(&mut AppState) -> Result<(), String>,
 ) -> Result<(), String> {
     // ⚠ A title read by scan has nothing to mount: its folder is set, as Settings ▸ Games sets it.
-    if crate::state::gta_vi::read_by_scan(game) {
+    if crate::state::gta6::install::gta_vi::read_by_scan(game) {
         state.prefs.game_paths.set(game, Some(root.to_path_buf()));
         return Ok(());
     }

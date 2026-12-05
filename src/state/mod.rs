@@ -49,10 +49,6 @@ pub(crate) use gta6::drawable::{
     gta6_material_layout, gta6_morph, gta6_selected, gta6_shaders, gta6_summaries,
     gta6_weapon_parts,
 };
-pub(crate) use gta6::install::{
-    gta6_first_entry, gta6_install_harvest, gta6_install_scan, gta6_key_words, gta6_learned_names,
-    gta6_name_pool, gta6_names, gta6_object_trees, gta6_small, gta_vi,
-};
 pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};
 pub mod install_journal;
 mod install_lifecycle;
@@ -367,7 +363,7 @@ impl AppState {
             .or_else(|| gta_install_root_from_prefs(&state.prefs))
         {
             let game = state.prefs.active_game.unwrap_or(Game::GtaVLegacy);
-            if let Some(why) = gta_vi::refused_install(game, &root) {
+            if let Some(why) = gta6::install::gta_vi::refused_install(game, &root) {
                 state.show_error_toast(why);
             } else if root.is_dir() {
                 let install = state.open_game_root(root);
@@ -441,7 +437,7 @@ impl AppState {
         if or_title::game::registry::detect(&folder).is_some() {
             self.decline_adoption(&folder);
         }
-        match gta_vi::plain_folder_note(&self.gta6.rpf9, &folder) {
+        match gta6::install::gta_vi::plain_folder_note(&self.gta6.rpf9, &folder) {
             Some((note, true)) => self.show_warning_toast(note),
             Some((note, false)) => self.show_info_toast(note),
             None => self.show_toast("Folder opened"),

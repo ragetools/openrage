@@ -15,7 +15,7 @@ use crate::ui::theme;
 const POLL: Duration = Duration::from_millis(200);
 
 pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderBridge>) {
-    if crate::state::gta_vi::install(&state.prefs).is_none() {
+    if crate::state::gta6::install::gta_vi::install(&state.prefs).is_none() {
         empty(
             ui,
             tr!("Open a GTA VI build to put characters together from its outfit kits."),

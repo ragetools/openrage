@@ -122,9 +122,9 @@ pub(in crate::state) fn facts(
             size = or_job::human_bytes(b.len),
             key = format!("{:016X}", b.key),
         )),
-        Resource::KeyedBlobDescriptor(d) => crate::state::gta6_small::descriptor_lines(&d, &mut lines),
-        Resource::AssetIndex(a) => crate::state::gta6_small::index_lines(install, &a, &mut lines),
-        Resource::NeighbourTable(n) => crate::state::gta6_small::neighbour_lines(&n, &mut lines),
+        Resource::KeyedBlobDescriptor(d) => crate::state::gta6::install::gta6_small::descriptor_lines(&d, &mut lines),
+        Resource::AssetIndex(a) => crate::state::gta6::install::gta6_small::index_lines(install, &a, &mut lines),
+        Resource::NeighbourTable(n) => crate::state::gta6::install::gta6_small::neighbour_lines(&n, &mut lines),
         Resource::ParticleEffects(list) => lines.extend(crate::state::gta6::particles::gta6_particles::lines(&list)),
     }
     Ok(lines.join("\n"))
@@ -188,7 +188,7 @@ fn record_lines(
         let values: Vec<String> = b.values.iter().map(f32::to_string).collect();
         tr!(
             "Bone {bone}: kind {kind}, flags {flags}, values {values}.",
-            bone = crate::state::gta6_names::said32(install, b.bone),
+            bone = crate::state::gta6::install::gta6_names::said32(install, b.bone),
             kind = b.kind,
             flags = format!("{:#010X}", b.flags),
             values = values.join(", "),
