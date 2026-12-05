@@ -273,13 +273,11 @@ impl AppState {
             return;
         };
         if let RpfNodeBacking::Archive {
-            scanned,
             open_error,
             recovered_hint,
             ..
         } = &mut node.backing
         {
-            let _ = scanned;
             *open_error = Some(error);
             *recovered_hint = None;
         }

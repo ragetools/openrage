@@ -29,7 +29,7 @@ pub(super) fn draw_ypt_behaviour_mut<T: ParticleTarget>(
         ui.label(
             egui::RichText::new(format!(
                 "Behaviour: {} ({})",
-                behaviour_type_name(behaviour),
+                behaviour_label(behaviour),
                 rule_name
             ))
             .strong()
@@ -549,7 +549,8 @@ fn members(ui: &mut egui::Ui, behaviour: &mut or_particle_model::Behaviour, gta6
     });
     dirty
 }
-fn behaviour_type_name(behaviour: &or_particle_model::Behaviour) -> &'static str {
+/// The name a behaviour is shown under in the inspector and the hierarchy.
+pub(crate) fn behaviour_label(behaviour: &or_particle_model::Behaviour) -> &'static str {
     use or_particle_model::Behaviour;
     match behaviour {
         Behaviour::Acceleration(_) => "Acceleration",

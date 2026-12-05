@@ -20,7 +20,6 @@ pub struct ReplaceJob {
 /// A finished or cancelled replace; `after` is `None` when it was cancelled.
 pub struct ReplaceUpdate {
     pub gen: u64,
-    pub match_count: usize,
     pub before: Arc<Rope>,
     pub after: Option<Arc<Rope>>,
 }
@@ -79,7 +78,6 @@ fn run_one_job(job: ReplaceJob, update_tx: &SyncSender<ReplaceUpdate>) {
     if job.cancel.load(std::sync::atomic::Ordering::Relaxed) {
         let _ = update_tx.send(ReplaceUpdate {
             gen: job.gen,
-            match_count: 0,
             before: rope,
             after: None,
         });
@@ -99,7 +97,6 @@ fn run_one_job(job: ReplaceJob, update_tx: &SyncSender<ReplaceUpdate>) {
         if job.cancel.load(std::sync::atomic::Ordering::Relaxed) {
             let _ = update_tx.send(ReplaceUpdate {
                 gen: job.gen,
-                match_count: 0,
                 before: rope,
                 after: None,
             });
@@ -128,7 +125,6 @@ fn run_one_job(job: ReplaceJob, update_tx: &SyncSender<ReplaceUpdate>) {
     let after = Arc::new(builder.finish());
     let _ = update_tx.send(ReplaceUpdate {
         gen: job.gen,
-        match_count: matches.len(),
         before: rope,
         after: Some(after),
     });
@@ -175,7 +171,6 @@ mod tests {
             thread::sleep(std::time::Duration::from_millis(5));
         };
         assert_eq!(u1.gen, 1);
-        assert_eq!(u1.match_count, 2);
         assert_eq!(u1.after.unwrap().to_string(), "baz 12 bar 34 baz");
 
         let q2 = build_query(
@@ -206,7 +201,6 @@ mod tests {
             thread::sleep(std::time::Duration::from_millis(5));
         };
         assert_eq!(u2.gen, 2);
-        assert_eq!(u2.match_count, 2);
         assert_eq!(u2.after.unwrap().to_string(), "foo [12] bar [34] foo");
     }
 }

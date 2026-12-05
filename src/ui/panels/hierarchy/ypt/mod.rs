@@ -10,6 +10,7 @@ use ops::*;
 
 use super::*;
 use crate::state::particle_target::{on_particle_target, ParticleTarget};
+use crate::ui::panels::inspector::behaviour_label;
 use or_io::gta5::particle::{PtxDomainObj, PtxEffectRule, PtxEventEmitter, PtxFxList};
 use or_particle_model::list;
 
@@ -663,7 +664,7 @@ fn ypt_section_particle_rules<T: ParticleTarget>(
                             };
                             let b_job = icons::icon_label_small(
                                 &icons::ypt_icon(YptItem::Behaviour),
-                                behaviour_name(behaviour),
+                                behaviour_label(behaviour),
                                 b_color.into(),
                             );
                             let r = leaf_row(ui, |ui| ui.selectable_label(b_selected, b_job));
@@ -871,39 +872,4 @@ fn link_chip(
         })
         .inner
     });
-}
-
-fn behaviour_name(behaviour: &or_particle_model::Behaviour) -> &'static str {
-    use or_particle_model::Behaviour;
-    match behaviour {
-        Behaviour::Acceleration(_) => "Acceleration",
-        Behaviour::Velocity(_) => "Velocity",
-        Behaviour::Rotation(_) => "Rotation",
-        Behaviour::RotationSpeed(_) => "Rotation Speed",
-        Behaviour::Colour(_) => "Colour",
-        Behaviour::Size(_) => "Size",
-        Behaviour::AnimateTexture(_) => "Animate Texture",
-        Behaviour::FadeIn(_) => "Fade In",
-        Behaviour::FadeOut(_) => "Fade Out",
-        Behaviour::Noise(_) => "Noise",
-        Behaviour::Wind(_) => "Wind",
-        Behaviour::Dampening(_) => "Dampening",
-        Behaviour::Gravity(_) => "Gravity",
-        Behaviour::Collision(_) => "Collision",
-        Behaviour::Attractor(_) => "Attractor",
-        Behaviour::DrawSprite(_) => "Draw Sprite",
-        Behaviour::DrawTrail(_) => "Draw Trail",
-        Behaviour::DrawModel(_) => "Draw Model",
-        Behaviour::Decal(_) => "Decal",
-        Behaviour::FogVolume(_) => "Fog Volume",
-        Behaviour::Light(_) => "Light",
-        Behaviour::Liquid(_) => "Liquid",
-        Behaviour::River(_) => "River",
-        Behaviour::DecalPool(_) => "Decal Pool",
-        Behaviour::Age(_) => "Age",
-        Behaviour::Pause(_) => "Pause",
-        Behaviour::ZCulling(_) => "Z Culling",
-        Behaviour::MatrixWeight(_) => "Matrix Weight",
-        Behaviour::Unknown { .. } => "Unknown",
-    }
 }

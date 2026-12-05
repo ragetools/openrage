@@ -84,24 +84,18 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderB
         .map(|p| gizmo_rect.contains(p))
         .unwrap_or(false);
 
+    let camera = camera_inputs(ui, &response);
     let mut inputs = CameraInputs::default();
     if !press_in_gizmo {
-        if response.dragged_by(egui::PointerButton::Middle)
-            || (response.dragged_by(egui::PointerButton::Primary)
-                && ui.input(|i| i.modifiers.shift))
-        {
-            inputs.pan = response.drag_delta();
-        } else if response.dragged_by(egui::PointerButton::Primary) {
-            inputs.orbit = response.drag_delta();
-        }
+        inputs.pan = camera.pan;
+        inputs.orbit = camera.orbit;
         select_on_click(&response, state, bridge.camera(), (px_w, px_h));
+    }
+    if !pointer_in_gizmo {
+        inputs.zoom = camera.zoom;
     }
     let mut framing = state.panels.get_or_default_mut::<FramingRequest>().0.take();
     if response.hovered() && !pointer_in_gizmo {
-        let scroll = ui.input(|i| i.smooth_scroll_delta);
-        if scroll.y != 0.0 {
-            inputs.zoom = (scroll.y / 80.0).clamp(-2.0, 2.0);
-        }
         // ⚠ Not while a widget has keyboard focus: an F typed into a filter is text.
         let typing = ui.ctx().egui_wants_keyboard_input();
         if !typing {
@@ -175,6 +169,25 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderB
     if kept != state.prefs.viewport && !ui.input(|i| i.pointer.any_down()) {
         state.persist_viewport_prefs();
     }
+}
+
+/// The orbit, pan and zoom a pointer dragging or scrolling over a preview's `response` makes.
+pub(crate) fn camera_inputs(ui: &egui::Ui, response: &egui::Response) -> CameraInputs {
+    let mut inputs = CameraInputs::default();
+    if response.dragged_by(egui::PointerButton::Middle)
+        || (response.dragged_by(egui::PointerButton::Primary) && ui.input(|i| i.modifiers.shift))
+    {
+        inputs.pan = response.drag_delta();
+    } else if response.dragged_by(egui::PointerButton::Primary) {
+        inputs.orbit = response.drag_delta();
+    }
+    if response.hovered() {
+        let scroll = ui.input(|i| i.smooth_scroll_delta);
+        if scroll.y != 0.0 {
+            inputs.zoom = (scroll.y / 80.0).clamp(-2.0, 2.0);
+        }
+    }
+    inputs
 }
 
 /// What a primary click on the viewport `response` allocated does: it selects what the camera's ray

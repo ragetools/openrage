@@ -48,6 +48,7 @@ mod yft;
 mod yld;
 mod ypdb;
 mod ypt;
+pub(crate) use ypt::behaviour_label;
 pub(crate) use ypt::steps as ypt_steps;
 mod ysc;
 mod ytd;

@@ -501,8 +501,7 @@ fn check_set(
             }
         }
     }
-    for (hash, held) in declared.iter().filter(|(_, held)| held.len() > 1) {
-        let _ = hash;
+    for held in declared.values().filter(|held| held.len() > 1) {
         let (path, index, archetype) = held[0];
         say(
             "archetype-twice",

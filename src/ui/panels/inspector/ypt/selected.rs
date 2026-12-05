@@ -71,7 +71,7 @@ fn draw_selected<T: ShaderRows>(
     match sel {
         SelectionKey::YptEffect(idx) => draw_ypt_effect_mut::<T>(ui, state, doc_id, idx),
         SelectionKey::YptEmitter { effect, emitter } => {
-            draw_ypt_event_slot_mut::<T>(ui, state, doc_id, effect, emitter, false);
+            draw_ypt_event_slot_mut::<T>(ui, state, doc_id, effect, emitter);
         }
         SelectionKey::YptEmitterLib(idx) => {
             draw_ypt_emitter_lib_mut::<T>(ui, state, doc_id, idx);
