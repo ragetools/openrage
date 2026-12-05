@@ -2,7 +2,9 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use or_io::gta5::PtxFxList;
-use or_renderer::particle_models::{ModelBatch, ModelGeometry, ModelInstance, ModelVertex};
+use or_renderer::particles::meshes::layout::{
+    ModelBatch, ModelGeometry, ModelInstance, ModelVertex,
+};
 use or_renderer::particles::ParticleBlendMode;
 use or_simulation::{DrawKind, PtfxManager};
 

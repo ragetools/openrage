@@ -9,7 +9,7 @@ use crate::game_shaders::engine::EngineConstants;
 use crate::game_shaders::pack::GamePack;
 use crate::game_shaders::pipeline::Target;
 use crate::game_shaders::sprite::{Sprite, SpritePass};
-use crate::particle_slots::{Prepared, Slots};
+use crate::particles::slots::{Prepared, Slots};
 use crate::particles::{ParticleAlignment, ParticleBatch, ParticleCullMode, ParticleInstance};
 
 /// The directions along which a sprite's width and height run, for a sprite at `position` seen from `eye`.

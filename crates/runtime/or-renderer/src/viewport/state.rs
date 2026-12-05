@@ -240,10 +240,10 @@ impl Default for EnvironmentState {
 #[derive(Default)]
 pub(super) struct ParticleGpuState {
     /// The sprites, trails and models of the particle batches drawn with the game's own passes; none where there is no pack.
-    pub game: Option<crate::particle_game::GameParticles>,
+    pub game: Option<crate::particles::game::GameParticles>,
     pub sprites: Vec<crate::particles::ParticleBatch>,
-    pub trails: Vec<crate::trails::TrailBatch>,
-    pub models: Vec<crate::particle_models::ModelBatch>,
+    pub trails: Vec<crate::particles::trails::layout::TrailBatch>,
+    pub models: Vec<crate::particles::meshes::layout::ModelBatch>,
 }
 
 /// Bone matrices of the active animation pose for game-shader skinned passes.

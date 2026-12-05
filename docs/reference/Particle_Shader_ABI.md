@@ -28,15 +28,15 @@ blend and glow in `TEXCOORD0`, the corners as the centre plus or minus the
 right and up directions through the xyz and w of `TEXCOORD6` to `TEXCOORD8`, the
 table of corner positions in `TEXCOORD9`, and the cell of the atlas of each of
 the two frames as `[u_min, u_max, v_min, v_max]` in `TEXCOORD10` and
-`TEXCOORD11`, with `v_min` the top. `particle_sprites::basis` gives the
+`TEXCOORD11`, with `v_min` the top. `particles::sprites::basis` gives the
 directions the width and height run along from the batch's alignment, and
-`particle_sprites::frame_cell` the cell of a frame.
+`particles::sprites::frame_cell` the cell of a frame.
 
 ## Trails
 
 A trail is one triangle strip read once per vertex: `POSITION0`, `COLOR0` and
 `TEXCOORD0` as the texture coordinate, and for a lit technique `TEXCOORD1` as
-the direction to the eye (`particle_trails::point_of`). A strip of fewer than
+the direction to the eye (`particles::trails::point_of`). A strip of fewer than
 four vertices is not drawn.
 
 ## Models
@@ -45,7 +45,7 @@ A model is one indexed triangle list, read once per vertex: `POSITION0`,
 `COLOR0`, `TEXCOORD0` (and `TEXCOORD1` where the unlit technique reads it twice),
 `NORMAL0`, and a tangent that a model has none of and is given as the x axis.
 Each instance of a batch is laid out in the world by the CPU
-(`particle_meshes::lay_out`), so a batch is one draw. A model is not scaled by
+(`particles::meshes::lay_out`), so a batch is one draw. A model is not scaled by
 the particle's dimensions but to them: the mesh is divided by its drawable's
 bounding box (`bounds_box` of the lod group), so a particle of 0.1 metres is a
 chunk 0.1 metres across whatever size the mesh was made at, and past the rule's

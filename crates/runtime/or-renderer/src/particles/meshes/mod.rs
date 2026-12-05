@@ -1,5 +1,7 @@
 //! The models of particle batches drawn with the game's own `ptfx_model` passes: each batch's instances are laid out in the world as one indexed mesh and drawn with the technique its rule names.
 
+pub mod layout;
+
 use std::sync::Arc;
 
 use glam::{Quat, Vec3};
@@ -9,8 +11,8 @@ use crate::game_shaders::engine::EngineConstants;
 use crate::game_shaders::model::{ModelPass, ModelVertex as WorldVertex};
 use crate::game_shaders::pack::GamePack;
 use crate::game_shaders::pipeline::Target;
-use crate::particle_models::{ModelBatch, ModelGeometry, ModelInstance};
-use crate::particle_slots::{Prepared, Slots};
+use crate::particles::meshes::layout::{ModelBatch, ModelGeometry, ModelInstance};
+use crate::particles::slots::{Prepared, Slots};
 use crate::particles::ParticleCullMode;
 
 /// Lay out `instances` of `geometry` in the world, a copy of the mesh for each scaled so that its bounding box is the size the instance states, the colour of an instance on every vertex of its copy.

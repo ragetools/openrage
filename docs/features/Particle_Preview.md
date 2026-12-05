@@ -165,7 +165,7 @@ the app bakes once a game is set. With no pack, or a technique the pack lacks,
 the batch is skipped and nothing else draws the effect.
 
 **Sprites** draw through the SPIR-V pack (`src/render/viewport/game_shaders.rs`
-hands it to the renderer): `crates/runtime/or-renderer/src/particle_sprites.rs`
+hands it to the renderer): `crates/runtime/or-renderer/src/particles/sprites/mod.rs`
 lays each batch out as sprites and draws it with the technique of `ptfx_sprite`
 the rule names (`shader_technique`, the rule's `shader_template_technique_name`),
 by `game_shaders::sprite` ([Shader_Pipeline_Design.md](../direction/Shader_Pipeline_Design.md#particle-sprites-trails-and-models)).
@@ -176,7 +176,7 @@ cull and depth flags are the pipeline's. Where a
 batch's technique is refused (the two `_proj` ones read the vertex number) it is
 said once and not drawn.
 
-**Trails** draw through the pack the same way (`crates/runtime/or-renderer/src/particle_trails.rs`,
+**Trails** draw through the pack the same way (`crates/runtime/or-renderer/src/particles/trails/mod.rs`,
 `game_shaders::trail`): a batch's strip of vertices is read once per vertex as a position, a
 colour and a texture coordinate, with the direction to the eye as the normal a lit technique
 asks for, and is drawn as a triangle strip with the technique of `ptfx_trail` its rule names;
@@ -184,7 +184,7 @@ a strip of fewer than four vertices is not drawn. Most of the technique names a 
 carry are placeholders in the game's own shaders, which write one flat colour in all four
 passes, so a trail of one draws as that colour.
 
-**Models** draw through the pack too (`crates/runtime/or-renderer/src/particle_meshes.rs`,
+**Models** draw through the pack too (`crates/runtime/or-renderer/src/particles/meshes/mod.rs`,
 `game_shaders::model`): the mesh of a drawable is kept on the CPU, each instance of a batch is
 scaled, turned and moved into the world there (`lay_out`), and the batch is drawn as one indexed
 mesh with a technique of `ptfx_model` (the rule names one of the sprite effect's, which the mesh effect lacks, so its lighting flag picks `lightweight0_draw` or `unlit_draw`), the diffuse texture of its geometry and

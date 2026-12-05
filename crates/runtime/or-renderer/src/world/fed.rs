@@ -749,6 +749,7 @@ impl FedWorld {
     }
 
     /// Make the frame's draws: for each view of `views`, the camera's first and then each cascade's, one draw for each mesh of each entity of `draws` the view takes, with what the game sets for it written. `set` counts the sets of the world, `origin` names the entity of each of `given`, `takes` says whether a view draws an entity, `water_at` how high the water stands at a place, and `takes_sphere` whether a view draws what a sphere holds.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn prepare(
         &mut self,
         device: &wgpu::Device,

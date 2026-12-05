@@ -307,11 +307,17 @@ impl ViewportRenderer {
         self.particles.sprites = batches;
     }
 
-    pub fn set_trail_batches(&mut self, batches: Vec<crate::trails::TrailBatch>) {
+    pub fn set_trail_batches(
+        &mut self,
+        batches: Vec<crate::particles::trails::layout::TrailBatch>,
+    ) {
         self.particles.trails = batches;
     }
 
-    pub fn set_model_batches(&mut self, batches: Vec<crate::particle_models::ModelBatch>) {
+    pub fn set_model_batches(
+        &mut self,
+        batches: Vec<crate::particles::meshes::layout::ModelBatch>,
+    ) {
         self.particles.models = batches;
     }
 
@@ -386,7 +392,7 @@ impl ViewportRenderer {
     /// Draw the sprites, trails and models of particle batches with this pack's `ptfx_sprite`, `ptfx_trail` and `ptfx_model` passes; `None` draws no particles.
     pub fn set_game_pack(&mut self, pack: Option<Arc<crate::game_shaders::pack::GamePack>>) {
         self.particles.game =
-            pack.map(|pack| crate::particle_game::GameParticles::new(&pack, self.game_target()));
+            pack.map(|pack| crate::particles::game::GameParticles::new(&pack, self.game_target()));
         self.refresh_soft_depth();
     }
 
@@ -416,7 +422,7 @@ impl ViewportRenderer {
         let aspect = self.targets.aspect();
         let scene = self.game_constants(camera, aspect);
         if let Some(particles) = self.particles.game.as_mut() {
-            let batches = crate::particle_game::FrameBatches {
+            let batches = crate::particles::game::FrameBatches {
                 sprites: &self.particles.sprites,
                 trails: &self.particles.trails,
                 models: &self.particles.models,

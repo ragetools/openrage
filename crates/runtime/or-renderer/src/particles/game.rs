@@ -7,12 +7,12 @@ use glam::Vec3;
 use crate::game_shaders::engine::EngineConstants;
 use crate::game_shaders::pack::GamePack;
 use crate::game_shaders::pipeline::Target;
-use crate::particle_meshes::GameModels;
-use crate::particle_models::ModelBatch;
-use crate::particle_sprites::GameSprites;
-use crate::particle_trails::GameTrails;
+use crate::particles::meshes::layout::ModelBatch;
+use crate::particles::meshes::GameModels;
+use crate::particles::sprites::GameSprites;
+use crate::particles::trails::layout::TrailBatch;
+use crate::particles::trails::GameTrails;
 use crate::particles::ParticleBatch;
-use crate::trails::TrailBatch;
 
 /// What a frame draws of particles.
 pub struct FrameBatches<'a> {

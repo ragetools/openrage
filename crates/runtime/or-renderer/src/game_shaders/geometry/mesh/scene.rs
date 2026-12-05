@@ -418,6 +418,7 @@ pub(crate) fn declared_states(effect: &str, sampler: &str) -> Option<Vec<u32>> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn prepare_surface(
     device: &wgpu::Device,
     queue: &wgpu::Queue,

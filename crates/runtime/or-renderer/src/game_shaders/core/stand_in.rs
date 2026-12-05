@@ -481,6 +481,7 @@ pub fn draw_vertices(
 }
 
 /// [`draw_vertices`] once for each `pass.instance_stride` bytes of `instances`, which the pipeline reads from its second vertex buffer.
+#[allow(clippy::too_many_arguments)]
 pub fn draw_instances(
     device: &wgpu::Device,
     queue: &wgpu::Queue,
