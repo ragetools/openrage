@@ -9,6 +9,7 @@
 //! `update2.rpf` on `common:/` with sub-root `common`.
 
 mod archive_device;
+pub mod base_registry;
 mod device;
 mod folder_device;
 pub mod game_mount;

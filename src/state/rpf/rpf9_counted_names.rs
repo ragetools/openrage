@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use or_io::container::rpf::{rpf9_names_by_count_at, Rpf9BodyKind, Rpf9NamesByCount, Rpf9ScanFind};
 use or_job::{Cancel, Progress};
 
+use crate::state::jobs::lock;
 use crate::state::rpf::Rpf9Session;
 use crate::state::rpf9_scan::{Ended, Found, Row, MAX_ROWS};
 
@@ -20,12 +21,6 @@ pub(in crate::state::rpf) struct CountedNamesCache(Arc<Mutex<CountedNamesMap>>);
 
 fn known(rpf9: &Rpf9Session) -> MutexGuard<'_, CountedNamesMap> {
     (rpf9.counted_names.0.lock()).unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-fn lock(found: &Mutex<Found>) -> MutexGuard<'_, Found> {
-    found
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Keep the names `found`, the list of `archive`, holds for the archive nested at `offset`.

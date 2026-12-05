@@ -698,7 +698,7 @@ impl FramePasses {
     }
 
     /// Whether the pack has the passes a frame's exposure is measured by.
-    pub fn meters(&self) -> bool {
+    pub fn can_meter_exposure(&self) -> bool {
         self.meter.is_some()
     }
 

@@ -1082,7 +1082,8 @@ fn register_title_update(
     });
 }
 
-fn expand_platform(path: &str) -> String {
+/// `path` with `%PLATFORM%`, in any case, spelled as the PC build's `x64`.
+pub fn expand_platform(path: &str) -> String {
     if !path.contains('%') {
         return path.to_string();
     }

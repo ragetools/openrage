@@ -416,7 +416,7 @@ pub fn column_value(session: &RpfEditSession, id: RpfNodeId, key: SortKey) -> Op
 }
 
 /// The hash the game knows a file by: its name's without the extension, as RAGE hashes names.
-pub fn name_hash(name: &str) -> u32 {
+pub fn file_stem_hash(name: &str) -> u32 {
     let stem = Path::new(name)
         .file_stem()
         .and_then(|s| s.to_str())

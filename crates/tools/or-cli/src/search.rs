@@ -13,9 +13,10 @@ use or_title::{
 use or_title::install::crawl;
 
 use or_title::install::content;
+use or_title::vfs::base_registry::load_base_game;
+use or_title::vfs::game_mount::expand_platform;
 
 use super::keys::resolve_crypto;
-use super::registry;
 use super::usage_error;
 use super::verify;
 use crate::census::cap::{Cap, CapUnit, UNLIMITED};
@@ -675,12 +676,11 @@ pub(crate) fn query_mounted(
     if !file_types.is_empty() {
         let want = |ft: &str| file_types.iter().any(|t| t.eq_ignore_ascii_case(ft));
 
-        let locate = |filename: &str| -> Option<String> {
-            game.vfs.locate(&registry::expand_platform(filename))
-        };
+        let locate =
+            |filename: &str| -> Option<String> { game.vfs.locate(&expand_platform(filename)) };
         let mut unresolved = 0usize;
 
-        let base = registry::load_base_game(&game.vfs);
+        let base = load_base_game(&game.vfs, crate::meta::schema());
         warnings.extend(base.warnings);
         for df in &base.files {
             if cap.reached(hits.len() as u64) {

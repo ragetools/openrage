@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use glam::Vec3;
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9ZlibRun};
@@ -17,7 +17,7 @@ use or_simulation::domain_mesh::DomainMesh;
 
 use super::ParticlesSession;
 use crate::state::gta6_set_finding::FindEnded;
-use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
+use crate::state::jobs::{lock, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf9_scan::scanned_body;
 use crate::state::{AppState, DocumentId};
 
@@ -40,10 +40,6 @@ pub(super) struct ParticleModelsCache {
     kept: Arc<Mutex<BTreeMap<PathBuf, Arc<Named>>>>,
     found: Arc<Mutex<BTreeMap<u32, Arc<Drawable>>>>,
     surfaces: Arc<Mutex<BTreeMap<u32, Arc<DomainMesh>>>>,
-}
-
-fn lock<T>(held: &Mutex<T>) -> MutexGuard<'_, T> {
-    held.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// What `list` names.

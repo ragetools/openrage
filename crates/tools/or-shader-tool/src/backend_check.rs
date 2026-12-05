@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
+use std::sync::PoisonError;
 
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 use or_io::gta5::shaders::spirv_pack::ShaderStage;
@@ -382,9 +383,10 @@ pub fn check_pack_with(root: &Path, validator: Option<&SpirvVal>) -> Result<Back
                             .map(|b| (b, Err(format!("the module cannot be read: {e}"))))
                             .collect(),
                     };
-                    if let Ok(mut all) = tally.lock() {
-                        all.add(*stage, &results);
-                    }
+                    tally
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .add(*stage, &results);
                 }
             });
         }

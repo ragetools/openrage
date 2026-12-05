@@ -8,6 +8,7 @@ use or_io::gta5::File as _;
 
 use super::document::{self, DocPayload, DocumentKind, RpfNodeId};
 use super::gta6_save;
+use super::jobs::lock;
 use super::payload_handlers;
 use super::prefs::RpfOutputMode;
 use super::rpf_node::RpfNodeBacking;
@@ -712,18 +713,14 @@ fn authoring_verdict(kind: DocumentKind) -> Option<String> {
 
     let cache = TRIED.get_or_init(|| Mutex::new(HashMap::new()));
 
-    if let Ok(seen) = cache.lock() {
-        if let Some(verdict) = seen.get(&kind) {
-            return verdict.clone();
-        }
+    if let Some(verdict) = lock(cache).get(&kind) {
+        return verdict.clone();
     }
 
     // ⚠ `author_blank` rather than `empty_file_bytes_for_kind`, which asks *this*
     // function first — and would recurse.
     let verdict = author_blank(kind).err();
-    if let Ok(mut seen) = cache.lock() {
-        seen.insert(kind, verdict.clone());
-    }
+    lock(cache).insert(kind, verdict.clone());
     verdict
 }
 

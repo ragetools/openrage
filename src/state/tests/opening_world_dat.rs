@@ -86,6 +86,28 @@ fn saved_as(state: &mut AppState, path: &Path) -> Vec<u8> {
 }
 
 #[test]
+fn every_world_dat_name_opens_as_its_kind() {
+    for (name, kind) in [
+        ("heightmap.dat", DocumentKind::HeightMap),
+        ("HEIGHTMAPHEISTISLAND.DAT", DocumentKind::HeightMap),
+        ("distantlights_hd.dat", DocumentKind::DistantLights),
+        ("waterheight.dat", DocumentKind::WaterMap),
+        ("worldblanket.dat", DocumentKind::WorldBlanket),
+        ("navprecalc.dat", DocumentKind::NavPrecalc),
+        ("gta5_cache_y.dat", DocumentKind::DatTable),
+        ("metadata.dat", DocumentKind::DatTable),
+        ("audioworldsectorsinfo.dat", DocumentKind::DatTable),
+        ("dlclist.dat", DocumentKind::Text),
+    ] {
+        assert_eq!(
+            DocumentKind::from_path(Path::new(name)),
+            Some(kind),
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn a_heightmap_opens_from_disk_and_saves_its_bytes() {
     let dir = tempfile::tempdir().expect("a scratch directory");
     let bytes = height_map();

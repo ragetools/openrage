@@ -5,6 +5,7 @@ use std::path::Path;
 
 use or_io::audio_world_sectors::AudioWorldSectors;
 use or_io::cache_loader::CacheFile;
+use or_io::gta5::data::world_dat::WorldDat;
 use or_io::social_club_metadata::SocialClubMetadata;
 
 /// One of the tables, as its file name says.
@@ -15,33 +16,26 @@ pub enum DatTable {
     AudioWorldSectors(AudioWorldSectors),
 }
 
-const CACHE_SUFFIX: &str = "_cache_y.dat";
-const METADATA: &str = "metadata.dat";
-const SECTORS: &str = "audioworldsectorsinfo.dat";
-
 impl DatTable {
-    /// Whether a lowercase file name is one of the tables.
-    pub fn names(name: &str) -> bool {
-        name.ends_with(CACHE_SUFFIX) || name == METADATA || name == SECTORS
-    }
-
     /// Reads `data` as the table `path`'s file name names.
     pub fn open(path: &Path, data: &[u8]) -> Result<Self, String> {
         let name = path
             .file_name()
             .and_then(|n| n.to_str())
-            .unwrap_or_default()
-            .to_ascii_lowercase();
-        let table = if name.ends_with(CACHE_SUFFIX) {
-            CacheFile::from_bytes(data).map(Self::CacheFile)
-        } else if name == METADATA {
-            SocialClubMetadata::from_bytes(data).map(Self::SocialClubMetadata)
-        } else if name == SECTORS {
-            AudioWorldSectors::from_bytes(data).map(Self::AudioWorldSectors)
-        } else {
-            return Err(format!(
-                "{name} is not a *{CACHE_SUFFIX}, {METADATA} or {SECTORS}"
-            ));
+            .unwrap_or_default();
+        let table = match WorldDat::of_name(name) {
+            Some(WorldDat::CacheFile) => CacheFile::from_bytes(data).map(Self::CacheFile),
+            Some(WorldDat::SocialClubMetadata) => {
+                SocialClubMetadata::from_bytes(data).map(Self::SocialClubMetadata)
+            }
+            Some(WorldDat::AudioWorldSectors) => {
+                AudioWorldSectors::from_bytes(data).map(Self::AudioWorldSectors)
+            }
+            _ => {
+                return Err(format!(
+                    "{name} is not a *_cache_y.dat, metadata.dat or audioworldsectorsinfo.dat"
+                ));
+            }
         };
         table.map_err(|e| format!("Parse error: {e}"))
     }

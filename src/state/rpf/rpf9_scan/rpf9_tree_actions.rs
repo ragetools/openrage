@@ -8,7 +8,7 @@ use or_io::container::rpf::{Rpf9Kind, Rpf9Place};
 
 use super::{body_path, rpf9_table, View};
 use crate::state::document::{DocumentId, RpfNodeId};
-use crate::state::files_view::name_hash;
+use crate::state::files_view::file_stem_hash;
 use crate::state::rpf_archive_open::tree_open;
 use crate::state::rpf_session::RpfEditSession;
 use crate::state::{
@@ -19,7 +19,7 @@ use crate::state::{
 pub(crate) fn copied_hash(session: &RpfEditSession, node: &RpfSessionNode) -> String {
     match gta6_hash(session, node) {
         Some(hash) => format!("0x{hash:016x}"),
-        None => format!("0x{:08X}", name_hash(&node.name)),
+        None => format!("0x{:08X}", file_stem_hash(&node.name)),
     }
 }
 

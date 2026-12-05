@@ -10,6 +10,7 @@ use or_title::vfs::{ArchiveDevice, ArchiveEntry, ArchiveEntryKind};
 
 use crate::state::document::{ArchiveId, DocumentId, RpfNodeId};
 use crate::state::expander::{list_archive, ListedEntry};
+use crate::state::jobs::lock;
 use crate::state::rpf_node::{
     ArchiveSlot, ArchiveSource, RpfNodeBacking, RpfSessionNode, RpfSessionNodeKind,
 };
@@ -204,17 +205,13 @@ impl RpfEditSession {
                 if let Some(b) = override_bytes {
                     return Some(Arc::clone(b));
                 }
-                if let Ok(mut c) = self.cache.lock() {
-                    if let Some(cached) = c.get(&id).cloned() {
-                        tracing::trace!(node_id = %id, "disk body cache hit");
-                        return Some(cached);
-                    }
+                if let Some(cached) = lock(&self.cache).get(&id).cloned() {
+                    tracing::trace!(node_id = %id, "disk body cache hit");
+                    return Some(cached);
                 }
                 let bytes = std::fs::read(fs_path).ok()?;
                 let arc = Arc::new(bytes);
-                if let Ok(mut c) = self.cache.lock() {
-                    c.put(id, Arc::clone(&arc));
-                }
+                lock(&self.cache).put(id, Arc::clone(&arc));
                 Some(arc)
             }
             RpfNodeBacking::ArchiveFile {
@@ -225,20 +222,16 @@ impl RpfEditSession {
                 if let Some(b) = override_bytes {
                     return Some(Arc::clone(b));
                 }
-                if let Ok(mut c) = self.cache.lock() {
-                    if let Some(cached) = c.get(&id).cloned() {
-                        tracing::trace!(node_id = %id, "rpf body cache hit");
-                        return Some(cached);
-                    }
+                if let Some(cached) = lock(&self.cache).get(&id).cloned() {
+                    tracing::trace!(node_id = %id, "rpf body cache hit");
+                    return Some(cached);
                 }
                 let device = self.device(*archive_id)?;
                 match device.read_entry(*entry_index, BodyForm::Decoded) {
                     Ok(bytes) => {
                         tracing::trace!(node_id = %id, len = bytes.len(), "rpf body extracted");
                         let arc = Arc::new(bytes);
-                        if let Ok(mut c) = self.cache.lock() {
-                            c.put(id, Arc::clone(&arc));
-                        }
+                        lock(&self.cache).put(id, Arc::clone(&arc));
                         Some(arc)
                     }
                     Err(e) => {
@@ -274,9 +267,7 @@ impl RpfEditSession {
                 return Err(tr!("Node has no file backing").to_string());
             }
         }
-        if let Ok(mut c) = self.cache.lock() {
-            c.pop(&id);
-        }
+        lock(&self.cache).pop(&id);
         self.mark_archive_dirty(id);
         Ok(())
     }
@@ -520,9 +511,7 @@ impl RpfEditSession {
                 }
                 stack.extend(node.children);
             }
-            if let Ok(mut c) = self.cache.lock() {
-                c.pop(&id);
-            }
+            lock(&self.cache).pop(&id);
         }
         self.mark_archive_dirty(parent);
         Ok(())
@@ -756,9 +745,7 @@ impl RpfEditSession {
                 }
                 stack.extend(child.children);
             }
-            if let Ok(mut c) = self.cache.lock() {
-                c.pop(&id);
-            }
+            lock(&self.cache).pop(&id);
         }
     }
 
@@ -870,9 +857,7 @@ impl RpfEditSession {
 
     pub fn set_crypto(&mut self, crypto: Arc<dyn RpfCryptoProvider>) {
         self.crypto = crypto;
-        if let Ok(mut c) = self.cache.lock() {
-            c.clear();
-        }
+        lock(&self.cache).clear();
     }
 }
 

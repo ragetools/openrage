@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufWriter, Cursor, Read, Seek, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use or_io::container::rpf::gta6_container_write::Rpf9NewBody;
 use or_io::container::rpf::{
@@ -26,7 +26,7 @@ use plan_job::{plan_save_with, Tick, Unplanned};
 use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, DocumentId, RpfNodeId};
 use crate::state::extract_job::{plan, ExtractItem, TypeFilter};
-use crate::state::jobs::{JobKind, Outcome, Then};
+use crate::state::jobs::{lock, JobKind, Outcome, Then};
 use crate::state::rpf::Rpf9Session;
 use crate::state::rpf_node::{ArchiveSource, RpfNodeBacking};
 use crate::state::rpf_session::RpfEditSession;
@@ -278,10 +278,6 @@ pub(in crate::state::rpf) struct TreeVerbsCache {
 #[cfg(test)]
 fn push_ended(rpf9: &Rpf9Session, entry: Ended) {
     lock(&rpf9.tree_verbs.ended).push(entry);
-}
-
-fn lock<T>(list: &Mutex<T>) -> MutexGuard<'_, T> {
-    list.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// A clear headerless resource of a GTA VI tree, decoded, in the loose form OpenRage reopens; `None`

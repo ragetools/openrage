@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use super::drivers::{Drivers, ExposureDriver, WorldBackgroundDriver};
 use super::explorer::Place;
+use super::jobs::lock;
 
 /// 5 added `appearance`, which reads as its default when absent; 6 moved the
 /// recent files to `recents`, each with where it is and when it was opened.
@@ -1172,8 +1173,8 @@ fn as_object(prefs: &Prefs) -> Option<serde_json::Map<String, serde_json::Value>
 }
 
 fn note_known(path: &Path, prefs: &Prefs) {
-    if let (Some(keys), Ok(mut known)) = (as_object(prefs), KNOWN.lock()) {
-        known.insert(path.to_path_buf(), keys);
+    if let Some(keys) = as_object(prefs) {
+        lock(&KNOWN).insert(path.to_path_buf(), keys);
     }
 }
 
@@ -1182,7 +1183,7 @@ fn merged_with_the_file(
     path: &Path,
     mine: serde_json::Map<String, serde_json::Value>,
 ) -> serde_json::Map<String, serde_json::Value> {
-    let known = KNOWN.lock().ok().and_then(|known| known.get(path).cloned());
+    let known = lock(&KNOWN).get(path).cloned();
     let on_disk = std::fs::read(path)
         .ok()
         .and_then(|bytes| serde_json::from_slice(without_bom(&bytes)).ok());
@@ -1213,9 +1214,7 @@ pub fn save_prefs_to(path: &Path, prefs: &Prefs) {
     match serde_json::to_vec_pretty(&merged) {
         Ok(bytes) => match atomic_write(path, &bytes) {
             Ok(()) => {
-                if let Ok(mut known) = KNOWN.lock() {
-                    known.insert(path.to_path_buf(), mine);
-                }
+                lock(&KNOWN).insert(path.to_path_buf(), mine);
             }
             Err(e) => tracing::warn!(path = %path.display(), error = %e, "Failed to write prefs"),
         },

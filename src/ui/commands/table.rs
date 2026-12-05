@@ -893,7 +893,7 @@ pub const COMMANDS: &[Spec] = &[
 
 impl Spec {
     /// Whether a panel reads its keys, and never the key dispatcher.
-    pub fn panel_key(&self) -> bool {
+    pub fn reads_panel_keys(&self) -> bool {
         self.place != Place::App
     }
 }

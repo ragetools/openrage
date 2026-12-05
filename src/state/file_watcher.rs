@@ -6,6 +6,8 @@ use std::time::{Duration, Instant};
 
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
+use crate::state::jobs::lock;
+
 pub const DEFAULT_DEBOUNCE: Duration = Duration::from_millis(250);
 
 pub struct FileWatcher {
@@ -53,7 +55,7 @@ impl FileWatcher {
 
     pub fn watch(&mut self, path: PathBuf) {
         {
-            let mut entries = self.entries.lock().unwrap();
+            let mut entries = lock(&self.entries);
             if entries.contains_key(&path) {
                 return;
             }
@@ -71,7 +73,7 @@ impl FileWatcher {
     }
 
     pub fn poll_at(&mut self, now: Instant) -> Vec<PathBuf> {
-        let mut entries = self.entries.lock().unwrap();
+        let mut entries = lock(&self.entries);
         if let Some(rx) = self.rx.as_ref() {
             while let Ok(res) = rx.try_recv() {
                 let Ok(event) = res else { continue };
