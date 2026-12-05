@@ -5099,3 +5099,281 @@ fn a_typed_value_stored_through_a_pointer_goes_through_a_pointer_to_its_type() {
     reparse::agrees_source(&f, &text, cx.options, false)
         .expect("a store through a typed pointer reads back");
 }
+
+#[test]
+fn a_zero_is_written_as_the_zero_of_what_takes_it_and_reads_back() {
+    use crate::reparse;
+    let ty = "type_00000000000000AB";
+    let h = kinds(&[
+        (Var::Local(0), Kind::Unknown),
+        (Var::Local(1), Kind::Object(ty.to_owned())),
+        (
+            Var::Local(2),
+            Kind::Value {
+                ty: ty.to_owned(),
+                cells: 1,
+            },
+        ),
+        (Var::Local(3), Kind::I32),
+        (Var::Local(4), Kind::U64),
+        (Var::Local(5), Kind::U64),
+        (Var::Local(6), Kind::U64),
+    ]);
+    let zero = |kind: Kind| constant_of(0, kind);
+    let shifted = Expr::Binary {
+        op: BinOp::Shl,
+        at: Kind::I64,
+        l: Box::new(constant_of(1, Kind::I64)),
+        r: Box::new(local(3)),
+    };
+    // A mask of no kind of its own that a `long` literal in it makes a `long`.
+    let masked = |l: Expr| Expr::Binary {
+        op: BinOp::Or,
+        at: Kind::U64,
+        l: Box::new(l),
+        r: Box::new(shifted.clone()),
+    };
+    let body = vec![
+        simple(assign(Var::Local(0), zero(Kind::Pointer))),
+        simple(assign(Var::Local(1), zero(Kind::I32))),
+        simple(assign(Var::Local(2), zero(Kind::I32))),
+        simple(assign(Var::Local(3), zero(Kind::I32))),
+        simple(assign(Var::Local(4), shifted.clone())),
+        simple(assign(Var::Local(5), masked(constant_of(0, Kind::U64)))),
+        simple(assign(Var::Local(6), masked(local(4)))),
+        simple(Stmt::Eval(native(
+            "USE",
+            vec![local(0), local(1), local(2), local(3), local(5), local(6)],
+        ))),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let project = Project::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    // ⚠ `null` given to a `Cell` reads as any of what a cell converts from: its zero is `default`.
+    assert!(text.contains("Cell local_0 = default;"), "{text}");
+    assert!(text.contains(&format!("{ty} local_1 = null;")), "{text}");
+    assert!(text.contains(&format!("{ty} local_2 = default;")), "{text}");
+    assert!(text.contains("int local_3 = 0;"), "{text}");
+    // What `long` arithmetic comes to is no `ulong` without its cast.
+    assert!(
+        text.contains("ulong local_4 = (ulong)(1L << local_3);"),
+        "{text}"
+    );
+    assert!(
+        text.contains("ulong local_5 = (ulong)(0 | 1L << local_3);"),
+        "{text}"
+    );
+    // ⚠ Beside a `ulong` the shift is cast already, and so is what the two come to.
+    assert!(
+        text.contains("ulong local_6 = local_4 | (ulong)(1L << local_3);"),
+        "{text}"
+    );
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("the zero of each type and the cast read back");
+}
+
+#[test]
+fn a_comparison_asked_whether_it_came_to_one_is_written_as_a_bool_and_reads_back() {
+    use crate::reparse;
+    let mut h = kinds(&[(Var::Param(0), Kind::I32), (Var::Param(1), Kind::I32)]);
+    h.params = 2;
+    let masked = || Expr::Binary {
+        op: BinOp::Eq,
+        at: Kind::I32,
+        l: Box::new(Expr::Binary {
+            op: BinOp::And,
+            at: Kind::I32,
+            l: Box::new(param(0)),
+            r: Box::new(int(512)),
+        }),
+        r: Box::new(int(512)),
+    };
+    let asked = |op: BinOp| Expr::Binary {
+        op,
+        at: Kind::I32,
+        l: Box::new(masked()),
+        r: Box::new(int(1)),
+    };
+    let tested = |op: BinOp| tree::Stmt::If {
+        cond: asked(op),
+        then: vec![simple(Stmt::Eval(native("USE", vec![param(1)])))],
+        els: Vec::new(),
+    };
+    let f = function_of(h, vec![tested(BinOp::Ne), tested(BinOp::Eq)]);
+    let names = Names::default();
+    let project = Project::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    // ⚠ `(p0 & 512) == 512 != 1` compares a `bool` with an `int`, which C# refuses.
+    assert!(text.contains("if ((p0 & 512) != 512)"), "{text}");
+    assert!(text.contains("if ((p0 & 512) == 512)"), "{text}");
+    assert!(!text.contains("!= 1") && !text.contains("== 1"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a comparison in place of its test against one reads back");
+}
+
+#[test]
+fn what_a_cell_points_at_is_read_through_a_cast_to_a_pointer() {
+    use crate::reparse;
+    let h = kinds(&[
+        (Var::Local(0), Kind::Unknown),
+        (Var::Local(1), Kind::Pointer),
+    ]);
+    let through = |n: u32| Stmt::Store {
+        kind: StoreKind::U64,
+        addr: local(n),
+        offset: 0,
+        value: param(0),
+    };
+    let past = Stmt::Store {
+        kind: StoreKind::I32,
+        addr: Expr::Binary {
+            op: BinOp::Add,
+            at: Kind::I64,
+            l: Box::new(local(0)),
+            r: Box::new(constant_of(4, Kind::I64)),
+        },
+        offset: 0,
+        value: int(7),
+    };
+    let body = vec![
+        simple(assign(Var::Local(0), native("GET", vec![]))),
+        simple(assign(Var::Local(1), native("GET", vec![]))),
+        simple(through(0)),
+        simple(through(1)),
+        simple(past),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let project = Project::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    // ⚠ `*local_0` of a `Cell` is CS0193: C# knows the cell as no pointer, nor a sum of it.
+    assert!(text.contains("*(Cell*)local_0 = p0;"), "{text}");
+    assert!(text.contains("*(Cell*)local_1 = p0;"), "{text}");
+    assert!(text.contains("*(Cell*)(local_0 + 4) = 7;"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a store through a cell reads back");
+}
+
+#[test]
+fn an_argument_follows_the_kind_the_signature_declares_its_parameter_and_reads_back() {
+    use crate::project::{Param, Signature};
+    use crate::reparse;
+    let names = Names::default();
+    let param_of = |kind: Kind| Param { kind, cells: 1 };
+    let mut project = Project::default();
+    let called = Signature {
+        params: vec![
+            param_of(Kind::I32),
+            param_of(Kind::I32),
+            param_of(Kind::I32),
+            param_of(Kind::Bool),
+            param_of(Kind::Unknown),
+        ],
+        returns: 0,
+        result: Kind::Unknown,
+    };
+    let key = FunctionKey::new(0x1122_3344, 0x100);
+    project.signatures.insert(key, called);
+    let cx = Context::new(&names, &project, Options::default());
+    let mut h = kinds(&[(Var::Param(0), Kind::I32), (Var::Param(1), Kind::I32)]);
+    h.params = 2;
+    let compared = Expr::Binary {
+        op: BinOp::Eq,
+        at: Kind::I32,
+        l: Box::new(param(0)),
+        r: Box::new(param(1)),
+    };
+    // The bits of 80.0f, which a parameter of no kind would take as the float.
+    let eighty = || constant_of(u64::from(80.0f32.to_bits()), Kind::Unknown);
+    let args = vec![
+        eighty(),
+        compared,
+        constant_of(1, Kind::Bool),
+        int(1),
+        eighty(),
+    ];
+    let callee = Callee::Local {
+        at: 0x100,
+        name: "func_000100".to_owned(),
+    };
+    let call = Expr::Call {
+        callee,
+        args,
+        returns: Some(0),
+    };
+    let f = function_of(h, vec![simple(Stmt::Eval(call))]);
+    let text = written_in(&f, &cx);
+    // ⚠ A float, a test or `true` given to a parameter declared `int` is CS1503, as `1` is to a `bool`.
+    let line = "func_000100(0x42A00000 /* 80.0f */, as_i32(p0 == p1), 1, true, 80.0f);";
+    assert!(text.contains(line), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("arguments written as their parameters' kinds read back");
+}
+
+#[test]
+fn the_cells_a_parameter_of_several_takes_one_by_one_are_handed_as_a_tuple_and_read_back() {
+    use crate::project::{Param, Signature};
+    use crate::reparse;
+    let names = Names::default();
+    let taking = |params: Vec<Param>| {
+        let mut project = Project::default();
+        let signature = Signature {
+            params,
+            returns: 0,
+            result: Kind::Unknown,
+        };
+        project
+            .signatures
+            .insert(FunctionKey::new(0x1122_3344, 0x100), signature);
+        project
+    };
+    let param_of = |kind: Kind, cells: u32| Param { kind, cells };
+    let mut h = kinds(&[(Var::Param(0), Kind::Pointer), (Var::Param(1), Kind::I32)]);
+    h.params = 2;
+    let callee = Callee::Local {
+        at: 0x100,
+        name: "func_000100".to_owned(),
+    };
+    let call = Expr::Call {
+        callee,
+        args: vec![param(0), int(7), param(1), int(9)],
+        returns: Some(0),
+    };
+    let f = function_of(h, vec![simple(Stmt::Eval(call))]);
+    let pair = taking(vec![
+        param_of(Kind::Pointer, 1),
+        param_of(Kind::Aggregate(2), 2),
+        param_of(Kind::I32, 1),
+    ]);
+    let cx = Context::new(&names, &pair, Options::default());
+    let text = written_in(&f, &cx);
+    // ⚠ `func_000100(p0, 7, p1, 9)` is CS1501: the head takes `Cells2 p1` for the two cells.
+    assert!(text.contains("func_000100(p0, (7, p1), 9);"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &pair)
+        .expect("a tuple handed for a parameter of two cells reads back");
+    // A value of a type of its own takes no tuple, nor does a call whose cells part from the signature.
+    let valued = Kind::Value {
+        ty: "type_00000000000000AB".to_owned(),
+        cells: 2,
+    };
+    let unlike = [
+        taking(vec![
+            param_of(Kind::Pointer, 1),
+            param_of(valued, 2),
+            param_of(Kind::I32, 1),
+        ]),
+        taking(vec![
+            param_of(Kind::Pointer, 1),
+            param_of(Kind::Aggregate(2), 2),
+        ]),
+    ];
+    for project in &unlike {
+        let cx = Context::new(&names, project, Options::default());
+        let text = written_in(&f, &cx);
+        assert!(text.contains("func_000100(p0, 7, p1, 9);"), "{text}");
+    }
+}

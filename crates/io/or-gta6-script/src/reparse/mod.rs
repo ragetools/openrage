@@ -21,8 +21,8 @@ use super::passes::sugar_statements::enumerated;
 use super::passes::{async_await, closures};
 use super::print::{
     axis, bare_elsewhere, bits_equal, bound_in_place_with, callee_name, cells_of,
-    clear_matches_var, declared_at, field_store_addr, fits_int, hoisted_at, made_in_place,
-    reads_through, reads_through_expr, script_enum, true_csharp, Tally,
+    clear_matches_var, compared_with_one, declared_at, field_store_addr, fits_int, hoisted_at,
+    made_in_place, reads_through, reads_through_expr, script_enum, true_csharp, Tally,
 };
 use super::project::TypeFacts;
 use super::tree;
@@ -493,7 +493,7 @@ fn tuple(mut items: Vec<Sk>) -> Sk {
 /// `new T(args)`.
 fn made(ty: String, args: Vec<Sk>) -> Sk {
     let mut items = vec![Sk::Name(ty)];
-    items.extend(args);
+    items.extend(spread(args));
     Sk::Op("new", items)
 }
 
@@ -524,7 +524,12 @@ fn hashed(text: &str) -> Sk {
 }
 
 /// A call; a reading of bits that is written as one is its operand.
-fn called(callee: Sk, mut args: Vec<Sk>) -> Sk {
+fn called(callee: Sk, args: Vec<Sk>) -> Sk {
+    // ⚠ A helper's arguments are its own: what it takes of several cells is one argument.
+    let mut args = match &callee {
+        Sk::Name(name) if helper(name) => args,
+        _ => spread(args),
+    };
     if let (Sk::Name(name), [Sk::Name(text)]) = (&callee, args.as_slice()) {
         if name == "Hash" {
             return hashed(text);
@@ -561,6 +566,18 @@ fn called(callee: Sk, mut args: Vec<Sk>) -> Sk {
     let mut items = vec![callee];
     items.append(&mut args);
     Sk::Op("()", items)
+}
+
+/// Arguments with each tuple among them as the cells it holds: a call hands a value of several cells cell by cell.
+fn spread(args: Vec<Sk>) -> Vec<Sk> {
+    let mut spread = Vec::with_capacity(args.len());
+    for arg in args {
+        match arg {
+            Sk::Op("{}", cells) => spread.extend(cells),
+            arg => spread.push(arg),
+        }
+    }
+    spread
 }
 
 fn call(name: &str, args: Vec<Sk>) -> Sk {
@@ -733,7 +750,8 @@ fn same_call(name: &str, form: &Form, args: &[Sk], text: &Sk) -> bool {
                 (true, ..) => false,
                 (false, ..) => by_name(text),
             };
-            under || (found == mark && all(args, items))
+            // ⚠ A side of cells is written whole, `(a, b) == c`: held one by one, as the call holds them.
+            under || (found == mark && all(args, &spread(items.clone())))
         }
         (Form::Sign { .. }, _) => false,
         (Form::Field { item, at, whole }, text) => {
@@ -824,6 +842,8 @@ fn same(held: &Sk, text: &Sk) -> bool {
         }
         (Sk::Op(EITHER, held), text) => held.iter().any(|one| same(one, text)),
         (Sk::Num(a, _), Sk::Num(b, _)) => same_bits(*a, *b),
+        // The zero of one cell is written `default` where a `Cell` takes it.
+        (Sk::Num(0, _), Sk::Op("default", none)) => none.is_empty(),
         (Sk::Name(a), Sk::Name(b)) => a == b,
         (Sk::Name(held), Sk::Op(OWN, text)) => bare::same_own(held, text),
         (Sk::Op(a, xs), Sk::Op(b, ys)) => {
@@ -859,12 +879,6 @@ const PARTING: u32 = 64;
 /// A form by its mark alone: an operator's, a helper's name, or what kind of operand it is.
 // ⚠ A name of the program is no mark: the counts would part by every variable and callee.
 fn mark(sk: &Sk) -> String {
-    let helper = |name: &str| {
-        let plain = name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
-        plain && !name.starts_with("func_") && !name.starts_with('_')
-    };
     match sk {
         Sk::Num(..) => "a number".to_owned(),
         Sk::Name(_) => "a name".to_owned(),
@@ -876,6 +890,14 @@ fn mark(sk: &Sk) -> String {
         Sk::Call { name, .. } if helper(name.as_str()) => format!("`{name}`"),
         Sk::Call { .. } => "a call".to_owned(),
     }
+}
+
+/// Whether `name` is one of the printer's own helpers: lower case, and no function of a program.
+fn helper(name: &str) -> bool {
+    let plain = name
+        .bytes()
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_');
+    plain && !name.starts_with("func_") && !name.starts_with('_')
 }
 
 /// The innermost operands where `held` and `text` part, followed while both are the same operator over as many operands.
@@ -1768,6 +1790,12 @@ impl<'a> Parser<'a> {
                 return Ok(());
             }
             "while" => self.headed("while", line, depth)?,
+            // `unsafe { .. }` states nothing that runs: its statements stand where it does.
+            "unsafe" if self.next_is("{") => {
+                self.bump()?;
+                out.extend(self.block(depth)?);
+                return Ok(());
+            }
             "do" => {
                 self.bump()?;
                 let blocks = vec![self.block(depth)?];
@@ -2997,6 +3025,11 @@ impl Held<'_> {
         self.sharp.is_some()
     }
 
+    /// Whether the text is true C#, as the printer asks it of its own options.
+    fn true_sharp(&self) -> bool {
+        self.sharp.is_some_and(|options| true_csharp(&options))
+    }
+
     /// The cells a variable holds, as the printer counts them.
     fn cells(&self, var: Var) -> Option<u32> {
         cells_of(&Expr::Var(var), self.head)
@@ -3580,14 +3613,24 @@ impl Held<'_> {
                 ..
             } => self.chain(*op, e, d)?,
             Expr::Binary { l, .. } if self.unsigned_above_zero(e) => self.above_zero(l, d)?,
+            // True C# writes a comparison asked whether it came to one as itself, or as its negation.
+            Expr::Binary { op, at, l, r }
+                if self.true_sharp() && compared_with_one(*op, at, l, r).is_some() =>
+            {
+                match op {
+                    BinOp::Ne => not(self.sk(l, d)?),
+                    _ => truth(self.sk(l, d)?),
+                }
+            }
             Expr::Binary { .. } => {
                 // A long sum is a chain down its left side: walked, not recursed into.
                 let mut spine = Vec::new();
                 let mut left = e;
-                while let Expr::Binary { op, l, r, .. } = left {
+                while let Expr::Binary { op, at, l, r } = left {
                     let logical = matches!(op, BinOp::LogicalAnd | BinOp::LogicalOr);
                     // The first is none: the arm before takes it.
-                    if logical || self.unsigned_above_zero(left) {
+                    let one = self.true_sharp() && compared_with_one(*op, at, l, r).is_some();
+                    if logical || one || self.unsigned_above_zero(left) {
                         break;
                     }
                     spine.push((*op, &**r));
@@ -4028,7 +4071,7 @@ impl Held<'_> {
             Some(form) => Sk::Call {
                 name,
                 form,
-                args: passed,
+                args: spread(passed),
             },
             None => called(Sk::Name(name), passed),
         })

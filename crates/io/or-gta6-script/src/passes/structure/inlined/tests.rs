@@ -250,6 +250,22 @@ fn what_follows_a_call_that_jumps_again_is_a_call_in_its_turn() {
     );
 }
 
+#[test]
+fn what_follows_a_call_is_not_put_in_its_if_where_a_jump_from_outside_enters_it() {
+    // `if (p0) { work(1); goto L; } M: work(6); return; L: work(4); if (p7) goto M;`
+    let body = vec![
+        only(p(0), vec![work(1), goes(L)]),
+        Stmt::Label(M),
+        work(6),
+        returns(),
+        Stmt::Label(L),
+        work(4),
+        only(p(7), vec![goes(M)]),
+    ];
+    let out = outlined_as(body);
+    assert!(out.contains(&Stmt::Label(M)), "{out:#?}");
+}
+
 fn returns_if(n: u32) -> Stmt {
     only(p(n), vec![returns()])
 }
@@ -1041,4 +1057,135 @@ fn jumps_to_one_assignment_at_the_end_of_an_if_are_that_assignment_and_the_retur
         work(9),
     ];
     assert_eq!(outlined_flow(returning.clone()), returning);
+}
+
+/// `zero_bytes(&local_N, 8);`: the address of a local taken for more than an access through it.
+fn cleared(n: u32) -> Stmt {
+    cleared_var(ir::Var::Local(n))
+}
+
+/// `zero_bytes(&var, 8);`.
+fn cleared_var(var: ir::Var) -> Stmt {
+    Stmt::Simple(ir::Stmt::ZeroBytes {
+        addr: Expr::AddrOf { var, cell: 0 },
+        bytes: 8,
+    })
+}
+
+#[test]
+fn a_copy_that_uses_a_variable_declared_outside_it_whose_address_is_taken_stays_its_jumps() {
+    // `if (p0) { ..; if (p1) { work(2); goto L; } work(3); } L: work(4);` with `..` naming `local_1`.
+    let copy = |uses: Vec<Stmt>| {
+        let mut then = uses;
+        then.extend([only(p(1), vec![work(2), goes(L)]), work(3)]);
+        only(p(0), then)
+    };
+    for (uses, after) in [
+        // Cleared through its address in the copy, where nothing declares it first.
+        (vec![cleared(1)], vec![]),
+        // Assigned in the copy, its address taken after the label.
+        (vec![s(1)], vec![cleared(1)]),
+        // A local whose address is taken is declared at the top of its method, wherever it is assigned.
+        (vec![s(1), cleared(1)], vec![]),
+    ] {
+        let mut body = vec![copy(uses), Stmt::Label(L), work(4)];
+        body.extend(after);
+        let was = body.clone();
+        assert_eq!(outlined(&mut body), 0);
+        assert_eq!(body, was);
+    }
+    // A value an assignment in the copy declares, every mention of it in that list, is the local function's own.
+    let value = ir::Var::Value { at: 0x40, index: 0 };
+    let assigned = Stmt::Simple(ir::Stmt::Assign {
+        target: value,
+        value: Expr::Const(ir::Const::i32(1)),
+    });
+    let own = copy(vec![assigned, cleared_var(value)]);
+    let out = outlined_as(vec![own.clone(), Stmt::Label(L), work(4)]);
+    assert_eq!(
+        out,
+        [made(None, vec![own], Vec::new(), 1), hidden(L), work(4)]
+    );
+}
+
+#[test]
+fn a_copy_that_uses_a_variable_handed_a_native_out_or_by_ref_elsewhere_is_a_local_function_still() {
+    // `out x` and `ref x` are no `&x`: C# lets a local function use such a variable.
+    let handed = |kind: ir::ExprSugar| {
+        let addr = Expr::AddrOf {
+            var: ir::Var::Local(1),
+            cell: 0,
+        };
+        let Stmt::Simple(ir::Stmt::Eval(Expr::Call {
+            callee, returns, ..
+        })) = work(0)
+        else {
+            unreachable!("work is a call");
+        };
+        let args = vec![Expr::Sugar {
+            kind,
+            e: Box::new(addr),
+        }];
+        Stmt::Simple(ir::Stmt::Eval(Expr::Call {
+            callee,
+            args,
+            returns,
+        }))
+    };
+    let copy = only(
+        p(0),
+        vec![s(1), only(p(1), vec![work(2), goes(L)]), work(3)],
+    );
+    for kind in [ir::ExprSugar::Out, ir::ExprSugar::Ref] {
+        let mut body = vec![copy.clone(), Stmt::Label(L), work(4), handed(kind)];
+        assert_eq!(outlined(&mut body), 1, "{kind:?}");
+    }
+    // ⚠ A script function's is written `&x`: the printer keeps `out` and `ref` for natives.
+    let mut body = vec![
+        copy.clone(),
+        Stmt::Label(L),
+        work(4),
+        handed(ir::ExprSugar::Out),
+    ];
+    let Stmt::Simple(ir::Stmt::Eval(Expr::Call { callee, .. })) = &mut body[3] else {
+        unreachable!("handed is a call");
+    };
+    *callee = Callee::Local {
+        at: 0x100,
+        name: "func_000100".to_owned(),
+    };
+    assert_eq!(outlined(&mut body), 0);
+    // The value `TryGetValue(k, out v)` fills, which the printer writes so from the bare address.
+    let builtin = |path: &str| Callee::Builtin {
+        path: path.to_owned(),
+        ty: 7,
+        method: 9,
+    };
+    // A slot's call by the method it names, which a list may name otherwise: `Method_27` is written `&v`.
+    let slot = |method: &str| Callee::Virtual {
+        class: "Dictionary_2".to_owned(),
+        method: method.to_owned(),
+        ty: "type_0000000000000007".to_owned(),
+        slot: 27,
+    };
+    for (callee, made) in [
+        (builtin("Dictionary_2.TryGetValue"), 1),
+        (builtin("Dictionary_2.Remove"), 0),
+        (slot("TryGetValue"), 1),
+        (slot("Method_27"), 0),
+    ] {
+        let path = format!("{callee:?}");
+        let addr = Expr::AddrOf {
+            var: ir::Var::Local(1),
+            cell: 0,
+        };
+        let args = vec![p(2), p(3), addr];
+        let tried = Stmt::Simple(ir::Stmt::Eval(Expr::Call {
+            callee,
+            args,
+            returns: Some(1),
+        }));
+        let mut body = vec![copy.clone(), Stmt::Label(L), work(4), tried];
+        assert_eq!(outlined(&mut body), made, "{path}");
+    }
 }

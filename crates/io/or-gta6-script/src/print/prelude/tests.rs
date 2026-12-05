@@ -175,6 +175,8 @@ fn mixed_operators_enumerators_pointers_and_tuples_bind_cleanly() {
         "    public static AnyEnumerator GetEnumerator(this object self) => default;",
         // Pointer helpers: addr<T> returns Cell so it boxes to object AND converts to void*; stack/byte_offset return Cell*.
         "    public static Cell addr<T>(ref T v) => default;",
+        // ⚠ A pointer is no type argument: the address of a `void*` takes its own overload.
+        "    public static Cell addr(ref void* v) => default;",
         "    public static Cell* stack_alloc_zeroed(int count, int align) => default;",
         "    public static Cell* stack_address(int offset) => default;",
         "    public static Cell* byte_offset(Cell at, Cell by) => default;",
@@ -636,6 +638,8 @@ fn system_rage_compare_exchange_and_split_packed_vector_overloads_are_declared()
         "        public static Cell CompareExchange<T>(ref T location, Cell value, Cell comparand) => default;",
         "        public static Cell CompareExchange<T>(ref T location, object value, object comparand) => default;",
         "        public static Cell CompareExchange(params object[] args) => default;",
+        // ⚠ The runtime's own wait of an `await`, which C# has no member of.
+        "        public static Cell AwaitInternal(params object[] args) => default;",
         "    public static Vector3 packed_vector_subtract(Vector3 a, Vector3 b) => default;",
         "    public static Vector3 packed_vector_subtract(object a, object b, object c) => default;",
         "    public static Vector3 packed_vector_subtract(object a, object b, object c, object d) => default;",
@@ -840,4 +844,152 @@ fn a_cell_turns_into_a_type_an_array_or_a_delegate_and_cells_are_made_of_numbers
     let bare = prelude(&Names::default(), &Used::default());
     assert!(!bare.contains("public struct Bytes4\n"), "{bare}");
     assert!(!struct_body(&bare, "Cells2").contains("Bytes4"));
+}
+
+#[test]
+fn a_cell_is_compared_with_null_default_and_a_narrow_integer_by_one_operator_each() {
+    let text = prelude(&Names::default(), &Used::default());
+    let at = text
+        .find("public unsafe struct Cell\n{\n")
+        .expect("the cell");
+    let cell = &text[at..at + text[at..].find("\n}\n").expect("its end")];
+    for op in ["==", "!="] {
+        assert!(cell.contains(&format!("operator {op}(Cell a, CellNull b)")));
+        assert!(cell.contains(&format!("operator {op}(CellNull a, Cell b)")));
+    }
+    // ⚠ The class is turned into every type a cell is compared with and made of none: C# then
+    // takes its operator for `null` and `default` over the others.
+    let at = text
+        .find("public sealed unsafe class CellNull")
+        .expect("the class");
+    let class = &text[at..at + text[at..].find("\n}\n").expect("its end")];
+    for to in [
+        "Cell",
+        "void*",
+        "(Cell, Cell)",
+        "int",
+        "ulong",
+        "bool",
+        "double",
+        "byte",
+    ] {
+        let line = format!("public static implicit operator {to}(CellNull v) => default;");
+        assert!(class.contains(&line), "{to}: {class}");
+    }
+    assert!(!class.contains("operator CellNull("), "{class}");
+    for narrow in ["byte", "sbyte", "short", "ushort", "char"] {
+        for op in ["==", "!=", "<", ">="] {
+            assert!(cell.contains(&format!("operator {op}(Cell a, {narrow} b)")));
+            assert!(cell.contains(&format!("operator {op}({narrow} a, Cell b)")));
+        }
+        assert!(!cell.contains(&format!("operator +(Cell a, {narrow} b)")));
+    }
+}
+
+#[test]
+fn the_runtime_types_the_sources_name_and_c_sharp_has_none_of_are_declared_once() {
+    let mut names = Names::default();
+    names.types.insert(
+        0x8000_004A,
+        "System.Collections.Generic.Dictionary_2".to_owned(),
+    );
+    let mut used = Used::default();
+    used.read(
+        "class type_00AA : object, type_80000056, type_80000055\n{\n    void f()\n    {\n        \
+         Dictionary_2.FindEntry(f_8, &local_0, 3);\n        \
+         int n = (int)Dictionary_2.FindEntry(f_8, p1, 3);\n        Dictionary_2.Clear(f_8);\n        \
+         Global_8.Start(1);\n        Task t = null;\n    }\n}\n",
+    );
+    let mut more = Used::default();
+    more.read("interface type_80000055\n{\n}\nclass type_800000561 : type_8000368F113CF4C6 { }\n");
+    used.add(&more);
+    let text = prelude(&names, &used);
+    assert!(
+        text.contains("\nglobal using System.Threading.Tasks;\n"),
+        "{text}"
+    );
+    // An interface a source declares is left to it; a type named by a hash is no runtime index.
+    assert!(
+        text.contains("public interface type_80000056\n{\n}\n"),
+        "{text}"
+    );
+    assert!(!text.contains("interface type_80000055"), "{text}");
+    assert!(!text.contains("interface type_8000368F"), "{text}");
+    assert!(!text.contains("type_800000561"), "{text}");
+    let class = "namespace System.Collections.Generic\n{\n    public static unsafe class Dictionary_2\n    {\n";
+    let at = text.find(class).expect("the class of the runtime type");
+    let body = &text[at..at + text[at..].find("\n    }\n}\n").expect("its end")];
+    assert!(
+        body.contains(
+            "        public static Cell FindEntry(object a0, Cell a1, object a2) => default;"
+        ),
+        "{body}"
+    );
+    assert!(
+        body.contains("        public static Cell FindEntry(params object[] args) => default;"),
+        "{body}"
+    );
+    assert!(
+        body.contains("        public static Cell Clear(params object[] args) => default;"),
+        "{body}"
+    );
+    // A name no list gives a type is no type of the runtime.
+    assert!(!text.contains("class Global_8"), "{text}");
+    assert!(!prelude(&Names::default(), &used).contains("class Dictionary_2"));
+    assert!(declares("Ped") && declares("Cells12") && declares("CellNull"));
+    assert!(!declares("AnimScene") && !declares("EVENT_ENTITY_DAMAGED") && !declares("Cells"));
+}
+
+#[test]
+fn a_slot_called_as_a_member_of_a_partial_interface_is_a_static_stub_of_its_part() {
+    let mut used = Used::default();
+    used.read(
+        "partial interface type_00000000000000AA\n{\n}\n\nunsafe partial interface AnimScene\n{\n    \
+         Cell Method_22(params object[] args) => throw null;\n}\n\n\
+         interface type_00000000000000BB\n{\n}\n",
+    );
+    let mut calls = Used::default();
+    calls.read(
+        "static class a\n{\n    void f()\n    {\n        \
+         if (type_00000000000000AA.Method_4(p0.f_8, 1) != 0 && AnimScene.Method_22(p0) != 0)\n        {\n            \
+         AnimScene.Method_8(local_2, del(func_000010));\n            type_00000000000000BB.Method_1(p0);\n            \
+         animScene.Method_9();\n            x.AnimScene.Method_10(p0);\n            Global_8.Method_3(1);\n        \
+         }\n    }\n}\n",
+    );
+    used.add(&calls);
+    let text = prelude(&Names::default(), &used);
+    let part = |ty: &str| {
+        let head = format!("\npartial interface {ty}\n{{\n");
+        let at = text.find(&head).map(|at| at + head.len());
+        at.map(|at| &text[at..at + text[at..].find("}\n").unwrap_or(0)])
+    };
+    let stubs = |slot: &str| {
+        format!(
+            "    public static Cell {slot}(Cell self, params object[] args) => default;\n    \
+             public static Cell {slot}(object self, params object[] args) => default;\n"
+        )
+    };
+    // ⚠ One called on an object where the source declares none, or C# would take the static one.
+    let on_object =
+        |slot: &str| format!("    public Cell {slot}(params object[] args) => default;\n");
+    let held = format!("{}{}", on_object("Method_4"), stubs("Method_4"));
+    assert_eq!(part("type_00000000000000AA"), Some(held.as_str()));
+    let scene = format!(
+        "{}{}{}",
+        stubs("Method_22"),
+        on_object("Method_8"),
+        stubs("Method_8")
+    );
+    assert_eq!(part("AnimScene"), Some(scene.as_str()));
+    // Not an interface declared whole, a call on an object, one of a nested name, nor a global's.
+    for absent in [
+        "type_00000000000000BB\n",
+        "Method_9",
+        "Method_10",
+        "Global_8",
+        "Method_3",
+    ] {
+        assert!(!text.contains(&format!("interface {absent}")), "{text}");
+        assert!(!text.contains(&format!("Cell {absent}(")), "{text}");
+    }
 }

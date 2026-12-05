@@ -37,7 +37,10 @@ mod sites;
 
 #[cfg(test)]
 pub(crate) use arguments::census;
-pub(crate) use arguments::{apply_param_hints, revert_param_hints, take_param_hints};
+pub(crate) use arguments::{
+    apply_param_hints, apply_param_wides, record_param_wides, revert_param_hints, take_param_hints,
+    take_param_wides,
+};
 pub use arguments::{by_calls, by_calls_before_fields, Arguments};
 use shared::Shared;
 pub(crate) use sites::native_key;
@@ -133,7 +136,14 @@ pub fn of_function_read(project: &mut Project, f: &cfg::Function, first: FirstRe
         unread(project, f, &first.taken);
         return;
     };
-    arguments::of_function(project, f, &body, &first.delegates, &first.ref_counts);
+    arguments::of_function(
+        project,
+        f,
+        &body,
+        &first.delegates,
+        &first.ref_counts,
+        &first.singles,
+    );
     let names = Names::default();
     let reader = Reader::of(f, &names, &body);
     let mut result = Kind::Unknown;
@@ -324,6 +334,7 @@ pub fn settle(project: &mut Project) {
     shared::alone(project, &open);
     shared::passed(project, &open, &shared);
     shared::overridden(project, &shared);
+    boxed_alike(project, &shared);
     shared::slot_results(project, &shared);
     shared::slot_params(project, &open, &shared);
     shared::widened(project, &open, &shared);
@@ -351,6 +362,32 @@ pub fn settle(project: &mut Project) {
     project.unseen.clear();
     project.unseen_slots.clear();
     project.blind_natives = false;
+}
+
+/// Takes the result `object` back from each function of a line of slots some other function of which hands back another kind, or none.
+// ⚠ An override declares what the method it overrides declares: one function of a line alone
+// said to hand back an object is a head no other of the line agrees with.
+fn boxed_alike(project: &mut Project, shared: &Shared) {
+    let object = Kind::Object(OBJECT.to_owned());
+    for members in shared::lines(shared).values() {
+        let boxed = |key: &FunctionKey| {
+            let held = project.signatures.get(key);
+            held.is_some_and(|held| held.returns == 1 && held.result == object)
+        };
+        let some = members.iter().filter(|key| boxed(key)).count();
+        if some == 0 || some == members.len() {
+            continue;
+        }
+        for member in members {
+            if let Some(held) = project
+                .signatures
+                .get_mut(member)
+                .filter(|held| held.result == object)
+            {
+                held.result = Kind::Unknown;
+            }
+        }
+    }
 }
 
 /// Gives [`by_calls`] the plain kind a natives list states each native's result is, by the key a call names the native by, with the cells the list says its arguments fill; what a typing after it rests on it is kept apart in [`Project::stated`].
@@ -458,6 +495,62 @@ pub(crate) fn record_param_hints(
     for (cell, kind) in hints {
         arguments::record_param_hint(part, key, cell, kind, stated);
     }
+}
+
+/// The parameters of several cells `f`'s own head holds where its settled signature has one-cell parameters of no kind, as the head is written: the first cell, the cells and the kind.
+// ⚠ Held to the printer's head: a cell after the first that the code names, or a pass knows
+// something of, is a parameter of its own there, and no run takes it.
+pub(crate) fn typed_param_wides(f: &cfg::Function, base: &Project) -> Vec<(u32, u32, Kind)> {
+    let own = FunctionKey::new(f.head.program, f.head.at);
+    let Some(sig) = base.signatures.get(&own).filter(|sig| settled(sig)) else {
+        return Vec::new();
+    };
+    let instance = base.members.get(&own).is_some_and(|m| !m.is_static);
+    let mut body: Option<Body> = None;
+    let mut wides = Vec::new();
+    let mut n = 0u32;
+    while n < f.head.params {
+        let cells = match f.head.vars.get(&Var::Param(n)) {
+            Some(info) if info.width == Width::Cells => match info.kind {
+                Kind::Vector | Kind::Handle => 2,
+                Kind::Aggregate(cells) | Kind::Value { cells, .. } => cells,
+                _ => 1,
+            },
+            _ => 1,
+        };
+        let start = n;
+        n += 1;
+        let Some(end) = start
+            .checked_add(cells)
+            .filter(|end| cells >= 2 && *end <= f.head.params)
+        else {
+            continue;
+        };
+        if instance && start == 0 {
+            continue;
+        }
+        let body = body.get_or_insert_with(|| Body::of(f));
+        let unsaid = (start + 1..end).all(|m| {
+            !f.head.vars.contains_key(&Var::Param(m))
+                && body
+                    .cells
+                    .get(m as usize)
+                    .is_some_and(|cell| cell.mentions == 0)
+        });
+        let open = param_at(sig, start).is_some_and(|at| {
+            sig.params.get(at..at + cells as usize).is_some_and(|run| {
+                run.iter()
+                    .all(|param| param.cells == 1 && param.kind == Kind::Unknown)
+            })
+        });
+        if unsaid && open {
+            if let Some(info) = f.head.vars.get(&Var::Param(start)) {
+                wides.push((start, cells, info.kind.clone()));
+            }
+            n = end;
+        }
+    }
+    wides
 }
 
 /// Takes back what [`by_calls`] typed that `options` turn off: every plain kind and every widening it proved with `interproc` off, and every kind that rests on a natives list's word with `native-types` off; objects stay.
@@ -652,6 +745,7 @@ fn unread(project: &mut Project, f: &cfg::Function, taken: &[FunctionKey]) {
     project.unseen.extend(taken.iter().copied());
     unseen_calls(project, Some((slots, natives)));
     unseen_through(project, through);
+    arguments::unread_stores(project, f);
 }
 
 /// Notes the slots code no part read calls through or takes a delegate of, each with the type it names, `None` where no key names it: a call through one may reach what that slot of that type may run.
@@ -920,6 +1014,10 @@ fn referred(mine: &Found, theirs: &Found) -> Option<(Kind, BTreeSet<String>)> {
         let one = all.into_iter().next()?;
         return Some((Kind::Object(one), BTreeSet::new()));
     }
+    // A value in a box beside objects of any type: each is an object, and that is all they share.
+    if all.contains(OBJECT) {
+        return Some((Kind::Object(OBJECT.to_owned()), BTreeSet::new()));
+    }
     Some((Kind::Pointer, all))
 }
 
@@ -1126,6 +1224,9 @@ impl Reader<'_> {
                     ..Found::default()
                 },
                 Some(_) => Found::dead(),
+                None if boxes(callee) && matches!(returns, None | Some(1)) => {
+                    Found::of(Kind::Object(OBJECT.to_owned()))
+                }
                 // The runtime's own operations say how they widen what they yield.
                 None => match yielded_shape(self.names, callee, *returns) {
                     Kind::Unknown => Found::dead(),
@@ -1203,6 +1304,17 @@ impl Reader<'_> {
             Some(kind) => said(Found::of(kind)),
         }
     }
+}
+
+/// The runtime's type every object is of, a value put in a box among them.
+const OBJECT: &str = "System.Object";
+
+/// Whether a call of the intrinsic puts a value in a box: the one cell it yields refers to an object, of the runtime's object type and no more.
+fn boxes(callee: &Callee) -> bool {
+    let Callee::Intrinsic { name, .. } = callee else {
+        return false;
+    };
+    name.starts_with("box<") || name == "box_at" || name.starts_with("box_at<")
 }
 
 /// What an argument's reading says of a parameter: nothing where nothing is known, and no kind this may state where it is an integer.

@@ -167,6 +167,11 @@ pub(super) struct Sent {
     pub(super) cell: u32,
     pub(super) from: BTreeSet<Source>,
     pub(super) spoiled: bool,
+    /// Beside `spoiled`: what the arguments that may be anything are made of besides `from`, were no local written through an address handed to a call.
+    // ⚠ No proof: only the likely reading rests on these.
+    pub(super) loose: BTreeSet<Source>,
+    /// Some argument says nothing even so.
+    pub(super) dark: bool,
 }
 
 /// How many arguments read as what may be anything each form is, over every reading since the count was last taken: for reading a run over a corpus.
@@ -338,7 +343,12 @@ pub(super) struct Calls {
     pub(super) direct_changed: BTreeSet<u32>,
     /// Per-parameter-cell body usage summary for safe multi-cell merging.
     pub(super) body_cells: Vec<BodyCell>,
+    /// What each assignment to a global of one cell stores; `None` where it may be anything, or where code writes the global otherwise.
+    pub(super) stores: Vec<(Global, Option<BTreeSet<Source>>)>,
 }
+
+/// A program's global by its byte offset, as code names it.
+pub(super) type Global = (u32, u32);
 
 /// What every `return` of a function of one returned cell hands back.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -374,6 +384,10 @@ struct Gathered {
     vague: usize,
     /// What each call hands it, by the function that makes the call; beside `spoiled`, what the calls that say hand it.
     from: Vec<(FunctionKey, Source)>,
+    /// What the calls that may hand anything are likely to hand it, by the function that makes the call: a [`Sent`]'s `loose`.
+    loose: Vec<(FunctionKey, Source)>,
+    /// The functions some call of which says nothing of what it hands, even as a likely reading.
+    dark: usize,
 }
 
 /// What the calls of a project hand each parameter, from the first reading of each function until [`by_calls`] types the cells it may.
@@ -426,6 +440,14 @@ pub struct Arguments {
     /// Parameter cells currently written into `project.signatures` from `proved_param_hints` / `stated_param_hints`
     /// (value = `true` when stated-grade), reverted before `by_calls` and re-applied after.
     applied_param_hints: BTreeMap<(FunctionKey, u32), bool>,
+    /// The parameters of several cells each function's typed head holds over one-cell parameters of its signature, read by a part, until [`apply_param_wides`].
+    param_wides: BTreeMap<FunctionKey, Vec<(u32, u32, Kind)>>,
+    /// The globals code whose stores were not read assigns or hands the address of, until the signatures settle.
+    unread_globals: BTreeSet<Global>,
+    /// Once they have: what each store read hands each global, by the function that makes it; `None` where some store or write may hand anything.
+    globals: BTreeMap<Global, Option<Vec<(FunctionKey, Source)>>>,
+    /// What each global a typing typed held before it.
+    global_priors: BTreeMap<Global, Kind>,
     /// How many functions each way no call shows reaches, for [`census`].
     #[cfg(test)]
     ways: BTreeMap<&'static str, usize>,
@@ -448,18 +470,23 @@ struct Line {
     homes: BTreeSet<u32>,
 }
 
-/// Notes what the calls of `f`, read as it is, hand the functions they call, and the slots `delegates` says its code as first read takes a delegate of.
+/// Notes what the calls of `f`, read as it is, hand the functions they call, and the slots `delegates` says its code as first read takes a delegate of; `singles` are the locals its code as first read proves one cell wide.
 pub(super) fn of_function(
     project: &mut Project,
     f: &cfg::Function,
     body: &Body,
     delegates: &[Slot],
     first_refs: &[(FunctionKey, u32)],
+    singles: &BTreeSet<u32>,
 ) {
     let key = FunctionKey::new(f.head.program, f.head.at);
-    let reading = Reading::of(f, body);
+    let reading = Reading::of(f, body, singles);
     let mut calls = reading.calls(f, first_refs);
+    if calls.sent.iter().any(|sent| sent.spoiled) {
+        Reading::lax(f, body, singles).loosen(f, &mut calls.sent);
+    }
     calls.returned = reading.returned(f);
+    calls.stores = reading.stores(f);
     calls.changed = reading.changed.clone();
     calls.direct_changed = sites::changed(f);
     calls.body_cells = body
@@ -524,6 +551,7 @@ pub(super) fn absorb(into: &mut Project, from: &mut Project) {
     mine.unseen.append(&mut theirs.unseen);
     mine.tabled.append(&mut theirs.tabled);
     mine.foreign.append(&mut theirs.foreign);
+    mine.unread_globals.append(&mut theirs.unread_globals);
 }
 
 /// The most local cells a single bounded in-place write spans before it is treated as escaping.
@@ -702,11 +730,17 @@ fn intrinsic_read_only(name: &str) -> bool {
 /// reads or writes.
 #[derive(Default)]
 struct LocalAddresses {
-    /// The lowest local cell whose address escapes (not accounted for by a read-only or bounded
-    /// in-place access); locals at or above this may be aliased by pointers.
-    escaping_lowest_local: Option<u32>,
+    /// The runs of local cells `lo..=hi` an address that escapes (not accounted for by a read-only
+    /// or bounded in-place access) may reach: from its local to [`last_reached`].
+    escaping_runs: Vec<(u32, u32)>,
     /// Individual local cells written by a bounded in-place statement (`ZeroBytes`, `Store`, etc.).
     written_locals: BTreeSet<u32>,
+    /// The local cells an escaping address is the address of.
+    escaping_locals: BTreeSet<u32>,
+    /// Whether an escaping address is taken to reach its own cell alone, and no local above it: the likely reading's.
+    // ⚠ A callee handed the address of a value of several cells writes the cells of that value,
+    // and the code read says nowhere how many they are: that it stops there is likely, not proved.
+    exact: bool,
     /// Temporaries whose address escapes.
     escaping_temps: BTreeSet<Var>,
     /// Temporaries written by a bounded in-place statement.
@@ -714,9 +748,12 @@ struct LocalAddresses {
 }
 
 impl LocalAddresses {
-    fn of(f: &cfg::Function) -> LocalAddresses {
+    /// Reads `f`, where `singles` are the locals the form a front end made proves one cell wide.
+    fn of(f: &cfg::Function, singles: &BTreeSet<u32>) -> LocalAddresses {
         let mut info = LocalAddresses::default();
         let mut accounted: BTreeSet<*const Expr> = BTreeSet::new();
+        let mut escaping: BTreeSet<(u32, u32)> = BTreeSet::new();
+        let adrift = adrift_locals(f);
         for block in &f.cfg.blocks {
             for stmt in &block.stmts {
                 accounted.clear();
@@ -741,20 +778,37 @@ impl LocalAddresses {
                     }
                 }
                 stmt.each_expr(&mut |top| mark_read_only_addrofs(top, &mut accounted));
-                stmt.each_expr(&mut |top| info.note_escapes(top, &accounted));
+                stmt.each_expr(&mut |top| info.note_escapes(top, &accounted, &mut escaping));
             }
             if let Some(top) = block.term.expr() {
                 accounted.clear();
                 mark_read_only_addrofs(top, &mut accounted);
-                info.note_escapes(top, &accounted);
+                info.note_escapes(top, &accounted, &mut escaping);
             }
         }
+        let singles = proved_singles(&f.head, singles);
+        info.escaping_runs = (escaping.into_iter())
+            .map(|(n, cell)| {
+                let last = match adrift.contains(&n) {
+                    true => u32::MAX,
+                    false => last_reached(&f.head, &singles, n),
+                };
+                // An address past the cells the proof gives its local contradicts the proof.
+                let past = n.saturating_add(cell) > last;
+                (n, if past { u32::MAX } else { last })
+            })
+            .collect();
         info
     }
 
-    fn note_escapes(&mut self, top: &Expr, accounted: &BTreeSet<*const Expr>) {
+    fn note_escapes(
+        &mut self,
+        top: &Expr,
+        accounted: &BTreeSet<*const Expr>,
+        escaping: &mut BTreeSet<(u32, u32)>,
+    ) {
         top.walk(&mut |e| {
-            let Expr::AddrOf { var, .. } = e else {
+            let Expr::AddrOf { var, cell } = e else {
                 return;
             };
             if accounted.contains(&std::ptr::from_ref(e)) {
@@ -762,8 +816,9 @@ impl LocalAddresses {
             }
             match *var {
                 Var::Local(n) => {
-                    self.escaping_lowest_local =
-                        Some(self.escaping_lowest_local.map_or(n, |low| low.min(n)));
+                    escaping.insert((n, *cell));
+                    self.escaping_locals.insert(n);
+                    self.escaping_locals.insert(n.saturating_add(*cell));
                 }
                 Var::Value { .. } | Var::Stack { .. } => {
                     self.escaping_temps.insert(*var);
@@ -776,7 +831,8 @@ impl LocalAddresses {
     /// Whether an escaping pointer in the function may alias `var`.
     fn escapes(&self, var: Var) -> bool {
         match var {
-            Var::Local(n) => self.escaping_lowest_local.is_some_and(|low| n >= low),
+            Var::Local(n) if self.exact => self.escaping_locals.contains(&n),
+            Var::Local(n) => (self.escaping_runs.iter()).any(|(lo, hi)| (*lo..=*hi).contains(&n)),
             Var::Value { .. } | Var::Stack { .. } => self.escaping_temps.contains(&var),
             Var::Param(_) | Var::Global { .. } => true,
         }
@@ -794,6 +850,109 @@ impl LocalAddresses {
     }
 }
 
+/// `singles`, or none where a local of several cells `head` declares runs over one of them: then nothing is proved.
+fn proved_singles(head: &Head, singles: &BTreeSet<u32>) -> BTreeSet<u32> {
+    let refuted = head.vars.iter().any(|(var, info)| match (var, &info.kind) {
+        (Var::Local(n), Kind::Aggregate(cells)) if *cells > 1 => {
+            let last = n.saturating_add(cells - 1);
+            singles.range(n.saturating_add(1)..=last).next().is_some()
+        }
+        _ => false,
+    });
+    match refuted {
+        true => BTreeSet::new(),
+        false => singles.clone(),
+    }
+}
+
+/// The last local cell the address of the local `n` reaches once it is in other hands: `n` where `singles` proves it one cell wide, else each cell up to the next local so proved, and every cell where none is above it.
+// ⚠ The reach the passes give an address (`values::widths`): a local the form a front end made
+// proves one cell wide is a variable no other runs across, so the address of another stops short
+// of it.
+fn last_reached(head: &Head, singles: &BTreeSet<u32>, n: u32) -> u32 {
+    let cells = match head.vars.get(&Var::Local(n)).map(|info| &info.kind) {
+        Some(Kind::Aggregate(cells)) => (*cells).max(1),
+        _ => 1,
+    };
+    if cells == 1 && singles.contains(&n) {
+        return n;
+    }
+    let above = n.saturating_add(cells - 1).checked_add(1);
+    let next = above.and_then(|above| singles.range(above..).next());
+    next.map_or(u32::MAX, |next| next.saturating_sub(1))
+}
+
+/// The locals whose address `f` works on as a number, or moves by a count not known, itself or through a variable it is put in: such an address may come out anywhere.
+fn adrift_locals(f: &cfg::Function) -> BTreeSet<u32> {
+    fn peel(mut e: &Expr) -> Option<&Expr> {
+        for _ in 0..MAX_DEPTH {
+            match e {
+                Expr::Sugar { e: inner, .. }
+                | Expr::Cast { e: inner, .. }
+                | Expr::ByteOffset { addr: inner, .. } => e = inner,
+                _ => return Some(e),
+            }
+        }
+        None
+    }
+    let stmts = || f.cfg.blocks.iter().flat_map(|block| &block.stmts);
+    // What each variable an address is put in may hold the address of.
+    let mut holders: HashMap<Var, BTreeSet<u32>> = HashMap::new();
+    for _ in 0..ROUNDS {
+        let mut grew = false;
+        for stmt in stmts() {
+            let Stmt::Assign { target, value } = stmt else {
+                continue;
+            };
+            let held: BTreeSet<u32> = match peel(value) {
+                Some(Expr::AddrOf {
+                    var: Var::Local(n), ..
+                }) => BTreeSet::from([*n]),
+                Some(Expr::Var(other)) => holders.get(other).cloned().unwrap_or_default(),
+                _ => continue,
+            };
+            let into = holders.entry(*target).or_default();
+            let before = into.len();
+            into.extend(held);
+            grew |= into.len() != before;
+        }
+        if !grew {
+            break;
+        }
+    }
+    let mut adrift = BTreeSet::new();
+    let mut moved = |e: &Expr| match peel(e) {
+        Some(Expr::AddrOf {
+            var: Var::Local(n), ..
+        }) => {
+            adrift.insert(*n);
+        }
+        Some(Expr::Var(holder)) => adrift.extend(holders.get(holder).into_iter().flatten()),
+        _ => {}
+    };
+    let mut note = |top: &Expr| {
+        top.walk(&mut |e| match e {
+            Expr::Binary { l, r, .. } => {
+                moved(l);
+                moved(r);
+            }
+            Expr::ByteOffset { addr, offset } if !matches!(**offset, Expr::Const(_)) => {
+                moved(addr);
+            }
+            _ => {}
+        });
+    };
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            stmt.each_expr(&mut note);
+        }
+        if let Some(top) = block.term.expr() {
+            note(top);
+        }
+    }
+    adrift
+}
+
 /// One reading of a function for what its arguments are made of.
 struct Reading<'f> {
     head: &'f Head,
@@ -806,13 +965,29 @@ struct Reading<'f> {
 }
 
 impl<'f> Reading<'f> {
-    fn of(f: &'f cfg::Function, body: &Body) -> Reading<'f> {
+    /// Reads `f`, where `singles` are the locals the form a front end made proves one cell wide.
+    fn of(f: &'f cfg::Function, body: &Body, singles: &BTreeSet<u32>) -> Reading<'f> {
+        Reading::read(f, body, singles, false)
+    }
+
+    /// The likely reading of `f`: as [`Reading::of`], with a local taken to be written through an address only where the address is its own.
+    fn lax(f: &'f cfg::Function, body: &Body, singles: &BTreeSet<u32>) -> Reading<'f> {
+        Reading::read(f, body, singles, true)
+    }
+
+    fn read(
+        f: &'f cfg::Function,
+        body: &Body,
+        singles: &BTreeSet<u32>,
+        exact: bool,
+    ) -> Reading<'f> {
         let head = &f.head;
         let mut changed = sites::changed(f);
         if let Some(low) = body.lowest_param {
             changed.extend(low..head.params.max(low));
         }
-        let addresses = LocalAddresses::of(f);
+        let mut addresses = LocalAddresses::of(f, singles);
+        addresses.exact = exact;
         let one = |var: &Var| {
             head.vars
                 .get(var)
@@ -1348,6 +1523,9 @@ impl<'f> Reading<'f> {
             // ⚠ Kept beside what may be anything: only the likely reading rests on them then.
             from,
             spoiled,
+            loose: BTreeSet::new(),
+            // Until `loosen` reads the arguments again.
+            dark: spoiled,
         });
         Calls {
             sent: sent.collect(),
@@ -1360,6 +1538,68 @@ impl<'f> Reading<'f> {
             changed: BTreeSet::new(),
             direct_changed: BTreeSet::new(),
             body_cells: Vec::new(),
+            stores: Vec::new(),
+        }
+    }
+
+    /// Fills, of each of `sent` some argument of which may be anything, what this reading makes of those arguments: `loose`, and `dark` where one says nothing even so.
+    // ⚠ The same accounting of cells as `calls`: an argument of several cells, or of cells not
+    // said, says nothing of the cells it lands in.
+    fn loosen(&self, f: &cfg::Function, sent: &mut [Sent]) {
+        let mut read: BTreeMap<(To, u32), (BTreeSet<Source>, bool)> = BTreeMap::new();
+        let mut on_ref = |_: &Expr| {};
+        let mut on_call = |_e: &Expr,
+                           callee: &Callee,
+                           args: &[Expr],
+                           arg_sources: Vec<Option<BTreeSet<Source>>>| {
+            let key = match (key_of(self.head.program, callee), callee) {
+                (Some(key), _) => To::Function(key),
+                (None, Callee::Virtual { ty, slot, .. }) => To::Slot((TypeKey::of_name(ty), *slot)),
+                _ => return,
+            };
+            let mut at = Some(0u32);
+            for (arg, arg_source) in args.iter().zip(arg_sources) {
+                let Some(cell) = at else {
+                    break;
+                };
+                let width = cells_of(arg, self.head);
+                at = width.and_then(|width| cell.checked_add(width));
+                match width {
+                    Some(1) if !matches!(arg, Expr::Cells(_)) => {
+                        let held = read.entry((key, cell)).or_default();
+                        match arg_source.and_then(|from| union(held.0.clone(), from)) {
+                            Some(from) => held.0 = from,
+                            None => held.1 = true,
+                        }
+                    }
+                    Some(width) if (1..=SEVERAL).contains(&width) => {
+                        for taken in cell..cell.saturating_add(width) {
+                            read.entry((key, taken)).or_default().1 = true;
+                        }
+                    }
+                    _ => at = None,
+                }
+            }
+            if at.is_none() {
+                read.entry((key, UNSAID)).or_default().1 = true;
+            }
+        };
+        for block in &f.cfg.blocks {
+            let mut reaching: HashMap<Var, Option<BTreeSet<Source>>> = HashMap::new();
+            for stmt in &block.stmts {
+                self.step_stmt(stmt, &mut reaching, &mut on_ref, &mut on_call, true);
+            }
+            if let Some(e) = block.term.expr() {
+                self.walk_expr_exec(e, &mut reaching, &mut on_ref, &mut on_call, true);
+            }
+        }
+        for sent in sent.iter_mut().filter(|sent| sent.spoiled) {
+            // A cell no call of this reading hands is one a delegate's target lands in.
+            let Some((from, dark)) = read.remove(&(sent.to, sent.cell)) else {
+                continue;
+            };
+            sent.loose = from.difference(&sent.from).cloned().collect();
+            sent.dark = dark;
         }
     }
 
@@ -1454,6 +1694,93 @@ impl<'f> Reading<'f> {
         }
         Returned::Of(held)
     }
+
+    /// What each assignment of `f` to a global of one cell stores, and `None` for each global it assigns otherwise or hands the address of.
+    fn stores(&self, f: &cfg::Function) -> Vec<(Global, Option<BTreeSet<Source>>)> {
+        let mut stores = Vec::new();
+        let mut noop_ref = |_: &Expr| {};
+        let mut noop_call = |_: &Expr, _: &Callee, _: &[Expr], _: Vec<Option<BTreeSet<Source>>>| {};
+        for block in &f.cfg.blocks {
+            let mut reaching: HashMap<Var, Option<BTreeSet<Source>>> = HashMap::new();
+            for stmt in &block.stmts {
+                let Stmt::Assign {
+                    target: var @ Var::Global { .. },
+                    value,
+                } = stmt
+                else {
+                    self.step_stmt(stmt, &mut reaching, &mut noop_ref, &mut noop_call, false);
+                    continue;
+                };
+                self.walk_expr_exec(value, &mut reaching, &mut noop_ref, &mut noop_call, false);
+                let one = self.is_one_cell(*var) && cells_of(value, self.head) == Some(1);
+                let given = one.then(|| self.sources_with(value, Some(&reaching), 0));
+                if let Some(global) = global_of(*var) {
+                    stores.push((global, given.flatten()));
+                }
+            }
+        }
+        stores.extend(
+            written_globals(f, false)
+                .into_iter()
+                .map(|global| (global, None)),
+        );
+        stores
+    }
+}
+
+/// The global `var` names, where it is a program's global and no static.
+fn global_of(var: Var) -> Option<Global> {
+    match var {
+        Var::Global {
+            program,
+            offset,
+            statics: false,
+        } => Some((program, offset)),
+        _ => None,
+    }
+}
+
+/// The globals `f` writes otherwise than by an assignment of its own, or by any statement where `all`: a target of several, or one whose address it hands out.
+fn written_globals(f: &cfg::Function, all: bool) -> BTreeSet<Global> {
+    let mut written = BTreeSet::new();
+    let mut accounted: BTreeSet<*const Expr> = BTreeSet::new();
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            match stmt {
+                Stmt::Assign { target, .. } if all => written.extend(global_of(*target)),
+                Stmt::AssignMany { targets, .. } => {
+                    written.extend(targets.iter().filter_map(|target| global_of(*target)));
+                }
+                _ => {}
+            }
+        }
+    }
+    let mut note = |top: &Expr| {
+        accounted.clear();
+        mark_read_only_addrofs(top, &mut accounted);
+        top.walk(&mut |e| {
+            if let Expr::AddrOf { var, .. } = e {
+                if !accounted.contains(&std::ptr::from_ref(e)) {
+                    written.extend(global_of(*var));
+                }
+            }
+        });
+    };
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            stmt.each_expr(&mut note);
+        }
+        if let Some(top) = block.term.expr() {
+            note(top);
+        }
+    }
+    written
+}
+
+/// Notes the globals the code of `f`, whose stores no reading counts, may write.
+pub(super) fn unread_stores(project: &mut Project, f: &cfg::Function) {
+    let written = written_globals(f, true);
+    project.arguments.unread_globals.extend(written);
 }
 
 /// What `e` is by its own form where that is no object: a plain kind, or an integer constant; `None` where its form says nothing.
@@ -1552,6 +1879,14 @@ fn open_cell(project: &Project, key: &FunctionKey, cell: u32) -> Option<Kind> {
 // A function a slot holds takes what its whole line is handed, where `open_lines` keeps the line.
 pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, shared: &Shared) {
     let read = std::mem::take(&mut project.arguments.read);
+    let mut globals = gathered_stores(&read, std::mem::take(&mut project.arguments.unread_globals));
+    // ⚠ A program's globals are written by its own code and by the code of the programs that import
+    // it: code of either that no part read may hold such a store.
+    for ((program, _), held) in &mut globals {
+        if project.unseen.contains(&FunctionKey::new(*program, ANY)) {
+            *held = None;
+        }
+    }
     let tabled = std::mem::take(&mut project.arguments.tabled);
     let changed: BTreeSet<(FunctionKey, u32)> = (read.iter())
         .flat_map(|(key, calls)| calls.changed.iter().map(|cell| (*key, *cell)))
@@ -1709,6 +2044,8 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
                 spoiled,
                 vague: usize::from(spoiled),
                 from,
+                loose: Vec::new(),
+                dark: usize::from(spoiled),
             },
         );
     }
@@ -1753,6 +2090,8 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
             spoiled: true,
             vague: 1,
             from: Vec::new(),
+            loose: Vec::new(),
+            dark: 1,
         })
     };
     // What a call goes to, by what its cells are gathered under: a function, or the least function of each kept line it may run.
@@ -1785,8 +2124,11 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
                 };
                 held.spoiled |= sent.spoiled;
                 held.vague += usize::from(sent.spoiled);
+                held.dark += usize::from(sent.dark);
                 held.from
                     .extend(sent.from.iter().cloned().map(|source| (caller, source)));
+                held.loose
+                    .extend(sent.loose.iter().cloned().map(|source| (caller, source)));
             }
         }
         // ⚠ The cells a call does not hand hold what the caller's own frame holds there.
@@ -1804,6 +2146,7 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
                         if let Some(held) = cells.get_mut(&(to, cell)) {
                             held.spoiled = true;
                             held.vague += 1;
+                            held.dark += 1;
                         }
                     }
                 }
@@ -1834,9 +2177,36 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
         proved_param_hints: BTreeMap::new(),
         stated_param_hints: BTreeMap::new(),
         applied_param_hints: BTreeMap::new(),
+        param_wides: BTreeMap::new(),
+        unread_globals: BTreeSet::new(),
+        globals,
+        global_priors: BTreeMap::new(),
         #[cfg(test)]
         ways,
     };
+}
+
+/// What the stores `read` hand each global, by the function that makes each; `None` for a global some store, or code in `unread`, may write anything to.
+fn gathered_stores(
+    read: &BTreeMap<FunctionKey, Calls>,
+    unread: BTreeSet<Global>,
+) -> BTreeMap<Global, Option<Vec<(FunctionKey, Source)>>> {
+    let mut globals: BTreeMap<Global, Option<Vec<(FunctionKey, Source)>>> = BTreeMap::new();
+    for (caller, calls) in read {
+        for (global, given) in &calls.stores {
+            let held = globals.entry(*global).or_insert_with(|| Some(Vec::new()));
+            match (held.as_mut(), given) {
+                (Some(from), Some(given)) => {
+                    from.extend(given.iter().cloned().map(|source| (*caller, source)));
+                }
+                _ => *held = None,
+            }
+        }
+    }
+    for global in unread {
+        globals.insert(global, None);
+    }
+    globals
 }
 
 /// Concrete multi-cell kind evidence for a caller argument `e` known to span `cells >= 2` cells.
@@ -2374,6 +2744,68 @@ pub(crate) fn apply_param_hints(
             .insert((key, cell), is_stated);
     }
     shared::refresh_slot_params(project, &slot_families, &unread_params);
+}
+
+/// Records the parameters of several cells `key`'s typed head holds, read by a part.
+pub(crate) fn record_param_wides(
+    part: &mut Project,
+    key: FunctionKey,
+    wides: Vec<(u32, u32, Kind)>,
+) {
+    if !wides.is_empty() {
+        part.arguments.param_wides.insert(key, wides);
+    }
+}
+
+/// Takes the parameters of several cells the parts read before `layouts::refine` consumes them.
+pub(crate) fn take_param_wides(
+    parts: &mut [Project],
+) -> BTreeMap<FunctionKey, Vec<(u32, u32, Kind)>> {
+    let mut wides = BTreeMap::new();
+    for part in parts {
+        for (key, runs) in std::mem::take(&mut part.arguments.param_wides) {
+            wides.entry(key).or_insert(runs);
+        }
+    }
+    wides
+}
+
+/// Groups the parameter cells of each function as its typed head does, so that its callers hand them as it reads them: a function of a line of slots keeps the line's.
+pub(crate) fn apply_param_wides(
+    project: &mut Project,
+    wides: BTreeMap<FunctionKey, Vec<(u32, u32, Kind)>>,
+) {
+    let in_line: BTreeSet<FunctionKey> = project
+        .arguments
+        .slot_families
+        .iter()
+        .flat_map(|(root, members)| std::iter::once(*root).chain(members.iter().copied()))
+        .collect();
+    for (key, runs) in wides {
+        if in_line.contains(&key) {
+            continue;
+        }
+        let widened = project.widened.get(&key);
+        let Some(sig) = project.signatures.get_mut(&key).filter(|sig| settled(sig)) else {
+            continue;
+        };
+        let merges: BTreeMap<u32, (u32, Kind)> = runs
+            .into_iter()
+            .filter(|(cell, cells, _)| {
+                !widened.is_some_and(|widened| widened.range(*cell..cell + cells).next().is_some())
+            })
+            .filter(|(cell, cells, _)| {
+                param_at(sig, *cell).is_some_and(|at| {
+                    sig.params.get(at..at + *cells as usize).is_some_and(|run| {
+                        run.iter()
+                            .all(|param| param.cells == 1 && param.kind == Kind::Unknown)
+                    })
+                })
+            })
+            .map(|(cell, cells, kind)| (cell, (cells, kind)))
+            .collect();
+        apply_wide_merges(sig, &merges);
+    }
 }
 
 /// Drops stated-grade parameter hint state when `signatures::switched` reverts stated entries.
@@ -3127,6 +3559,46 @@ impl Round<'_> {
     }
 
     /// The script type, or the array of one, each open parameter cell of a function no slot holds is likely of, by what the calls that say hand it: `typed` holds what the rounds proved and what the likely round before read.
+    /// The type of each global that holds a reference every store read hands an object of one line of types or of one type of the runtime, and that no code not read may write.
+    fn stored(&self) -> Vec<(Global, Kind)> {
+        let project = self.project;
+        let mut typed = Vec::new();
+        for (global, from) in &self.arguments.globals {
+            let (program, offset) = *global;
+            let reference = (project.programs.get(&program))
+                .is_some_and(|info| info.globals.get(&offset) == Some(&Kind::Pointer));
+            let Some(from) = from.as_ref().filter(|_| reference) else {
+                continue;
+            };
+            let mut scripted: Vec<TypeKey> = Vec::new();
+            let mut runtime: BTreeSet<TypeKey> = BTreeSet::new();
+            let mut vague = false;
+            for (caller, source) in from {
+                match source {
+                    Source::Made(ty) if ty.builtin().is_some() => {
+                        runtime.insert(*ty);
+                    }
+                    _ => match self
+                        .kind_of(caller, source)
+                        .and_then(|kind| object_kind(project, &kind))
+                    {
+                        Some(ty) => scripted.push(ty),
+                        None => vague = true,
+                    },
+                }
+            }
+            let kind = match (vague, scripted.is_empty(), runtime.len()) {
+                (false, false, 0) => {
+                    nearest(project, &scripted).map(|ty| Kind::Object(ty.to_string()))
+                }
+                (false, true, 1) => runtime.first().map(|ty| Kind::Object(ty.to_string())),
+                _ => None,
+            };
+            typed.extend(kind.map(|kind| (*global, kind)));
+        }
+        typed
+    }
+
     fn likely(&self) -> BTreeMap<(FunctionKey, u32), Kind> {
         let project = self.project;
         let arguments = self.arguments;
@@ -3145,9 +3617,9 @@ impl Round<'_> {
             let mut all = Found::default();
             // The arrays handed: two kinds of array are no kind, and an array is no object.
             let mut arrays: Vec<Kind> = Vec::new();
-            let (mut objects, mut unknown) = (0usize, held.vague);
+            let (mut objects, mut unknown) = (0usize, held.dark);
             let mut refuted = false;
-            for (caller, source) in &held.from {
+            for (caller, source) in held.from.iter().chain(&held.loose) {
                 if let Some(array @ Kind::Array(_)) = self.kind_of(caller, source) {
                     arrays.push(array);
                     continue;
@@ -3186,9 +3658,15 @@ impl Round<'_> {
             let enough = |known: usize| known >= 1 && known >= unknown * LIKELY_ENOUGH;
             let kind = match (objects, arrays.len()) {
                 (0, known) if enough(known) && alike => arrays.pop(),
-                (known, 0) if enough(known) => resolved(project, &all)
-                    .and_then(|kind| object_kind(project, &kind))
-                    .map(|ty| Kind::Object(ty.to_string())),
+                // Objects of types that share none are objects, and of no one type of the script.
+                (known, 0) if enough(known) => Some(
+                    resolved(project, &all)
+                        .and_then(|kind| object_kind(project, &kind))
+                        .map_or_else(
+                            || Kind::Object(super::OBJECT.to_owned()),
+                            |ty| Kind::Object(ty.to_string()),
+                        ),
+                ),
                 _ => None,
             };
             if let Some(kind) = kind {
@@ -3514,6 +3992,11 @@ fn typed_by_calls(project: &mut Project, fields: bool) {
             None => project.slot_results.remove(&function),
         };
     }
+    for ((program, offset), prior) in std::mem::take(&mut arguments.global_priors) {
+        if let Some(info) = project.programs.get_mut(&program) {
+            info.globals.insert(offset, prior);
+        }
+    }
     unwiden(project);
     project.result_widths.clear();
     project.slot_widths.clear();
@@ -3546,6 +4029,23 @@ fn typed_by_calls(project: &mut Project, fields: bool) {
         }
         typed = next.kinds;
         stated = next.stated;
+    }
+    let stored = {
+        let round = Round {
+            project,
+            arguments: &arguments,
+            typed: &typed,
+            fields,
+            live: &live,
+        };
+        round.stored()
+    };
+    for ((program, offset), kind) in stored {
+        if let Some(info) = project.programs.get_mut(&program) {
+            if let Some(prior) = info.globals.insert(offset, kind) {
+                arguments.global_priors.insert((program, offset), prior);
+            }
+        }
     }
     // ⚠ A cell every way into which is an `int` widened by its sign, or a narrower number or a
     // truth, which widen alike, is proved so as `widened` proves the cells of named calls; results
@@ -3628,9 +4128,10 @@ fn typed_by_calls(project: &mut Project, fields: bool) {
                 };
                 for function in functions {
                     let signature = project.signatures.get_mut(function);
+                    // ⚠ A cell its function's head takes with the cells after it is no cell of its own.
                     let param = signature.and_then(|held| {
                         let n = param_at(held, cell)?;
-                        held.params.get_mut(n)
+                        held.params.get_mut(n).filter(|param| param.cells == 1)
                     });
                     if let Some(param) = param {
                         param.kind = kind.clone();
@@ -4050,8 +4551,11 @@ pub(crate) fn explain(project: &Project, key: FunctionKey, cell: u32) -> Vec<Str
         live: &live,
     };
     let at = round.at(&key, cell);
+    let signed = (project.signatures.get(&key))
+        .and_then(|held| held.params.get(param_at(held, cell)?))
+        .map(|param| &param.kind);
     let mut said = vec![format!(
-        "{key:?} cell {cell}: gathered at {at:?}, blind {}, widened {:?}",
+        "{key:?} cell {cell}: gathered at {at:?}, blind {}, widened {:?}, of kind {signed:?}",
         arguments.blind.contains(&key),
         project.widened.get(&key)
     )];
@@ -4060,10 +4564,11 @@ pub(crate) fn explain(project: &Project, key: FunctionKey, cell: u32) -> Vec<Str
         return said;
     };
     said.push(format!(
-        "prior {:?}, spoiled {}, by {} function(s); likely {:?}",
+        "prior {:?}, spoiled {}, by {} function(s), {} of them saying nothing; likely {:?}",
         held.prior,
         held.spoiled,
         held.vague,
+        held.dark,
         project.likely.get(&key).and_then(|cells| cells.get(&cell))
     ));
     for (caller, source) in &held.from {
@@ -4076,6 +4581,14 @@ pub(crate) fn explain(project: &Project, key: FunctionKey, cell: u32) -> Vec<Str
             Value::Vague => "may be anything".to_owned(),
         };
         said.push(format!("  from {caller:?}: {source:?}: {value}"));
+    }
+    for (caller, source) in &held.loose {
+        let value = match round.value(caller, source) {
+            Value::Known(found, _) => format!("known {:?}", found.kind),
+            Value::Nodes(nodes) => format!("passed on from {nodes:?}"),
+            Value::Vague => "may be anything".to_owned(),
+        };
+        said.push(format!("  likely from {caller:?}: {source:?}: {value}"));
     }
     said
 }

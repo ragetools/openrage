@@ -804,3 +804,62 @@ fn overridden_unifies_agreed_numeric_slot_parameters_and_leaves_conflicts_unknow
     assert_eq!(param(&project, 0x60, 1), Kind::I32);
     assert_eq!(param(&project, 0x70, 1), Kind::U32);
 }
+
+#[test]
+fn a_function_every_return_of_which_is_a_value_in_a_box_hands_back_an_object() {
+    // `return (type_X)data;` of an enumerator made in place, `return (type_X)(uint)f_10;` of an enum.
+    let boxed = |value: &str| {
+        format!("return Vm.Intrinsic(\"box<type_00000001000000C1>\", 1, {value})[0];")
+    };
+    let functions = [
+        function("VmValue", 0x10, 1, &boxed("p0")),
+        function("VmValue", 0x20, 1, &boxed("load_i32(p0, 0x10)")),
+        // A line one function of which hands back what nothing knows.
+        function("VmValue", 0x30, 2, &boxed("p1")),
+        function("VmValue", 0x40, 2, "return p1;"),
+        // A line every function of which hands back a box.
+        function("VmValue", 0x50, 2, &boxed("p1")),
+        function("VmValue", 0x60, 2, &boxed("load_i32(p0, 0x8)")),
+    ];
+    let mut project = parts_of(&[listing(1, &functions)]);
+    let ty = |n: u64| TypeKey(0x0000_0001_0000_0000 | n);
+    project.types.insert(ty(1), fills(None, 0x30));
+    project.types.insert(ty(2), fills(Some(ty(1)), 0x40));
+    project.types.insert(ty(3), fills(None, 0x50));
+    project.types.insert(ty(4), fills(Some(ty(3)), 0x60));
+    settle(&mut project);
+
+    let object = Kind::Object("System.Object".to_owned());
+    assert_eq!(result(&project, 0x10), object);
+    assert_eq!(result(&project, 0x20), object);
+    // An override declares what the method it overrides declares: neither says more than the other.
+    assert_eq!(result(&project, 0x30), Kind::Unknown);
+    assert_eq!(result(&project, 0x40), Kind::Unknown);
+    assert_eq!(result(&project, 0x50), object);
+    assert_eq!(result(&project, 0x60), object);
+    assert_eq!(project.slot_result(ty(3), 3), Some(&object));
+    assert_eq!(project.slot_result(ty(1), 3), None);
+}
+
+#[test]
+fn a_box_beside_objects_is_an_object_and_beside_a_pointer_a_pointer() {
+    let object = || Found::of(Kind::Object("System.Object".to_owned()));
+    let of = |name: &str| Found::of(Kind::Object(name.to_owned()));
+    let mut found = object();
+    found.join(&of("type_00000001000000C1"));
+    assert_eq!(
+        (found.kind.clone(), found.objects.len()),
+        (object().kind, 0)
+    );
+    // Two types and then a box: still an object, of no one script type.
+    let mut found = of("type_00000001000000C1");
+    found.join(&of("type_00000001000000D1"));
+    assert_eq!(found.kind, Some(Kind::Pointer));
+    found.join(&object());
+    assert_eq!(
+        (found.kind.clone(), found.objects.len()),
+        (object().kind, 0)
+    );
+    found.join(&Found::of(Kind::Pointer));
+    assert_eq!(found.kind, Some(Kind::Pointer));
+}

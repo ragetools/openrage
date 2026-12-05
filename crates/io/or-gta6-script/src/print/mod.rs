@@ -880,6 +880,64 @@ enum Work<'b> {
     Exit(tree::Label, Option<&'static str>),
     /// The end of what a `return` is written for in the local function of an inlined call: as it was.
     Returned(Option<&'static str>),
+    /// The end of a statement of a held body, whose first line is the held line `start`; `declares` is the type and name a simple statement declares.
+    Guard(usize, usize, Option<(String, String)>),
+}
+
+/// One line of an `async` or iterator body, held until the statements that stand in an `unsafe` block are known.
+struct Held {
+    indent: usize,
+    text: String,
+    /// Whether `text` is whole lines that are indented already: the block of a lambda.
+    raw: bool,
+    /// Whether the line holds a part of pointer type.
+    pointer: bool,
+    /// The indent of the `unsafe` block the line stands in.
+    guard: Option<usize>,
+}
+
+/// What a line that holds one of them writes with a pointer whatever the kinds say.
+const POINTER_FORMS: [&str; 6] = [
+    "stack_address(",
+    "stack_alloc",
+    "byte_offset(",
+    "bytes_equal_",
+    "*)",
+    "->",
+];
+
+/// Whether `text`, one line of a body, declares a local where it stands: a type and a name before its `=`, or an `out` that names a type.
+// ⚠ Such a local is in scope after its statement, which a block round the statement would end.
+fn declares_local(text: &str) -> bool {
+    let (mut depth, mut spaced, mut quoted) = (0i32, false, false);
+    let bytes = text.as_bytes();
+    for (n, b) in bytes.iter().enumerate() {
+        match b {
+            b'"' => quoted = !quoted,
+            _ if quoted => {}
+            b'(' | b'[' | b'<' | b'{' => depth += 1,
+            b')' | b']' | b'>' | b'}' => depth -= 1,
+            b' ' if depth == 0 => {
+                if text[n..].starts_with(" = ") || text[n..].starts_with(" ??= ") {
+                    return spaced;
+                }
+                spaced = true;
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+/// Whether `text` holds an `out` argument that declares its variable: `out int x`.
+fn declares_out(text: &str) -> bool {
+    let ident = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices("out ").any(|(at, _)| {
+        let starts = !text[..at].chars().next_back().is_some_and(ident);
+        let rest = &text[at + 4..];
+        let end = rest.find([',', ')']).unwrap_or(rest.len());
+        starts && rest[..end].trim().contains(' ')
+    })
 }
 
 /// How the labels of one switch are written.
@@ -959,6 +1017,12 @@ struct Writer<'a> {
     returned: Option<&'static str>,
     /// The interface this member is written as an explicit interface implementation of.
     explicit_iface: Option<TypeKey>,
+    /// The lines of the body of an `async` or iterator method while it is written.
+    // ⚠ C# gives such a body a safe context whatever its type says, and no `await` or `yield`
+    // may stand in an `unsafe` block: a statement with a pointer in it takes a block of its own.
+    held: Option<Vec<Held>>,
+    /// Whether a part of pointer type was spelled since the last line was written.
+    pointer: std::cell::Cell<bool>,
 }
 
 impl<'a> Writer<'a> {
@@ -994,6 +1058,8 @@ impl<'a> Writer<'a> {
             tail_exits: HashMap::new(),
             returned: None,
             explicit_iface: None,
+            held: None,
+            pointer: std::cell::Cell::new(false),
         }
     }
 
@@ -1010,6 +1076,158 @@ impl<'a> Writer<'a> {
 
     /// Writes one line `indent` levels into the function, broken where true C# passes the width.
     fn line(&mut self, indent: usize, text: &str) {
+        let pointer = self.pointer.take();
+        if let Some(held) = self.held.as_mut() {
+            held.push(Held {
+                indent,
+                text: text.to_owned(),
+                raw: false,
+                pointer: pointer || POINTER_FORMS.iter().any(|form| text.contains(form)),
+                guard: None,
+            });
+            return;
+        }
+        self.write_line(indent, text);
+    }
+
+    /// Writes whole lines that are indented already.
+    pub(super) fn lines(&mut self, text: &str) {
+        match self.held.as_mut() {
+            Some(held) => held.push(Held {
+                indent: 0,
+                text: text.to_owned(),
+                raw: true,
+                pointer: false,
+                guard: None,
+            }),
+            None => self.out.push_str(text),
+        }
+    }
+
+    /// Notes that what is being spelled holds a part of pointer type.
+    pub(super) fn points(&self) {
+        self.pointer.set(true);
+    }
+
+    /// Notes a call of `callee` where its signature states a pointer, as a parameter or as what it yields.
+    fn points_where(&self, callee: &Callee) {
+        if self.held.is_none() {
+            return;
+        }
+        let signed = |key: FunctionKey| {
+            self.project.signatures.get(&key).is_some_and(|sig| {
+                sig.result == Kind::Pointer || sig.params.iter().any(|p| p.kind == Kind::Pointer)
+            })
+        };
+        let pointer = match callee {
+            Callee::Local { at, .. } => signed(FunctionKey::new(self.head.program, *at)),
+            Callee::Import { program, at, .. } => signed(FunctionKey::new(*program, *at)),
+            Callee::Virtual { ty, slot, .. } => TypeKey::of_name(ty)
+                .and_then(|owner| self.project.slot_parameters(owner, *slot))
+                .is_some_and(|params| params.iter().any(|p| p.kind == Kind::Pointer)),
+            Callee::Native { hash, .. } => (self.names.native_signature(*hash))
+                .and_then(|sig| sig.params.as_ref())
+                .is_some_and(|params| params.iter().any(|p| p.ty.kind == Kind::Pointer)),
+            _ => false,
+        };
+        if pointer {
+            self.points();
+        }
+    }
+
+    /// Ends the statement whose lines are the held ones from `start`, written at `indent`: one with a pointer in it stands in an `unsafe` block where C# lets it.
+    fn guard(&mut self, start: usize, indent: usize, declares: Option<(String, String)>) {
+        let Some(held) = self.held.as_mut() else {
+            return;
+        };
+        let Some(lines) = held.get_mut(start..) else {
+            return;
+        };
+        let own = |line: &Held| !line.raw && line.indent == indent;
+        if !lines.iter().any(|line| own(line) && line.pointer) {
+            return;
+        }
+        // ⚠ No `await` or `yield` in an unsafe context, no jump into a block, and a local
+        // function of a block is none outside it.
+        let barred = |line: &Held| {
+            let text = line.text.as_str();
+            ["await ", "yield ", "inlined_"]
+                .iter()
+                .any(|word| text.contains(word))
+                || text.ends_with(": ;")
+        };
+        if lines.iter().any(barred) {
+            return;
+        }
+        let mut split = None;
+        for (n, line) in lines.iter().enumerate() {
+            if !own(line) || !(declares_local(&line.text) || declares_out(&line.text)) {
+                continue;
+            }
+            let stated = declares.as_ref().filter(|(ty, name)| {
+                let rest = line.text.strip_prefix(ty.as_str());
+                let rest = rest.and_then(|rest| rest.strip_prefix(' '));
+                n == 0
+                    && rest.is_some_and(|rest| rest.starts_with(&format!("{name} = ")))
+                    && !declares_out(&line.text)
+            });
+            match stated {
+                Some(stated) => split = Some(stated.clone()),
+                None => return,
+            }
+        }
+        for line in lines.iter_mut() {
+            line.guard = Some(indent);
+        }
+        if let Some((ty, name)) = split {
+            lines[0].text.replace_range(..=ty.len(), "");
+            let declared = Held {
+                indent,
+                text: format!("{ty} {name};"),
+                raw: false,
+                pointer: false,
+                guard: None,
+            };
+            held.insert(start, declared);
+        }
+    }
+
+    /// Writes the held lines of a body, each run of them that stands in one `unsafe` block under it.
+    fn release(&mut self) {
+        let Some(held) = self.held.take() else {
+            return;
+        };
+        let mut open: Option<usize> = None;
+        for line in &held {
+            if open != line.guard {
+                if let Some(at) = open {
+                    self.write_line(at, "}");
+                }
+                if let Some(at) = line.guard {
+                    self.write_line(at, "unsafe");
+                    self.write_line(at, "{");
+                }
+                open = line.guard;
+            }
+            let deeper = usize::from(open.is_some());
+            match (line.raw, deeper) {
+                (false, _) => self.write_line(line.indent + deeper, &line.text),
+                (true, 0) => self.out.push_str(&line.text),
+                (true, _) => {
+                    for each in line.text.split_inclusive('\n') {
+                        self.out.push_str("    ");
+                        self.out.push_str(each);
+                    }
+                }
+            }
+        }
+        if let Some(at) = open {
+            self.write_line(at, "}");
+        }
+    }
+
+    /// Writes one line now.
+    fn write_line(&mut self, indent: usize, text: &str) {
         let indent = self.depth + indent;
         push_indent(self.out, indent);
         match self.sharp && 4 * indent + text.len() > lay::WIDTH {
@@ -1369,6 +1587,10 @@ impl<'a> Writer<'a> {
         target_ty: &str,
         rhs: String,
     ) -> String {
+        // A zero reference a `Cell` takes is the cell's own zero: `null` reads as any of what a cell converts from.
+        if self.sharp && rhs == "null" && target_ty == "Cell" {
+            return "default".to_owned();
+        }
         if !self.sharp
             || rhs == "null"
             || rhs == "default"
@@ -1382,6 +1604,14 @@ impl<'a> Writer<'a> {
         {
             return rhs;
         }
+        // A zero given to what is no number is the zero of its type: `null` of a reference, `default` of a value.
+        if rhs == "0" {
+            match target_kind {
+                Some(Kind::Value { .. }) => return "default".to_owned(),
+                Some(kind) if reference(kind) => return "null".to_owned(),
+                _ => {}
+            }
+        }
         let target_prefix = format!("({target_ty})");
         if rhs.starts_with(&target_prefix) {
             return rhs;
@@ -1394,6 +1624,11 @@ impl<'a> Writer<'a> {
             }
         };
         let rhs_kind = self.kind_of(bits(value));
+        // What `long` arithmetic comes to is no `ulong` without the cast: `(ulong)(1L << n)`.
+        let long = rhs_kind == Kind::I64 || self.prints_long(value);
+        if target_ty == "ulong" && long && !matches!(bits(value), Expr::Const(_)) {
+            return wrap(&target_prefix, &rhs);
+        }
         if self.is_system_object(&rhs_kind) {
             if target_ty == "object" {
                 return rhs;
@@ -1670,9 +1905,14 @@ impl<'a> Writer<'a> {
     // An explicit stack: a body nests as deep as its listing does, and a chain of `else if` is
     // as deep as it is long.
     fn body(&mut self, stmts: &[tree::Stmt], indent: usize) {
+        let holds = self.sharp && self.in_async && self.held.is_none();
+        if holds {
+            self.held = Some(Vec::new());
+        }
         let mut work = vec![Work::Run(stmts, indent)];
         while let Some(item) = work.pop() {
             match item {
+                Work::Guard(start, indent, declares) => self.guard(start, indent, declares),
                 Work::Line(indent, text) => self.line(indent, text),
                 Work::Text(indent, text) => self.line(indent, &text),
                 Work::Simples(parts, indent) => self.simples(parts, indent),
@@ -1686,20 +1926,39 @@ impl<'a> Writer<'a> {
                             true => None,
                             false => self.constructed(first, rest.first()),
                         };
+                        let start = self.held.as_ref().map(Vec::len);
+                        self.pointer.set(false);
                         let pair = pair.or_else(|| self.made_into(first, rest.first(), indent));
                         match pair {
                             Some(text) => {
                                 if text.contains('\n') {
-                                    push_indent(self.out, self.depth + indent);
-                                    self.out.push_str(&text);
-                                    self.out.push('\n');
+                                    let mut whole = String::new();
+                                    push_indent(&mut whole, self.depth + indent);
+                                    whole.push_str(&text);
+                                    whole.push('\n');
+                                    self.pointer.set(false);
+                                    self.lines(&whole);
                                 } else {
                                     self.line(indent, &text);
+                                    if let Some(start) = start {
+                                        self.guard(start, indent, None);
+                                    }
                                 }
                                 work.push(Work::Run(&rest[1..], indent));
                             }
                             None => {
+                                // What a pair that was not one spelled is no part of this statement.
+                                self.pointer.set(false);
                                 work.push(Work::Run(rest, indent));
+                                if let Some(start) = start {
+                                    let declares = match first {
+                                        tree::Stmt::Simple(s) => self.declares(s),
+                                        _ => None,
+                                    };
+                                    let declares = declares
+                                        .map(|var| (self.declared_type(var), self.var(var)));
+                                    work.push(Work::Guard(start, indent, declares));
+                                }
                                 self.stmt(first, indent, &mut work);
                             }
                         }
@@ -1729,6 +1988,9 @@ impl<'a> Writer<'a> {
                     self.line(indent, &format!("while ({cond});"));
                 }
             }
+        }
+        if holds {
+            self.release();
         }
     }
 
@@ -2519,17 +2781,20 @@ impl<'a> Writer<'a> {
     /// A simple statement without its semicolon, declaring its target where this is the place to.
     fn statement(&mut self, s: &Stmt) -> String {
         let text = self.simple(s);
+        match self.declares(s) {
+            Some(var) => format!("{} {text}", self.declared_type(var)),
+            None => text,
+        }
+    }
+
+    /// The variable `s` is written as the declaration of.
+    fn declares(&self, s: &Stmt) -> Option<Var> {
         let declared = match s {
             Stmt::Assign { target, .. } => Some(*target),
             Stmt::ZeroBytes { .. } => self.whole_clear(s),
             _ => None,
         };
-        match declared {
-            Some(var) if self.sites.contains(&std::ptr::from_ref(s)) => {
-                format!("{} {text}", self.declared_type(var))
-            }
-            _ => text,
-        }
+        declared.filter(|_| self.sites.contains(&std::ptr::from_ref(s)))
     }
 
     /// The variable `s` clears whole in true C#, where `s` is a `ZeroBytes` matching every byte of that variable.
@@ -3074,6 +3339,57 @@ impl<'a> Writer<'a> {
         self.answered(args, &signature.params)
     }
 
+    /// The runs of one-cell arguments that each answer one parameter of several cells, where what is called states its parameters and every argument answers one: true C# hands each run as one tuple.
+    // ⚠ The tuple is no value of its own: the cells it holds are the arguments, one by one.
+    fn gathered(&self, callee: &Callee, args: &[Expr]) -> Vec<std::ops::Range<usize>> {
+        let params = match callee {
+            Callee::Local { at, .. } => self
+                .project
+                .signatures
+                .get(&FunctionKey::new(self.head.program, *at))
+                .map(|sig| sig.params.as_slice()),
+            Callee::Import { program, at, .. } => self
+                .project
+                .signatures
+                .get(&FunctionKey::new(*program, *at))
+                .map(|sig| sig.params.as_slice()),
+            Callee::Virtual { ty, slot, .. } => {
+                TypeKey::of_name(ty).and_then(|owner| self.project.slot_parameters(owner, *slot))
+            }
+            _ => None,
+        };
+        let Some(params) = params else {
+            return Vec::new();
+        };
+        let mut runs = Vec::new();
+        let mut n = 0;
+        for param in params {
+            let cells = param.cells as usize;
+            // What the head of the function is written with takes a tuple of its cells.
+            let tupled = match &param.kind {
+                Kind::Aggregate(_) | Kind::Unknown => (2..=8).contains(&cells),
+                Kind::Handle => cells == 2,
+                _ => false,
+            };
+            let ones = args
+                .get(n..n + cells)
+                .is_some_and(|run| run.iter().all(|arg| cells_of(arg, self.head) == Some(1)));
+            if tupled && ones {
+                runs.push(n..n + cells);
+                n += cells;
+                continue;
+            }
+            match args.get(n).and_then(|arg| cells_of(arg, self.head)) {
+                Some(taken) if taken == param.cells => n += 1,
+                _ => return Vec::new(),
+            }
+        }
+        match n == args.len() {
+            true => runs,
+            false => Vec::new(),
+        }
+    }
+
     /// For each argument, whether the parameter it answers takes 32 bits and no more, up to the first argument that fills other cells than its parameter takes.
     fn answered(&self, args: &[Expr], params: &[Param]) -> Vec<Option<bool>> {
         // ⚠ An argument answers a parameter only while every one before it filled its own cells.
@@ -3093,6 +3409,7 @@ impl<'a> Writer<'a> {
         if !self.sharp {
             return self.list(passed);
         }
+        self.points_where(callee);
         let slots = self.slots(callee, args);
         let takers = self.taken_kinds(callee, args);
         let mut items = Vec::with_capacity(passed.len());
@@ -3142,6 +3459,7 @@ impl<'a> Writer<'a> {
                     .then(|| "default".to_owned())
             });
             let given = given.or_else(|| self.native_argument(callee, args, n));
+            let given = given.or_else(|| taker.and_then(|kind| self.given_truth(kind, arg)));
             // An integer the parameter is says the reading a cast to it would.
             let given = given.or_else(|| {
                 self.assigned_implied(taker, arg)
@@ -3181,6 +3499,8 @@ impl<'a> Writer<'a> {
                 }
                 None if signed_i32 && self.prints_u32(arg) => self.cast(Scalar::I32, bits(arg)).0,
                 None if unsigned_u32 && self.prints_i32(arg) => self.cast(Scalar::U32, bits(arg)).0,
+                // ⚠ What is declared an `int` takes no float: its bits are written as the integer they are.
+                None if signed_i32 && !self.plain => self.expr(bits(arg), 0),
                 None => self.value(arg),
             };
             let item = match signed_i32 {
@@ -3208,7 +3528,26 @@ impl<'a> Writer<'a> {
             };
             items.push(item);
         }
-        items.join(", ")
+        let mut gathered = self.gathered(callee, args).into_iter();
+        let mut run = gathered.next();
+        let mut joined = Vec::with_capacity(items.len());
+        let mut tuple = Vec::new();
+        for (n, item) in (from..).zip(items) {
+            while run.as_ref().is_some_and(|run| run.end <= n) {
+                run = gathered.next();
+            }
+            match &run {
+                Some(run) if run.start <= n && run.start >= from => {
+                    tuple.push(item);
+                    if n + 1 == run.end {
+                        joined.push(format!("({})", tuple.join(", ")));
+                        tuple.clear();
+                    }
+                }
+                _ => joined.push(item),
+            }
+        }
+        joined.join(", ")
     }
 
     /// Whether argument `n` of a listed native call answers a parameter typed `int` (`Kind::I32`).
@@ -3357,6 +3696,10 @@ impl<'a> Writer<'a> {
                 offset,
                 statics,
             } => {
+                // ⚠ A global the class declares a pointer is one wherever it is named.
+                if self.held.is_some() && self.kind_of(&Expr::Var(var)) == Kind::Pointer {
+                    self.points();
+                }
                 let space = if statics { "Static" } else { "Global" };
                 // In true C# a program's globals are members of its class, as its functions are.
                 let unnamed = match self.sharp {
@@ -4241,6 +4584,10 @@ impl<'a> Writer<'a> {
                 return self.truth(inner, op == BinOp::Eq, false);
             }
         }
+        // ⚠ C# compares no `bool` with an `int`: a comparison asked whether it came to one is itself.
+        if let (true, Some(compared)) = (tested, compared_with_one(op, at, l, r)) {
+            return self.truth(compared, op == BinOp::Ne, false);
+        }
         let typed = match self.sharp {
             true => self.typed(op, at, l, r),
             false => None,
@@ -4705,6 +5052,30 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// Whether `e` is arithmetic or a mask of bits that C# types `long` by a `long` literal or variable in it, whatever kind it is of.
+    fn prints_long(&self, e: &Expr) -> bool {
+        match bits(e) {
+            Expr::Const(c) => c.kind == Kind::I64,
+            var @ Expr::Var(_) => self.kind_of(var) == Kind::I64,
+            Expr::Cast { to, .. } => *to == Scalar::I64,
+            // A shift is of the type of what it shifts.
+            Expr::Binary {
+                op: BinOp::Shl | BinOp::Shr,
+                l,
+                ..
+            } => self.prints_long(l),
+            // ⚠ Beside a `ulong` that is no constant the other operand is cast to it.
+            Expr::Binary { op, l, r, .. } if !op.is_comparison() && !op.is_logical() => {
+                let unsigned = |e: &Expr| {
+                    !matches!(bits(e), Expr::Const(_)) && self.kind_of(bits(e)) == Kind::U64
+                };
+                let beside = unsigned(l) || unsigned(r);
+                !beside && (self.prints_long(l) || self.prints_long(r))
+            }
+            _ => false,
+        }
+    }
+
     /// Whether `e` is a non-constant expression that prints with C# type `uint` (which C# refuses to implicitly convert to `int`).
     pub(super) fn prints_u32(&self, e: &Expr) -> bool {
         let inner = bits(e);
@@ -5010,7 +5381,11 @@ impl<'a> Writer<'a> {
             pointer if own => (self.expr(bits(pointer), POSTFIX), false),
             // The first bytes of what a pointer points at are the thing itself.
             pointer if !embedded && offset == 0 => {
-                let text = match self.sharp && self.kind_of(bits(pointer)) == Kind::Pointer {
+                // ⚠ A cell or a sum that holds an address is no pointer to C#, nor is `void*` one
+                // `*` takes: it does under the cast alone.
+                let kind = self.kind_of(bits(pointer));
+                let cell = matches!(kind, Kind::Pointer | Kind::Unknown) || kind.is_integer();
+                let text = match self.sharp && cell {
                     true => format!("*(Cell*){}", self.expr(pointer, UNARY)),
                     false => format!("*{}", self.expr(pointer, UNARY)),
                 };
@@ -6970,6 +7345,20 @@ fn unread(e: &Expr) -> &Expr {
         e = &**inner;
     }
     e
+}
+
+/// The comparison `l` is, where `l op r` asks whether what it came to is one or is not: true C# writes the comparison or its negation.
+pub(super) fn compared_with_one<'e>(
+    op: BinOp,
+    at: &Kind,
+    l: &'e Expr,
+    r: &Expr,
+) -> Option<&'e Expr> {
+    let one = matches!(unread(r), Expr::Const(c) if c.bits == 1 && !c.kind.is_float());
+    let asked = matches!(op, BinOp::Eq | BinOp::Ne) && !at.is_float() && one;
+    let compared = unread(l);
+    let is = matches!(compared, Expr::Binary { op, .. } if op.is_comparison());
+    (asked && is).then_some(compared)
 }
 
 /// Whether `e` yields 0 or 1 and nothing else by its own form: a truth, a negation, a comparison, `&&` or `||`.

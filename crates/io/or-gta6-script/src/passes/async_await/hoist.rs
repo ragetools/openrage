@@ -1844,7 +1844,7 @@ fn refine_hoisted_kinds(
     project: &Project,
 ) {
     // Candidate hoisted 8-byte locals that started as `Kind::Pointer` or `Kind::Unknown`.
-    let candidates: Vec<(Var, bool)> = slots
+    let mut candidates: Vec<(Var, bool)> = slots
         .iter()
         .filter(|slot| {
             slot.bytes == 8
@@ -1860,6 +1860,23 @@ fn refine_hoisted_kinds(
             }
         })
         .collect();
+    // A kick-off's own local that the step function read the owner into from the machine: the
+    // types pass saw that field read, not the `this` it is now. Only its assignments promote it.
+    if let Machine::Local(held) = machine {
+        let fields: BTreeSet<Var> = slots.iter().map(|slot| slot.var).collect();
+        let own = head.vars.iter().filter(|(var, info)| {
+            matches!(var, Var::Local(_))
+                && **var != held
+                && info.kind == Kind::Pointer
+                && !fields.contains(var)
+        });
+        let own: Vec<Var> = own.map(|(var, _)| *var).collect();
+        candidates.extend(
+            own.into_iter()
+                .filter(|var| !mutated_via_addr(body, *var))
+                .map(|var| (var, false)),
+        );
+    }
     if candidates.is_empty() {
         return;
     }

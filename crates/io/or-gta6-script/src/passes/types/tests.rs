@@ -394,6 +394,47 @@ fn a_handle_a_list_states_of_one_cell_is_an_int_where_native_types_is_on() {
 }
 
 #[test]
+fn a_local_given_only_a_result_the_list_states_keeps_its_kind_where_read_whole_with_native_types_on(
+) {
+    let count = NativeName {
+        namespace: Some("DEMO".to_owned()),
+        name: "GET_COUNT".to_owned(),
+        params: Vec::new(),
+        returns: Some("int".to_owned()),
+    };
+    let names = Names {
+        natives: Some(NativeDb::from_names("a test's", [(0xD4, count)])),
+        ..Names::default()
+    };
+    // Compared as 32 bits, then handed whole to a native no list names.
+    let compared = listed(BinOp::Lt, as_i32(local(0)), int(5));
+    let stmts = |first: Expr| {
+        vec![
+            set(0, first),
+            set(1, compared.clone()),
+            Stmt::Eval(demo_native(0xE5, vec![local(0)], 0)),
+        ]
+    };
+    let kinds = Options::baseline().with(Pass::Kinds);
+    let local_0 = |stmts: Vec<Stmt>, options: Options| {
+        let mut f = function(stmts);
+        let cx = Context::new(&names, Project::empty(), options);
+        run_in(&mut f, &cx, &mut Stats::default());
+        (kind_of(&f, Var::Local(0)), f.cfg.blocks[0].stmts[2].clone())
+    };
+    let given = || demo_native(0xD4, Vec::new(), 1);
+    let (kind, handed) = local_0(stmts(given()), kinds.with(Pass::NativeTypes));
+    assert_eq!(kind, Kind::I32);
+    // The cell is still handed as it is: the kind changes what the text declares, not the tree.
+    assert_eq!(handed, Stmt::Eval(demo_native(0xE5, vec![local(0)], 0)));
+    // Without `native-types`, or given anything else as well, the whole cell read is no `int`.
+    assert_ne!(local_0(stmts(given()), kinds).0, Kind::I32);
+    let mut both = stmts(given());
+    both.insert(1, set(0, demo_native(0xE6, Vec::new(), 1)));
+    assert_ne!(local_0(both, kinds.with(Pass::NativeTypes)).0, Kind::I32);
+}
+
+#[test]
 fn an_expression_nested_too_deep_leaves_its_function_as_it_was() {
     let mut deep = as_i32(param(0));
     for _ in 0..MAX_DEPTH + 8 {

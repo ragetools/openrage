@@ -290,8 +290,38 @@ fn needs_stated_types(f: &cfg::Function, full: &Project, names: &Names) -> bool 
     false
 }
 
+/// Gives each native call of `f` the hash `names` states for the handler at its address.
+// ⚠ A compiled program calls a native by its handler's address, and a list states a native's
+// parameters by its hash: a call left with no hash is typed by no list.
+fn hash_natives(f: &mut cfg::Function, names: &Names) {
+    if names.native_hashes.is_empty() {
+        return;
+    }
+    let mut known = |e: &mut Expr| {
+        if let Expr::Call {
+            callee: Callee::Native { hash, rva, .. },
+            ..
+        } = e
+        {
+            if *hash == 0 {
+                *hash = names.native_at(*rva).unwrap_or(0);
+            }
+        }
+    };
+    for block in &mut f.cfg.blocks {
+        for stmt in &mut block.stmts {
+            stmt.each_expr_mut(&mut |top| top.walk_mut(&mut known));
+        }
+        if let Some(e) = block.term.expr_mut() {
+            e.walk_mut(&mut known);
+        }
+    }
+}
+
 /// A list of `(cell, kind)` parameter hints inferred from one typed function.
 type ParamHints = Vec<(u32, Kind)>;
+/// The parameters of several cells one typed head holds: the first cell, the cells and the kind.
+type ParamWides = Vec<(u32, u32, Kind)>;
 
 /// Runs the `typed_part` passes on one lowered function, returning the proved typed function plus
 /// newly inferred proved and stated 1-cell parameter hints.
@@ -302,13 +332,26 @@ fn type_function_for_part(
     project: &Project,
     full: &Project,
     names: &Names,
-) -> (cfg::Function, ParamHints, ParamHints) {
+) -> (cfg::Function, ParamHints, ParamHints, ParamWides) {
     let mut stats = Stats::default();
     passes::values::run_in(&mut f, cx, &mut stats);
     let mut f_stated = stated_cx
         .filter(|_| needs_stated_types(&f, full, names))
         .map(|_| f.clone());
+    if let Some(f_stated) = f_stated.as_mut() {
+        hash_natives(f_stated, names);
+    }
     passes::interproc::run(&mut f, cx, &mut stats);
+    // The cells the decompiler's head takes as one value, which the typed reading leaves apart.
+    let wides = match f.head.params >= 2 {
+        true => {
+            let mut grouped = f.clone();
+            let grouping = Context::new(cx.names, cx.project, cx.options.with(Pass::Aggregates));
+            passes::aggregates::run(&mut grouped, &grouping, &mut Stats::default());
+            signatures::typed_param_wides(&grouped, project)
+        }
+        false => Vec::new(),
+    };
     passes::types::run_in(&mut f, cx, &mut stats);
     let proved_hints = signatures::typed_param_hints(&f, project);
     let stated_hints = match (f_stated.as_mut(), stated_cx) {
@@ -320,7 +363,7 @@ fn type_function_for_part(
         }
         _ => Vec::new(),
     };
-    (f, proved_hints, stated_hints)
+    (f, proved_hints, stated_hints, wides)
 }
 
 fn typed_part_inner(
@@ -366,11 +409,12 @@ fn typed_part_inner(
                 names,
             )
         });
-        for (f, proved_hints, stated_hints) in typed {
+        for (f, proved_hints, stated_hints, wides) in typed {
             let key = FunctionKey::new(f.head.program, f.head.at);
             layouts::of_typed_function_stated(&mut part, &f, project, full, names);
             signatures::record_param_hints(&mut part, key, proved_hints, false);
             signatures::record_param_hints(&mut part, key, stated_hints, true);
+            signatures::record_param_wides(&mut part, key, wides);
         }
     }
     Ok(part)
@@ -379,8 +423,11 @@ fn typed_part_inner(
 /// Settles the fields of `project` again with what the parts [`typed_part`] read show.
 pub fn refine(project: &mut Project, mut parts: Vec<Project>) {
     let (proved_hints, stated_hints) = signatures::take_param_hints(&mut parts);
+    let wides = signatures::take_param_wides(&mut parts);
     layouts::refine(project, parts);
     signatures::revert_param_hints(project);
+    // A head that takes cells as one value is called with them as one.
+    signatures::apply_param_wides(project, wides);
     // ⚠ After the fields: a field read through an object of a known type is of the type they now say.
     signatures::by_calls(project);
     signatures::apply_param_hints(project, proved_hints, stated_hints);

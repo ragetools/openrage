@@ -141,7 +141,7 @@ fn what_the_receiver_holds_is_written_with_a_dot_and_its_own_cell_through_its_ad
     method(&mut out, &held, Some((OWNER, "CThing")), 1, &cx);
     let expected = "    void func_000040(Cell p1)
     {
-        DEMO.USE(*this, (int)this->f_C, (int)this->f_20.f_4, &this->f_38);
+        DEMO.USE(*(Cell*)this, (int)this->f_C, (int)this->f_20.f_4, &this->f_38);
         this->f_14++;
         this.f_0 = (int)p1;
     }
@@ -152,14 +152,17 @@ fn what_the_receiver_holds_is_written_with_a_dot_and_its_own_cell_through_its_ad
     // gone through with a dot as the receiver is, and its own cell is reached through its address.
     let mut free = String::new();
     method(&mut free, &held, None, 0, &at(&names, Level::Source));
-    let through = "    DEMO.USE(*p0, (int)p0.f_C, (int)p0.f_20.f_4, &p0.f_38);\n";
+    let through = "    DEMO.USE(*(Cell*)p0, (int)p0.f_C, (int)p0.f_20.f_4, &p0.f_38);\n";
     assert!(free.contains(through), "{free}");
     assert!(free.contains("    p0.f_14++;\n"), "{free}");
     assert!(free.contains("    (&p0)->f_0 = (int)p1;\n"), "{free}");
     // With `fields` off it is the pointer the code holds, and its own cell is in place.
     let mut old = String::new();
     method(&mut old, &held, None, 0, &cx);
-    assert!(old.contains("    DEMO.USE(*p0, (int)p0->f_C, "), "{old}");
+    assert!(
+        old.contains("    DEMO.USE(*(Cell*)p0, (int)p0->f_C, "),
+        "{old}"
+    );
     assert!(old.contains("    p0.f_0 = (int)p1;\n"), "{old}");
 }
 
@@ -357,4 +360,160 @@ fn a_struct_or_an_interface_fills_a_slot_with_no_virtual() {
 /// The first line of what is written.
 fn first(text: &str) -> &str {
     text.lines().next().unwrap_or_default()
+}
+
+/// A project in which the function at 0x200 of the program of [`head`] takes a pointer.
+fn pointed() -> Project {
+    let mut project = Project::default();
+    let taken = crate::project::Param {
+        kind: Kind::Pointer,
+        cells: 1,
+    };
+    let signature = crate::project::Signature {
+        params: vec![taken],
+        returns: 1,
+        result: Kind::Unknown,
+    };
+    let key = crate::ir::FunctionKey::new(head().program, 0x200);
+    project.signatures.insert(key, signature);
+    project
+}
+
+/// A call of the function [`pointed`] says takes a pointer.
+fn taking(arg: Expr) -> Expr {
+    Expr::Call {
+        callee: crate::ir::Callee::Local {
+            at: 0x200,
+            name: "func_000200".to_owned(),
+        },
+        args: vec![arg],
+        returns: Some(1),
+    }
+}
+
+/// `body` as true C# writes it in a method that is `async` where `waits` says so, with the project of [`pointed`].
+fn written_pointed(body: Vec<tree::Stmt>, waits: bool) -> String {
+    let mut member = member(Role::Method, headed(2, Returns::Void), body);
+    member.is_async = waits;
+    let (names, project) = (Names::default(), pointed());
+    let cx = Context::new(&names, &project, Options::at(Level::Source));
+    let mut out = String::new();
+    method(&mut out, &member, Some((OWNER, "CThing")), 1, &cx);
+    out
+}
+
+#[test]
+fn an_async_method_writes_a_statement_with_a_pointer_in_an_unsafe_block() {
+    let body = || {
+        vec![
+            simple(Stmt::Eval(taking(param(1)))),
+            simple(Stmt::Eval(taking(param(1)))),
+            kept(),
+            simple(Stmt::Assign {
+                target: Var::Local(0),
+                value: taking(param(1)),
+            }),
+            simple(Stmt::Eval(native("USE", vec![local(0)]))),
+        ]
+    };
+    // Two statements in a row share a block, and a local one of them declares is declared before it.
+    let expected = "        unsafe
+        {
+            func_000200(p1);
+            func_000200(p1);
+        }
+        this.f_8 = p1;
+        Cell local_0;
+        unsafe
+        {
+            local_0 = func_000200(p1);
+        }
+        DEMO.USE(local_0);
+";
+    let text = written_pointed(body(), true);
+    assert!(text.contains(expected), "{text}");
+    // ⚠ A method that is not `async` takes `unsafe` on its head or its type: no block is written.
+    let plain = written_pointed(body(), false);
+    assert!(!plain.contains("unsafe"), "{plain}");
+    assert!(
+        plain.contains("        Cell local_0 = func_000200(p1);\n"),
+        "{plain}"
+    );
+}
+
+#[test]
+fn an_unsafe_block_takes_a_whole_statement_and_never_an_await() {
+    let tested = tree::Stmt::If {
+        cond: taking(param(1)),
+        then: vec![kept()],
+        els: Vec::new(),
+    };
+    let text = written_pointed(vec![tested], true);
+    let expected = "        unsafe
+        {
+            if (func_000200(p1))
+            {
+                this.f_8 = p1;
+            }
+        }
+";
+    assert!(text.contains(expected), "{text}");
+    // ⚠ C# lets no `await` stand in an unsafe context: a statement that waits stays as it is.
+    let waits = tree::Stmt::Sugar(Box::new(tree::Sugar::Await {
+        before: vec![Stmt::Assign {
+            target: Var::Local(1),
+            value: taking(param(1)),
+        }],
+        ready: native("READY", vec![local(1)]),
+        suspend: vec![tree::Stmt::Return(None)],
+        resumed: tree::Label::At(0x50),
+        resume: Vec::new(),
+        after: Vec::new(),
+    }));
+    let text = written_pointed(vec![waits], true);
+    assert!(text.contains("await "), "{text}");
+    assert!(!text.contains("unsafe"), "{text}");
+}
+
+#[test]
+fn an_async_method_writes_a_pointer_global_and_a_comparison_of_bytes_in_an_unsafe_block() {
+    use crate::ir::{Var, VarInfo, Width};
+    use crate::print::tests::intrinsic;
+    let global = Var::Global {
+        program: head().program,
+        offset: 0x10,
+        statics: false,
+    };
+    let mut head = headed(2, Returns::Void);
+    let mut info = VarInfo::new(Width::Cell);
+    info.kind = Kind::Pointer;
+    head.vars.insert(global, info);
+    let compared = intrinsic("bytes_equal_12", vec![param(1), param(1)]);
+    let body = vec![
+        simple(Stmt::Eval(native("USE", vec![Expr::Var(global)]))),
+        kept(),
+        tree::Stmt::If {
+            cond: compared,
+            then: vec![tree::Stmt::Return(None)],
+            els: Vec::new(),
+        },
+    ];
+    let mut member = member(Role::Method, head, body);
+    member.is_async = true;
+    let text = written(&member);
+    // ⚠ The global is declared `void*`, and `bytes_equal_N` takes two pointers.
+    let expected = "        unsafe
+        {
+            DEMO.USE(Global_10);
+        }
+        this.f_8 = p1;
+        unsafe
+        {
+            if (bytes_equal_12(p1, p1))
+            {
+                return;
+            }
+        }
+";
+    assert!(text.contains(expected), "{text}");
 }
