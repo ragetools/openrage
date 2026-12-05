@@ -448,7 +448,7 @@ impl Census {
         if code == MAP_TYPES && runs.is_empty() {
             self.fail(what, "a map types body has no table with runs".into());
         }
-        let model = match headerless::open(virtual_section, &sections.physical) {
+        let model = match headerless::from_sections(virtual_section, &sections.physical) {
             Ok((instance, layout)) => match layout.container {
                 ContainerLayout::Rbm(rbm) => Some((instance, rbm.model)),
                 _ => None,

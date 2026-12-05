@@ -43,17 +43,18 @@ fn water_files(game: &MountedGame) -> Vec<(String, Vec<u8>)> {
 
 /// How many water, calming and wave quads `bytes` hold, or why they do not pass.
 fn checked(bytes: &[u8]) -> Result<[usize; 3], String> {
-    let water = CWaterData::open(bytes).map_err(|e| e.to_string())?;
+    let water = CWaterData::from_bytes(bytes).map_err(|e| e.to_string())?;
     let unnamed = water.unnamed();
     if !unnamed.is_empty() {
         return Err(format!("the reader does not type {unnamed:?}"));
     }
-    let saved = water.save().map_err(|e| e.to_string())?;
+    let saved = water.to_bytes().map_err(|e| e.to_string())?;
     if saved != bytes {
         return Err("an unchanged file saves to other bytes".to_string());
     }
-    let again = CWaterData::open(&saved).map_err(|e| format!("the save does not reopen: {e}"))?;
-    if again != water || again.save().map_err(|e| e.to_string())? != saved {
+    let again =
+        CWaterData::from_bytes(&saved).map_err(|e| format!("the save does not reopen: {e}"))?;
+    if again != water || again.to_bytes().map_err(|e| e.to_string())? != saved {
         return Err("the save is not its own fixed point".to_string());
     }
     Ok([

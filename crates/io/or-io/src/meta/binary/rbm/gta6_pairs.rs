@@ -160,7 +160,7 @@ fn keys_differ(stored: &Value, edited: &Value) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::super::gta6::{open, read_model};
+    use super::super::gta6::{from_sections, read_model};
     use super::super::gta6_grow::tests::{body, member, pointer};
     use super::super::gta6_grow_tree::write_grown;
     use super::super::schema::RbmDataBlock;
@@ -260,7 +260,7 @@ mod tests {
     }
 
     fn opened(v: &[u8], p: &[u8]) -> (MetaInstance, RbmLayout) {
-        let (instance, MetaLayout { container, .. }) = open(v, p).expect("it opens");
+        let (instance, MetaLayout { container, .. }) = from_sections(v, p).expect("it opens");
         let ContainerLayout::Rbm(layout) = container else {
             panic!("a headerless RBM layout");
         };

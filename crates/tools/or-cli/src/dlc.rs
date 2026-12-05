@@ -157,7 +157,7 @@ fn cmd_create(args: &[String]) -> Result<(), String> {
         return Err(format!("{} is not a directory", src.display()));
     }
 
-    let mut spec = dlc_pack_of_folder(&src, &name)?;
+    let mut spec = dlc_pack_of_folder(&src, &name);
     spec.content_type = content_type;
     spec.order = order;
     spec.minor_order = minor_order;

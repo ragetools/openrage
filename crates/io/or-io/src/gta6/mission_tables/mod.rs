@@ -117,7 +117,7 @@ pub enum Run {
 
 impl Body {
     /// The blocks `bytes` state, refused where they are not a table-form document.
-    pub fn open(bytes: &[u8]) -> Result<Self, MissionTableError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, MissionTableError> {
         let no = |why| MissionTableError::NotABody { why };
         // A section is a tag, its length with the frame as a big-endian word, then its bytes.
         let mut sections = [(0usize, 0usize); 7];

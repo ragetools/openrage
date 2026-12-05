@@ -16,7 +16,7 @@ fn story(text: &str) -> Jsav {
     bytes.resize(0x30, 0);
     bytes.extend_from_slice(text.as_bytes());
     bytes.resize(bytes.len().next_multiple_of(16), 0);
-    Jsav::open(&bytes).expect("opens")
+    Jsav::from_bytes(&bytes).expect("opens")
 }
 
 fn block_text() -> String {

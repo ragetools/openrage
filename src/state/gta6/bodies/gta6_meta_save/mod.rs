@@ -248,9 +248,11 @@ mod tests {
         let file = std::fs::read(&saved).expect("the file");
         let (find, read) = read_rpf9_body(Cursor::new(file), 0, u64::MAX).expect("it reads");
         let sections = Rpf9Sections::of(&find, &read).expect("a resource");
-        let (instance, _) =
-            or_io::meta::binary::rbm::gta6::open(&sections.virtual_section, &sections.physical)
-                .expect("it opens");
+        let (instance, _) = or_io::meta::binary::rbm::gta6::from_sections(
+            &sections.virtual_section,
+            &sections.physical,
+        )
+        .expect("it opens");
         assert_eq!(root_value(&instance), &Value::UInt(79));
     }
 

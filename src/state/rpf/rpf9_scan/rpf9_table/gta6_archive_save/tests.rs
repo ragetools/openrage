@@ -237,9 +237,11 @@ fn an_edited_headerless_body_saved_into_a_copy_reopens_with_the_edit() {
     assert!(!toasts.iter().any(|t| t.contains("rebuilt")), "{toasts:?}");
     let copy = std::fs::read(&out).expect("the copy");
     let sections = resource(&copy, RESOURCE);
-    let (instance, _) =
-        or_io::meta::binary::rbm::gta6::open(&sections.virtual_section, &sections.physical)
-            .expect("the resource opens");
+    let (instance, _) = or_io::meta::binary::rbm::gta6::from_sections(
+        &sections.virtual_section,
+        &sections.physical,
+    )
+    .expect("the resource opens");
     assert_eq!(instance.fields[0].1, Value::UInt(79));
 }
 

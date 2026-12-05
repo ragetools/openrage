@@ -6,7 +6,7 @@ use crate::state::{document_io, DocPayload, MetaDocument};
 
 /// What text `bytes` of a GTA VI archive open as: XML through GTA VI's library where one is installed.
 pub(crate) fn payload(path: &Path, bytes: Vec<u8>) -> DocPayload {
-    crate::state::meta_schema();
+    crate::state::ensure_meta_host();
     let Some(library) = or_io::meta::names_library().filter(|_| is_xml(&bytes)) else {
         return document_io::text_payload(path, bytes);
     };

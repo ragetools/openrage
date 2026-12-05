@@ -249,7 +249,7 @@ impl WorldInstall for Gta5World {
         let Some(bytes) = self.source.game.vfs.open(LEVEL_WATER) else {
             return Ok(Vec::new());
         };
-        let file = CWaterData::open(&bytes).map_err(|e| WorldError::Unread {
+        let file = CWaterData::from_bytes(&bytes).map_err(|e| WorldError::Unread {
             what: LEVEL_WATER.to_string(),
             why: e.to_string(),
         })?;

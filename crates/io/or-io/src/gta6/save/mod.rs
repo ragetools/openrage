@@ -108,10 +108,10 @@ pub enum Save {
 }
 
 /// The save `bytes` hold; a packed copy is refused as [`SaveError::Packed`], with its title and slot.
-pub fn open(bytes: &[u8]) -> Result<Save, SaveError> {
+pub fn from_bytes(bytes: &[u8]) -> Result<Save, SaveError> {
     match SaveKind::of(bytes).ok_or(SaveError::NotASave)? {
-        SaveKind::Story => Jsav::open(bytes).map(Save::Story),
-        SaveKind::Record => Asav::open(bytes).map(Save::Record),
+        SaveKind::Story => Jsav::from_bytes(bytes).map(Save::Story),
+        SaveKind::Record => Asav::from_bytes(bytes).map(Save::Record),
         SaveKind::Packed => {
             let packed = Slayer1::read(bytes)?;
             Err(SaveError::Packed {
@@ -409,7 +409,7 @@ pub struct Jsav {
 }
 
 impl Jsav {
-    pub fn open(bytes: &[u8]) -> Result<Self, SaveError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, SaveError> {
         let truncated = |what| SaveError::Truncated {
             what,
             len: bytes.len(),
@@ -486,7 +486,7 @@ impl Jsav {
     }
 
     /// The file: the index rebuilt over the blocks' texts, which are written as they are held.
-    pub fn save(&self) -> Result<Vec<u8>, SaveError> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>, SaveError> {
         let word = |n: usize| u32::try_from(n).map_err(|_| SaveError::TooLarge);
         let count = self.code.len() + self.script.len();
         let mut out = Vec::new();
@@ -720,7 +720,7 @@ pub struct AsavHeader {
     pub slot: String,
     /// The RAGE joaat of the 0x170-byte header with the four bytes at +0x160 zeroed, seeded with
     /// [`ASAV_CHECKSUM_SEED`]. The payload is not part of the hash, so a payload change writes a
-    /// file the game still accepts. On write, [`Asav::save`] computes this field from the final
+    /// file the game still accepts. On write, [`Asav::to_bytes`] computes this field from the final
     /// header and the caller can leave it as it stands.
     pub checksum: u32,
     /// The word at 0x164, zero where measured.
@@ -817,7 +817,7 @@ pub struct Asav {
 }
 
 impl Asav {
-    pub fn open(bytes: &[u8]) -> Result<Self, SaveError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, SaveError> {
         let header = AsavHeader::read(bytes)?;
         let offset = header.payload_offset;
         let payload = (bytes.get(offset as usize..))
@@ -858,7 +858,7 @@ impl Asav {
     }
 
     /// Put the JSON `json` in place of the value `path` reaches in the payload; the checksum is
-    /// recomputed by [`Asav::save`], so the game still accepts the file.
+    /// recomputed by [`Asav::to_bytes`], so the game still accepts the file.
     pub fn set(&mut self, path: &[&str], json: &str) -> Result<(), SaveError> {
         self.edit_payload(|text| json_set(text, path, json))
     }
@@ -900,7 +900,7 @@ impl Asav {
     /// So a record whose payload was not changed round-trips to the same bytes, and a record whose
     /// payload *was* changed writes a file the game accepts: the payload is NOT part of the hash,
     /// so no payload edit can disagree with the header's checksum.
-    pub fn save(&self) -> Result<Vec<u8>, SaveError> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>, SaveError> {
         let offset = self.header.payload_offset as usize;
         if offset < ASAV_HEADER {
             return Err(SaveError::Payload {

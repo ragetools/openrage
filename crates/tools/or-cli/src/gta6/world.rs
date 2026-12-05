@@ -364,9 +364,9 @@ pub(crate) fn cmd_scan_lights(args: &[String]) -> Result<(), String> {
         return Err(format!("no headerless resource starts at {offset:#X}"));
     };
     let (virtual_section, physical) = resource.sections(&bytes);
-    let body = map::open(virtual_section, physical)
+    let body = map::from_sections(virtual_section, physical)
         .map_err(|e| format!("GTA VI's map reader refuses this body: {e}"))?;
-    let found = lights::open(virtual_section, physical)
+    let found = lights::from_sections(virtual_section, physical)
         .map_err(|e| format!("GTA VI's light reader refuses this body: {e}"))?;
     lights_lines(&body, &found)
         .iter()

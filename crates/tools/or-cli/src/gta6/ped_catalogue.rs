@@ -15,7 +15,7 @@ pub(crate) fn print_body(virtual_section: &[u8], physical: &[u8]) -> Result<(), 
     if !ped_catalogue::is_ped_catalogue(virtual_section) {
         return Ok(());
     }
-    let body = ped_catalogue::open(virtual_section, physical)
+    let body = ped_catalogue::from_sections(virtual_section, physical)
         .map_err(|e| format!("GTA VI's ped-catalogue reader refuses this body: {e}"))?;
     let vocabulary = crate::gta6::names::vocabulary();
     (lines(&body, vocabulary, ROWS).iter()).for_each(|l| println!("{l}"));

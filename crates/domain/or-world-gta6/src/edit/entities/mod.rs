@@ -249,7 +249,7 @@ fn length(s: &Rpf9Sections) -> usize {
 }
 
 fn read(s: &Rpf9Sections) -> Result<MapData, EditEntitiesError> {
-    match map::open(&s.virtual_section, &s.physical)? {
+    match map::from_sections(&s.virtual_section, &s.physical)? {
         MapBody::Data(m) => Ok(m),
         MapBody::Types(_) => Err(EditEntitiesError::NotMapData),
     }
@@ -261,7 +261,7 @@ fn entity_of(s: &Rpf9Sections, k: usize) -> Result<Entity, EditEntitiesError> {
 
 /// The `parentIndex` of entity `k` where it names an entity of its own map (selector −1).
 fn in_map_parent(s: &Rpf9Sections, k: usize) -> Result<Option<i16>, EditEntitiesError> {
-    match links::open(&s.virtual_section, &s.physical)? {
+    match links::from_sections(&s.virtual_section, &s.physical)? {
         (_, Ok(Links::Data(l))) => Ok((l.entities.get(k))
             .filter(|link| link.map.is_none() && link.parent_index >= 0)
             .map(|link| link.parent_index)),

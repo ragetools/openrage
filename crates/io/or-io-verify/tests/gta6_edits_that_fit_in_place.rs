@@ -490,7 +490,7 @@ fn rewrite_headerless(kind: &str, s: &Rpf9Sections, role: Option<Rpf9Role>) -> R
             Ok(_) => in_place(s, |v| cut_edges(v, &[])),
         },
         // The app saves a headerless metadata document, a map's among them, through `write_grown`.
-        HEADERLESS_META | MAP_DATA | MAP_TYPES => match headerless_meta::open(v, p) {
+        HEADERLESS_META | MAP_DATA | MAP_TYPES => match headerless_meta::from_sections(v, p) {
             Err(e) => Rewrite::Unread(masked(e)),
             Ok((instance, layout)) => match layout.container {
                 ContainerLayout::Rbm(rbm) => match write_grown(&rbm, &instance) {
@@ -560,12 +560,12 @@ fn rewrite_row24(library: &SchemaLibrary, kind: &str, body: &[u8]) -> Rewrite {
     }
     match kind {
         HEIGHT_MAP => match OtherBody::of(body, body.len() as u64) {
-            Some(OtherBody::HeightGrid) => match Gta6HeightGrid::open(body) {
-                Ok(grid) => saved(grid.save()),
+            Some(OtherBody::HeightGrid) => match Gta6HeightGrid::from_bytes(body) {
+                Ok(grid) => saved(grid.to_bytes()),
                 Err(e) => Rewrite::Unread(masked(e)),
             },
-            _ => match Gta6HeightMap::open(body) {
-                Ok(map) => saved(map.save()),
+            _ => match Gta6HeightMap::from_bytes(body) {
+                Ok(map) => saved(map.to_bytes()),
                 Err(e) => Rewrite::Unread(masked(e)),
             },
         },
@@ -629,7 +629,7 @@ fn pso_kind(body: &[u8]) -> &'static str {
     if psin.and_then(|at| body.get(at..at + 4)) == Some(b"PMAP") {
         return PSO_P;
     }
-    let states = MissionBody::open(body)
+    let states = MissionBody::from_bytes(body)
         .and_then(|b| b.tables(body))
         .is_ok_and(|t| !t.is_empty());
     if states {

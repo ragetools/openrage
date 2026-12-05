@@ -96,7 +96,7 @@ fn bodies(path: &Path, (from, to): (u64, u64), cancel: &Cancel) -> io::Result<Op
         else {
             continue;
         };
-        match WorldState::open(scan.kept(&find)) {
+        match WorldState::from_bytes(scan.kept(&find)) {
             Ok(state) => found.push(state),
             // The manifest is a body of the same archive, of its own root.
             Err(WorldStateError::NotWorldState(LAYER_MANIFEST)) => {

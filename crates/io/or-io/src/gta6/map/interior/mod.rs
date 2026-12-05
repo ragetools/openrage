@@ -167,7 +167,7 @@ pub struct InteriorInstance {
 }
 
 /// The interiors of the `CMapTypes` body these two sections hold; refused for a `CMapData`.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<Vec<Interior>> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<Vec<Interior>> {
     read(&crate::meta::binary::rbm::gta6::read_model(
         virtual_section,
         physical,

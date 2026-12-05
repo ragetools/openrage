@@ -330,7 +330,7 @@ impl MapLights {
 }
 
 /// The lights of the map body a headerless RBM resource holds, from its two inflated sections.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<MapLights> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<MapLights> {
     read(&crate::meta::binary::rbm::gta6::read_model(
         virtual_section,
         physical,

@@ -139,7 +139,7 @@ const TYPES: [(u32, u32, u8); 6] = [
 #[test]
 fn a_body_s_blocks_are_placed_by_its_own_block_table() {
     let bytes = body(&TYPES, &mission());
-    let read = Body::open(&bytes).expect("a table-form body");
+    let read = Body::from_bytes(&bytes).expect("a table-form body");
     assert_eq!(read.blocks.len(), 7);
     // Seven rows end at 0x78, so the first block starts at 0x80 and each next on 16 bytes.
     let offsets: Vec<usize> = read.blocks.iter().map(|b| b.offset).collect();
@@ -153,7 +153,7 @@ fn a_body_s_blocks_are_placed_by_its_own_block_table() {
 #[test]
 fn bytes_that_are_no_table_form_document_are_refused() {
     let bytes = body(&TYPES, &mission());
-    let why = |bytes: &[u8]| match Body::open(bytes) {
+    let why = |bytes: &[u8]| match Body::from_bytes(bytes) {
         Err(MissionTableError::NotABody { why }) => why,
         other => panic!("{other:?}"),
     };

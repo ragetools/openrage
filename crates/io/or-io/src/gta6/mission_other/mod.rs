@@ -51,7 +51,7 @@ pub struct Declared(RbmModel);
 
 impl Declared {
     /// The declarations `bytes` state, refused where they are not a table-form document.
-    pub fn open(bytes: &[u8]) -> Result<Self, OtherShapeError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, OtherShapeError> {
         table::form::model_of(bytes)
             .map(Self)
             .map_err(OtherShapeError::Model)

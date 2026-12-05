@@ -199,8 +199,8 @@ pub fn condition_name(kind: u16) -> Option<&'static str> {
 
 impl MoveOutline {
     /// Reads the head and every node the root leads to, refusing what the bytes do not bear out.
-    pub fn open(bytes: &[u8]) -> Result<Self> {
-        let head = MoveNetworkHead::open(bytes)?;
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
+        let head = MoveNetworkHead::from_bytes(bytes)?;
         let root = bytes.len() - head.rest.len() - 8;
         let b = Body(bytes);
         let mut nodes = BTreeMap::new();

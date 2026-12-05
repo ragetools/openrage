@@ -836,7 +836,7 @@ fn effects_at_offset(
     }
     let platform = or_io::container::rpf::rpf9_platform_of(std::path::Path::new(&path))
         .unwrap_or(or_io::Platform::XboxSeries);
-    let container = Sgd5File::open(&bytes, platform)
+    let container = Sgd5File::from_bytes(&bytes, platform)
         .map_err(|e| format!("the SGD5 container at {at:#X} does not read: {e}"))?;
     Ok(shader_definitions(
         "gta6",
@@ -930,9 +930,8 @@ fn metadata_xml(find: &Rpf9ScanFind, bytes: &[u8]) -> Result<String, String> {
             if bytes.get(0x10..0x14) == Some(b"0DRP") =>
         {
             let (virtual_section, physical) = resource.sections(bytes);
-            // The names of GTA VI's snapshot are installed by the first ask for the schema.
-            super::meta::schema();
-            or_io::meta::binary::rbm::gta6::open(virtual_section, physical)
+            super::meta::ensure_meta_host();
+            or_io::meta::binary::rbm::gta6::from_sections(virtual_section, physical)
                 .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))?
                 .0
         }
@@ -1510,7 +1509,7 @@ fn scan_open(
             }
         },
         Rpf9BodyKind::StoredRsc8 { .. } => {
-            let rsc = Rsc8::open(&bytes).map_err(|e| e.to_string())?;
+            let rsc = Rsc8::from_bytes(&bytes).map_err(|e| e.to_string())?;
             print_stored_rsc8(&rsc)?;
         }
         Rpf9BodyKind::Awc { .. } => {
@@ -1654,23 +1653,24 @@ fn open_headerless(resource: &Rpf9Resource, bytes: &[u8], name: &str) -> Result<
         );
     }
     let (virtual_section, physical) = resource.sections(bytes);
-    // The names of GTA VI's snapshot are installed by the first ask for the schema.
-    super::meta::schema();
-    let (instance, layout) = match or_io::meta::binary::rbm::gta6::open(virtual_section, physical) {
-        Ok(opened) => opened,
-        Err(e) => {
-            let why = format!("GTA VI's RBM reader does not read this body's two sections: {e}");
-            // A map body's typed reader needs the class table and blocks alone, not the tree.
-            return match crate::gta6::map::print_body(virtual_section, physical) {
-                Some(Ok(())) => {
-                    println!("  tree          {why}");
-                    Ok(())
-                }
-                Some(Err(map)) => Err(format!("{why}; {map}")),
-                None => Err(why),
-            };
-        }
-    };
+    super::meta::ensure_meta_host();
+    let (instance, layout) =
+        match or_io::meta::binary::rbm::gta6::from_sections(virtual_section, physical) {
+            Ok(opened) => opened,
+            Err(e) => {
+                let why =
+                    format!("GTA VI's RBM reader does not read this body's two sections: {e}");
+                // A map body's typed reader needs the class table and blocks alone, not the tree.
+                return match crate::gta6::map::print_body(virtual_section, physical) {
+                    Some(Ok(())) => {
+                        println!("  tree          {why}");
+                        Ok(())
+                    }
+                    Some(Err(map)) => Err(format!("{why}; {map}")),
+                    None => Err(why),
+                };
+            }
+        };
     let facts =
         or_io::meta::binary::rbm::gta6::header_facts(virtual_section).map_err(|e| e.to_string())?;
     let document = (

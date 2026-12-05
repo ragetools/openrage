@@ -30,26 +30,6 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "source",
         "builds the text `script decompile` prints",
     ),
-    (
-        "crates/title/or-title/src/dlc/folder.rs",
-        "dlc_pack_of_folder",
-        "cannot fail and should return the spec, but or-cli's GTA VI pack writer still applies `?` to it",
-    ),
-    (
-        "crates/title/or-title/src/gta6_cutscenes.rs",
-        "read_scene",
-        "or-cli's GTA VI cutscene command still applies `?` to it",
-    ),
-    (
-        "crates/title/or-title/src/gta6_cutscenes.rs",
-        "read_clips",
-        "returned beside `read_scene`, so the two move together",
-    ),
-    (
-        "crates/runtime/or-renderer/src/viewport/game_frame.rs",
-        "prepare_deferred",
-        "the shader tool, the app and the renderer's own tests take its `String`",
-    ),
 ];
 
 fn repo_root() -> &'static Path {

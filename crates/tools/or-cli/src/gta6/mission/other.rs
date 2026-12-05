@@ -15,7 +15,7 @@ pub(super) fn lines(
     record: &StateRecord,
     vocabulary: &Vocabulary,
 ) -> Vec<String> {
-    match Declared::open(bytes).and_then(|declared| declared.elements(body, record)) {
+    match Declared::from_bytes(bytes).and_then(|declared| declared.elements(body, record)) {
         Ok(elements) => (elements.iter())
             .map(|e| {
                 let width: usize = if e.wide { 18 } else { 10 };

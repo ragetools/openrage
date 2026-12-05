@@ -3,10 +3,10 @@
 
 use std::path::Path;
 
-use or_io::audio_world_sectors::AudioWorldSectors;
-use or_io::cache_loader::CacheFile;
+use or_io::gta5::data::audio_world_sectors::AudioWorldSectors;
+use or_io::gta5::data::cache_loader::CacheFile;
+use or_io::gta5::data::social_club_metadata::SocialClubMetadata;
 use or_io::gta5::data::world_dat::WorldDat;
-use or_io::social_club_metadata::SocialClubMetadata;
 
 /// One of the tables, as its file name says.
 #[derive(Debug, Clone, PartialEq)]

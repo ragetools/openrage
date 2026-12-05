@@ -75,7 +75,7 @@ pub(in crate::state) fn keep(
     if ![map::C_MAP_DATA, map::C_MAP_TYPES].contains(&root) {
         return false;
     }
-    let read = map::open(virtual_section, physical).map(Arc::new);
+    let read = map::from_sections(virtual_section, physical).map(Arc::new);
     let kept = read.is_ok();
     if kept {
         links::keep(world, path, virtual_section, physical);
@@ -792,7 +792,7 @@ fn types_at(
     if map::root_type(virtual_section) != Some(map::C_MAP_TYPES) {
         return Vec::new();
     }
-    match map::links::open(virtual_section, physical) {
+    match map::links::from_sections(virtual_section, physical) {
         Ok((MapBody::Types(t), read)) => {
             links::keep_read_interiors(world, archive, &read);
             crate::state::gta6_world::keep_searched_types(world, &t, virtual_section, physical);

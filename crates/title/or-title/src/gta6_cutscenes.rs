@@ -66,14 +66,36 @@ pub fn story_archives(root: &Path) -> Vec<PathBuf> {
 }
 
 /// The top-level archive at `path`, its entries named.
+/// Why a cutscene's clips were not read.
+#[derive(Debug, thiserror::Error)]
+pub enum CutsceneError {
+    #[error("{}: {source}", archive.display())]
+    Archive {
+        archive: PathBuf,
+        #[source]
+        source: or_io::Error,
+    },
+    #[error("{entry}: {source}")]
+    Entry {
+        entry: String,
+        #[source]
+        source: or_io::Error,
+    },
+    #[error("no clip dictionary hash_{dictionary:08X} is in a clip folder of {}", archive.display())]
+    NoClipDictionary { dictionary: u32, archive: PathBuf },
+}
+
 fn open_top(
     path: &Path,
     keys: &GtaViKeys,
     names: &NameResolver,
-) -> Result<(File, Gta6Mount), String> {
-    let mut file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let mut top =
-        Gta6Mount::open_root(&mut file, keys).map_err(|e| format!("{}: {e}", path.display()))?;
+) -> Result<(File, Gta6Mount), CutsceneError> {
+    let archive = |source| CutsceneError::Archive {
+        archive: path.to_path_buf(),
+        source,
+    };
+    let mut file = File::open(path).map_err(|e| archive(or_io::Error::Io(e)))?;
+    let mut top = Gta6Mount::open_root(&mut file, keys).map_err(archive)?;
     top.archive.resolve_names(names);
     Ok((file, top))
 }
@@ -131,14 +153,14 @@ pub fn sibling<'r>(rows: &'r [Row], row: &Row, hash: u32) -> Option<&'r Row> {
 }
 
 /// The inflated body of `row`'s scene: its virtual section, for a scene with no physical block.
-pub fn read_scene(row: &Row, keys: &GtaViKeys) -> Result<Vec<u8>, String> {
-    let mut file =
-        File::open(&row.archive).map_err(|e| format!("{}: {e}", row.archive.display()))?;
-    let top = Gta6Mount::open_root(&mut file, keys).map_err(|e| e.to_string())?;
-    let inner = top
-        .open_nested(&mut file, &row.nested, keys)
-        .map_err(|e| e.to_string())?;
-    (inner.read_entry_decrypted(&mut file, &row.entry, keys)).map_err(|e| e.to_string())
+pub fn read_scene(row: &Row, keys: &GtaViKeys) -> Result<Vec<u8>, or_io::Error> {
+    let mut file = File::open(&row.archive).map_err(|source| or_io::Error::FileReadFailed {
+        path: row.archive.clone(),
+        source,
+    })?;
+    let top = Gta6Mount::open_root(&mut file, keys)?;
+    let inner = top.open_nested(&mut file, &row.nested, keys)?;
+    inner.read_entry_decrypted(&mut file, &row.entry, keys)
 }
 
 /// The clip dictionary whose name hashes to `dictionary` and its sets, from the clip folder of the
@@ -148,7 +170,7 @@ pub fn read_clips(
     dictionary: u32,
     keys: &GtaViKeys,
     names: &NameResolver,
-) -> Result<ClipBodies, String> {
+) -> Result<ClipBodies, CutsceneError> {
     let (mut file, top) = open_top(&row.archive, keys, names)?;
     let own = format!("{CLIPS}{}", row.group);
     let mut folders: Vec<&Gta6Entry> = (top.archive.entries.iter())
@@ -173,8 +195,10 @@ pub fn read_clips(
             continue;
         };
         let read = |entry: &Gta6Entry, file: &mut File| {
-            (inner.read_entry_decrypted(file, entry, keys))
-                .map_err(|e| format!("{}: {e}", entry.display_name()))
+            (inner.read_entry_decrypted(file, entry, keys)).map_err(|source| CutsceneError::Entry {
+                entry: entry.display_name(),
+                source,
+            })
         };
         let name = leaf(&found.display_name()).to_string();
         let prefix = format!("{name}-");
@@ -194,8 +218,8 @@ pub fn read_clips(
             sets,
         });
     }
-    Err(format!(
-        "no clip dictionary hash_{dictionary:08X} is in a clip folder of {}",
-        row.archive.display()
-    ))
+    Err(CutsceneError::NoClipDictionary {
+        dictionary,
+        archive: row.archive.clone(),
+    })
 }

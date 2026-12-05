@@ -32,7 +32,7 @@ pub(crate) fn print_body(virtual_section: &[u8], physical: &[u8]) -> Option<Resu
     if !is_map(map::root_type(virtual_section)?) {
         return None;
     }
-    Some(match map::open(virtual_section, physical) {
+    Some(match map::from_sections(virtual_section, physical) {
         Ok(body) => {
             lines(&body, ROWS).iter().for_each(|l| println!("{l}"));
             Ok(())
@@ -615,8 +615,10 @@ fn census_line(
         return None;
     }
     let opened = match asked.check {
-        true => map::links::open(virtual_section, physical).map(|(body, l)| (body, l.ok())),
-        false => map::open(virtual_section, physical).map(|body| (body, None)),
+        true => {
+            map::links::from_sections(virtual_section, physical).map(|(body, l)| (body, l.ok()))
+        }
+        false => map::from_sections(virtual_section, physical).map(|body| (body, None)),
     };
     Some(match opened {
         Ok((body, links)) => {

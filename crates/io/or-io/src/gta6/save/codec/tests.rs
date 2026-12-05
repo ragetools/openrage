@@ -41,17 +41,18 @@ fn a_real_story_save_opens_and_saves_back_with_a_valid_tag() {
     let Some((cipher, file0, file1)) = story_files("a real story save's round trip") else {
         return;
     };
-    let story = StorySave::open(&file0, &cipher).expect("the story save opens, its tag verified");
-    let jsav = story.jsav.save().expect("the JSAV saves");
+    let story =
+        StorySave::from_bytes(&file0, &cipher).expect("the story save opens, its tag verified");
+    let jsav = story.jsav.to_bytes().expect("the JSAV saves");
     // The header the game wrote restates the sizes the writer computes for it.
     assert_eq!(story.header().size as usize, ASAV_HEADER + jsav.len());
     assert_eq!(story.header().size_again as usize, file0.len());
 
-    let written = story.save(&cipher).expect("the story save writes");
+    let written = story.to_bytes(&cipher).expect("the story save writes");
     let again =
-        StorySave::open(&written, &cipher).expect("the written file opens, its tag verified");
+        StorySave::from_bytes(&written, &cipher).expect("the written file opens, its tag verified");
     assert_eq!(
-        again.jsav.save().expect("saves"),
+        again.jsav.to_bytes().expect("saves"),
         jsav,
         "the JSAV bytes survive"
     );
@@ -76,7 +77,7 @@ fn a_real_story_save_opens_and_saves_back_with_a_valid_tag() {
     for at in [written.len() - 1, ASAV_HEADER + 5] {
         let mut bad = written.clone();
         bad[at] ^= 1;
-        assert_eq!(StorySave::open(&bad, &cipher), Err(CodecError::Tag));
+        assert_eq!(StorySave::from_bytes(&bad, &cipher), Err(CodecError::Tag));
     }
 }
 

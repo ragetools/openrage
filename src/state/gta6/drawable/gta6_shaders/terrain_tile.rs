@@ -252,9 +252,9 @@ fn read_tiles(outer: &Arc<RpfArchive>, path: &str) -> Vec<(TileBounds, TileMater
 fn paired(bodies: impl Iterator<Item = Vec<u8>>) -> Vec<(TileBounds, TileMaterial)> {
     let (mut bounds, mut materials) = (Vec::new(), Vec::new());
     for bytes in bodies {
-        if let Ok(read) = TileBounds::open(&bytes) {
+        if let Ok(read) = TileBounds::from_bytes(&bytes) {
             bounds.push(read);
-        } else if let Ok(read) = TileMaterial::open(&bytes) {
+        } else if let Ok(read) = TileMaterial::from_bytes(&bytes) {
             materials.push(read);
         }
     }

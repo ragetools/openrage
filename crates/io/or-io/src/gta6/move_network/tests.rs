@@ -156,7 +156,7 @@ fn network() -> (Vec<u8>, At) {
 #[test]
 fn a_network_is_walked_from_its_root_and_tiles_its_body() {
     let (bytes, at) = network();
-    let outline = MoveOutline::open(&bytes).expect("opens");
+    let outline = MoveOutline::from_bytes(&bytes).expect("opens");
     assert_eq!(outline.root, ROOT);
     assert!(outline.stops.is_empty());
     assert_eq!(outline.loose_tails, 1);
@@ -259,7 +259,7 @@ fn a_network_is_walked_from_its_root_and_tiles_its_body() {
 #[test]
 fn a_network_that_breaks_a_rule_is_refused_by_name() {
     let refused = |bytes: &[u8], why: &str| {
-        let error = MoveOutline::open(bytes).unwrap_err().to_string();
+        let error = MoveOutline::from_bytes(bytes).unwrap_err().to_string();
         assert!(
             error.contains("GTA VI MoVE network") && error.contains(why),
             "{why}: {error}"

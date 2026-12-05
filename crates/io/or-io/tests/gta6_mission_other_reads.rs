@@ -108,7 +108,7 @@ impl Census {
             self.other += 1;
             self.other_elements += usize::from(record.count);
             let declared =
-                declared.get_or_insert_with(|| Declared::open(bytes).map_err(|e| shape(&e)));
+                declared.get_or_insert_with(|| Declared::from_bytes(bytes).map_err(|e| shape(&e)));
             let outcome = match declared {
                 Ok(declared) => declared.elements(body, record).map_err(|e| shape(&e)),
                 Err(why) => Err(why.clone()),
@@ -152,7 +152,7 @@ fn walk(
         let Ok(bytes) = mount.read_entry(&mut *file, entry) else {
             continue;
         };
-        if let Ok(body) = Body::open(&bytes) {
+        if let Ok(body) = Body::from_bytes(&bytes) {
             census.body(archive, &bytes, &body);
         }
     }

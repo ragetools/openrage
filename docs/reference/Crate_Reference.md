@@ -110,11 +110,12 @@ so CI builds it in its own step, and `or-source` turns it on for itself. `or_io:
 name; `gfx` keeps a Scaleform movie's tags as bytes and converts it to SWF and
 back. `or_io::rel` reads and saves a `.rel` container and types its items; its
 `interior` module is the one that edits them, the interiors of a game data file
-and their rooms ([below](#the-interiors-of-a-game-data-rel)). The binary world tables are ordinary code behind no feature:
-`or_io::height_map`, `or_io::distant_lights`, `or_io::water_map`,
-`or_io::world_blanket` and `or_io::nav_precalc`, and so are the streaming cache
-files, `metadata.dat` and the audio sector grid (`or_io::cache_loader`,
-`or_io::social_club_metadata`, `or_io::audio_world_sectors`) and the `.mrf` move
+and their rooms ([below](#the-interiors-of-a-game-data-rel)). The binary world tables are ordinary code:
+`or_io::gta5::data` holds an install's plain data files, among them
+`distant_lights`, `water_height`, `world_blanket` and `nav_precalc`, the streaming
+cache files, `metadata.dat` and the audio sector grid (`cache_loader`,
+`social_club_metadata`, `audio_world_sectors`); `or_io::height_map` stays at the
+root behind no feature because GTA VI reads it too, and so do the `.mrf` move
 networks (`or_io::mrf`). The level's `water.xml` is ordinary code beside the other data
 files, `or_io::gta5::data::water`: `CWaterData` types its water, calming and wave quads,
 keeps every other element and attribute of the document for the save, and answers the
@@ -2747,7 +2748,7 @@ interleaved WAV; a GTA VI Opus stream `awc export` writes as Ogg Opus, one file 
 stream or channel, or decoded to WAV with `--wav`, and `awc decode-check` decodes every
 Opus stream of a container in memory, writing nothing. `convert retarget`, the app's Convert and a project build with a
 target share one call, `or_io::gta5::retarget::retarget_file`.
-Its library exports nothing but its entry points (`run`, `accepts`, `COMMANDS` and `read_mined_parser_names`): what a command and the app both
+Its library exports nothing but its entry points (`run`, `accepts` and `COMMANDS`): what a command and the app both
 compute lives in the crate of its layer and subject, which each names directly (`or-io`, `or-title`, `or-depends`, `or-interchange`,
 `or-project`, `or-world-gta6`, `or-gta6-interchange`), and no tool depends on `or-cli`.
 `addonped validate` and `verify` are the rules and the verifier of `or-addonped`; the plan and the build of its content are `project`.
@@ -3036,7 +3037,7 @@ and opens the next.
     a map in `Laid`, which the streamer's readers and `Bodies::read` read before the archive, and
     `Streamer::relay` reads a loaded map again on the streamer's thread and swaps its nodes in the
     same turn, so the far model never stands in. `Gta6Session::lay_document` takes a `LaidTree`:
-    the body the document writes back, read by `or_io::gta6::map::stream::open` with its sections
+    the body the document writes back, read by `or_io::gta6::map::stream::from_sections` with its sections
     for its interiors, which holds an entity taken out and an index another map's removal lowered;
     where a document writes none, `edit::over` of its tree on the archive's body. It says what is
     picked again (`stream::pick::restated`). The session lays every document again over a world

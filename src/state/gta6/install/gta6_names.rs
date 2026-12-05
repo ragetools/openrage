@@ -96,7 +96,8 @@ pub(crate) fn vocabulary(install: &InstallSession) -> Arc<Vocabulary> {
 fn corpus() -> &'static Vocabulary {
     static READ: std::sync::OnceLock<Vocabulary> = std::sync::OnceLock::new();
     READ.get_or_init(|| {
-        let local = crate::state::prefs::config_root().map(|root| root.join("gta6_names"));
+        let local = crate::state::prefs::config_root()
+            .map(|root| root.join(or_title::schema::MINED_NAMES_DIR));
         or_io::container::rpf::NameResolver::load_with_sources(None, local.as_deref())
             .vocabulary()
             .clone()

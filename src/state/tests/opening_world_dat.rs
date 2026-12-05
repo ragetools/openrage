@@ -11,7 +11,9 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use or_io::distant_lights::{DistantLightGroup, DistantLightPoint, DistantLights, BLOCKS_HD};
+use or_io::gta5::data::distant_lights::{
+    DistantLightGroup, DistantLightPoint, DistantLights, BLOCKS_HD,
+};
 use or_io::height_map::HeightMap;
 
 use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, LoadingState};

@@ -217,7 +217,7 @@ fn a_tree_that_is_no_catalogue_or_states_no_kits_is_refused_by_name() {
     // Bytes whose root block names no class are no catalogue.
     assert!(!is_ped_catalogue(&[0u8; 0x60]));
     assert!(matches!(
-        open(&[0u8; 0x60], &[]),
+        from_sections(&[0u8; 0x60], &[]),
         Err(PedCatalogueError::NotACatalogue(0))
     ));
 }

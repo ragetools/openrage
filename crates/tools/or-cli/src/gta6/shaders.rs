@@ -8,7 +8,7 @@ use or_io::gta5::shaders::sgd5::{Sgd5Effect, Sgd5Error, Sgd5File, Sgd5Table, BAN
 
 /// The head, the banks, the pieces not on disk and every effect of the container in `bytes`.
 pub(crate) fn print_sgd5(bytes: &[u8], platform: or_io::Platform) -> Result<(), String> {
-    let file = Sgd5File::open(bytes, platform)
+    let file = Sgd5File::from_bytes(bytes, platform)
         .map_err(|e| format!("GTA VI's SGD5 reader does not read this body: {e}"))?;
     let g = &file.globals;
     println!(
@@ -195,7 +195,7 @@ fn print_table(what: &str, t: &Sgd5Table) {
 
 /// The header facts, the layout and the record counts of the pipeline cache in `bytes`.
 pub(crate) fn print_pipeline_cache(bytes: &[u8]) -> Result<(), String> {
-    let cache = PipelineCache::open(bytes)
+    let cache = PipelineCache::from_bytes(bytes)
         .map_err(|e| format!("GTA VI's pipeline cache reader does not read this body: {e}"))?;
     println!(
         "  pipelines     PS version {}, ident {:?}, build {:?}, key {:#018X}, stamp {:#018X}",

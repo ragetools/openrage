@@ -79,7 +79,7 @@ pub(in crate::state) fn payload(
     };
     let facts = match body {
         OtherBody::HeightMap => {
-            return Gta6HeightMap::open(bytes)
+            return Gta6HeightMap::from_bytes(bytes)
                 .map(|map| DocPayload::HeightMap(map.grid))
                 .map_err(refused)
         }
@@ -89,19 +89,19 @@ pub(in crate::state) fn payload(
                 .map_err(refused)
         }
         OtherBody::Edup => {
-            let head = EdupHead::open(bytes).map_err(refused)?;
+            let head = EdupHead::from_bytes(bytes).map_err(refused)?;
             return Err(edup_lines(&head).join("\n"));
         }
         OtherBody::HeightGrid => {
-            let grid = Gta6HeightGrid::open(bytes).map_err(refused)?;
+            let grid = Gta6HeightGrid::from_bytes(bytes).map_err(refused)?;
             return grid
                 .height_map()
                 .map(DocPayload::HeightMap)
                 .map_err(refused);
         }
-        OtherBody::SpanGrid => span_lines(&SpanGrid::open(bytes).map_err(refused)?),
+        OtherBody::SpanGrid => span_lines(&SpanGrid::from_bytes(bytes).map_err(refused)?),
         OtherBody::MoveNetwork => {
-            let outline = MoveOutline::open(bytes).map_err(refused)?;
+            let outline = MoveOutline::from_bytes(bytes).map_err(refused)?;
             let lines = move_lines(install, &outline);
             nodes::keep(bodies, path, outline);
             lines

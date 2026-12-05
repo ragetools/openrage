@@ -367,7 +367,7 @@ impl DocumentWorldEdit for Gta6Session {
                 };
                 // ⚠ The body the document writes first, read as the streamer reads an archive's: an entity taken out, and an index another map's removal lowered, are in it and in no placement of the tree.
                 let written = sections().and_then(|(virtual_section, physical)| {
-                    let read = or_io::gta6::map::stream::open(&virtual_section, &physical);
+                    let read = or_io::gta6::map::stream::from_sections(&virtual_section, &physical);
                     let map = read.ok().filter(|map| map.name == name)?;
                     Some(LaidBody {
                         map,

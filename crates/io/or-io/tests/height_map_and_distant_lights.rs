@@ -11,11 +11,11 @@ use std::sync::Arc;
 
 use or_io::container::rpf::crypto::{extract_keys, Gta5RetailCryptoProvider};
 use or_io::container::rpf::RpfArchive;
-use or_io::distant_lights::{DistantLights, BLOCKS, BLOCKS_HD};
+use or_io::gta5::data::distant_lights::{DistantLights, BLOCKS, BLOCKS_HD};
+use or_io::gta5::data::nav_precalc::NavPrecalc;
+use or_io::gta5::data::water_height::{WaterMap, WaterMapRefType};
+use or_io::gta5::data::world_blanket::WorldBlanket;
 use or_io::height_map::HeightMap;
-use or_io::nav_precalc::NavPrecalc;
-use or_io::water_map::{WaterMap, WaterMapRefType};
-use or_io::world_blanket::WorldBlanket;
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 
 /// Every `.dat` in the install's two top-level archives whose name starts with `prefix`.

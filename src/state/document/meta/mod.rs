@@ -16,6 +16,11 @@ pub fn meta_schema() -> &'static or_io::meta::SchemaLibrary {
     or_title::schema::init_meta_host(crate::state::prefs::config_root)
 }
 
+/// Installs the metadata host where `main` has not, as in a test.
+pub fn ensure_meta_host() {
+    meta_schema();
+}
+
 /// The name of the first element `bytes` open, without its namespace prefix, read from the first 8 KiB.
 pub(super) fn peek_xml_root(bytes: &[u8]) -> Option<String> {
     let head = &bytes[..bytes.len().min(8 * 1024)];
@@ -160,10 +165,10 @@ impl MetaDocument {
         physical: &[u8],
         install: crate::state::gta6::install::InstallSession,
     ) -> Result<Self, String> {
-        // The names of GTA VI's snapshot are installed by the first ask for the schema.
-        meta_schema();
-        let (instance, layout) = or_io::meta::binary::rbm::gta6::open(virtual_section, physical)
-            .map_err(|e| e.to_string())?;
+        ensure_meta_host();
+        let (instance, layout) =
+            or_io::meta::binary::rbm::gta6::from_sections(virtual_section, physical)
+                .map_err(|e| e.to_string())?;
         let parsed = or_io::meta::MetaDocument {
             instance,
             raw_bytes: Vec::new(),

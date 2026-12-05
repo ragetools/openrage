@@ -39,7 +39,7 @@ impl Rsc8 {
     }
 
     /// A resource file: its header and its body, whose key (if any) is already off.
-    pub fn open(bytes: &[u8]) -> Result<Self> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         if !Self::detect(bytes) || bytes.len() < Self::HEADER_LEN {
             return Err(bad("it does not begin with the RSC8 header"));
         }
@@ -164,8 +164,8 @@ mod tests {
 
     #[test]
     fn a_body_that_does_not_match_its_flags_is_refused() {
-        assert!(Rsc8::open(&file(0x1F << 8, 64, 0, &[0; 8])).is_err());
-        assert!(Rsc8::open(&file(5 << 8, 64, 0, &[0; 64])).is_err());
-        assert!(Rsc8::open(b"RSC7").is_err());
+        assert!(Rsc8::from_bytes(&file(0x1F << 8, 64, 0, &[0; 8])).is_err());
+        assert!(Rsc8::from_bytes(&file(5 << 8, 64, 0, &[0; 64])).is_err());
+        assert!(Rsc8::from_bytes(b"RSC7").is_err());
     }
 }

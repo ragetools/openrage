@@ -108,8 +108,7 @@ pub(crate) fn resolver_if_built() -> Option<Arc<NameResolver>> {
 
 /// The names of `dir` and `config`'s harvest, then each name the default hash index holds with no game data, under its GTA VI path hash, then the bundled words.
 fn names_from(dir: Option<&Path>, config: Option<&Path>) -> NameResolver {
-    // Installs the schema snapshot, which the default index reads once and keeps.
-    crate::state::meta_schema();
+    crate::state::ensure_meta_host();
     let mut names = NameResolver::load_cached(dir, config);
     // `insert` keeps the first name a hash is given, so the user's own names win.
     for name in or_io::meta::binary::hash_index::default_hash_index().names() {

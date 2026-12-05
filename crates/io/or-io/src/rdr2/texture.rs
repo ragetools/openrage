@@ -239,7 +239,7 @@ impl File for TextureDictionary {
     const EXTENSION: &'static str = "ytd";
 
     fn from_bytes(bytes: &[u8]) -> Result<Self, Error> {
-        let rsc = Rsc8::open(bytes).map_err(|e| Error::NotAResource(e.to_string()))?;
+        let rsc = Rsc8::from_bytes(bytes).map_err(|e| Error::NotAResource(e.to_string()))?;
         let data = Aligned::from_bytes(rsc.data());
         let image = Image::new(data.bytes(), rsc.virtual_size());
         let name = TypeName(intern(&<Raw<TextureDictionary> as Described>::name()));

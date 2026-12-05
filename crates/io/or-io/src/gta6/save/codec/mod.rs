@@ -234,7 +234,7 @@ pub fn decode(body: &[u8]) -> Result<Jsav, CodecError> {
     }
     let stream = &body[..body.len() - pad as usize];
     let jsav = lz4_decompress(stream, DECOMPRESS_CAP)?;
-    Jsav::open(&jsav).map_err(CodecError::NotJsav)
+    Jsav::from_bytes(&jsav).map_err(CodecError::NotJsav)
 }
 
 /// The payload as the cipher takes it back: `jsav` compressed, padded to the cipher's 16-byte
@@ -307,7 +307,7 @@ pub struct StorySave {
 
 impl StorySave {
     /// The story save `file` holds, its header checksum and its tag verified.
-    pub fn open(file: &[u8], cipher: &SaveCipher) -> Result<Self, CodecError> {
+    pub fn from_bytes(file: &[u8], cipher: &SaveCipher) -> Result<Self, CodecError> {
         let header = AsavHeader::read(file).map_err(CodecError::Header)?;
         if header.kind != AsavKind::StorySave {
             return Err(CodecError::NotStory {
@@ -340,8 +340,8 @@ impl StorySave {
     }
 
     /// The file: the `JSAV` compressed, padded and encrypted after a header restated for it, then the tag.
-    pub fn save(&self, cipher: &SaveCipher) -> Result<Vec<u8>, CodecError> {
-        let jsav = self.jsav.save()?;
+    pub fn to_bytes(&self, cipher: &SaveCipher) -> Result<Vec<u8>, CodecError> {
+        let jsav = self.jsav.to_bytes()?;
         let mut body = lz4_compress(&jsav);
         let stream = body.len();
         let pad = 16 - stream % 16;

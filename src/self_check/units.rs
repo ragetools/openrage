@@ -82,7 +82,7 @@ pub(super) fn kind_units(
         (
             "inspector: a metadata.dat's header",
             Ok(DocPayload::DatTable(DatTable::SocialClubMetadata(
-                or_io::social_club_metadata::SocialClubMetadata {
+                or_io::gta5::data::social_club_metadata::SocialClubMetadata {
                     format_word: 1,
                     built: "2024-02-01T15:54:51".into(),
                     body: vec![0; 16],
@@ -568,8 +568,8 @@ fn two_by_three_height_map() -> or_io::height_map::HeightMap {
 }
 
 /// One archive date and one record in each of the three stores.
-fn one_record_per_store_cache_file() -> or_io::cache_loader::CacheFile {
-    use or_io::cache_loader::{CacheFile, CacheFileDate};
+fn one_record_per_store_cache_file() -> or_io::gta5::data::cache_loader::CacheFile {
+    use or_io::gta5::data::cache_loader::{CacheFile, CacheFileDate};
 
     CacheFile {
         file_dates: vec![CacheFileDate {
@@ -585,8 +585,10 @@ fn one_record_per_store_cache_file() -> or_io::cache_loader::CacheFile {
 }
 
 /// The 16-block grid with one coastal group of four points in its first block.
-fn one_group_distant_lights() -> or_io::distant_lights::DistantLights {
-    use or_io::distant_lights::{DistantLightGroup, DistantLightPoint, DistantLights, BLOCKS};
+fn one_group_distant_lights() -> or_io::gta5::data::distant_lights::DistantLights {
+    use or_io::gta5::data::distant_lights::{
+        DistantLightGroup, DistantLightPoint, DistantLights, BLOCKS,
+    };
 
     let cells = BLOCKS * BLOCKS;
     let mut coastal = vec![0; cells];
@@ -609,8 +611,8 @@ fn one_group_distant_lights() -> or_io::distant_lights::DistantLights {
 }
 
 /// Two tiles by two, the north-east one over a lake of one box.
-fn one_lake_water_map() -> or_io::water_map::WaterMap {
-    use or_io::water_map::{WaterMap, WaterMapBody, WaterMapRefId, WaterMapTileRow};
+fn one_lake_water_map() -> or_io::gta5::data::water_height::WaterMap {
+    use or_io::gta5::data::water_height::{WaterMap, WaterMapBody, WaterMapRefId, WaterMapTileRow};
 
     WaterMap {
         offset_x: -50.0,
@@ -638,15 +640,15 @@ fn one_lake_water_map() -> or_io::water_map::WaterMap {
     }
 }
 
-fn two_by_two_world_blanket() -> or_io::world_blanket::WorldBlanket {
-    or_io::world_blanket::WorldBlanket {
+fn two_by_two_world_blanket() -> or_io::gta5::data::world_blanket::WorldBlanket {
+    or_io::gta5::data::world_blanket::WorldBlanket {
         cells: vec![0, 1, 1, 0],
     }
 }
 
 /// Four cells, two of them with entries.
-fn four_cell_nav_precalc() -> or_io::nav_precalc::NavPrecalc {
-    use or_io::nav_precalc::{NavPrecalc, NavPrecalcCell};
+fn four_cell_nav_precalc() -> or_io::gta5::data::nav_precalc::NavPrecalc {
+    use or_io::gta5::data::nav_precalc::{NavPrecalc, NavPrecalcCell};
 
     let cell = |n: usize| NavPrecalcCell {
         values: [1, 3],

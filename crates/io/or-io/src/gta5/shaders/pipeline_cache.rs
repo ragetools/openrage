@@ -90,7 +90,7 @@ impl GraphicsPipeline {
 
 impl PipelineCache {
     /// The inflated body in `bytes`.
-    pub fn open(bytes: &[u8]) -> Result<Self, PipelineCacheError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, PipelineCacheError> {
         let b = bytes;
         let head = b
             .get(..HEADER)

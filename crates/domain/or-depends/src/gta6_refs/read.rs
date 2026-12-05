@@ -598,13 +598,13 @@ fn by_head(
 fn metadata(sections: &Rpf9Sections, facts: &mut Facts) -> bool {
     let (v, p) = (&sections.virtual_section[..], &sections.physical[..]);
     if ped_catalogue::is_ped_catalogue(v) {
-        let read = ped_catalogue::open(v, p);
+        let read = ped_catalogue::from_sections(v, p);
         return read
             .as_ref()
             .inspect(|c| bodies::catalogue(c, facts))
             .is_ok();
     }
-    match or_io::meta::binary::rbm::gta6::open(v, p) {
+    match or_io::meta::binary::rbm::gta6::from_sections(v, p) {
         Ok((tree, _)) => {
             bodies::tree(&tree, facts);
             true
@@ -623,7 +623,7 @@ fn read_resource(sections: &Rpf9Sections, facts: &mut Facts) -> bool {
         }
     }
     let (v, p) = (&sections.virtual_section[..], &sections.physical[..]);
-    match map::open(v, p) {
+    match map::from_sections(v, p) {
         Ok(MapBody::Data(data)) => map_data(&data, facts),
         Ok(MapBody::Types(types)) => map_types(&types, facts),
         Err(_) => return metadata(sections, facts),
@@ -717,7 +717,7 @@ fn read_body(kind: Gta6Kind, sections: &Rpf9Sections, facts: &mut Facts) -> bool
             }
             true
         }
-        Gta6Kind::MapData | Gta6Kind::MapTypes => match map::open(v, p) {
+        Gta6Kind::MapData | Gta6Kind::MapTypes => match map::from_sections(v, p) {
             Ok(MapBody::Data(data)) => {
                 map_data(&data, facts);
                 true

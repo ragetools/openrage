@@ -33,7 +33,7 @@ pub const GTA6_CONFIG_SNAPSHOT: &str = "gta6_schema_snapshot.bin";
 pub const GTA6_STORE_FILE: &str = "or-meta/v3/gta6_schema_snapshot.bin";
 
 /// The subfolder under the user's configuration directory holding GTA VI's mined names table.
-pub const MINED_NAMES_DIR: &str = "gta6_names";
+pub const MINED_NAMES_DIR: &str = or_io::gta6::names::NAMES_DIR;
 
 /// Where the mined parser-names table sits under `config_dir`.
 pub fn mined_names_path(config_dir: &Path) -> PathBuf {

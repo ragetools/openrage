@@ -153,7 +153,7 @@ fn build(root: &Path, out: &Path, args: &Args, update: bool) -> Result<(), Strin
     // An index built with the other metadata choice is built again whole.
     let previous = previous.filter(|p| p.info.metadata == metadata);
     if metadata {
-        crate::meta::schema();
+        crate::meta::ensure_meta_host();
     }
     let resolved = resolve_crypto(root, args.keys.as_deref());
     for note in &resolved.notes {

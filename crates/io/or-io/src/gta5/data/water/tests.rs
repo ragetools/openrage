@@ -126,15 +126,15 @@ fn sample() -> (Vec<CWaterQuad>, Vec<CCalmingQuad>, Vec<CWaveQuad>) {
 }
 
 fn open(text: &str) -> CWaterData {
-    CWaterData::open(text.as_bytes()).unwrap_or_else(|e| panic!("{e}\n{text}"))
+    CWaterData::from_bytes(text.as_bytes()).unwrap_or_else(|e| panic!("{e}\n{text}"))
 }
 
 fn saved(data: &CWaterData) -> String {
-    String::from_utf8(data.save().expect("saves")).expect("a save is text")
+    String::from_utf8(data.to_bytes().expect("saves")).expect("a save is text")
 }
 
 fn refusal(text: &str) -> String {
-    match CWaterData::open(text.as_bytes()) {
+    match CWaterData::from_bytes(text.as_bytes()) {
         Ok(_) => panic!("opened:\n{text}"),
         Err(e) => e.to_string(),
     }
@@ -487,7 +487,7 @@ fn a_text_that_is_not_a_document_is_refused_where_it_breaks() {
         refusal(&deep)
     );
     assert_eq!(
-        CWaterData::open(b"<WaterData>\xff</WaterData>").unwrap_err(),
+        CWaterData::from_bytes(b"<WaterData>\xff</WaterData>").unwrap_err(),
         WaterError::NotText(11)
     );
 }

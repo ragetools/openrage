@@ -150,7 +150,7 @@ fn twice_at(path: &str, at: u64, limit: u64) -> Result<HashSet<u32>, String> {
     }
     let platform = or_io::container::rpf::rpf9_platform_of(std::path::Path::new(path))
         .unwrap_or(or_io::Platform::XboxSeries);
-    let container = Sgd5File::open(&bytes, platform)
+    let container = Sgd5File::from_bytes(&bytes, platform)
         .map_err(|e| format!("the SGD5 container at {at:#X} does not read: {e}"))?;
     Ok(twice_described(&container))
 }

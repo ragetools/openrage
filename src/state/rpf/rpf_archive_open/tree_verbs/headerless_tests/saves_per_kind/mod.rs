@@ -306,7 +306,7 @@ fn kind_of(
                 });
             }
             let raw: &[u8] = &meta.raw_bytes;
-            if Body::open(raw).is_ok_and(|b| b.holds_tables()) {
+            if Body::from_bytes(raw).is_ok_and(|b| b.holds_tables()) {
                 "mission tables"
             } else if crate::ui::panels::gta6_anim_scene::holds_one(doc) {
                 // A headerless RBM body whose root is a scene class, as the app shows its timeline.

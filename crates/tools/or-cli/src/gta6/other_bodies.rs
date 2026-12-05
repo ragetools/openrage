@@ -14,7 +14,7 @@ pub(crate) fn print(body: OtherBody, bytes: &[u8]) -> Result<(), String> {
     };
     match body {
         OtherBody::HeightMap => {
-            let map = Gta6HeightMap::open(bytes).map_err(refused)?;
+            let map = Gta6HeightMap::from_bytes(bytes).map_err(refused)?;
             let grid = &map.grid;
             println!(
                 "  height map    GTA V's grid stored little-endian: {} x {} cells over {:?} .. {:?}",
@@ -32,7 +32,7 @@ pub(crate) fn print(body: OtherBody, bytes: &[u8]) -> Result<(), String> {
             }
         }
         OtherBody::HeightGrid => {
-            let grid = Gta6HeightGrid::open(bytes).map_err(refused)?;
+            let grid = Gta6HeightGrid::from_bytes(bytes).map_err(refused)?;
             let cells: usize = grid.rows.iter().map(|r| r.cells.len()).sum();
             let empty = grid.rows.iter().filter(|r| r.cells.is_empty()).count();
             println!(
@@ -50,7 +50,7 @@ pub(crate) fn print(body: OtherBody, bytes: &[u8]) -> Result<(), String> {
             );
         }
         OtherBody::SpanGrid => {
-            let grid = SpanGrid::open(bytes).map_err(refused)?;
+            let grid = SpanGrid::from_bytes(bytes).map_err(refused)?;
             println!(
                 "  span grid     128 x 128: rows {}..{} with two spans each over {} cells of two byte planes",
                 grid.first_row,
@@ -65,7 +65,7 @@ pub(crate) fn print(body: OtherBody, bytes: &[u8]) -> Result<(), String> {
             );
         }
         OtherBody::MoveNetwork => {
-            let outline = MoveOutline::open(bytes).map_err(refused)?;
+            let outline = MoveOutline::from_bytes(bytes).map_err(refused)?;
             let head = &outline.head;
             println!(
                 "  move network  version 0x13, name hash_{:08X}; lists of {}, {} and {} entries, word {}",

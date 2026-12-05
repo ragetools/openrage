@@ -10,11 +10,11 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use or_io::audio_world_sectors::AudioWorldSectors;
-use or_io::cache_loader::CacheFile;
 use or_io::container::rpf::crypto::{extract_keys, Gta5RetailCryptoProvider};
 use or_io::container::rpf::RpfArchive;
-use or_io::social_club_metadata::SocialClubMetadata;
+use or_io::gta5::data::audio_world_sectors::AudioWorldSectors;
+use or_io::gta5::data::cache_loader::CacheFile;
+use or_io::gta5::data::social_club_metadata::SocialClubMetadata;
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 
 /// `common.rpf`, `update/*.rpf` and every archive under `update/x64/dlcpacks`.

@@ -296,7 +296,7 @@ pub fn is_lane_root(root: u32) -> bool {
 }
 
 /// The lane-graph list a headerless RBM resource holds, from its two inflated sections.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<LaneBody> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<LaneBody> {
     let model = crate::meta::binary::rbm::gta6::read_model(virtual_section, physical)
         .map_err(MapError::from)?;
     read(&model)

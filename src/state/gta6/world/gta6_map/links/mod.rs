@@ -85,7 +85,7 @@ pub(super) fn keep(
     virtual_section: &[u8],
     physical: &[u8],
 ) {
-    let Ok((_, read)) = map_links::open(virtual_section, physical) else {
+    let Ok((_, read)) = map_links::from_sections(virtual_section, physical) else {
         return;
     };
     if let Ok(Links::Types(found)) = &read {

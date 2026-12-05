@@ -92,12 +92,12 @@ pub(crate) fn open(bodies: &super::BodiesSession, bytes: &[u8]) -> Result<DocPay
     let sealed = (save::AsavHeader::read(bytes).ok())
         .filter(|header| header.kind == save::AsavKind::StorySave)
         .and_then(|_| story_cipher(bodies))
-        .and_then(|cipher| Some((StorySave::open(bytes, &cipher).ok()?, cipher)));
+        .and_then(|cipher| Some((StorySave::from_bytes(bytes, &cipher).ok()?, cipher)));
     if let Some((story, cipher)) = sealed {
         let doc = Gta6SaveDocument::sealed(story, cipher);
         return Ok(DocPayload::Gta6Save(Arc::new(doc)));
     }
-    let save = save::open(bytes).map_err(|e| match e {
+    let save = save::from_bytes(bytes).map_err(|e| match e {
         SaveError::Packed { title, slot } => tr!(
             "A packed copy (SLAYER1) of the save {title} in slot {slot}: its body is compressed or encrypted and is not decoded. Open the plain JSAV beside it, which holds the same save",
             title = title,
@@ -135,8 +135,7 @@ fn row_of(text: &str) -> Row {
 fn key_names() -> &'static HashMap<u32, String> {
     static NAMES: OnceLock<HashMap<u32, String>> = OnceLock::new();
     NAMES.get_or_init(|| {
-        // The schema is asked for so that GTA VI's name snapshot is installed before the index is built.
-        crate::state::meta_schema();
+        crate::state::ensure_meta_host();
         let _title = or_io::meta::binary::hash_index::title_names();
         (default_hash_index().names())
             .map(|name| (save::key_hash(name), name.to_owned()))
@@ -218,7 +217,7 @@ impl Gta6SaveDocument {
     fn adopt(&mut self, file0: &[u8]) -> Result<String, String> {
         let sealed = (self.sealed.as_ref())
             .ok_or_else(|| tr!("The save holds no such block").to_string())?;
-        let story = StorySave::open(file0, &sealed.cipher).map_err(|e| {
+        let story = StorySave::from_bytes(file0, &sealed.cipher).map_err(|e| {
             tr!(
                 "That file is no console story save this executable opens: {e}",
                 e = e
@@ -352,11 +351,11 @@ impl Gta6SaveDocument {
                 Some(sealed) => {
                     let mut file = sealed.story.clone();
                     file.jsav = story.clone();
-                    file.save(&sealed.cipher).map_err(|e| e.to_string())
+                    file.to_bytes(&sealed.cipher).map_err(|e| e.to_string())
                 }
-                None => story.save().map_err(|e| e.to_string()),
+                None => story.to_bytes().map_err(|e| e.to_string()),
             },
-            Save::Record(record) => record.save().map_err(|e| e.to_string()),
+            Save::Record(record) => record.to_bytes().map_err(|e| e.to_string()),
         }
     }
 
@@ -635,7 +634,7 @@ mod tests {
             header,
             payload: payload.as_bytes().to_vec(),
         }
-        .save()
+        .to_bytes()
         .expect("the record writes")
     }
 

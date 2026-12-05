@@ -414,7 +414,7 @@ fn name_word_of(model: &RbmModel) -> Option<u64> {
 }
 
 /// The map body a headerless RBM resource holds, from its two inflated sections.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<MapBody> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<MapBody> {
     read(&crate::meta::binary::rbm::gta6::read_model(
         virtual_section,
         physical,

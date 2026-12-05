@@ -46,7 +46,7 @@ fn read(index: &WorldIndex, files: &mut HashMap<u32, File>, name: u32) -> Option
         return None;
     };
     let (virtual_section, physical) = resource.sections(&bytes);
-    match occluders::open(virtual_section, physical) {
+    match occluders::from_sections(virtual_section, physical) {
         Ok(read) => Some(read),
         Err(error) => {
             tracing::debug!(%error, map = name, "an occluder map did not read");

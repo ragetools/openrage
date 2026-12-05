@@ -8,17 +8,17 @@ use or_io::container::rpf::{NoOpCryptoProvider, RpfEncryption};
 use super::{build_pack_with, DlcPackSpec, PackDocuments, PackFile};
 
 /// The pack `dlc create` builds of `src`: every file under it, at its path there.
-pub fn dlc_pack_of_folder(src: &Path, name: &str) -> Result<DlcPackSpec, String> {
+pub fn dlc_pack_of_folder(src: &Path, name: &str) -> DlcPackSpec {
     let mut spec = DlcPackSpec::new(name);
     for path in walk(src) {
-        let rel = path
-            .strip_prefix(src)
-            .map_err(|e| e.to_string())?
-            .to_string_lossy()
-            .replace('\\', "/");
+        // `walk` yields only paths under `src`.
+        let Ok(rel) = path.strip_prefix(src) else {
+            continue;
+        };
+        let rel = rel.to_string_lossy().replace('\\', "/");
         spec.files.push(PackFile::new(rel, path));
     }
-    Ok(spec)
+    spec
 }
 
 /// Why `dlc create` refuses to build `spec` with `encryption`, in its words; empty when it builds it.

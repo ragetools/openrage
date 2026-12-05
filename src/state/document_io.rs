@@ -91,7 +91,7 @@ const GTA6_ANIM_FROM_SCAN: &str = tr_key!(
 /// A GTA VI animation resource stored whole in an RSC8 of version 65, as an audio stream stores one.
 fn stored_gta6_anim(data: &[u8]) -> std::result::Result<DocPayload, String> {
     use or_io::container::rpf::rsc8::Rsc8;
-    let rsc = Rsc8::open(data)
+    let rsc = Rsc8::from_bytes(data)
         .ok()
         .filter(|rsc| rsc.resource_id() == or_io::gta6::anim::RSC8_VERSION)
         .ok_or_else(|| crate::i18n::tr(GTA6_ANIM_FROM_SCAN).to_string())?;
@@ -344,16 +344,20 @@ pub(super) fn parse_payload_with(
         DocumentKind::HeightMap => or_io::height_map::HeightMap::from_bytes(data)
             .map(DocPayload::HeightMap)
             .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::DistantLights => or_io::distant_lights::DistantLights::from_bytes(data)
-            .map(DocPayload::DistantLights)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::WaterMap => or_io::water_map::WaterMap::from_bytes(data)
+        DocumentKind::DistantLights => {
+            or_io::gta5::data::distant_lights::DistantLights::from_bytes(data)
+                .map(DocPayload::DistantLights)
+                .map_err(|e| format!("Parse error: {e}"))
+        }
+        DocumentKind::WaterMap => or_io::gta5::data::water_height::WaterMap::from_bytes(data)
             .map(DocPayload::WaterMap)
             .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::WorldBlanket => or_io::world_blanket::WorldBlanket::from_bytes(data)
-            .map(DocPayload::WorldBlanket)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::NavPrecalc => or_io::nav_precalc::NavPrecalc::from_bytes(data)
+        DocumentKind::WorldBlanket => {
+            or_io::gta5::data::world_blanket::WorldBlanket::from_bytes(data)
+                .map(DocPayload::WorldBlanket)
+                .map_err(|e| format!("Parse error: {e}"))
+        }
+        DocumentKind::NavPrecalc => or_io::gta5::data::nav_precalc::NavPrecalc::from_bytes(data)
             .map(DocPayload::NavPrecalc)
             .map_err(|e| format!("Parse error: {e}")),
         DocumentKind::DatTable => document::DatTable::open(path, data).map(DocPayload::DatTable),

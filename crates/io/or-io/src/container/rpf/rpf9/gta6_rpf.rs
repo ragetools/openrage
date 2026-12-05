@@ -52,7 +52,7 @@ pub fn default_names_dir() -> Option<std::path::PathBuf> {
     if let Some(named) = std::env::var_os(GTA6_NAMES_ENV) {
         return Some(named.into());
     }
-    shipped_dir("gta6_names")
+    shipped_dir(crate::gta6::names::NAMES_DIR)
 }
 
 /// The longest name a folder or file is given, in bytes.

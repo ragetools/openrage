@@ -437,7 +437,7 @@ fn read_one(
     if !Rsc8::detect(&bytes) {
         return;
     }
-    let rsc = match Rsc8::open(&bytes) {
+    let rsc = match Rsc8::from_bytes(&bytes) {
         Ok(rsc) => {
             read.tried("the RSC8 container", Ok(()));
             rsc

@@ -225,7 +225,9 @@ impl Walk<'_> {
                 let sections = read.and_then(|(find, bytes)| Rpf9Sections::of(&find, &bytes));
                 let catalogue = sections
                     .filter(|s| ped_catalogue::is_ped_catalogue(&s.virtual_section))
-                    .and_then(|s| ped_catalogue::open(&s.virtual_section, &s.physical).ok());
+                    .and_then(|s| {
+                        ped_catalogue::from_sections(&s.virtual_section, &s.physical).ok()
+                    });
                 self.found.catalogues.extend(catalogue);
                 continue;
             }

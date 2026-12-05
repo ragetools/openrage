@@ -258,7 +258,7 @@ fn pso_kind(body: &[u8]) -> &'static str {
     if psin.and_then(|at| body.get(at..at + 4)) == Some(b"PMAP") {
         return PSO_P;
     }
-    let states = MissionBody::open(body)
+    let states = MissionBody::from_bytes(body)
         .and_then(|b| b.tables(body))
         .is_ok_and(|t| !t.is_empty());
     if states {

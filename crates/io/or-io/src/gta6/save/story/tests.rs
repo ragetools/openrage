@@ -12,7 +12,7 @@ fn story(hash: u32, text: &str) -> Jsav {
     bytes.resize(0x30, 0);
     bytes.extend_from_slice(text.as_bytes());
     bytes.resize(bytes.len().next_multiple_of(16), 0);
-    Jsav::open(&bytes).expect("opens")
+    Jsav::from_bytes(&bytes).expect("opens")
 }
 
 const ROOT: u64 = 0x0000_0001_0000_0001;

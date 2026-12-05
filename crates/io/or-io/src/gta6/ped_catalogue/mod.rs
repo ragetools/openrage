@@ -346,7 +346,7 @@ pub fn is_pso_catalogue(body: &[u8]) -> bool {
 }
 
 /// The ped catalogue a headerless RBM resource holds, from its two inflated sections.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<PedCatalogue> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<PedCatalogue> {
     let root = super::map::root_type(virtual_section).unwrap_or(0);
     if root != CATALOGUE {
         return Err(PedCatalogueError::NotACatalogue(root));

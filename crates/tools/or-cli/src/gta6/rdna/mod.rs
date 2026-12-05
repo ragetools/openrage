@@ -129,7 +129,7 @@ fn corpus_of(path: &str, offset: u64, limit: u64, fresh: bool) -> Result<PathBuf
     }
     let platform = or_io::container::rpf::rpf9_platform_of(std::path::Path::new(path))
         .unwrap_or(or_io::Platform::XboxSeries);
-    let container = Sgd5File::open(&bytes, platform)
+    let container = Sgd5File::from_bytes(&bytes, platform)
         .map_err(|e| format!("the SGD5 container at {offset:#X} does not read: {e}"))?;
     let programs: Vec<Option<Vec<u8>>> = (container.programs.iter())
         .map(|program| {
