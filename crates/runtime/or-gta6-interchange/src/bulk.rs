@@ -26,7 +26,7 @@ use or_io::container::rpf::gta6_out_name::{
 use or_io::container::rpf::gta6_query::{self as find, Kind, Query};
 use or_io::meta::binary::parse_meta_binary_full;
 use or_io::meta::{DecodeGaps, ErrorMode};
-use or_title::install::gta6_files::mounted as build_archives;
+use or_title::install::gta6_files;
 
 use crate::export::{export, ExportOptions};
 use crate::textures::export_dictionary;
@@ -121,7 +121,7 @@ pub fn roots_of(root: &Path, under: Option<&str>) -> Result<Vec<BulkRoot>, Strin
     let archives = if alone {
         vec![root.to_path_buf()]
     } else {
-        build_archives(root)
+        gta6_files::mounted(root)
     };
     if archives.is_empty() {
         return Err(format!("no .rpf under {}", root.display()));
@@ -1313,7 +1313,7 @@ mod tests {
             return;
         };
         let keys = GtaViKeys::from_file(&snapshot).expect("the key snapshot parses");
-        let smallest = (build_archives(&build).into_iter())
+        let smallest = (gta6_files::mounted(&build).into_iter())
             .min_by_key(|p| std::fs::metadata(p).map_or(u64::MAX, |m| m.len()));
         let Some(archive) = smallest else {
             or_test_support::skip_install(WHAT, format_args!("no archive in the build"));

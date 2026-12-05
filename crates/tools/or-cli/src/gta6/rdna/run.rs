@@ -18,7 +18,7 @@ use or_gta6_shaders::rdna_cache::{Cache, Cached, Key};
 use or_gta6_shaders::rdna_corpus::Corpus;
 use serde::{Deserialize, Serialize};
 
-use crate::gta6::rdna_backends::{self as backends, fold, panic_text};
+use crate::gta6::rdna::backends::{self as backends, fold, panic_text};
 use or_job::memory as limits;
 
 pub(crate) const TRANSLATED: &str = "translated";
@@ -458,7 +458,8 @@ pub(crate) fn cmd_worker(args: &[String]) -> Result<(), String> {
     // counts the block it was on as out of memory.
     limits::limit_memory(memory_mb);
     let memo = (memo != "-").then(|| Path::new(&memo));
-    let pairs = crate::gta6::rdna_pairs::read(&crate::gta6::rdna_pairs::beside(Path::new(&corpus)));
+    let pairs =
+        crate::gta6::rdna::pairs::read(&crate::gta6::rdna::pairs::beside(Path::new(&corpus)));
     let mut corpus = Corpus::open(Path::new(&corpus)).map_err(|e| format!("{corpus}: {e}"))?;
     // A panic is an outcome here. Where the build cannot unwind it ends the worker, so its one
     // line is the worker's last word: what panicked, doing what, and where.
@@ -495,7 +496,7 @@ pub(crate) fn cmd_worker(args: &[String]) -> Result<(), String> {
         };
         for (block, program) in blocks.into_iter().enumerate().skip(first) {
             let mut options =
-                crate::gta6::rdna_pairs::options(&mut corpus, &pairs, index, &program);
+                crate::gta6::rdna::pairs::options(&mut corpus, &pairs, index, &program);
             options.arena = arena;
             // As `judge` asks the cache, so the key named is the one a translation is kept under.
             options.unoptimised = true;

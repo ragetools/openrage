@@ -42,6 +42,7 @@ use or_io::container::rpf::gta6_out_name::{
 };
 use or_io::container::rpf::{Gta6Archive, Gta6Entry, Gta6Mount, GtaViKeys, NameResolver};
 use or_io::meta::binary::pso::string_names;
+use or_title::install::gta6_files;
 
 mod catalogue;
 pub(crate) mod export;
@@ -158,7 +159,7 @@ fn take_common<'a>(
 pub(crate) use crate::gta6::keys::load as load_keys;
 
 /// Bundled names supplemented by a names folder or `OPENRAGE_GTA6_NAMES`, and the local vocabulary.
-pub(crate) use crate::gta6::name_sources::load as load_resolver;
+pub(crate) use crate::gta6::names::sources::load as load_resolver;
 
 // --- mounting and the inner path --------------------------------------------
 
@@ -901,7 +902,7 @@ fn cmd_census(
     keys: &GtaViKeys,
     resolver: &NameResolver,
 ) -> Result<String, String> {
-    let archives = build_archives(root);
+    let archives = gta6_files::mounted(root);
     if archives.is_empty() {
         return Err(format!("no .rpf under {}", root.display()));
     }
@@ -1083,7 +1084,6 @@ fn split_inner(path: &str) -> Vec<String> {
 }
 
 // The build's archive set: every `*.rpf` directly under the root and every `pack/*/*.rpf`.
-pub(crate) use or_title::install::gta6_files::mounted as build_archives;
 
 #[cfg(test)]
 mod tests;

@@ -3766,7 +3766,7 @@ which this decode reads exactly as the originals and FFmpeg within the same tole
 121 decode and 199 are refused. The channel transform of a pair is ported with the rest and checked by
 no shipped file, since all eight are one channel. Streams of silent frames built by hand run the same
 path with no install, in `crates/io/or-media/tests/a_synthetic_awc_opens_through_the_media_interface.rs`,
-`crates/tools/or-cli/src/awc.rs` and `src/state/tests/opening_an_awc.rs`.
+`crates/tools/or-cli/src/awc/mod.rs` and `src/state/tests/opening_an_awc.rs`.
 
 `openrage-cli awc replace` takes a WAV into a stream by the id `awc info` lists, and `awc export`
 writes a multi-channel container as one interleaved WAV named for its source stream, `00000000`.

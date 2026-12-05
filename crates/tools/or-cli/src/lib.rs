@@ -7,7 +7,6 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 mod addonped;
 mod analyse;
 mod awc;
-mod awc_decode;
 mod bulk;
 mod census;
 mod content_cli;
@@ -25,7 +24,7 @@ mod format_summary;
 mod formats;
 mod gfx;
 mod gta6;
-pub use gta6::names_mine::read_mined_parser_names;
+pub use gta6::names::mine::read_mined_parser_names;
 mod import;
 mod inspect;
 mod install_history;
@@ -207,7 +206,7 @@ pub fn run(args: &[String]) -> ExitCode {
         "hash" => names::cmd_hash(rest),
         "names" => with_cli_tracing(|| names::cmd_names(rest)),
         "hashes" if rest.first().is_some_and(|w| w == "mine" || w == "cross") => {
-            with_cli_tracing(|| gta6::names_mine::run(rest))
+            with_cli_tracing(|| gta6::names::mine::run(rest))
         }
         "serve" => serve::run(rest),
         "mcp" => mcp::run(rest),
@@ -237,7 +236,7 @@ pub fn run(args: &[String]) -> ExitCode {
         }
         "mod" => with_cli_tracing(|| gta6::mods::run(rest)),
         "keys" => with_cli_tracing(|| gta6::keys::run(rest)),
-        "hashes" => with_cli_tracing_at("warn", || gta6::hashes::run(rest)),
+        "hashes" => with_cli_tracing_at("warn", || gta6::names::hashes::run(rest)),
         "gta6-mission" => gta6::mission::run(rest),
         "versions" => with_cli_tracing(|| census::version::run(rest)),
         "gaps" => with_cli_tracing(|| census::unfixtured::run(rest)),

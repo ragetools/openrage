@@ -104,7 +104,7 @@ fn report(
         exe.as_deref().map(Path::new),
     );
     let keys = crate::gta6::keys::load(keys, exe)?;
-    let resolver = crate::gta6::name_sources::load(names.as_deref().map(Path::new));
+    let resolver = crate::gta6::names::sources::load(names.as_deref().map(Path::new));
     let found = changes(install, &keys, &resolver, &packages, only, &mut |_, _| true)?;
     Ok(render(install, &found, only, rows))
 }

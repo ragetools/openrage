@@ -5,7 +5,8 @@ use or_io::codec::texture::GrcTextureFormat;
 use super::particle_target::ParticleTarget;
 use super::selection::{DictPart, SelectionKey};
 use super::selection_lookup::{
-    name_hash, ypt_active_model_for_textures, ypt_model_texture_lookup, ypt_model_texture_names,
+    texture_selection_key, ypt_active_model_for_textures, ypt_model_texture_lookup,
+    ypt_model_texture_names,
 };
 use super::textures::rows::row;
 use super::textures::{DocumentTexture, Texture, TextureListing, TextureSource, NO_DICTIONARY};
@@ -50,7 +51,12 @@ pub(super) fn list<T: ParticleTarget>(
     match asset.texture_dict.as_deref() {
         Some(dict) => TextureListing::Textures {
             textures: (dict.entries.iter().flatten())
-                .map(|t| row::<T>(t, SelectionKey::YptTexture(name_hash(T::texture_name(t)))))
+                .map(|t| {
+                    row::<T>(
+                        t,
+                        SelectionKey::YptTexture(texture_selection_key(T::texture_name(t))),
+                    )
+                })
                 .collect(),
             source: TextureSource::Document,
         },

@@ -7,8 +7,8 @@ use std::sync::Arc;
 use or_io::container::rpf::{Rpf9Form, Rpf9Sections};
 use or_io::gta5::text::Gxt2;
 use or_io::gta5::File as _;
-use or_io::gta6::audio_data::{AudioData, AudioFields, AudioItem};
-use or_io::gta6::audio_links::{layout, ItemLayout};
+use or_io::gta6::audio::data::{AudioData, AudioFields, AudioItem};
+use or_io::gta6::audio::links::{layout, ItemLayout};
 use or_io::gta6::text::{Rewrite, TextItem, TextTable};
 
 use crate::state::document::DocPayload;

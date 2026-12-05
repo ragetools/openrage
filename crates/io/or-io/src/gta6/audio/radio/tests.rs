@@ -1,5 +1,5 @@
 use super::*;
-use crate::gta6::audio_data::STAMP;
+use crate::gta6::audio::data::STAMP;
 
 /// A body built item by item: an item's reference fields name a target's key, its wave fields a
 /// bank and a wave.

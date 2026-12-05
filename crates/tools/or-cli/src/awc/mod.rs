@@ -20,6 +20,8 @@ use or_title::install::crawl::{self, ControlFlow};
 use super::keys::resolve_crypto;
 use super::search::resolve_game_root;
 
+mod decode;
+
 pub fn run(args: &[String]) -> ExitCode {
     let Some((verb, rest)) = args.split_first() else {
         print_usage();
@@ -36,7 +38,7 @@ pub fn run(args: &[String]) -> ExitCode {
         "replace" => replace(rest),
         "which" => which(rest),
         "index" => index(rest),
-        "decode-check" => super::awc_decode::run(rest),
+        "decode-check" => decode::run(rest),
         other => {
             eprintln!("Error: unknown subcommand: {other}");
             print_usage();
@@ -1568,7 +1570,7 @@ mod tests {
         let packets = or_media::opus::encode(&tone, 1, settings).expect("it encodes");
         let dir = tempfile::tempdir().expect("a scratch directory");
         let source = dir.path().join("speech.awc");
-        let bytes = crate::awc_decode::opus_container(0x0A01, &packets, 1000);
+        let bytes = crate::awc::decode::opus_container(0x0A01, &packets, 1000);
         std::fs::write(&source, bytes).expect("the container is written");
 
         let out = dir.path().join("out");

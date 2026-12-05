@@ -12,7 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use or_project::adopt::{Adoption, Unplaced};
-use or_project::built::{unpack, BuiltKind};
+use or_project::built::{unpack, BuiltError, BuiltKind};
 use or_project::{Container, Module, Output, OutputKind, Project, PROJECT_EXTENSION};
 
 use crate::alloc::allocate;
@@ -44,6 +44,9 @@ pub enum Error {
     Edit(#[from] EditError),
     #[error("{0}")]
     Model(#[from] crate::model::Error),
+    /// The pack, or a file in it, does not read.
+    #[error("{0}")]
+    Built(#[from] BuiltError),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -208,9 +211,9 @@ impl Door {
     }
 
     /// The error for `why` a file of the pack was refused: a stop, once somebody asked for one.
-    pub(crate) fn refusal(&self, why: String) -> Error {
+    pub(crate) fn refusal(&self, why: Error) -> Error {
         match self.watch.stop_if_asked() {
-            Ok(()) => Error::Refused(why),
+            Ok(()) => why,
             Err(stopped) => stopped.into(),
         }
     }
@@ -555,9 +558,9 @@ pub fn reopen_watched(
 ) -> Result<Reopened, Error> {
     let mut door = Door::new(watch)?;
     let kind = unpack(built, &mut |path, in_pack, bytes| {
-        door.take(path, in_pack, bytes)
+        door.take(path, in_pack, bytes).map_err(BuiltError::Each)
     })
-    .map_err(|why| door.refusal(why))?;
+    .map_err(|why| door.refusal(why.into()))?;
     let output = match kind {
         BuiltKind::Dlc => OutputKind::SingleplayerDlc,
         BuiltKind::Oiv => OutputKind::OivPackage,

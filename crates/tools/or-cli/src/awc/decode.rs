@@ -7,13 +7,13 @@ use or_io::awc::{AwcFile, AwcKey};
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind};
 
 pub fn run(args: &[String]) -> ExitCode {
-    let (limit, args) = match super::rpf::split_limit(args) {
+    let (limit, args) = match crate::rpf::split_limit(args) {
         Ok(split) => split,
         Err(e) => return usage(&e),
     };
     let bytes = match args.as_slice() {
         [path] => std::fs::read(path).map_err(|e| format!("read {path}: {e}")),
-        [path, offset] => match super::rpf::parse_offset(offset) {
+        [path, offset] => match crate::rpf::parse_offset(offset) {
             Ok(offset) => body(path, offset, limit),
             Err(e) => return usage(&e),
         },

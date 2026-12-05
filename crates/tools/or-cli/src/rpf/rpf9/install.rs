@@ -15,10 +15,9 @@ use or_io::container::rpf::{
 use or_title::dlc::{DlcList, SetupContentType, SetupData};
 use or_title::gta6_mount::table::{Entry, Table};
 use or_title::gta6_mount::{read_documents_by_table, Document, Registry};
+use or_title::install::gta6_files;
 
-use super::{
-    build_archives, counts, load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH,
-};
+use super::{counts, load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH};
 
 /// The archive that gives a path (its place in [`Tree::archives`]), the path's kind and real size,
 /// and how many archives mounted before it at the same device also name the path.
@@ -369,7 +368,7 @@ pub(super) fn cmd_tree_install(
     keys: &GtaViKeys,
     resolver: &NameResolver,
 ) -> Result<Tree, String> {
-    let found = build_archives(root);
+    let found = gta6_files::mounted(root);
     let registry = pack_registry(root, &found, keys);
     let listed = pack_lists(root, &found, keys, resolver);
     let archives = mount_order(root, found, &registry, &listed);

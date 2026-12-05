@@ -17,7 +17,7 @@ use or_io::container::rpf::{Gta6Entry, Gta6Mount, GtaViKeys, NameResolver, GTA6_
 use or_job::Cancel;
 
 use crate::census::cap::{Cap, CapUnit};
-use crate::gta6::hashes::{read_row, row_size};
+use crate::gta6::names::hashes::{read_row, row_size};
 use crate::rpf::rpf9::load_resolver;
 use or_gta6_script::native_addresses::LISTING_SUFFIX;
 use or_io::gta6::hash::{name_hash32, name_hash64, NameHasher};

@@ -6,11 +6,11 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use or_io::container::rpf::GTA6_EXE_ENV;
+use or_io::gta6::save::codec::{story_meta, StorySave};
+use or_io::gta6::save::crypto::SaveCipher;
+use or_io::gta6::save::stats::{self, StatKey};
+use or_io::gta6::save::story::{self, Inventory};
 use or_io::gta6::save::{self, AsavHeader, AsavKind, Block, Jsav, SaveKind, Slayer1};
-use or_io::gta6::save_codec::{story_meta, StorySave};
-use or_io::gta6::save_crypto::SaveCipher;
-use or_io::gta6::save_stats::{self, StatKey};
-use or_io::gta6::save_story::{self, Inventory};
 
 const USAGE: &str = "usage: gta6-save info <file | slot> [--exe <exe>]\n       \
      gta6-save get <file | slot> <block> <path> [--exe <exe>]\n       \
@@ -236,7 +236,7 @@ fn print_sealed(save: &StorySave) {
     match save.stats() {
         Ok(stats) => {
             let completions: Vec<_> = (stats.entries())
-                .filter(|(container, ..)| *container == save_stats::COMPLETIONS)
+                .filter(|(container, ..)| *container == stats::COMPLETIONS)
                 .map(|(.., value)| value.as_f64().unwrap_or(0.0))
                 .collect();
             println!(
@@ -244,7 +244,7 @@ fn print_sealed(save: &StorySave) {
                 completions.iter().filter(|n| **n > 0.0).count(),
                 completions.len()
             );
-            let progress = StatKey::new(save_stats::PROGRESS, None, save_stats::STORY);
+            let progress = StatKey::new(stats::PROGRESS, None, stats::STORY);
             let categories: Vec<_> = (stats.entries())
                 .filter(|(_, key, _)| {
                     key.name == progress.name && key.sub != 0 && key.context == progress.context
@@ -255,8 +255,8 @@ fn print_sealed(save: &StorySave) {
                 "  progress      {} of {} {} categories of {} at 100",
                 categories.iter().filter(|n| **n >= 100.0).count(),
                 categories.len(),
-                save_stats::PROGRESS,
-                save_stats::STORY
+                stats::PROGRESS,
+                stats::STORY
             );
         }
         Err(e) => println!("  statistics    not read: {e}"),
@@ -440,7 +440,7 @@ fn set(
     exe: Option<&str>,
 ) -> Result<(), String> {
     let (mut story, id) = (Story::open(file, exe)?, block_id(block)?);
-    if id == save_stats::STATS_BLOCK && matches!(story, Story::Slot(_)) {
+    if id == stats::STATS_BLOCK && matches!(story, Story::Slot(_)) {
         return Err(format!(
             "block {id:#010X} holds the statistics, and the game drops it, every stat reset, once \
              a value in it is edited"
@@ -461,16 +461,16 @@ fn set(
 /// The cash of each inventory record: under the three containers, then slot by slot.
 fn money(file: &str, exe: Option<&str>) -> Result<(), String> {
     let mut story = Story::open(file, exe)?;
-    let id = save_story::INVENTORY_BLOCK;
+    let id = story::INVENTORY_BLOCK;
     let block = story.jsav().block_mut(id).ok_or_else(|| no_block(id))?;
     let inventory = Inventory::read(block).map_err(|e| e.to_string())?;
     let records: BTreeSet<usize> = inventory.cash().map(|item| item.record).collect();
     for record in records {
         println!("record {record}");
         for (name, container) in [
-            ("wallet", save_story::WALLET),
-            ("BuckMe account", save_story::BUCKME_ACCOUNT),
-            ("BuckMe savings", save_story::BUCKME_SAVINGS),
+            ("wallet", story::WALLET),
+            ("BuckMe account", story::BUCKME_ACCOUNT),
+            ("BuckMe savings", story::BUCKME_SAVINGS),
         ] {
             println!("  {name:<15} {}", inventory.cash_under(record, container));
         }
@@ -488,7 +488,7 @@ fn money(file: &str, exe: Option<&str>) -> Result<(), String> {
             }
         }
         for (holders, slot, items, sum) in slots {
-            let cap = save_story::cash_cap(slot).map_or("no cap measured".to_owned(), |cap| {
+            let cap = story::cash_cap(slot).map_or("no cap measured".to_owned(), |cap| {
                 format!("cap {cap} an item")
             });
             println!("  slot {slot:#010X}  {sum} in {items} item(s), {cap}; in {holders}");
@@ -505,10 +505,10 @@ fn money_edit(
     exe: Option<&str>,
 ) -> Result<(), String> {
     let mut story = Story::open(file, exe)?;
-    let id = save_story::INVENTORY_BLOCK;
+    let id = story::INVENTORY_BLOCK;
     let block = story.jsav().block_mut(id).ok_or_else(|| no_block(id))?;
     let changed = match set {
-        None => save_story::max_cash(block).map_err(|e| e.to_string())?,
+        None => story::max_cash(block).map_err(|e| e.to_string())?,
         Some((slot, amount)) => {
             let slot = block_id(slot)?;
             let amount: i64 = amount.parse().map_err(|e| format!("{amount}: {e}"))?;
@@ -518,7 +518,7 @@ fn money_edit(
                 return Err(format!("no cash item sits in slot {slot:#010X}"));
             }
             for item in &items {
-                save_story::set_count(block, item, amount).map_err(|e| e.to_string())?;
+                story::set_count(block, item, amount).map_err(|e| e.to_string())?;
             }
             items.len()
         }
@@ -536,25 +536,25 @@ fn unlock(
     exe: Option<&str>,
 ) -> Result<(), String> {
     let (mut story, hash) = (Story::open(file, exe)?, block_id(name)?);
-    let id = save_story::UNLOCKS_BLOCK;
+    let id = story::UNLOCKS_BLOCK;
     let block = story.jsav().block_mut(id).ok_or_else(|| no_block(id))?;
-    let state = (save_story::unlock_state(block, hash).map_err(|e| e.to_string())?)
+    let state = (story::unlock_state(block, hash).map_err(|e| e.to_string())?)
         .ok_or_else(|| format!("the save lists no unlock {hash:#010X}"))?;
     let Some((to, out)) = write else {
         let reads = match u8::try_from(state) {
-            Ok(save_story::UNLOCKED) => "on",
-            Ok(save_story::LOCKED) => "off",
+            Ok(story::UNLOCKED) => "on",
+            Ok(story::LOCKED) => "off",
             _ => "a state not measured",
         };
         println!("unlock {hash:#010X}: state {state} ({reads})");
         return Ok(());
     };
     let to = match to.as_str() {
-        "on" => save_story::UNLOCKED,
-        "off" => save_story::LOCKED,
+        "on" => story::UNLOCKED,
+        "off" => story::LOCKED,
         number => number.parse().map_err(|e| format!("{number}: {e}"))?,
     };
-    save_story::set_unlock_state(block, hash, to).map_err(|e| e.to_string())?;
+    story::set_unlock_state(block, hash, to).map_err(|e| e.to_string())?;
     let size = story.write(out)?;
     println!("wrote {out}: {size} bytes, unlock {hash:#010X} state {state} -> {to}");
     Ok(())

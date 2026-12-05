@@ -99,7 +99,7 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
 
 fn refs(options: &Options) -> Result<Vec<String>, String> {
     let keys = crate::gta6::keys::load(options.keys.as_deref(), options.exe.as_deref())?;
-    let names = crate::gta6::name_sources::load(options.names.as_deref());
+    let names = crate::gta6::names::sources::load(options.names.as_deref());
     let kept = match &options.index {
         Some(path) => kept::load(path).unwrap_or_else(|e| {
             eprintln!("{}: {e}; the index is read again", path.display());

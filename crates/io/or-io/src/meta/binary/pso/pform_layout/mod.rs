@@ -541,7 +541,6 @@ impl<'a> Placer<'a> {
     }
 }
 
-#[path = "pform_layout_group.rs"]
 mod group;
 
 #[cfg(test)]

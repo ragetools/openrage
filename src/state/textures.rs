@@ -479,20 +479,21 @@ pub(crate) mod rows {
         use super::*;
         use crate::state::particle_target::on_particle_target;
         use crate::state::particle_textures;
-        use crate::state::selection_lookup::name_hash;
+        use crate::state::selection_lookup::texture_selection_key;
 
         pub(crate) fn ytd(
             payload: &DocPayload,
             _selection: Option<SelectionKey>,
         ) -> TextureListing {
+            let id = |name: &str| SelectionKey::YtdTexture(texture_selection_key(name));
             let textures: Vec<DocumentTexture> = match payload {
                 DocPayload::Resource(or_io::Asset::TextureDict(dict)) => (dict.entries.iter())
                     .flatten()
-                    .map(|t| row::<Gen8>(t, SelectionKey::YtdTexture(name_hash(&t.name))))
+                    .map(|t| row::<Gen8>(t, id(&t.name)))
                     .collect(),
                 DocPayload::Resource(or_io::Asset::TextureDictGen9(dict)) => (dict.entries.iter())
                     .flatten()
-                    .map(|t| row::<Gen9>(t, SelectionKey::YtdTexture(name_hash(&t.name))))
+                    .map(|t| row::<Gen9>(t, id(&t.name)))
                     .collect(),
                 _ => return TextureListing::Nothing(NO_DICTIONARY),
             };
@@ -511,7 +512,7 @@ pub(crate) mod rows {
             payload: &DocPayload,
             _selection: Option<SelectionKey>,
         ) -> TextureListing {
-            let id = |name: &str| SelectionKey::DrawableTexture(name_hash(name));
+            let id = |name: &str| SelectionKey::DrawableTexture(texture_selection_key(name));
             let textures: Vec<DocumentTexture> = match payload {
                 DocPayload::Resource(or_io::Asset::Drawable(drawable)) => {
                     let Some(dict) = drawable_textures(drawable) else {
@@ -628,7 +629,7 @@ pub(crate) mod rows {
             TextureListing::Textures {
                 textures: vec![row::<Gen8>(
                     texture,
-                    SelectionKey::YtdTexture(name_hash(&texture.name)),
+                    SelectionKey::YtdTexture(texture_selection_key(&texture.name)),
                 )],
                 source: TextureSource::Document,
             }
@@ -663,8 +664,9 @@ pub(crate) mod rows {
     pub(crate) mod selected {
         use super::*;
         use crate::state::selection_lookup::{
-            name_hash, texture_name_for_selection, ydr_drawable_texture_name_for_selection,
-            ypt_model_texture_name_for_selection, ypt_texture_name_for_selection,
+            texture_name_for_selection, texture_selection_key,
+            ydr_drawable_texture_name_for_selection, ypt_model_texture_name_for_selection,
+            ypt_texture_name_for_selection,
         };
 
         fn found(name: String, source: TextureSource) -> TextureResolution {
@@ -676,7 +678,7 @@ pub(crate) mod rows {
                 DocPayload::Resource(or_io::Asset::TextureDictGen9(dict)) => match selection {
                     SelectionKey::YtdTexture(target) => (dict.entries.iter())
                         .flatten()
-                        .find(|t| name_hash(&t.name) == target)
+                        .find(|t| texture_selection_key(&t.name) == target)
                         .map(|t| t.name.clone()),
                     _ => None,
                 },

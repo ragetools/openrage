@@ -5,7 +5,7 @@ Context Protocol server over stdio, how a client is given it, and the tools it
 offers.
 
 It is the MCP adapter of [R43](../direction/Roadmap.md#r43-the-external-surface-and-open-with),
-written in `crates/tools/or-cli/src/mcp.rs` over the routes of
+written in `crates/tools/or-cli/src/mcp/mod.rs` over the routes of
 [the `serve` protocol](CLI_Server_Protocol.md) and the commands of
 `openrage-cli`.
 
@@ -49,7 +49,7 @@ again from the copy to use.
   tools only: no resources and no prompts. Any other method is error -32601,
   and a tool it does not have is error -32602.
 - `initialize` answers the protocol revision the client asked for when it is
-  one of `PROTOCOLS` in `crates/tools/or-cli/src/mcp.rs`, and the newest of
+  one of `PROTOCOLS` in `crates/tools/or-cli/src/mcp/mod.rs`, and the newest of
   them otherwise.
 - One request at a time, in the order received. The mount lives as long as the
   process, which exits at stdin EOF.
@@ -84,7 +84,7 @@ Each `rpf9-` tool runs the `openrage-cli rpf9` verb of the same name in a
 process of its own and answers as `cli` does;
 `rpf9-read` is `rpf9 extract --decrypt`, and `rpf9-list` answers JSON. A parameter is the verb's option of
 the same name, and `archive`, `folder`, `outDir` and `inner` are its
-positional words. They are declared in `crates/tools/or-cli/src/mcp_gta6.rs`.
+positional words. They are declared in `crates/tools/or-cli/src/mcp/gta6.rs`.
 
 - `keys` names a key snapshot; without it the verb finds one as
   `openrage-cli rpf9` does, and `exe` opens a masked one.

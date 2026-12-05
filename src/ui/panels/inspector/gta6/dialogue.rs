@@ -1,8 +1,8 @@
 //! GTA VI's radio stations of a music body and the dialogue lines of the open scans, each with
 //! the texts of the language picked and a button that plays its audio stream.
 
-use or_io::gta6::audio_data::AudioDataKind;
-use or_io::gta6::audio_radio::{track_text_keys, Station, Track};
+use or_io::gta6::audio::data::AudioDataKind;
+use or_io::gta6::audio::radio::{track_text_keys, Station, Track};
 use or_io::gta6::dialogue::plain;
 use or_io::gta6::hash::name_hash32;
 

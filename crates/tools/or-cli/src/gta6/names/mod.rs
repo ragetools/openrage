@@ -12,6 +12,12 @@ use or_io::gta6::names::{self, ArchiveHarvest, TextureUses, Vocabulary, HARVEST_
 use or_io::gta6::texture_names::{name_keys, name_keys_of_plain};
 use or_io::gta6::TexturePack;
 
+pub(crate) mod hashes;
+pub(crate) mod meta;
+pub(crate) mod mine;
+pub(crate) mod pool;
+pub(crate) mod sources;
+
 const USAGE: &str =
     "usage: rpf scan-names [<archive.rpf>...] [--prefix <bytes>] [--threads <count>] [--names <file>]... [--pack <file.ttpf or folder>]...";
 

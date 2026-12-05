@@ -1,7 +1,7 @@
 //! A GTA VI text table's facts, and GTA VI audio game data's items as the `.rel` view lists them.
 
-use or_io::gta6::audio_data::{AudioDataKind, AudioFields, WaveReference};
-use or_io::gta6::audio_links::{BankLink, ItemLayout};
+use or_io::gta6::audio::data::{AudioDataKind, AudioFields, WaveReference};
+use or_io::gta6::audio::links::{BankLink, ItemLayout};
 use or_io::gta6::text::TextItem;
 
 use crate::state::gta6_audio_links::{pool_names, Linked};

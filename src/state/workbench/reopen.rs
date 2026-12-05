@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 use or_project::container::is_name;
+use or_project::BuiltError;
 use or_wardrobe::edit::{Error as EditError, Watch};
 use or_wardrobe::reopen::{Error, Options, Reopened};
 use or_wardrobe::{gctproject, reopen};
@@ -312,9 +313,10 @@ impl AppState {
                 self.show_info_toast(said);
             }
             Err(why) => {
-                self.jobs.record(kind, Outcome::Failed, why.to_string());
+                let why = refusal(&why);
+                self.jobs.record(kind, Outcome::Failed, why.clone());
                 match self.workbench.asking {
-                    None => self.workbench.asking = Some(with_error(asked, why.to_string())),
+                    None => self.workbench.asking = Some(with_error(asked, why)),
                     Some(_) => self.show_error_toast(tr!(
                         "{built} was not imported: {why}",
                         why = why,
@@ -333,6 +335,30 @@ impl AppState {
         self.workbench.reopen.shown = false;
         self.open_project_asking(file);
     }
+}
+
+/// Why a pack was not reopened: for a pack that does not open, one sentence a person can act on, then a line
+/// break and the reader's own words, which the question puts in a hover.
+fn refusal(why: &Error) -> String {
+    let Error::Built(built) = why else {
+        return why.to_string();
+    };
+    let sentence = match built {
+        BuiltError::Archive { path, .. } => tr!(
+            "{file} is not a singleplayer DLC archive OpenRage can read, so nothing was made. Pick the file the pack was built as, or get it again.",
+            file = file_name(path)
+        ),
+        BuiltError::Package { path, .. } => tr!(
+            "{file} is not a complete OIV package, so nothing was made. Pick the file the pack was built as, or get it again.",
+            file = file_name(path)
+        ),
+        BuiltError::Io { path, .. } => tr!(
+            "{file} could not be read, so nothing was made. Check that the file is still there.",
+            file = file_name(path)
+        ),
+        _ => return built.to_string(),
+    };
+    format!("{sentence}\n{built}")
 }
 
 /// `question` with `why` as the reason it was asked again.

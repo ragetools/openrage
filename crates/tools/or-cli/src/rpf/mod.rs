@@ -59,26 +59,26 @@ pub fn run(args: &[String]) -> ExitCode {
             crate::gta6::fragment_regroup::cmd_scan_fragment_regroup(&args[1..]).map_err(Run)
         }
         "scan-map-entities" => {
-            crate::gta6::map_entities::cmd_scan_map_entities(&args[1..]).map_err(Run)
+            crate::gta6::map::entities::cmd_scan_map_entities(&args[1..]).map_err(Run)
         }
         "scan-expression-tracks" => {
             crate::gta6::expression_tracks::cmd_scan_expression_tracks(&args[1..]).map_err(Run)
         }
         "scan-group-map" => crate::gta6::group_map::cmd_scan_group_map(&args[1..]).map_err(Run),
         "scan-maps" => crate::gta6::map::cmd_scan_maps(&args[1..]).map_err(Run),
-        "map-entity" => crate::gta6::map_entity::cmd_map_entity(&args[1..]).map_err(Run),
+        "map-entity" => crate::gta6::map::entity::cmd_map_entity(&args[1..]).map_err(Run),
         "scan-names" => crate::gta6::names::cmd_scan_names(&args[1..]).map_err(Run),
         "scan-world" => crate::gta6::world::cmd_scan_world(&args[1..]).map_err(Run),
         "scan-lights" => crate::gta6::world::cmd_scan_lights(&args[1..]).map_err(Run),
         "scan-shaders" => crate::gta6::translate::cmd_scan_shaders(&args[1..]).map_err(Run),
         "scan-rdna" => crate::gta6::rdna::cmd_scan_rdna(&args[1..]).map_err(Run),
-        "scan-rdna-diff" => crate::gta6::rdna_diff::cmd_scan_rdna_diff(&args[1..]).map_err(Run),
+        "scan-rdna-diff" => crate::gta6::rdna::diff::cmd_scan_rdna_diff(&args[1..]).map_err(Run),
         // Run by `scan-rdna` on itself, and so not in the usage.
-        "scan-rdna-worker" => crate::gta6::rdna_run::cmd_worker(&args[1..]).map_err(Run),
+        "scan-rdna-worker" => crate::gta6::rdna::run::cmd_worker(&args[1..]).map_err(Run),
         "scan-shading" => crate::gta6::shading::cmd_scan_shading(&args[1..]).map_err(Run),
         "scan-frame-pass" => crate::gta6::frame_pass::cmd_scan_frame_pass(&args[1..]).map_err(Run),
         "scan-effect-use" => crate::gta6::shading::cmd_scan_effect_use(&args[1..]).map_err(Run),
-        "scan-rdna-bind" => crate::gta6::rdna_bind::cmd_scan_rdna_bind(&args[1..]).map_err(Run),
+        "scan-rdna-bind" => crate::gta6::rdna::bind::cmd_scan_rdna_bind(&args[1..]).map_err(Run),
         "scan-install" => crate::gta6::install::cmd_scan_install(&args[1..]),
         "scan-expressions" => crate::gta6::expressions::cmd_scan_expressions(&args[1..]),
         "scan-radio" => crate::gta6::uidata::cmd_scan_radio(&args[1..]).map_err(Run),
@@ -1500,7 +1500,7 @@ fn scan_open(
             }
             Rpf9Content::Identified(body) => crate::gta6::other_bodies::print(body, &bytes)?,
             Rpf9Content::Other => {
-                if !crate::gta6::name_pool::print(&bytes) {
+                if !crate::gta6::names::pool::print(&bytes) {
                     return Err(
                         "what this body holds is not known: its first chunk inflates to \
                             neither text, PSO nor a resource's shape"
@@ -1682,7 +1682,7 @@ fn open_headerless(resource: &Rpf9Resource, bytes: &[u8], name: &str) -> Result<
     if let (instance, Some(layout), _) = &document {
         let stored = [virtual_section, physical].concat();
         super::meta::print_gta6_save(layout, instance, &stored);
-        crate::gta6::meta_names::print_text_names(layout, instance);
+        crate::gta6::names::meta::print_text_names(layout, instance);
     }
     if let Some(or_io::meta::binary::ContainerLayout::Rbm(rbm)) =
         document.1.as_ref().map(|l| &l.container)

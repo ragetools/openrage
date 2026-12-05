@@ -17,7 +17,7 @@ use or_io::container::rpf::{
     Rpf9Role, Rpf9ScanError, Rpf9ScanFind, Rpf9Sections, Rpf9Signature, RPF9_SLOT,
 };
 use or_io::gta6::anim::{read_expressions, AnimResource, EXPRESSIONS_SIGNATURE};
-use or_io::gta6::audio_data::{stamped, AudioData};
+use or_io::gta6::audio::data::{stamped, AudioData};
 use or_io::gta6::hash::{literal_hash64, name_hash32, name_hash64};
 use or_io::gta6::headerless::{
     model_shaders, read_dictionary, read_dictionary_skeletons, read_drawable_with_bound,

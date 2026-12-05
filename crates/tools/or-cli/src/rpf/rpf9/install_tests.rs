@@ -43,7 +43,7 @@ fn the_pack_whose_setup_states_order_1_mounts_before_order_2_whatever_their_path
     let later = write_pack(root, "a", 2, 1);
     let first = write_pack(root, "b", 1, 2);
     let names = resolver_of(&["common/shared.dat", "setup.xml"]);
-    let registry = pack_registry(root, &build_archives(root), &fixture::keys());
+    let registry = pack_registry(root, &gta6_files::mounted(root), &fixture::keys());
     assert_eq!(registry.packs.len(), 2, "both setups are read");
 
     let tree = cmd_tree_install(root, &fixture::keys(), &names).expect("the tree");
@@ -123,20 +123,20 @@ fn the_install_tree_of_the_build_merges_every_archive_in_mount_order() {
         return;
     };
     let keys = GtaViKeys::from_file(&snapshot).expect("the key snapshot parses");
-    let registry = pack_registry(&build, &build_archives(&build), &keys);
+    let registry = pack_registry(&build, &gta6_files::mounted(&build), &keys);
     assert!(!registry.packs.is_empty(), "the packs' setups are read");
     // Measured on the build: every setup states order 1, so packs of one type and minorOrder tie,
     // and with the game's pack lists not found they mount by path, as the help says.
     assert!(registry.packs.iter().all(|pack| pack.setup.order == 1));
     assert!(super::super::USAGE.contains("in the order of the game's pack lists"));
     let pack_dir = build.join("pack");
-    let folders: std::collections::BTreeSet<_> = (build_archives(&build).iter())
+    let folders: std::collections::BTreeSet<_> = (gta6_files::mounted(&build).iter())
         .filter(|p| p.starts_with(&pack_dir))
         .filter_map(|p| p.parent().map(Path::to_path_buf))
         .collect();
     assert_eq!(folders.len(), 9, "the build's archive folders under pack/");
     // Every archive under pack/ whose table lists a setup gives a pack, so none moves for want of one.
-    for path in build_archives(&build)
+    for path in gta6_files::mounted(&build)
         .iter()
         .filter(|p| p.parent() != Some(build.as_path()))
     {
@@ -150,7 +150,7 @@ fn the_install_tree_of_the_build_merges_every_archive_in_mount_order() {
         }
     }
     let tree = cmd_tree_install(&build, &keys, &NameResolver::new()).expect("the tree");
-    assert_eq!(tree.archives.len(), build_archives(&build).len());
+    assert_eq!(tree.archives.len(), gta6_files::mounted(&build).len());
     let at_root = |p: &PathBuf| p.parent() == Some(build.as_path());
     let packs = tree
         .archives

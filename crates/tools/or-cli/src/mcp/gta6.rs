@@ -307,5 +307,5 @@ fn line_of(
 }
 
 #[cfg(test)]
-#[path = "mcp_gta6_tests.rs"]
+#[path = "gta6_tests.rs"]
 mod tests;

@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Content, Rpf9ScanFind, Rpf9ZlibRun};
-use or_io::gta6::audio_data::{AudioData, AudioDataKind};
-use or_io::gta6::audio_radio::{self, Station, StreamedSound, TrackText};
+use or_io::gta6::audio::data::{AudioData, AudioDataKind};
+use or_io::gta6::audio::radio::{self, Station, StreamedSound, TrackText};
 use or_io::gta6::dialogue::{plain, subtitles_in, Dialogue, DialogueLine};
 use or_io::gta6::text::TextTable;
 use or_io::gta6::text_language::{registered, LanguageArchives, Scanned};
@@ -378,10 +378,10 @@ pub(crate) fn radio_of(
     if let Some(radio) = radios.get(path) {
         return Arc::clone(radio);
     }
-    let read = || -> Result<Radio, audio_radio::RadioError> {
+    let read = || -> Result<Radio, radio::RadioError> {
         Ok(Radio {
-            stations: audio_radio::stations(data)?,
-            texts: audio_radio::track_texts(data)?,
+            stations: radio::stations(data)?,
+            texts: radio::track_texts(data)?,
         })
     };
     let read = read().map_err(|e| e.to_string());
@@ -606,7 +606,7 @@ fn index(
                 continue;
             }
             let read = AudioData::read(&bytes).map_err(|e| e.to_string());
-            match read.and_then(|d| audio_radio::streamed_sounds(&d).map_err(|e| e.to_string())) {
+            match read.and_then(|d| radio::streamed_sounds(&d).map_err(|e| e.to_string())) {
                 Ok((sounds, _)) => lines(audio).sounds.extend(sounds),
                 Err(e) => tracing::warn!(path = %archive.path.display(), at, "{e}"),
             }
@@ -658,7 +658,7 @@ fn index(
     {
         let mut lines = lines(audio);
         let keys = (track_ids.values().flatten())
-            .flat_map(|id| <[u32; 2]>::from(audio_radio::track_text_keys(*id)));
+            .flat_map(|id| <[u32; 2]>::from(radio::track_text_keys(*id)));
         lines.wanted.extend(keys);
         lines.track_ids = track_ids;
     }
@@ -710,11 +710,11 @@ fn index(
     let stations = lines(audio).stations.clone();
     let named: Vec<String> = (stations.iter())
         .filter_map(|key| kept.get(key))
-        .map(|text| audio_radio::name_of_text(&plain(text)))
+        .map(|text| radio::name_of_text(&plain(text)))
         .collect();
     let vocabulary = crate::state::gta6_names::vocabulary(&gta6.install);
     let known = vocabulary.names().chain(named.iter().map(String::as_str));
-    let station_names = audio_radio::station_names(&stations, known);
+    let station_names = radio::station_names(&stations, known);
 
     let mut lines = lines(audio);
     lines.keep(&language, kept);

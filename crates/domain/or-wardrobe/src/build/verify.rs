@@ -75,10 +75,13 @@ pub fn verify_files(
 fn alternates(found: &mut Verification, planned: &Planned, resource: &dyn BuiltFiles) {
     if let Some(expected) = &planned.documents.alternates {
         let path = planned.build.paths.alternate_path();
-        let read = resource.read(&path).and_then(|bytes| {
-            let root = CAlternateVariations::from_bytes(&bytes).map_err(|e| e.to_string())?;
-            Ok((root, bytes))
-        });
+        let read = resource
+            .read(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|bytes| {
+                let root = CAlternateVariations::from_bytes(&bytes).map_err(|e| e.to_string())?;
+                Ok((root, bytes))
+            });
         let name = "alternate variations".to_string();
         match read {
             Ok((root, bytes)) if expected.to_bytes().ok().as_deref() == Some(&bytes[..]) => {
@@ -103,10 +106,14 @@ fn alternates(found: &mut Verification, planned: &Planned, resource: &dyn BuiltF
     }
     if let Some(expected) = &planned.documents.first_person {
         let path = planned.build.paths.first_person_path();
-        let read = resource.read(&path).and_then(|bytes| {
-            let root = FirstPersonAlternateData::from_bytes(&bytes).map_err(|e| e.to_string())?;
-            Ok((root, bytes))
-        });
+        let read = resource
+            .read(&path)
+            .map_err(|e| e.to_string())
+            .and_then(|bytes| {
+                let root =
+                    FirstPersonAlternateData::from_bytes(&bytes).map_err(|e| e.to_string())?;
+                Ok((root, bytes))
+            });
         let name = "first person alternates".to_string();
         match read {
             Ok((root, bytes)) if expected.to_bytes().ok().as_deref() == Some(&bytes[..]) => found
@@ -457,10 +464,13 @@ fn creature_of(
         n => format!("creature metadata of collection {n}"),
     };
     let path = planned.build.paths.creature_path_of(part);
-    let read = resource.read(&path).and_then(|bytes| {
-        let creature = CCreatureMetaData::from_bytes(&bytes).map_err(|e| e.to_string())?;
-        Ok((creature, bytes))
-    });
+    let read = resource
+        .read(&path)
+        .map_err(|e| e.to_string())
+        .and_then(|bytes| {
+            let creature = CCreatureMetaData::from_bytes(&bytes).map_err(|e| e.to_string())?;
+            Ok((creature, bytes))
+        });
     match read {
         Ok((creature, bytes)) if expected.to_bytes().ok().as_deref() == Some(&bytes[..]) => {
             let held = creature.ped_comp_expressions.len() + creature.ped_prop_expressions.len();

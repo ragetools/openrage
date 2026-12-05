@@ -8,7 +8,7 @@
 //! 64-bit hash of a stem where the text is stated, else by the 32-bit hash a tree states.
 
 use or_io::gta6::anim::{AnimResource, Expressions, RootKind};
-use or_io::gta6::audio_data::AudioData;
+use or_io::gta6::audio::data::AudioData;
 use or_io::gta6::hash::{name_hash32, name_hash64};
 use or_io::gta6::headerless::{Bone, Dictionary, Entry, Fragment, ParticleEffects};
 use or_io::gta6::ped_assets::PedAssetList;

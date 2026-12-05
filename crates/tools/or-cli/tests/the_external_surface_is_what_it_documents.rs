@@ -220,7 +220,7 @@ fn an_alias_is_not_a_second_route() {
 #[test]
 fn every_route_but_the_transports_own_is_a_tool_of_the_mcp_server() {
     let mcp =
-        std::fs::read_to_string(root().join("crates/tools/or-cli/src/mcp.rs")).expect("mcp.rs");
+        std::fs::read_to_string(root().join("crates/tools/or-cli/src/mcp/mod.rs")).expect("mcp.rs");
     let untooled: Vec<String> = canonical()
         .into_iter()
         .filter(|route| !matches!(route.as_str(), "ping" | "shutdown"))

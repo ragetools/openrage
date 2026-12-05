@@ -430,7 +430,7 @@ pub(crate) fn clothing_checks(
         if !crate::project::plan_holds_contribution(plan, &planned.contribution.files) {
             continue;
         }
-        let files = or_project::built_files(plan, folder)?;
+        let files = or_project::built_files(plan, folder).map_err(|e| e.to_string())?;
         let found = or_wardrobe::verify::verify_files(&wardrobe, &planned, files.as_ref());
         read.push((module.id.clone(), found));
     }

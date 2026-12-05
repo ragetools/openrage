@@ -10,7 +10,7 @@ use or_particle_model::list;
 use or_test_support::{skip_corpus, Corpus, TARGET_GEN9};
 
 use crate::state::prefs::Prefs;
-use crate::state::selection_lookup::name_hash;
+use crate::state::selection_lookup::texture_selection_key;
 use crate::state::tests::support::viewer::{a_fragment, a_list, Fixture, MODEL};
 use crate::state::textures::{
     texture_at, texture_for_selection, textures_in, TextureListing, TextureResolution,
@@ -194,7 +194,7 @@ fn an_enhanced_particle_file_has_the_inspector_a_legacy_one_has() {
     for (selection, heading) in [
         (SelectionKey::YptEffect(0), "Effect: fx"),
         (
-            SelectionKey::YptTexture(name_hash("spark")),
+            SelectionKey::YptTexture(texture_selection_key("spark")),
             "Embedded Texture",
         ),
         (SelectionKey::YptModelDict, "Embedded Model Dictionary"),

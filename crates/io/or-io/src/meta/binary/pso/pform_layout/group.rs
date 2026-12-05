@@ -252,5 +252,5 @@ impl<'a> Placer<'a> {
 }
 
 #[cfg(test)]
-#[path = "pform_layout_group_tests.rs"]
+#[path = "group_tests.rs"]
 mod tests;

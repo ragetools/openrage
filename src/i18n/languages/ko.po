@@ -12373,6 +12373,9 @@ msgstr "{files} 선택기용으로 준비됨"
 msgid "{file} changed since: take back the changes made after this one first"
 msgstr "{file}은(는) 이후 변경되었습니다: 먼저 이 변경 이후에 한 변경을 되돌리십시오"
 
+msgid "{file} could not be read, so nothing was made. Check that the file is still there."
+msgstr "{file}을(를) 읽을 수 없어 아무것도 만들지 않았습니다. 파일이 아직 있는지 확인하세요."
+
 msgid "{file} does not read"
 msgstr "{file}을(를) 읽을 수 없습니다"
 
@@ -12393,6 +12396,12 @@ msgstr "{file}은(는) GTA VI 아카이브이며 제자리에 쓰지 않습니�
 
 msgid "{file} is a patched copy: each changed body is written in its entry's place, chunk by chunk, and its table is byte-identical, so the table's signature still matches and no check read in the game's code rejects it; the game has not been run with it."
 msgstr "{file}은(는) 패치된 사본입니다. 변경된 각 본문은 청크 단위로 항목의 자리에 쓰이고 테이블은 바이트 단위로 같으므로, 테이블의 서명은 여전히 일치하며 게임 코드에서 읽은 어떤 검사도 이를 거부하지 않습니다. 다만 이것으로 게임을 실행해 본 적은 없습니다."
+
+msgid "{file} is not a complete OIV package, so nothing was made. Pick the file the pack was built as, or get it again."
+msgstr "{file}은(는) 완전한 OIV 패키지가 아니므로 아무것도 만들지 않았습니다. 팩이 빌드된 파일을 고르거나 다시 받으세요."
+
+msgid "{file} is not a singleplayer DLC archive OpenRage can read, so nothing was made. Pick the file the pack was built as, or get it again."
+msgstr "{file}은(는) OpenRage가 읽을 수 있는 싱글 플레이어 DLC 아카이브가 아니므로 아무것도 만들지 않았습니다. 팩이 빌드된 파일을 고르거나 다시 받으세요."
 
 msgid "{file}\nClick: draw the garment with this texture"
 msgstr "{file}\n클릭: 이 텍스처로 의상 그리기"

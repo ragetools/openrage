@@ -23,6 +23,7 @@ use or_gta6_script::opcode::{self, Act};
 use or_gta6_script::program::{FunctionRow, MethodRow, Program, TypeRow};
 use or_gta6_script::project::index;
 use or_gta6_script::{decode, lift, Context, Level, Names, Options, Pass, Profile, Project, Stats};
+use or_title::install::gta6_files;
 use serde_json::{json, Value};
 
 mod export;
@@ -714,7 +715,7 @@ fn auto_bytes(root: &Path) -> Result<u64, String> {
     if !root.is_dir() {
         return Ok(size(root));
     }
-    let archives = crate::rpf::rpf9::build_archives(root);
+    let archives = gta6_files::mounted(root);
     let files = match archives.is_empty() {
         true => source::program_files(root)?,
         false => archives,

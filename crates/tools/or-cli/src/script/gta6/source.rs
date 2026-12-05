@@ -11,8 +11,9 @@ use std::path::{Path, PathBuf};
 use or_gta6_script::program::Program;
 use or_io::container::rpf::{Gta6Entry, Gta6Mount, GtaViKeys, NameResolver, RPF9_MAGIC};
 use or_io::gta6::hash::name_hash64;
+use or_title::install::gta6_files;
 
-use crate::rpf::rpf9::{build_archives, entry_matches, load_keys, load_resolver};
+use crate::rpf::rpf9::{entry_matches, load_keys, load_resolver};
 
 /// The bytes of a file that say what it is.
 const HEAD: u64 = 64;
@@ -280,7 +281,7 @@ pub fn gathered(root: &Path, keys: Keys<'_>) -> Result<(&'static str, Found), St
         };
     }
     let mut found = Found::default();
-    let archives = build_archives(root);
+    let archives = gta6_files::mounted(root);
     if archives.is_empty() {
         let (files, passed_over) = folder_files(root)?;
         found.passed_over = passed_over;

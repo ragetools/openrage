@@ -9,8 +9,8 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use or_io::container::rpf::{Gta6Mount, GtaViKeys};
-use or_io::gta6::audio_data::{stamped, AudioData};
-use or_io::gta6::audio_links::{layout, ItemLayout, SlotValue};
+use or_io::gta6::audio::data::{stamped, AudioData};
+use or_io::gta6::audio::links::{layout, ItemLayout, SlotValue};
 use or_io::gta6::dialogue::pairs;
 use or_io::gta6::hash::{name_hash64, NameHasher};
 use or_job::Cancel;

@@ -38,7 +38,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         .auto_shrink([false, false])
         .show(ui, |ui| {
             if gta6 {
-                super::mods_gta6::draw(ui, state);
+                super::gta6_mods::draw(ui, state);
                 // The loose-mods part reads a `mods` folder, which a GTA VI install without one lacks.
                 if state.bg.mod_manager.mods.is_empty() {
                     return;
@@ -183,7 +183,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     }
     draw_question(ui.ctx(), state);
     if gta6 {
-        super::mods_gta6::draw_questions(ui.ctx(), state);
+        super::gta6_mods::draw_questions(ui.ctx(), state);
     }
 }
 

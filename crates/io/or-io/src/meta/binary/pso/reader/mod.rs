@@ -828,7 +828,6 @@ fn variant_name(info: &PsoEnumInfo, value: i32) -> Option<u32> {
 }
 
 #[cfg(feature = "gta6")]
-#[path = "pform_group_read.rs"]
 mod group_read;
 
 #[cfg(test)]
@@ -1030,5 +1029,4 @@ mod tests {
 }
 
 #[cfg(test)]
-#[path = "pform_gta6_tests.rs"]
 mod pform_gta6_tests;

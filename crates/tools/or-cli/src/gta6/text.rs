@@ -16,7 +16,7 @@ use or_io::container::rpf::{
 };
 use or_io::gta5::text::Gxt2;
 use or_io::gta5::File as _;
-use or_io::gta6::audio_data::{AudioData, AudioFields};
+use or_io::gta6::audio::data::{AudioData, AudioFields};
 use or_io::gta6::text::{key_of, read, Rewrite, Rewritten, TextItem, TextQuery, TextTable};
 use or_io::gta6::text_language::{read_table, tables_of};
 

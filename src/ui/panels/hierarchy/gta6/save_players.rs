@@ -5,7 +5,7 @@
 
 use std::collections::BTreeSet;
 
-use or_io::gta6::save_story::{self, CASH_PLACES};
+use or_io::gta6::save::story::{self, CASH_PLACES};
 
 use crate::state::gta6_save::{Players, SaveAction};
 
@@ -55,8 +55,8 @@ fn typed_hash(token: &str) -> Option<u32> {
 /// What a container of cash is called.
 fn container_name(container: u32) -> &'static str {
     match container {
-        save_story::WALLET => tr!("Wallet"),
-        save_story::BUCKME_ACCOUNT => tr!("BuckMe account"),
+        story::WALLET => tr!("Wallet"),
+        story::BUCKME_ACCOUNT => tr!("BuckMe account"),
         _ => tr!("BuckMe savings"),
     }
 }
@@ -96,7 +96,7 @@ fn draw_money(ui: &mut egui::Ui, players: &Players, action: &mut Option<SaveActi
         *action = Some(SaveAction::MaxCash);
     }
     if let Some(state) = players.freeze() {
-        let frozen = state == i64::from(save_story::UNLOCKED);
+        let frozen = state == i64::from(story::UNLOCKED);
         let (said, offer) = match frozen {
             true => (
                 tr!("BuckMe account: frozen"),
@@ -117,7 +117,7 @@ fn draw_money(ui: &mut egui::Ui, players: &Players, action: &mut Option<SaveActi
 }
 
 fn draw_unlocks(ui: &mut egui::Ui, players: &Players, action: &mut Option<SaveAction>) {
-    let on = |state: i64| state == i64::from(save_story::UNLOCKED);
+    let on = |state: i64| state == i64::from(story::UNLOCKED);
     ui.label(tr!(
         "{on} of {count} unlocks are on",
         on = players
@@ -153,7 +153,7 @@ fn draw_unlocks(ui: &mut egui::Ui, players: &Players, action: &mut Option<SaveAc
                 if ui.checkbox(&mut ticked, label).changed() {
                     *action = Some(SaveAction::Unlock {
                         unlock: *unlock,
-                        state: [save_story::LOCKED, save_story::UNLOCKED][usize::from(ticked)],
+                        state: [story::LOCKED, story::UNLOCKED][usize::from(ticked)],
                     });
                 }
             }
@@ -171,9 +171,9 @@ fn draw_characters(ui: &mut egui::Ui, players: &Players, action: &mut Option<Sav
             if let Some(typed) = number(ui, ("flags", held.character), i64::from(flags)) {
                 flags = u32::try_from(typed).unwrap_or(flags);
             }
-            let mut premium = flags & save_story::PREMIUM_CARD != 0;
+            let mut premium = flags & story::PREMIUM_CARD != 0;
             if ui.checkbox(&mut premium, tr!("Premium card")).changed() {
-                flags ^= save_story::PREMIUM_CARD;
+                flags ^= story::PREMIUM_CARD;
             }
             if flags != held.flags {
                 *action = Some(SaveAction::Flags {

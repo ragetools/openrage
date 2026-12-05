@@ -738,7 +738,7 @@ fn ypt_section_textures<T: ParticleTarget>(
                 if filter_active && !tex.name().to_ascii_lowercase().contains(&filter_lc) {
                     continue;
                 }
-                let sel = SelectionKey::YptTexture(name_hash(tex.name()));
+                let sel = SelectionKey::YptTexture(texture_selection_key(tex.name()));
                 let row_id = id_root.with(("tex", tex.name()));
                 consume_scroll_to(state, doc_id, sel, ui.ctx(), row_id);
                 let selected = state.selection.is_selected(doc_id, sel);

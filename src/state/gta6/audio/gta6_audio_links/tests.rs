@@ -7,7 +7,7 @@ use crate::state::rpf9_scan::{body_path, View};
 use crate::state::tests::support::audio::{gta_vi, opus_packets, opus_single};
 use crate::state::tests::support::rpf9::{rows, rpf9_head, scanned, settle, written, zlib};
 use crate::state::DocumentKind;
-use or_io::gta6::audio_data::STAMP;
+use or_io::gta6::audio::data::STAMP;
 use or_io::gta6::hash::name_hash32;
 
 fn words(w: &[u32]) -> Vec<u8> {

@@ -134,7 +134,7 @@ fn the_reachable_page_sizes_are_the_multiples_of_one_leaf() {
         sizes.has_tail8 = k & 2 != 0;
         sizes.has_tail16 = k & 1 != 0;
         assert!(
-            sizes.validate_tail_chunks(),
+            sizes.tail_chunks_valid(),
             "leaf_shift {shift} allows all four tails"
         );
         if u64::from(sizes.size(RSC_VIRTUAL_LEAF_SIZE)) != want {
@@ -419,7 +419,7 @@ fn nothing_between_two_leaves_is_a_page_size() {
                 ..Default::default()
             },
         ] {
-            if !sizes.validate_tail_chunks() {
+            if !sizes.tail_chunks_valid() {
                 continue;
             }
             let size = sizes.size(RSC_VIRTUAL_LEAF_SIZE);

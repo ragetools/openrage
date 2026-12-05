@@ -2,7 +2,7 @@
 //! as counts by stage and by refusal, a record a block for `--json`, the blocks of a refusal class,
 //! and on request one program's disassembly and its lowered WGSL; `--optimise` runs the optimiser
 //! over each lowered module and counts what it leaves. The programs are kept inflated
-//! under the configuration directory and translated by workers ([`crate::gta6::rdna_run`]).
+//! under the configuration directory and translated by workers ([`crate::gta6::rdna::run`]).
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -18,13 +18,19 @@ use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind};
 use or_io::gta5::shaders::sgd5::Sgd5File;
 use sha1::{Digest, Sha1};
 
-use crate::gta6::rdna_backends::ORDER;
-use crate::gta6::rdna_diff::{place, write_records};
-use crate::gta6::rdna_run::{
+use crate::gta6::rdna::backends::ORDER;
+use crate::gta6::rdna::diff::{place, write_records};
+use crate::gta6::rdna::run::{
     scan, Plan, Record, Want, CRASHED, INVALID, OUT_OF_MEMORY, PANICKED, REFUSED, TIMED_OUT,
     TRANSLATED, UNREAD,
 };
 use or_job::memory as limits;
+
+pub(crate) mod backends;
+pub(crate) mod bind;
+pub(crate) mod diff;
+pub(crate) mod pairs;
+pub(crate) mod run;
 
 /// The outcomes of a block that stopped a worker or was stopped by one.
 const STOPPED: [&str; 4] = [PANICKED, TIMED_OUT, CRASHED, OUT_OF_MEMORY];
@@ -108,7 +114,7 @@ fn corpus_of(path: &str, offset: u64, limit: u64, fresh: bool) -> Result<PathBuf
     let kept = cache_dir()?
         .join("rdna-corpus")
         .join(format!("{}.bin", fingerprint(path, offset, limit)?));
-    let pairs = crate::gta6::rdna_pairs::beside(&kept);
+    let pairs = crate::gta6::rdna::pairs::beside(&kept);
     if !fresh && Corpus::open(&kept).is_ok() && pairs.exists() {
         eprintln!("  corpus        kept at {}", kept.display());
         return Ok(kept);
@@ -133,7 +139,7 @@ fn corpus_of(path: &str, offset: u64, limit: u64, fresh: bool) -> Result<PathBuf
     rdna_corpus::write(&kept, &programs).map_err(|e| format!("write({}): {e}", kept.display()))?;
     fs::write(
         &pairs,
-        crate::gta6::rdna_pairs::text(&crate::gta6::rdna_pairs::of(&container)),
+        crate::gta6::rdna::pairs::text(&crate::gta6::rdna::pairs::of(&container)),
     )
     .map_err(|e| format!("write({}): {e}", pairs.display()))?;
     eprintln!(
@@ -461,7 +467,7 @@ fn show(corpus: &Path, index: usize, records: &[Record]) -> Result<(), String> {
         };
         println!(
             "program {index}, {}, {} words, {} lanes: {line}",
-            crate::gta6::rdna_run::stage_of(program),
+            crate::gta6::rdna::run::stage_of(program),
             program.words.len(),
             if program.wave32 { 32 } else { 64 }
         );

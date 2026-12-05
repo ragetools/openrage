@@ -189,11 +189,14 @@ pub fn check_reproducible(
     remap: &ParamRemap,
     cook: Option<&Cook>,
 ) {
-    built.verification.reproducible = match again(plan, &built.folder, root, remap, cook) {
-        Ok(differences) if differences.is_empty() => Reproducible::Yes {
-            files: files_under(&built.folder).len(),
-        },
-        Ok(differences) => Reproducible::No { differences },
+    let compared = again(plan, &built.folder, root, remap, cook).and_then(|differences| {
+        let files = files_under(&built.folder)
+            .map_err(io_error(format!("listing {}", built.folder.display())))?;
+        Ok((differences, files.len()))
+    });
+    built.verification.reproducible = match compared {
+        Ok((differences, files)) if differences.is_empty() => Reproducible::Yes { files },
+        Ok((differences, _)) => Reproducible::No { differences },
         Err(e) => Reproducible::No {
             differences: vec![format!("the second build stopped: {e}")],
         },
@@ -215,20 +218,28 @@ fn again(
     let watch = Watch::default();
     let compared = cooking(plan, &scratch, cook, &watch)
         .and_then(|cooking| write_and_read_back(&cooking.plan, &second, remap, &|_| {}, &watch))
-        .map(|_| differences(live, &second));
+        .and_then(|_| differences(live, &second));
     let _ = std::fs::remove_dir_all(&scratch);
     let _ = std::fs::remove_dir_all(&second);
     compared
 }
 
 /// One sentence for each file that is in one of the folders only, or in both with other bytes.
-fn differences(first: &Path, second: &Path) -> Vec<String> {
-    let (one, two) = (files_under(first), files_under(second));
+///
+/// ⚠ A folder or a file that cannot be read is an error, never a match: two reads that both fail say nothing of the bytes.
+fn differences(first: &Path, second: &Path) -> Result<Vec<String>, BuildError> {
+    let listed = |folder: &Path| {
+        files_under(folder).map_err(io_error(format!("listing {}", folder.display())))
+    };
+    let read = |file: PathBuf| {
+        std::fs::read(&file).map_err(io_error(format!("reading {}", file.display())))
+    };
+    let (one, two) = (listed(first)?, listed(second)?);
     let mut found = Vec::new();
     for path in &one {
         if !two.contains(path) {
             found.push(format!("`{path}` is not in the second build"));
-        } else if std::fs::read(first.join(path)).ok() != std::fs::read(second.join(path)).ok() {
+        } else if read(first.join(path))? != read(second.join(path))? {
             found.push(format!("`{path}` differs between the two builds"));
         }
     }
@@ -237,7 +248,7 @@ fn differences(first: &Path, second: &Path) -> Vec<String> {
             .filter(|path| !one.contains(path))
             .map(|path| format!("`{path}` is only in the second build")),
     );
-    found
+    Ok(found)
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -972,12 +983,19 @@ fn verify_folder(plan: &Plan, folder: &Path, watch: &Watch) -> Verification {
         }
     }
     watch.report_done(plan.totals.bytes);
-    for path in files_under(folder) {
-        if !plan.files.iter().any(|f| f.path == path) {
-            found
-                .problems
-                .push(format!("`{path}` is in the folder and not in the plan"));
+    match files_under(folder) {
+        Ok(paths) => {
+            for path in paths {
+                if !plan.files.iter().any(|f| f.path == path) {
+                    found
+                        .problems
+                        .push(format!("`{path}` is in the folder and not in the plan"));
+                }
+            }
         }
+        Err(e) => found
+            .problems
+            .push(format!("`{}` cannot be listed: {e}", folder.display())),
     }
     found
 }
@@ -1070,24 +1088,23 @@ pub(crate) fn check_file(
     }
 }
 
-/// Every file under `folder`, by its path inside it with `/`, in order.
-pub(crate) fn files_under(folder: &Path) -> Vec<String> {
-    fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
-        let Ok(entries) = std::fs::read_dir(dir) else {
-            return;
-        };
-        for path in entries.flatten().map(|e| e.path()) {
+/// Every file under `folder`, by its path inside it with `/`, in order; a folder in it that cannot be listed is an error.
+pub(crate) fn files_under(folder: &Path) -> Result<Vec<String>, std::io::Error> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), std::io::Error> {
+        for entry in std::fs::read_dir(dir)? {
+            let path = entry?.path();
             if path.is_dir() {
-                walk(base, &path, out);
+                walk(base, &path, out)?;
             } else if let Ok(rel) = path.strip_prefix(base) {
                 out.push(rel.to_string_lossy().replace('\\', "/"));
             }
         }
+        Ok(())
     }
     let mut out = Vec::new();
-    walk(folder, folder, &mut out);
+    walk(folder, folder, &mut out)?;
     out.sort();
-    out
+    Ok(out)
 }
 
 fn remove_if_present(folder: &Path) -> Result<(), BuildError> {
@@ -1100,4 +1117,22 @@ fn remove_if_present(folder: &Path) -> Result<(), BuildError> {
 
 fn io_error(what: String) -> impl FnOnce(std::io::Error) -> BuildError {
     move |source| BuildError::Io { what, source }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// ⚠ A dangling link is listed and does not read, as root too: a file both builds hold and neither can read is not the same in both.
+    #[cfg(unix)]
+    #[test]
+    fn a_file_unreadable_in_both_builds_is_no_reproducible_build() {
+        let dir = tempfile::tempdir().unwrap();
+        let (first, second) = (dir.path().join("first"), dir.path().join("second"));
+        for build in [&first, &second] {
+            std::fs::create_dir_all(build).unwrap();
+            std::os::unix::fs::symlink(dir.path().join("gone"), build.join("a.ymap")).unwrap();
+        }
+        assert!(differences(&first, &second).is_err());
+    }
 }
