@@ -10,11 +10,13 @@ use or_io::gta6::anim::{AnimResource, ClipPlay};
 
 use super::timeline::{Gta6Timeline, Playing};
 use super::ROWS_IN_VIEW;
-pub(super) use crate::state::gta6_anim_play::{choice, Choice, Model, PlayState};
-pub(crate) use crate::state::gta6_anim_play::{
+pub(super) use crate::state::gta6::anim::gta6_anim_play::{choice, Choice, Model, PlayState};
+pub(crate) use crate::state::gta6::anim::gta6_anim_play::{
     choice_count, choice_label, gta6_model_drawn as model_drawn,
 };
-use crate::state::gta6_anim_play::{external_sets, may_hold_a_skeleton, publish, take, Shown};
+use crate::state::gta6::anim::gta6_anim_play::{
+    external_sets, may_hold_a_skeleton, publish, take, Shown,
+};
 use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, SelectionKey, Workspace};
 use crate::ui::panel_state::PanelState;
 use crate::ui::timeline::{self, TimelineSource, TimelineState};
@@ -304,7 +306,7 @@ fn draw_pickers(
             if ui.selectable_label(now, &name).clicked() {
                 // Read when the body opened, so picking reads nothing from disk.
                 // A head is posed by the face skeleton its name names, where one is open.
-                let read = crate::state::gta6_face::model_skeleton(state, doc, &path);
+                let read = crate::state::gta6::anim::gta6_face::model_skeleton(state, doc, &path);
                 let read = read.map(|source| {
                     let skeleton = or_anim::gta6::skeleton(&source);
                     (source, skeleton)

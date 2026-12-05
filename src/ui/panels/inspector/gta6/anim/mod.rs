@@ -3,7 +3,7 @@ use or_io::gta6::anim::{
     Record, RootKind, Typed, DELTA_SECTION,
 };
 
-use crate::state::gta6_clip_finding::{found_clip, ClipAt};
+use crate::state::gta6::anim::gta6_clip_finding::{found_clip, ClipAt};
 
 use super::*;
 

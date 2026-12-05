@@ -505,7 +505,11 @@ static BUILTIN: &[FormatCapabilities] = &[
         outline: Some(outline::gta6_anim),
         has_outline_children: Some(children::gta6_anim),
         inspector: Some(inspector::gta6_anim),
-        edited_sections: Some(|d, _| held(super::gta6_anim_edit::edited_sections(&d.payload))),
+        edited_sections: Some(|d, _| {
+            held(super::gta6::anim::gta6_anim_edit::edited_sections(
+                &d.payload,
+            ))
+        }),
         ..FormatCapabilities::none(DocumentKind::Gta6Anim)
     },
     // A drawable or a bound's triangles are drawn and the reader's facts shown; its materials edit in place, and a save writes them as a loose resource.

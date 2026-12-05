@@ -43,7 +43,7 @@ pub(crate) fn meshes(req: &GeometryRequest<'_>) -> Vec<MeshUpload> {
     let DocPayload::Gta6Drawable(resource) = &req.doc.payload else {
         return Vec::new();
     };
-    let posed = crate::state::gta6_anim_play::gta6_posed(req.state);
+    let posed = crate::state::gta6::anim::gta6_anim_play::gta6_posed(req.state);
     let own = posed
         .as_ref()
         .and_then(|_| own_skeleton(&req.state.gta6, req.doc, req.selection));
@@ -432,7 +432,7 @@ fn own_skeleton(
     doc: &crate::state::Document,
     selection: Option<crate::state::SelectionKey>,
 ) -> Option<Skeleton> {
-    crate::state::gta6_entry_skeletons::shown(gta6, doc, selection)
+    crate::state::gta6::anim::gta6_entry_skeletons::shown(gta6, doc, selection)
 }
 
 /// The level of detail `lod`, or the first where that one has no models.

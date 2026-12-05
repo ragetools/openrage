@@ -5,7 +5,7 @@ use or_io::gta6::anim::{AnimAt, AnimResource, Animation};
 
 use super::super::timeline::{Playing, KIND_DOF, KIND_ID};
 use super::{choice, PlayState};
-use crate::state::gta6_anim_keys::{frame_at, KeyAction, KeyTarget};
+use crate::state::gta6::anim::gta6_anim_keys::{frame_at, KeyAction, KeyTarget};
 use crate::state::{AppState, DocumentId};
 use crate::ui::theme;
 use crate::ui::timeline::{RowId, TimelineState};

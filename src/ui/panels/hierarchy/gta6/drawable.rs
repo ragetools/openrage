@@ -80,7 +80,7 @@ fn entry_bone_names(
     let path = doc.path.as_deref();
     let names: BTreeMap<u32, Vec<String>> = dictionary_drawables(resource)
         .filter_map(|(code, _)| {
-            let skeleton = crate::state::gta6_entry_skeletons::of(anim, path?, code)?;
+            let skeleton = crate::state::gta6::anim::gta6_entry_skeletons::of(anim, path?, code)?;
             Some((code, skeleton.bones.into_iter().map(|b| b.name).collect()))
         })
         .collect();

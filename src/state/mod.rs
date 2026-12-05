@@ -38,11 +38,6 @@ pub mod game_discovery;
 mod game_pack;
 pub mod gltf;
 pub(crate) mod gta6;
-pub(crate) use gta6::anim::{
-    gta6_anim_edit, gta6_anim_keys, gta6_anim_play, gta6_bone_edit, gta6_clip_finding,
-    gta6_entry_skeletons, gta6_expression_edit, gta6_face, gta6_filter_edit, gta6_filter_entries,
-    gta6_set_finding,
-};
 pub(crate) use gta6::drawable::{
     gta6_constant_types, gta6_edit, gta6_effect_facts, gta6_effects, gta6_export, gta6_fragment,
     gta6_fragment_records, gta6_gltf_import, gta6_head, gta6_material_declared,

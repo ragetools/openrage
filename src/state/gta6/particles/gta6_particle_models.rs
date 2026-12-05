@@ -16,7 +16,7 @@ use or_job::{Cancel, Progress};
 use or_simulation::domain_mesh::DomainMesh;
 
 use super::ParticlesSession;
-use crate::state::gta6_set_finding::FindEnded;
+use crate::state::gta6::anim::gta6_set_finding::FindEnded;
 use crate::state::jobs::{lock, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf9_scan::scanned_body;
 use crate::state::{AppState, DocumentId};

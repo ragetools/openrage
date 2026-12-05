@@ -39,7 +39,11 @@ impl Gta6Export {
             Resource::Dictionary(_) => {
                 let code = chosen.and_then(crate::state::SelectionKey::dict_hash);
                 code.and_then(|code| {
-                    crate::state::gta6_entry_skeletons::of(&state.gta6.anim, path?, code)
+                    crate::state::gta6::anim::gta6_entry_skeletons::of(
+                        &state.gta6.anim,
+                        path?,
+                        code,
+                    )
                 })
             }
             _ => None,

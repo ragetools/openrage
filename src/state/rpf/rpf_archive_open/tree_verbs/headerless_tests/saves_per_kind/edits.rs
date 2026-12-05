@@ -11,9 +11,9 @@ use or_io::meta::{MetaInstance, Value};
 use or_world::transform::Pose;
 
 use crate::state::document::DocumentId;
+use crate::state::gta6::anim::gta6_filter_edit::FilterEdit;
 use crate::state::gta6::physics::gta6_physics_edit::BoundEdit;
 use crate::state::gta6_edit::MaterialEdit;
-use crate::state::gta6_filter_edit::FilterEdit;
 use crate::state::meta_edit::value_at;
 use crate::state::presets::MetaStep;
 use crate::state::{AppState, Change, DocPayload, MetaEdit, ToastType};

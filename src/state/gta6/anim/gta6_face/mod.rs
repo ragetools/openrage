@@ -303,7 +303,7 @@ pub(crate) fn model_skeleton(
             Resource::Dictionary(_) => {
                 let selected = state.selection.selected(doc);
                 let entry = (state.document(doc)).and_then(|d| {
-                    crate::state::gta6_entry_skeletons::shown(&state.gta6, d, selected)
+                    crate::state::gta6::anim::gta6_entry_skeletons::shown(&state.gta6, d, selected)
                 });
                 return entry.ok_or_else(|| {
                     tr!("Select a drawable of this dictionary that holds a skeleton, then pick the model again.")

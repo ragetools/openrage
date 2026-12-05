@@ -60,7 +60,7 @@ pub(super) struct Playing<'a> {
     pub duration: f32,
 }
 
-use crate::state::gta6_anim_play::window;
+use crate::state::gta6::anim::gta6_anim_play::window;
 
 /// The keys of the sets `resource` names that none of `external` is.
 pub(super) fn waiting_sets(resource: &AnimResource, external: &[Arc<AnimResource>]) -> Vec<u32> {

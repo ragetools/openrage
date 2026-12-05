@@ -14,7 +14,7 @@ use or_io::gta6::headerless::{
 };
 
 use crate::state::edit_history::{Change, Swap};
-use crate::state::gta6_filter_edit::{dictionary_mut, Values};
+use crate::state::gta6::anim::gta6_filter_edit::{dictionary_mut, Values};
 use crate::state::{AppState, DocumentId};
 
 /// Each entry of a dictionary by code, with a frame filter's or animation record's name and

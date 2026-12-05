@@ -95,13 +95,13 @@ fn sources(state: &AppState) -> Vec<Source<'_>> {
 pub(crate) fn can_draw(state: &AppState) -> bool {
     !sources(state).is_empty()
         || gta6_rest(state).is_some()
-        || crate::state::gta6_anim_play::gta6_drawn(state).is_some()
+        || crate::state::gta6::anim::gta6_anim_play::gta6_drawn(state).is_some()
 }
 
 /// The skeleton of the active scanned GTA VI drawable or fragment, or of the dictionary entry
 /// selected, outside the Animation workspace, built once for as long as the document holds it.
 fn gta6_rest(state: &AppState) -> Option<(DocumentId, Named, Arc<Skeleton>)> {
-    use crate::state::gta6_entry_skeletons::{entry_of, shown};
+    use crate::state::gta6::anim::gta6_entry_skeletons::{entry_of, shown};
     if matches!(
         state.active_workspace,
         Workspace::Animation | Workspace::Wardrobe
@@ -190,7 +190,9 @@ pub(crate) fn lines(state: &AppState) -> Vec<LineVertex> {
     let ghost =
         state.active_workspace == Workspace::Animation && state.preview_scene.show_bind_pose_ghost;
     // A GTA VI drawable a GTA VI animation poses draws the bones of the skeleton it is posed on.
-    if let Some(posed) = crate::state::gta6_anim_play::gta6_drawn(state).filter(|_| ticked(state)) {
+    if let Some(posed) =
+        crate::state::gta6::anim::gta6_anim_play::gta6_drawn(state).filter(|_| ticked(state))
+    {
         return build_pose_comparison(posed.rig, posed.world, ghost, None);
     }
     (shown(state).iter())
