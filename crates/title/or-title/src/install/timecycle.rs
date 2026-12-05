@@ -82,7 +82,7 @@ pub fn load_timecycle(vfs: &Vfs) -> TimecycleData {
             .ok()
     });
     let water = vfs.open(WATER_VFS_PATH).and_then(|bytes| {
-        let read = CWaterData::open(&bytes);
+        let read = CWaterData::from_bytes(&bytes);
         read.map_err(|error| tracing::warn!(%error, "the water file does not read"))
             .ok()
     });

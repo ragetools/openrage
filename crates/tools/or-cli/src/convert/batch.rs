@@ -192,9 +192,9 @@ pub(super) fn roundtrip_one(
             .map_err(|e| format!("parse: {e}"))?
             .to_bytes()
             .map_err(|e| format!("write: {e}"))?,
-        Subject::WaterData => CWaterData::open(&input)
+        Subject::WaterData => CWaterData::from_bytes(&input)
             .map_err(|e| format!("parse: {e}"))?
-            .save()
+            .to_bytes()
             .map_err(|e| format!("write: {e}"))?,
         Subject::WorldBlanket => WorldBlanket::from_bytes(&input)
             .map_err(|e| format!("parse: {e}"))?

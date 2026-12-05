@@ -410,7 +410,7 @@ pub(crate) fn read(
         // The level's water is known by its file name, ahead of the metadata an `.xml` otherwise is.
         "xml" if or_io::gta5::data::water::is_water_file(leaf) => (
             "CWaterData",
-            parsed(or_io::gta5::data::water::CWaterData::open(bytes)),
+            parsed(or_io::gta5::data::water::CWaterData::from_bytes(bytes)),
         ),
         "nametable" => (
             "NameTable",

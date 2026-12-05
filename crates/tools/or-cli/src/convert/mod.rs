@@ -240,8 +240,8 @@ pub(super) fn resave(subject: Subject, input: &[u8]) -> Result<Vec<u8>, String> 
                 .map_err(|e| e.to_string())
         }
         Subject::WaterData => {
-            return CWaterData::open(input)
-                .and_then(|water| water.save())
+            return CWaterData::from_bytes(input)
+                .and_then(|water| water.to_bytes())
                 .map_err(|e| e.to_string())
         }
         Subject::WorldBlanket => {

@@ -455,7 +455,7 @@ impl PartialEq for CWaterData {
 
 impl CWaterData {
     /// The water the XML text `bytes` states.
-    pub fn open(bytes: &[u8]) -> Result<Self, WaterError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, WaterError> {
         let text = std::str::from_utf8(bytes).map_err(|e| WaterError::NotText(e.valid_up_to()))?;
         let document = Document::parse(text).map_err(|fault| WaterError::Malformed {
             line: 1 + text[..fault.at].matches('\n').count(),
@@ -522,7 +522,7 @@ impl CWaterData {
     }
 
     /// The document with its quads as they now stand: an unchanged value is written as its text came.
-    pub fn save(&self) -> Result<Vec<u8>, WaterError> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>, WaterError> {
         let [water, calming, wave] = &self.carry.lists;
         let layout = &self.carry.layout;
         let mut lists = [

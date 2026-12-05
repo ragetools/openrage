@@ -235,7 +235,7 @@ where
             text,
         ),
         Subject::WaterData => info_water_data(
-            &CWaterData::open(data).map_err(failed_to_parse("water"))?,
+            &CWaterData::from_bytes(data).map_err(failed_to_parse("water"))?,
             text,
         ),
         Subject::WorldBlanket => info_world_blanket(

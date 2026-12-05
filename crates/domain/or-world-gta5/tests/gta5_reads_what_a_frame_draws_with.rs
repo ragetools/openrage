@@ -508,7 +508,7 @@ fn a_cut_quad_of_any_type_is_water_where_the_file_says_it_covers_and_nowhere_els
         "<WaterData><WaterQuads>{}</WaterQuads></WaterData>",
         items.concat()
     );
-    let stated = CWaterData::open(file.as_bytes()).expect("the file reads");
+    let stated = CWaterData::from_bytes(file.as_bytes()).expect("the file reads");
     let water: Files = vec![("data/levels/gta5/water.xml".to_owned(), file.into_bytes())];
     let dir = install(&[("common.rpf", water), ("x64a.rpf", hand_built::files())]);
     let scratch = tempfile::tempdir().expect("a scratch folder");

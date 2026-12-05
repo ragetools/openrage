@@ -51,7 +51,7 @@ mod tests {
         let water = r#"<WaterData><WaterQuads><Item><minX value="0"/><maxX value="10"/><minY value="0"/><maxY value="10"/><Type value="0"/><z value="1.5"/><a1 value="9"/><a2 value="9"/><a3 value="9"/><a4 value="9"/></Item></WaterQuads></WaterData>"#;
         let weather = r#"<CContentsOfWeatherXmlFile><WeatherTypes><Item><Name>RAIN</Name><RippleBumpiness value="0.75"/></Item></WeatherTypes></CContentsOfWeatherXmlFile>"#;
         let mut data = TimecycleData {
-            water: Some(CWaterData::open(water.as_bytes()).expect("it reads")),
+            water: Some(CWaterData::from_bytes(water.as_bytes()).expect("it reads")),
             weather: CContentsOfWeatherXmlFile::parse(weather).expect("it reads"),
             ..TimecycleData::default()
         };

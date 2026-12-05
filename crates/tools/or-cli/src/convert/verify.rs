@@ -201,7 +201,7 @@ where
             ))
         }
         Subject::WaterData => {
-            let water = CWaterData::open(data).map_err(parse_failed)?;
+            let water = CWaterData::from_bytes(data).map_err(parse_failed)?;
             Ok(tabled(json!({
                 "waterQuads": water.water_quads.len(),
                 "calmingQuads": water.calming_quads.len(),
