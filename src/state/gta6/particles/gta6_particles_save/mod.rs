@@ -40,7 +40,7 @@ pub(in crate::state) fn edited_save(
         return None;
     }
     let path = document.path.as_deref()?;
-    crate::state::gta6_particles::scanned_lines(&gta6.particles, path)?;
+    crate::state::gta6::particles::gta6_particles::scanned_lines(&gta6.particles, path)?;
     let DocPayload::Resource(or_io::Asset::Particles(ypt)) = &document.payload else {
         return None;
     };
@@ -116,7 +116,7 @@ pub(in crate::state) fn from_ypt(
     for (i, from) in particles.into_iter().enumerate() {
         particle(&mut list, i, from)?;
     }
-    let mut back = crate::state::gta6_particles::as_ypt(&list);
+    let mut back = crate::state::gta6::particles::gta6_particles::as_ypt(&list);
     canonical(&mut back);
     if back != edited {
         return Err(tr!("An edit has no place in the GTA VI particle list, which keeps only the values both games share: undo it to save the others.").to_string());
@@ -348,7 +348,8 @@ fn particle(
     let mut shown = Vec::new();
     for (place, &b) in listed.iter().enumerate() {
         let held = list.behaviours.get(b);
-        let shows = held.and_then(|held| crate::state::gta6_particles::behaviour(held, place));
+        let shows = held
+            .and_then(|held| crate::state::gta6::particles::gta6_particles::behaviour(held, place));
         if shows.is_some() {
             shown.push(b);
         }
@@ -368,11 +369,13 @@ fn particle(
         };
         // Only an edit of the enable shown changes the count, which may read on and be shown off.
         if let PtxBehaviourAny::PtxuColour(c) = b {
-            if c.rgba_max_enable != crate::state::gta6_particles::colour_max::max_enable(held) {
+            if c.rgba_max_enable
+                != crate::state::gta6::particles::gta6_particles::colour_max::max_enable(held)
+            {
                 held.fields = held.fields.with_colour_max_enabled(c.rgba_max_enable.get());
             }
         }
-        crate::state::gta6_particles::written_fields(b, held);
+        crate::state::gta6::particles::gta6_particles::written_fields(b, held);
         for (id, prop) in behaviour_kfps(b) {
             if let Some(k) = held.kfps.iter_mut().find(|k| k.id == id) {
                 keys(k, prop);

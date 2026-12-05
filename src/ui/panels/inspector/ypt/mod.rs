@@ -40,7 +40,8 @@ pub(super) fn draw_ypt_effect_mut<T: ParticleTarget>(
     effect_idx: usize,
 ) {
     // A scanned GTA VI list holds no zoom level to write.
-    let zoom_field = !crate::state::gta6_particles::written_in_place(state, doc_id);
+    let zoom_field =
+        !crate::state::gta6::particles::gta6_particles::written_in_place(state, doc_id);
     let mut dirty = false;
     let before;
     {
@@ -252,7 +253,8 @@ pub(super) fn draw_ypt_emitter_lib_mut<T: ParticleTarget>(
     idx: usize,
 ) {
     // A scanned GTA VI list holds no one-shot flag to write.
-    let one_shot_field = !crate::state::gta6_particles::written_in_place(state, doc_id);
+    let one_shot_field =
+        !crate::state::gta6::particles::gta6_particles::written_in_place(state, doc_id);
     let mut dirty = false;
     let before;
     {
@@ -397,7 +399,8 @@ pub(super) fn draw_ypt_particle_lib_mut<T: ParticleTarget>(
     idx: usize,
 ) {
     // A scanned GTA VI list holds no draw type, flags, render state or shader instance to write.
-    let render_fields = !crate::state::gta6_particles::written_in_place(state, doc_id);
+    let render_fields =
+        !crate::state::gta6::particles::gta6_particles::written_in_place(state, doc_id);
     let mut dirty = false;
     let before;
     {

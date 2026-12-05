@@ -57,7 +57,6 @@ pub(crate) use gta6::install::{
     gta6_first_entry, gta6_install_harvest, gta6_install_scan, gta6_key_words, gta6_learned_names,
     gta6_name_pool, gta6_names, gta6_object_trees, gta6_small, gta_vi,
 };
-pub(crate) use gta6::particles::{gta6_particle_models, gta6_particles, gta6_particles_save};
 pub(crate) use gta6::physics::{
     gta6_bound, gta6_collision_edit, gta6_navmesh, gta6_navmesh_delete, gta6_navmesh_edit,
     gta6_physics_edit,

@@ -6,7 +6,7 @@ pub(super) fn draw_ypt_behaviour_mut<T: ParticleTarget>(
     particle_idx: usize,
     behaviour_idx: usize,
 ) {
-    let gta6 = crate::state::gta6_particles::written_in_place(state, doc_id);
+    let gta6 = crate::state::gta6::particles::gta6_particles::written_in_place(state, doc_id);
     let mut before = None;
     {
         let Some(doc) = state.document_mut(doc_id) else {

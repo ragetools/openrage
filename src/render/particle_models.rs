@@ -11,7 +11,7 @@ use or_simulation::{DrawKind, PtfxManager};
 use crate::render::gta6_drawable::meshes_at;
 use crate::render::meshes::build_meshes_from_ypt_drawable;
 use crate::render::particles::{gta6, ParticleTextureCache};
-use crate::state::gta6_particle_models::found_drawable;
+use crate::state::gta6::particles::gta6_particle_models::found_drawable;
 
 /// One surface of a model drawable: its mesh and the name of its diffuse texture.
 pub struct CachedGeom {
@@ -223,8 +223,8 @@ fn model_technique(lit: bool) -> String {
 mod tests {
     #[test]
     fn a_model_rule_draws_the_gta6_drawable_a_search_found_in_its_own_box() {
+        use crate::state::gta6::particles::gta6_particle_models::{found_for_tests, one_triangle};
         use crate::state::gta6::session::Gta6Session;
-        use crate::state::gta6_particle_models::{found_for_tests, one_triangle};
         const HASH: u32 = 0x3A0D_E15F;
         let gta6 = Gta6Session::default();
         let mut cache = super::ParticleModelMeshCache::new();

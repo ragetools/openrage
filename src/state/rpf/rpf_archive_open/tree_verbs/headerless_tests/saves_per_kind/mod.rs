@@ -294,7 +294,11 @@ fn kind_of(
             "navigation mesh"
         }
         DocPayload::Resource(or_io::Asset::Particles(_))
-            if crate::state::gta6_particles::scanned_lines(&gta6.particles, path).is_some() =>
+            if crate::state::gta6::particles::gta6_particles::scanned_lines(
+                &gta6.particles,
+                path,
+            )
+            .is_some() =>
         {
             "particles"
         }

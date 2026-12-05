@@ -312,7 +312,9 @@ impl AppState {
     pub(in crate::state) fn give_gta6_domain_meshes(&mut self, doc: DocumentId) {
         let path = self.document(doc).and_then(|d| d.path.as_deref());
         let particles = &self.gta6.particles;
-        let spawners = path.and_then(|p| crate::state::gta6_particles::spawners::of(particles, p));
+        let spawners = path.and_then(|p| {
+            crate::state::gta6::particles::gta6_particles::spawners::of(particles, p)
+        });
         let named = path.and_then(|p| kept(particles, p));
         let manager = &mut self.sim.manager;
         manager.zcull_spawners = spawners.map(|s| (*s).clone()).unwrap_or_default();
