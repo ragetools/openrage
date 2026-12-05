@@ -6,8 +6,9 @@ use std::path::Path;
 use std::sync::Arc;
 
 use or_io::decl::Heap;
-use or_io::gta5::gen8::GrcTexture;
-use or_io::gta5::CrSkeletonData;
+use or_io::gta5::gen8::{GrcInstanceData, GrcTexture};
+use or_io::gta5::gen9::GrcInstanceDataG9;
+use or_io::gta5::{CNavMesh, CrSkeletonData};
 
 use super::memory::vec_bytes;
 use super::meta_edit::MetaEdit;
@@ -134,13 +135,19 @@ where
     }
 }
 
-/// `part` and, for the values a step is known to keep whole (a texture, a skeleton, a payload), the heap behind them.
+/// `part` and, for the values a step is known to keep whole (a texture, a skeleton, a shader, a navmesh, a payload), the heap behind them.
 fn part_bytes<T: 'static>(part: &T) -> usize {
     let any: &dyn Any = part;
     let heap = if let Some(texture) = any.downcast_ref::<GrcTexture>() {
         texture.heap_bytes()
     } else if let Some(skeleton) = any.downcast_ref::<CrSkeletonData>() {
         skeleton.heap_bytes()
+    } else if let Some(shader) = any.downcast_ref::<Box<GrcInstanceData>>() {
+        shader.heap_bytes()
+    } else if let Some(shader) = any.downcast_ref::<Box<GrcInstanceDataG9>>() {
+        shader.heap_bytes()
+    } else if let Some(mesh) = any.downcast_ref::<CNavMesh>() {
+        mesh.heap_bytes()
     } else if let Some(DocPayload::Resource(asset)) = any.downcast_ref::<DocPayload>() {
         asset.heap_bytes()
     } else {
@@ -612,6 +619,43 @@ mod tests {
             own + carried
         );
     }
+
+    #[test]
+    fn a_step_that_swaps_a_navmesh_counts_what_it_holds() {
+        use or_io::gta5::CNavMesh;
+        let indices = 100_000;
+        let mut mesh = CNavMesh::default();
+        mesh.special_links_indices.resize(indices, 0);
+        let own = std::mem::size_of::<CNavMesh>();
+        let carried = indices * std::mem::size_of::<u16>();
+        let change = Change::part("navmesh", mesh, |_| None::<&mut CNavMesh>);
+        assert!(
+            change.held_bytes() >= own + carried,
+            "a navmesh of {indices} link indices is counted as {} bytes, under the {} it carries",
+            change.held_bytes(),
+            own + carried
+        );
+    }
+
+    #[test]
+    fn a_step_that_swaps_a_shader_counts_its_parameters() {
+        use or_io::gta5::gen8::{GrcInstanceData, GrcInstanceDataEntry};
+        let entries = 1_000;
+        let mut shader = Box::<GrcInstanceData>::default();
+        shader.entries = (0..entries)
+            .map(|_| GrcInstanceDataEntry::default())
+            .collect();
+        let own = std::mem::size_of::<GrcInstanceData>();
+        let carried = entries * std::mem::size_of_val(&shader.entries[0]);
+        let change = Change::part("material", shader, |_| None::<&mut Box<GrcInstanceData>>);
+        assert!(
+            change.held_bytes() >= own + carried,
+            "a shader of {entries} entries is counted as {} bytes, under the {} it carries",
+            change.held_bytes(),
+            own + carried
+        );
+    }
+
     #[test]
     fn a_step_that_cannot_finish_leaves_the_saved_mark_where_the_file_stands() {
         use EditDirection::{Redo, Undo};
