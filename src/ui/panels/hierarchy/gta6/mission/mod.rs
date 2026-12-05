@@ -4,7 +4,7 @@
 
 use std::collections::HashSet;
 use std::ops::Range;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use or_io::gta6::mission_tables::{Body, Run, StateTable, RECORD};
 
@@ -12,26 +12,16 @@ mod other;
 
 use super::*;
 use crate::state::MetaDocument;
-
-/// The document last drawn, its tree and text revisions and its current form, `None` where that
-/// does not write.
-// ponytail: one document kept, so two edited outlines drawn by turns each encode every frame.
-#[allow(clippy::type_complexity)]
-static CURRENT: Mutex<Option<(DocumentId, u64, u64, Option<Arc<[u8]>>)>> = Mutex::new(None);
+use crate::ui::panels::gta6_reads::{FormKey, Gta6Reads};
 
 /// The edited document's current form, encoded once per revision; `None` where it does not write.
-fn current_form(doc_id: DocumentId, meta: &MetaDocument) -> Option<Arc<[u8]>> {
-    let key = (doc_id, meta.revision(), meta.text_revision);
-    let mut kept = CURRENT
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if let Some((id, revision, text, form)) = kept.as_ref() {
-        if (*id, *revision, *text) == key {
-            return form.clone();
-        }
+fn current_form(reads: &Gta6Reads, key: FormKey, meta: &MetaDocument) -> Option<Arc<[u8]>> {
+    let mut kept = reads.form();
+    if let Some((_, form)) = kept.as_ref().filter(|(at, _)| *at == key) {
+        return form.clone();
     }
     let form: Option<Arc<[u8]>> = meta.to_bytes().ok().map(Arc::from);
-    *kept = Some((key.0, key.1, key.2, form.clone()));
+    *kept = Some((key, form.clone()));
     form
 }
 
@@ -56,6 +46,9 @@ pub(crate) fn has_tables(payload: &DocPayload) -> bool {
 /// A body's tables while they are drawn.
 struct Tables<'a> {
     install: &'a crate::state::gta6::install::InstallSession,
+    reads: &'a Gta6Reads,
+    /// The document and revisions the bytes are the form of.
+    form: FormKey,
     bytes: &'a [u8],
     body: &'a Body,
     tables: &'a [StateTable],
@@ -139,7 +132,7 @@ impl Tables<'_> {
                             usize::from(record.count),
                             size = element
                         )));
-                        other::rows(ui, id, self.install, self.bytes, self.body, record);
+                        other::rows(ui, id, self, record);
                     }
                     _ => {}
                 },
@@ -159,7 +152,9 @@ pub(crate) fn draw(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) 
         return false;
     }
     // An edit shows once the document writes; one that does not is drawn as the body was read.
-    let current = meta.is_edited().then(|| current_form(doc_id, meta));
+    let form = (doc_id, meta.revision(), meta.text_revision);
+    let reads = &state.gta6.reads;
+    let current = meta.is_edited().then(|| current_form(reads, form, meta));
     let (bytes, as_read) = match &current {
         Some(Some(form)) => (&form[..], false),
         Some(None) => (meta.raw_bytes.as_slice(), true),
@@ -180,6 +175,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) 
     };
     let drawn = Tables {
         install: &state.gta6.install,
+        reads,
+        form,
         bytes,
         body: &body,
         tables: &tables,

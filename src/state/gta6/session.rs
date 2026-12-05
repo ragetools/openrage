@@ -22,6 +22,7 @@ pub(crate) struct Gta6SessionInner {
     pub(crate) rpf9: crate::state::rpf::Rpf9Session,
     pub(crate) ttpf: crate::state::ttpf_document::TtpfSession,
     pub(crate) script: crate::state::document::gta6_script::ScriptSession,
+    pub(crate) reads: crate::ui::panels::gta6_reads::Gta6Reads,
 }
 
 #[derive(Clone, Default)]

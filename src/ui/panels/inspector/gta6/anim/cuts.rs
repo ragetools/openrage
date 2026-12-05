@@ -1,21 +1,16 @@
 //! A `cin@` clip dictionary's table at root 0x60, read from the document's sections the first time
 //! it is opened.
 
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use or_io::gta6::anim::{read_camera_cuts, CameraCut};
+use or_io::gta6::anim::read_camera_cuts;
 
 use super::*;
-
-type Cuts = Arc<Result<Vec<CameraCut>, String>>;
-
-// ponytail: one entry per document whose table was opened, never emptied, as the scanned lists are.
-static CUTS: Mutex<BTreeMap<DocumentId, Cuts>> = Mutex::new(BTreeMap::new());
+use crate::ui::panels::gta6_reads::{Cuts, Gta6Reads};
 
 /// The table of the document `doc_id`, read from `section` once.
-fn cuts_of(doc_id: DocumentId, section: &[u8]) -> Cuts {
-    let mut held = CUTS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+fn cuts_of(reads: &Gta6Reads, doc_id: DocumentId, section: &[u8]) -> Cuts {
+    let mut held = reads.cuts();
     let read = held
         .entry(doc_id)
         .or_insert_with(|| Arc::new(read_camera_cuts(section).map_err(|e| e.to_string())));
@@ -23,7 +18,12 @@ fn cuts_of(doc_id: DocumentId, section: &[u8]) -> Cuts {
 }
 
 /// The entries of the table root 0x60 points at, where it points at one.
-pub(super) fn draw_camera_cuts(ui: &mut egui::Ui, doc_id: DocumentId, resource: &AnimResource) {
+pub(super) fn draw_camera_cuts(
+    ui: &mut egui::Ui,
+    reads: &Gta6Reads,
+    doc_id: DocumentId,
+    resource: &AnimResource,
+) {
     let held = (resource.sections.as_deref()).filter(|_| resource.word_at_60 != 0);
     let Some(sections) = held else {
         return;
@@ -31,7 +31,7 @@ pub(super) fn draw_camera_cuts(ui: &mut egui::Ui, doc_id: DocumentId, resource: 
     egui::CollapsingHeader::new(tr!("Index and time table at root 0x60"))
         .id_salt(("gta6_anim_cuts", doc_id))
         .show(ui, |ui| {
-            let cuts = cuts_of(doc_id, &sections.virtual_section);
+            let cuts = cuts_of(reads, doc_id, &sections.virtual_section);
             let cuts = match cuts.as_ref() {
                 Ok(cuts) => cuts,
                 Err(why) => {
@@ -55,4 +55,23 @@ pub(super) fn draw_camera_cuts(ui: &mut egui::Ui, doc_id: DocumentId, resource: 
                     }
                 });
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_app_states_keep_their_own_cuts_for_the_same_document_id() {
+        let (one, two) = (AppState::default(), AppState::default());
+        let id = DocumentId(1);
+        // A section too short to hold the pointer at 0x60 refuses; one whose pointer is null reads empty.
+        let refused = cuts_of(&one.gta6.reads, id, &[0u8; 0x10]);
+        let read = cuts_of(&two.gta6.reads, id, &[0u8; 0x100]);
+        assert!(refused.is_err(), "the short section should refuse");
+        assert!(
+            matches!(read.as_ref(), Ok(cuts) if cuts.is_empty()),
+            "the second AppState saw the first one's table: {read:?}"
+        );
+    }
 }

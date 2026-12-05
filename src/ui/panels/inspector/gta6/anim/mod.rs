@@ -88,7 +88,7 @@ pub(crate) fn draw_gta6_anim(ui: &mut egui::Ui, state: &mut AppState, doc_id: Do
             );
         }
     });
-    cuts::draw_camera_cuts(ui, doc_id, &resource);
+    cuts::draw_camera_cuts(ui, &state.gta6.reads, doc_id, &resource);
     play::draw_play(ui, state, doc_id, &resource);
     edit::draw_edit(ui, state, doc_id, &resource);
     replace::draw_replace(ui, state, doc_id, &resource);
