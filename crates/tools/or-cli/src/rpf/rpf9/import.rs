@@ -1011,10 +1011,10 @@ fn texts_into(
 /// A headerless metadata body with the tree the XML `xml` states written in, its arrays grown or
 /// shrunk to it, as `rpf scan-from-xml` writes it.
 fn rbm_body(sections: Rpf9Sections, xml: Vec<u8>) -> Result<Vec<u8>, String> {
-    use or_io::meta::binary::rbm::gta6::open;
+    use or_io::meta::binary::rbm::gta6::from_sections;
     use or_io::meta::binary::rbm::gta6_grow_tree::write_grown;
     let schema = crate::meta::schema();
-    let (_, layout) = open(&sections.virtual_section, &sections.physical)
+    let (_, layout) = from_sections(&sections.virtual_section, &sections.physical)
         .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))?;
     let ContainerLayout::Rbm(rbm) = layout.container else {
         return Err("GTA VI's RBM reader gave this body no headerless layout".to_string());

@@ -89,14 +89,14 @@ fn record(block: usize, count: u16) -> StateRecord {
 }
 
 fn read(bytes: &[u8], record: &StateRecord) -> Result<Vec<OtherElement>, OtherShapeError> {
-    let body = Body::open(bytes).expect("a body");
-    Declared::open(bytes)?.elements(&body, record)
+    let body = Body::from_bytes(bytes).expect("a body");
+    Declared::from_bytes(bytes)?.elements(&body, record)
 }
 
 #[test]
 fn an_element_reads_as_its_key_and_its_value_s_declared_members() {
     let bytes = sample();
-    let body = Body::open(&bytes).expect("a body");
+    let body = Body::from_bytes(&bytes).expect("a body");
     let elements = read(&bytes, &record(0, 2)).expect("the elements read");
     assert_eq!(elements.len(), 2);
     let (first, second) = (&elements[0], &elements[1]);
@@ -145,7 +145,7 @@ fn a_run_that_is_no_pair_or_leaves_its_room_is_refused() {
     );
     // The first element's array counts three hashes where its block holds two.
     let mut grown = bytes.clone();
-    let count = Body::open(&bytes).expect("a body").blocks[0].offset + 0x28;
+    let count = Body::from_bytes(&bytes).expect("a body").blocks[0].offset + 0x28;
     grown[count] = 3;
     grown[count + 2] = 3;
     let below = read(&grown, &record(0, 1));
@@ -154,7 +154,7 @@ fn a_run_that_is_no_pair_or_leaves_its_room_is_refused() {
         "{below:?}"
     );
     assert!(matches!(
-        Declared::open(&[0u8; 0x40]),
+        Declared::from_bytes(&[0u8; 0x40]),
         Err(OtherShapeError::Model(_))
     ));
     // A state that owns nothing has no element.

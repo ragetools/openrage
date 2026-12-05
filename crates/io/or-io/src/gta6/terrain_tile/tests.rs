@@ -77,6 +77,6 @@ fn a_tile_s_material_states_its_slots_and_its_layers_in_record_order() {
 
 #[test]
 fn bytes_that_are_no_table_form_document_are_refused() {
-    assert!(TileBounds::open(b"PSIN but nothing after it").is_err());
-    assert!(TileMaterial::open(&[0u8; 64]).is_err());
+    assert!(TileBounds::from_bytes(b"PSIN but nothing after it").is_err());
+    assert!(TileMaterial::from_bytes(&[0u8; 64]).is_err());
 }

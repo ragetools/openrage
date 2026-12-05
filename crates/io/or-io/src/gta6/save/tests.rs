@@ -1,6 +1,6 @@
 use super::*;
 
-/// A story save laid out by hand, apart from `Jsav::save`: the index, then the texts between `glue`.
+/// A story save laid out by hand, apart from `Jsav::to_bytes`: the index, then the texts between `glue`.
 fn story(code: &[(u32, &str)], script: &[(u32, &str)]) -> Vec<u8> {
     let count = code.len() + script.len();
     let mut out = b"JSAV".to_vec();
@@ -54,23 +54,32 @@ fn sample() -> Vec<u8> {
 #[test]
 fn a_story_save_opens_and_saves_to_the_same_bytes() {
     let bytes = sample();
-    let save = Jsav::open(&bytes).expect("opens");
+    let save = Jsav::from_bytes(&bytes).expect("opens");
     assert_eq!((save.code.len(), save.script.len()), (2, 1));
     assert_eq!(save.code[1].hash, 0x22);
     assert_eq!(save.script[0].flags, 1);
     assert_eq!(save.code[0].keys(), Some((key_hash("Code"), 0x11)));
     assert_eq!(save.script[0].keys(), Some((key_hash("Script"), 0x33)));
-    assert_eq!(save.save().expect("saves"), bytes);
+    assert_eq!(save.to_bytes().expect("saves"), bytes);
     let one = story(&[(7, "{}")], &[]);
-    assert_eq!(Jsav::open(&one).expect("opens").save().expect("saves"), one);
+    assert_eq!(
+        Jsav::from_bytes(&one)
+            .expect("opens")
+            .to_bytes()
+            .expect("saves"),
+        one
+    );
     let none = story(&[], &[]);
-    assert_eq!(open(&none).map(|s| matches!(s, Save::Story(_))), Ok(true));
+    assert_eq!(
+        from_bytes(&none).map(|s| matches!(s, Save::Story(_))),
+        Ok(true)
+    );
 }
 
 #[test]
 fn an_edited_value_is_the_only_text_that_changes() {
     let bytes = sample();
-    let mut save = Jsav::open(&bytes).expect("opens");
+    let mut save = Jsav::from_bytes(&bytes).expect("opens");
     let before = save.clone();
     let group = key_text("Code");
     let path = [group.as_str(), "$0x00000011", "$0x000000bb", "2", "$x"];
@@ -86,12 +95,12 @@ fn an_edited_value_is_the_only_text_that_changes() {
         edited.text,
         before.code[0].text.replace("-2.000000", "1234.250000")
     );
-    let written = save.save().expect("saves");
-    let again = Jsav::open(&written).expect("opens again");
+    let written = save.to_bytes().expect("saves");
+    let again = Jsav::from_bytes(&written).expect("opens again");
     assert_eq!(again, save);
     assert_eq!(again.code[1], before.code[1]);
     assert_eq!(again.script, before.script);
-    assert_eq!(again.save().expect("saves"), written);
+    assert_eq!(again.to_bytes().expect("saves"), written);
     assert_eq!(written.len() % 16, 0);
     // The longer text moved the blocks after it, and the index says where.
     let offset = |bytes: &[u8], k: usize| u32_at(bytes, 16 + 20 * k + 12);
@@ -109,7 +118,7 @@ fn a_story_save_that_breaks_its_framing_is_refused() {
     let mut version = bytes.clone();
     version[4] = 4;
     assert_eq!(
-        Jsav::open(&version),
+        Jsav::from_bytes(&version),
         Err(SaveError::Version {
             container: "JSAV",
             found: 4,
@@ -121,19 +130,25 @@ fn a_story_save_that_breaks_its_framing_is_refused() {
     let mut overlapping = bytes.clone();
     overlapping[16 + 20 + 12..16 + 20 + 16].copy_from_slice(&(first_end - 1).to_le_bytes());
     assert!(matches!(
-        Jsav::open(&overlapping),
+        Jsav::from_bytes(&overlapping),
         Err(SaveError::BlockPlacement { index: 1, .. })
     ));
     let mut long = bytes.clone();
     long.extend_from_slice(&[0; 16]);
-    assert!(matches!(Jsav::open(&long), Err(SaveError::Padding { .. })));
+    assert!(matches!(
+        Jsav::from_bytes(&long),
+        Err(SaveError::Padding { .. })
+    ));
     // Three entries end at 0x4C, so the bytes to 0x50 are the index's padding.
     let mut padded = bytes.clone();
     padded[0x4D] = 1;
-    assert_eq!(Jsav::open(&padded), Err(SaveError::Padding { at: 0x4C }));
+    assert_eq!(
+        Jsav::from_bytes(&padded),
+        Err(SaveError::Padding { at: 0x4C })
+    );
     assert!(matches!(
-        Jsav::open(&bytes[..0x30]),
+        Jsav::from_bytes(&bytes[..0x30]),
         Err(SaveError::Truncated { .. })
     ));
-    assert_eq!(open(b"RSC7 and more"), Err(SaveError::NotASave));
+    assert_eq!(from_bytes(b"RSC7 and more"), Err(SaveError::NotASave));
 }

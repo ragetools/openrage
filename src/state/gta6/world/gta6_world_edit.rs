@@ -196,7 +196,8 @@ impl AppState {
             }
             // ⚠ By the body the document writes now, not the one it was opened with: an earlier change of this screen is in it.
             Some(Ok(sections)) => {
-                let written = or_io::gta6::map::open(&sections.virtual_section, &sections.physical);
+                let written =
+                    or_io::gta6::map::from_sections(&sections.virtual_section, &sections.physical);
                 if let Ok(MapBody::Data(m)) = written {
                     held_at_its_place(picked, m.entities.get(place))?;
                 }

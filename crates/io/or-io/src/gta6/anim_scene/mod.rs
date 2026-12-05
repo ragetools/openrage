@@ -154,7 +154,7 @@ pub fn is_anim_scene(virtual_section: &[u8]) -> bool {
 }
 
 /// The anim scene a headerless RBM resource holds, from its two inflated sections.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<AnimSceneBody> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<AnimSceneBody> {
     read(&crate::meta::binary::rbm::gta6::read_model(
         virtual_section,
         physical,

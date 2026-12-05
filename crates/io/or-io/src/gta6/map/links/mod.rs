@@ -302,7 +302,7 @@ pub enum Links {
 }
 
 /// The map body a headerless RBM resource holds and what it links to, from its two sections.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<(MapBody, Result<Links>)> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<(MapBody, Result<Links>)> {
     let model = crate::meta::binary::rbm::gta6::read_model(virtual_section, physical)?;
     Ok((super::read(&model)?, read(&model)))
 }

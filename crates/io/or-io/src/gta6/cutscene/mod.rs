@@ -178,7 +178,7 @@ pub fn read(virtual_section: &[u8]) -> Result<SceneFile, CutsceneError> {
     if facts.physical_blocks != 0 {
         return Err(CutsceneError::Physical(facts.physical_blocks));
     }
-    let (tree, _) = crate::meta::binary::rbm::gta6::open(virtual_section, &[])?;
+    let (tree, _) = crate::meta::binary::rbm::gta6::from_sections(virtual_section, &[])?;
     Ok(SceneFile::of(&tree))
 }
 

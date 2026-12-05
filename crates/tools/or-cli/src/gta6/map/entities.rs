@@ -16,7 +16,7 @@ const USAGE: &str = "usage: rpf scan-map-entities <archive.rpf> <offset> [--limi
 
 pub(crate) fn cmd_scan_map_entities(args: &[String]) -> Result<(), String> {
     let (_, body) = sections(args, USAGE)?;
-    let stored = match map::open(&body.virtual_section, &body.physical) {
+    let stored = match map::from_sections(&body.virtual_section, &body.physical) {
         Ok(MapBody::Data(m)) => m,
         Ok(MapBody::Types(_)) => {
             return Err("the body is a CMapTypes, which places no entity".to_string())
@@ -34,7 +34,7 @@ pub(crate) fn cmd_scan_map_entities(args: &[String]) -> Result<(), String> {
 
 /// Whether `work` reads as the map `stored`.
 fn reads_as(work: &Rpf9Sections, stored: &MapData) -> Outcome {
-    match map::open(&work.virtual_section, &work.physical) {
+    match map::from_sections(&work.virtual_section, &work.physical) {
         Ok(MapBody::Data(again)) if again == *stored => Outcome::Same(READ),
         Ok(_) => Outcome::Differs("the map reads otherwise than stored".to_string()),
         Err(e) => Outcome::Differs(format!("the map does not read: {e}")),
@@ -107,7 +107,9 @@ fn placed_and_removed(body: &Rpf9Sections, stored: &MapData) -> (String, Outcome
     let mut want = stored.clone();
     if added.extents != Gta6Extents::Kept {
         what.push_str(", its extents grown to hold it");
-        if let Ok(MapBody::Data(m)) = map::open(&added.map.virtual_section, &added.map.physical) {
+        if let Ok(MapBody::Data(m)) =
+            map::from_sections(&added.map.virtual_section, &added.map.physical)
+        {
             (want.entities_extents, want.streaming_extents) =
                 (m.entities_extents, m.streaming_extents);
         }

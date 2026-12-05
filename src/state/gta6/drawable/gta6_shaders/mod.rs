@@ -178,7 +178,7 @@ pub(in crate::state) fn add_source(
     bytes: &[u8],
     platform: or_io::Platform,
 ) {
-    let Ok(file) = Sgd5File::open(bytes, platform) else {
+    let Ok(file) = Sgd5File::from_bytes(bytes, platform) else {
         return;
     };
     let source = ShaderSource {
@@ -831,7 +831,7 @@ fn search(
         }
         let (_, bytes) =
             read_rpf9_body(&file, find.offset, CONTAINER_LIMIT).map_err(|e| e.to_string())?;
-        match Sgd5File::open(&bytes, platform) {
+        match Sgd5File::from_bytes(&bytes, platform) {
             Ok(read) => found.push(Arc::new(ShaderSource {
                 archive: archive.to_path_buf(),
                 base: find.offset,

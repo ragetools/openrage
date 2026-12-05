@@ -4,8 +4,8 @@
 //! rewritten with a fresh checksum the game would accept.
 
 use or_io::gta6::save::{
-    asav_checksum, key_text, known_field_name, open, Asav, AsavHeader, AsavKind, Save, SaveKind,
-    ASAV_HEADER, JSAV_VERSION,
+    asav_checksum, from_bytes, key_text, known_field_name, Asav, AsavHeader, AsavKind, Save,
+    SaveKind, ASAV_HEADER, JSAV_VERSION,
 };
 
 /// Build JSAV bytes by hand: the 16-byte head, one entry per block, then each block's text at a
@@ -60,7 +60,7 @@ fn asav_bytes(kind: u32, title: &str, slot: &str, payload: &str) -> Vec<u8> {
         header,
         payload: payload.as_bytes().to_vec(),
     };
-    asav.save().expect("the record saves")
+    asav.to_bytes().expect("the record saves")
 }
 
 fn block_json(group: &str, hash: u32, inner: &str) -> String {
@@ -83,7 +83,7 @@ fn a_story_save_is_opened_its_blocks_are_edited_and_it_saves_back() {
 
     // Open — the container is detected and the blocks are split.
     assert_eq!(SaveKind::of(&bytes), Some(SaveKind::Story));
-    let mut save = match open(&bytes).expect("opens") {
+    let mut save = match from_bytes(&bytes).expect("opens") {
         Save::Story(j) => j,
         _ => panic!("a story save"),
     };
@@ -149,12 +149,12 @@ fn a_story_save_is_opened_its_blocks_are_edited_and_it_saves_back() {
     .expect("set nested object");
 
     // Save — the bytes are a valid JSAV.
-    let written = save.save().expect("saves");
+    let written = save.to_bytes().expect("saves");
     assert!(written.starts_with(b"JSAV"));
     assert_eq!(written.len() % 16, 0, "padded to 16 bytes");
 
     // Reopen — every edit is there.
-    let reopened = match open(&written).expect("reopens") {
+    let reopened = match from_bytes(&written).expect("reopens") {
         Save::Story(j) => j,
         _ => panic!("a story save"),
     };
@@ -177,7 +177,7 @@ fn a_story_save_is_opened_its_blocks_are_edited_and_it_saves_back() {
     );
 
     // The reopened save round-trips to the same bytes: the edit is stable.
-    assert_eq!(reopened.save().expect("saves again"), written);
+    assert_eq!(reopened.to_bytes().expect("saves again"), written);
 }
 
 #[test]
@@ -189,7 +189,7 @@ fn a_settings_record_is_opened_its_payload_is_edited_and_the_checksum_is_valid()
     let bytes = asav_bytes(2, "Settings", "SETTINGS", payload);
 
     // Open — kind, title, slot and payload are as stated.
-    let Save::Record(mut asav) = open(&bytes).expect("opens") else {
+    let Save::Record(mut asav) = from_bytes(&bytes).expect("opens") else {
         panic!("a record");
     };
     assert_eq!(asav.header.kind, AsavKind::Settings);
@@ -215,7 +215,7 @@ fn a_settings_record_is_opened_its_payload_is_edited_and_the_checksum_is_valid()
     asav.header.title = "Paramètres".into();
 
     // Save — the writer recomputes the checksum.
-    let written = asav.save().expect("saves");
+    let written = asav.to_bytes().expect("saves");
     assert!(written.starts_with(b"ASAV"));
 
     // The checksum in the file is the joaat of the header with +0x160 zeroed.
@@ -225,7 +225,7 @@ fn a_settings_record_is_opened_its_payload_is_edited_and_the_checksum_is_valid()
     assert_eq!(stored, expected, "the checksum the writer stamps is valid");
 
     // Reopen — the edits are there and the checksum passes.
-    let Save::Record(reopened) = open(&written).expect("reopens") else {
+    let Save::Record(reopened) = from_bytes(&written).expect("reopens") else {
         panic!("a record");
     };
     assert_eq!(reopened.header.title, "Paramètres");
@@ -235,5 +235,5 @@ fn a_settings_record_is_opened_its_payload_is_edited_and_the_checksum_is_valid()
     assert!(text.contains("\"$0xee190b4e\":50"), "sfxLevel untouched");
 
     // A second save round-trips to the same bytes.
-    assert_eq!(reopened.save().expect("saves again"), written);
+    assert_eq!(reopened.to_bytes().expect("saves again"), written);
 }

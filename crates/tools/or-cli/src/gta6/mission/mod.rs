@@ -58,7 +58,7 @@ fn lines(
     names: &HashMap<u32, &str>,
     vocabulary: &Vocabulary,
 ) -> Result<Vec<String>, String> {
-    let body = Body::open(bytes).map_err(|e| e.to_string())?;
+    let body = Body::from_bytes(bytes).map_err(|e| e.to_string())?;
     let tables = body.tables(bytes).map_err(|e| e.to_string())?;
     let mut out = vec![format!(
         "{} state tables of {} records in {} blocks, each found by the body's block table and type table",

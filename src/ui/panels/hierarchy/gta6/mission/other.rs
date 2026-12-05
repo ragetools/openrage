@@ -38,7 +38,7 @@ fn decoded(tables: &Tables<'_>, record: &StateRecord) -> Decoded {
     if let Some((_, _, decoded)) = hit {
         return decoded.clone();
     }
-    let rows = Declared::open(tables.bytes)
+    let rows = Declared::from_bytes(tables.bytes)
         .and_then(|declared| declared.elements(tables.body, record))
         .map(|elements| {
             (elements.into_iter())

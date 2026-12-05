@@ -555,7 +555,7 @@ fn animation_section(path: &str, offset: &str, limit: u64) -> Result<(Vec<u8>, b
             Ok((resource.sections(&bytes).0.to_vec(), false))
         }
         Rpf9BodyKind::StoredRsc8 { version: or_io::gta6::anim::RSC8_VERSION, .. } => {
-            let rsc = Rsc8::open(&bytes).map_err(|e| e.to_string())?;
+            let rsc = Rsc8::from_bytes(&bytes).map_err(|e| e.to_string())?;
             Ok((rsc.data()[..rsc.virtual_size().min(rsc.data().len())].to_vec(), true))
         }
         _ => Err("the body there is no GTA VI animation resource: a zlib clip root or an RSC8 of version 65".into()),

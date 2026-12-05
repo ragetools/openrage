@@ -63,7 +63,7 @@ fn body(meta: &[Vec<u8>], compute_layout: u32) -> Vec<u8> {
 
 #[test]
 fn a_cache_states_its_header_its_records_and_its_blobs_by_role() {
-    let cache = PipelineCache::open(&body(&metadata(), 3)).expect("read");
+    let cache = PipelineCache::from_bytes(&body(&metadata(), 3)).expect("read");
     assert_eq!(
         (cache.version, cache.ident.as_str(), cache.build.as_str()),
         (9, "ident", "1.2.3")

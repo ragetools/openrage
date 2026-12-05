@@ -186,7 +186,7 @@ fn open_slot(dir: &str, exe: Option<&str>) -> Result<Slot, String> {
     let part = |name: &str| read(&Path::new(dir).join(name).to_string_lossy());
     let file0 = part("0")?;
     let cipher = cipher(exe)?;
-    let save = StorySave::open(&file0, &cipher).map_err(|e| format!("{dir}: file 0: {e}"))?;
+    let save = StorySave::from_bytes(&file0, &cipher).map_err(|e| format!("{dir}: file 0: {e}"))?;
     Ok(Slot {
         save,
         cipher,
@@ -199,7 +199,7 @@ fn open_slot(dir: &str, exe: Option<&str>) -> Result<Slot, String> {
 impl Slot {
     /// Write files `0`, `1` and `manifest` into the folder `out`; the size of the new file `0`.
     fn write(&self, out: &str) -> Result<usize, String> {
-        let file0 = (self.save.save(&self.cipher)).map_err(|e| e.to_string())?;
+        let file0 = (self.save.to_bytes(&self.cipher)).map_err(|e| e.to_string())?;
         let meta = story_meta(&self.meta, &file0).map_err(|e| format!("file 1: {e}"))?;
         std::fs::create_dir_all(out).map_err(|e| format!("{out}: {e}"))?;
         for (name, bytes) in [("0", &file0), ("1", &meta), ("manifest", &self.manifest)] {
@@ -283,14 +283,14 @@ fn info(file: &str, exe: Option<&str>) -> Result<(), String> {
     let bytes = read(file)?;
     match SaveKind::of(&bytes).ok_or_else(|| save::SaveError::NotASave.to_string())? {
         SaveKind::Story => {
-            let story = Jsav::open(&bytes).map_err(|e| e.to_string())?;
+            let story = Jsav::from_bytes(&bytes).map_err(|e| e.to_string())?;
             println!(
                 "JSAV version {}: a story save of {} code blocks and {} script blocks",
                 save::JSAV_VERSION,
                 story.code.len(),
                 story.script.len()
             );
-            let same = story.save().is_ok_and(|written| written == bytes);
+            let same = story.to_bytes().is_ok_and(|written| written == bytes);
             let rebuild = if same {
                 "byte-identical"
             } else {
@@ -300,7 +300,7 @@ fn info(file: &str, exe: Option<&str>) -> Result<(), String> {
             print_blocks(&story);
         }
         SaveKind::Record => {
-            let record = save::Asav::open(&bytes).map_err(|e| e.to_string())?;
+            let record = save::Asav::from_bytes(&bytes).map_err(|e| e.to_string())?;
             println!(
                 "ASAV version {}: a header and {} payload bytes",
                 save::ASAV_VERSION,
@@ -311,7 +311,7 @@ fn info(file: &str, exe: Option<&str>) -> Result<(), String> {
             }
             if record.header.kind == AsavKind::StorySave {
                 let cipher = cipher(exe)?;
-                let story = StorySave::open(&bytes, &cipher).map_err(|e| e.to_string())?;
+                let story = StorySave::from_bytes(&bytes, &cipher).map_err(|e| e.to_string())?;
                 print_sealed(&story);
                 return Ok(());
             }
@@ -391,7 +391,7 @@ impl Story {
                  file 1 is written to match"
             ));
         }
-        Jsav::open(&bytes)
+        Jsav::from_bytes(&bytes)
             .map(Self::Plain)
             .map_err(|e| format!("{file}: {e}"))
     }
@@ -407,7 +407,7 @@ impl Story {
     fn write(&self, out: &str) -> Result<usize, String> {
         match self {
             Self::Plain(jsav) => {
-                let bytes = jsav.save().map_err(|e| e.to_string())?;
+                let bytes = jsav.to_bytes().map_err(|e| e.to_string())?;
                 std::fs::write(out, &bytes).map_err(|e| format!("{out}: {e}"))?;
                 Ok(bytes.len())
             }

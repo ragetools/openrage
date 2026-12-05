@@ -230,7 +230,7 @@ fn read_body(
         return None;
     };
     let (virtual_section, physical) = resource.sections(&bytes);
-    let map = or_io::gta6::map::stream::open(virtual_section, physical).ok()?;
+    let map = or_io::gta6::map::stream::from_sections(virtual_section, physical).ok()?;
     let mut read = read_map(index, &map);
     read.loaded.interiors =
         crate::interior::read_placed(index, files, &map, virtual_section, physical);

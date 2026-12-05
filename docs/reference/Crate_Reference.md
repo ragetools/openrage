@@ -3037,7 +3037,7 @@ and opens the next.
     a map in `Laid`, which the streamer's readers and `Bodies::read` read before the archive, and
     `Streamer::relay` reads a loaded map again on the streamer's thread and swaps its nodes in the
     same turn, so the far model never stands in. `Gta6Session::lay_document` takes a `LaidTree`:
-    the body the document writes back, read by `or_io::gta6::map::stream::open` with its sections
+    the body the document writes back, read by `or_io::gta6::map::stream::from_sections` with its sections
     for its interiors, which holds an entity taken out and an index another map's removal lowered;
     where a document writes none, `edit::over` of its tree on the archive's body. It says what is
     picked again (`stream::pick::restated`). The session lays every document again over a world

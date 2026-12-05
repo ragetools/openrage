@@ -2157,7 +2157,7 @@ pub fn run(
     options: &Options,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Result<Report, String> {
-    let file = Sgd5File::open(body, platform).map_err(|e| e.to_string())?;
+    let file = Sgd5File::from_bytes(body, platform).map_err(|e| e.to_string())?;
     let units = units(&file);
     let digest: String = (Sha1::digest(body).iter())
         .map(|b| format!("{b:02x}"))

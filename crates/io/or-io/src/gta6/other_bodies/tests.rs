@@ -38,7 +38,7 @@ fn pamh() -> Vec<u8> {
 #[test]
 fn a_little_endian_height_map_reads_carries_its_seven_bytes_and_saves_identical() {
     let bytes = pamh();
-    let map = Gta6HeightMap::open(&bytes).expect("opens");
+    let map = Gta6HeightMap::from_bytes(&bytes).expect("opens");
     assert_eq!(map.carried, CARRIED);
     assert_eq!((map.grid.num_cols, map.grid.num_rows), (3, 2));
     assert_eq!(map.grid.max, [9, 8, 7, 6, 5, 4]);
@@ -46,7 +46,7 @@ fn a_little_endian_height_map_reads_carries_its_seven_bytes_and_saves_identical(
     assert_eq!(map.grid.bounds_max, [1_536.0, 3_072.0, 333.0]);
     assert_eq!(map.grid.flags, HeightMap::RLE_DATA);
     assert_eq!(map.tile(), Some((512.0, [2, 5])));
-    assert_eq!(map.save().expect("saves"), bytes);
+    assert_eq!(map.to_bytes().expect("saves"), bytes);
 }
 
 /// A span grid over rows 5 and 6: three live spans and an empty one, four cells a plane.
@@ -75,7 +75,7 @@ fn a_span_grid_reads_its_two_planes_and_saves_identical() {
         OtherBody::of(&bytes, bytes.len() as u64),
         Some(OtherBody::SpanGrid)
     );
-    let grid = SpanGrid::open(&bytes).expect("opens");
+    let grid = SpanGrid::from_bytes(&bytes).expect("opens");
     assert_eq!((grid.kind, grid.first_row, grid.a, grid.b), (1, 5, 0, WORD));
     assert_eq!(grid.word(), WORD);
     assert_eq!(grid.spans.len(), 2);
@@ -88,10 +88,10 @@ fn a_span_grid_reads_its_two_planes_and_saves_identical() {
         }
     );
     assert_eq!(grid.planes, [vec![11, 12, 13, 14], vec![21, 22, 23, 24]]);
-    assert_eq!(grid.save().expect("saves"), bytes);
+    assert_eq!(grid.to_bytes().expect("saves"), bytes);
     let mut uneven = grid;
     uneven.planes[1].pop();
-    assert!(uneven.save().is_err());
+    assert!(uneven.to_bytes().is_err());
 }
 
 /// A MoVE network head with two A hashes, one B hash, two D entries and five bytes after the root.
@@ -122,7 +122,7 @@ fn move_network() -> Vec<u8> {
 #[test]
 fn a_move_network_head_reads_its_lists_and_root_and_saves_identical() {
     let bytes = move_network();
-    let head = MoveNetworkHead::open(&bytes).expect("opens");
+    let head = MoveNetworkHead::from_bytes(&bytes).expect("opens");
     assert_eq!(head.name_hash, 0x1234_5678);
     assert_eq!((head.list_a, head.list_b), (vec![0xA1, 0xA2], vec![0xB1]));
     assert_eq!(head.word_after_b, 1);
@@ -133,7 +133,10 @@ fn a_move_network_head_reads_its_lists_and_root_and_saves_identical() {
     );
     assert_eq!(head.rest, [1, 2, 3, 4, 5]);
     assert_eq!(
-        MoveNetworkHead::open(&bytes).unwrap().save().unwrap(),
+        MoveNetworkHead::from_bytes(&bytes)
+            .unwrap()
+            .to_bytes()
+            .unwrap(),
         bytes
     );
 }

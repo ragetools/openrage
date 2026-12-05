@@ -91,7 +91,7 @@ const GTA6_ANIM_FROM_SCAN: &str = tr_key!(
 /// A GTA VI animation resource stored whole in an RSC8 of version 65, as an audio stream stores one.
 fn stored_gta6_anim(data: &[u8]) -> std::result::Result<DocPayload, String> {
     use or_io::container::rpf::rsc8::Rsc8;
-    let rsc = Rsc8::open(data)
+    let rsc = Rsc8::from_bytes(data)
         .ok()
         .filter(|rsc| rsc.resource_id() == or_io::gta6::anim::RSC8_VERSION)
         .ok_or_else(|| crate::i18n::tr(GTA6_ANIM_FROM_SCAN).to_string())?;

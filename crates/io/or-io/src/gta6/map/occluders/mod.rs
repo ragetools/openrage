@@ -122,7 +122,7 @@ impl MapOccluders {
 }
 
 /// The occluders of the `CMapData` body these two sections hold; both lists empty for a map with none.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<MapOccluders> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<MapOccluders> {
     read(&crate::meta::binary::rbm::gta6::read_model(
         virtual_section,
         physical,

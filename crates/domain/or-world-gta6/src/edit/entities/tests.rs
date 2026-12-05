@@ -49,7 +49,7 @@ fn a_new_entity_of_an_archetype_named_takes_the_defaults_its_map_types_state() {
     /// `LODTYPES_DEPTH_ORPHANHD`.
     const ORPHAN_HD: u8 = 5;
     let s = map_of(MAP, &[], &[entity(1, ORPHAN_HD, -1), lod_entity(2, 1)]);
-    let Ok(MapBody::Data(m)) = map::open(&s.virtual_section, &s.physical) else {
+    let Ok(MapBody::Data(m)) = map::from_sections(&s.virtual_section, &s.physical) else {
         panic!("a map");
     };
     let archetypes = Gta6Archetypes::from([(
@@ -73,7 +73,7 @@ fn a_new_entity_of_an_archetype_named_takes_the_defaults_its_map_types_state() {
         at,
     };
     let done = gta6_entity_edit(&s, &[], &edit, &archetypes).expect("added");
-    let read = |s: &Rpf9Sections| match map::open(&s.virtual_section, &s.physical) {
+    let read = |s: &Rpf9Sections| match map::from_sections(&s.virtual_section, &s.physical) {
         Ok(MapBody::Data(m)) => m,
         _ => panic!("a map"),
     };

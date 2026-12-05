@@ -134,7 +134,7 @@ pub fn place(instance: &[[f32; 4]; 3], point: [f32; 3]) -> [f32; 3] {
 }
 
 /// The map body of these two sections as a streamer takes it; refused where it is no `CMapData` or a reader refuses it.
-pub fn open(virtual_section: &[u8], physical: &[u8]) -> Result<StreamMap> {
+pub fn from_sections(virtual_section: &[u8], physical: &[u8]) -> Result<StreamMap> {
     read(&crate::meta::binary::rbm::gta6::read_model(
         virtual_section,
         physical,

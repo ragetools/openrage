@@ -39,7 +39,7 @@ fn raw(payload: &DocPayload) -> Option<&[u8]> {
 /// Whether the document is a GTA VI body whose type table declares a state table; no record is read.
 pub(crate) fn has_tables(payload: &DocPayload) -> bool {
     raw(payload)
-        .and_then(|bytes| Body::open(bytes).ok())
+        .and_then(|bytes| Body::from_bytes(bytes).ok())
         .is_some_and(|body| body.holds_tables())
 }
 
@@ -148,7 +148,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) 
         return false;
     };
     // Every metadata document reaches here: only a body read with tables is encoded again.
-    if !Body::open(&meta.raw_bytes).is_ok_and(|b| b.holds_tables()) {
+    if !Body::from_bytes(&meta.raw_bytes).is_ok_and(|b| b.holds_tables()) {
         return false;
     }
     // An edit shows once the document writes; one that does not is drawn as the body was read.
@@ -160,7 +160,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) 
         Some(None) => (meta.raw_bytes.as_slice(), true),
         None => (meta.raw_bytes.as_slice(), false),
     };
-    let Some(body) = Body::open(bytes).ok().filter(Body::holds_tables) else {
+    let Some(body) = Body::from_bytes(bytes).ok().filter(Body::holds_tables) else {
         return false;
     };
     let tables = match body.tables(bytes) {

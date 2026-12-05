@@ -117,7 +117,7 @@ fn every_top_level_edup_body_of_the_build_reads_its_head() {
             if OtherBody::of(&body, body.len() as u64) != Some(OtherBody::Edup) {
                 failures.push(format!("{where_}: the scan does not name it EDUP"));
             }
-            match EdupHead::open(&body) {
+            match EdupHead::from_bytes(&body) {
                 Ok(head) => heads.push(head),
                 Err(e) => failures.push(format!("{where_}: {e}")),
             }

@@ -156,7 +156,7 @@ impl AwcStream {
     /// when it has none.
     pub fn animation(&self) -> Option<Result<Rsc8>> {
         let payload = &self.chunk(AwcChunkKind::Animation)?.payload;
-        Some(Rsc8::open(payload).and_then(|rsc| {
+        Some(Rsc8::from_bytes(payload).and_then(|rsc| {
             let len = Rsc8::HEADER_LEN + rsc.virtual_size() + rsc.physical_size();
             if len != payload.len() {
                 return Err(Error::Invalid {

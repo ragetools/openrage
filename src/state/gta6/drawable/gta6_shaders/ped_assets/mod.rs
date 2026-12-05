@@ -135,7 +135,7 @@ fn read_archive(path: &Path) -> Option<Index> {
         let (virtual_section, physical) = resource.sections(&bytes);
         if ped_catalogue::is_ped_catalogue(virtual_section) {
             out.catalogues
-                .extend(ped_catalogue::open(virtual_section, physical).ok());
+                .extend(ped_catalogue::from_sections(virtual_section, physical).ok());
         }
     }
     Some(out)

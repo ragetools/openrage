@@ -6,7 +6,7 @@ use std::fs;
 
 use or_io::container::rpf::Rpf9Sections;
 use or_io::meta::binary::layout::ContainerLayout;
-use or_io::meta::binary::rbm::gta6::open;
+use or_io::meta::binary::rbm::gta6::from_sections;
 use or_io::meta::binary::rbm::gta6_grow_tree::write_grown;
 use or_io::meta::{write_meta, MetaDocument, MetaInstance};
 
@@ -32,7 +32,7 @@ pub(crate) fn cmd_scan_from_xml(args: &[String]) -> Result<(), String> {
     let (written, edited) = with_tree(&sections, text)?;
     // The file is written only once it reads back to the tree the XML states.
     let (saved, back) = crate::rpf::write_and_reread_rpf9(&written)?;
-    let (reread, _) = open(&back.virtual_section, &back.physical)
+    let (reread, _) = from_sections(&back.virtual_section, &back.physical)
         .map_err(|e| format!("the written resource does not read back: {e}"))?;
     // Both trees go through the XML reader, so a value is typed alike on each side.
     let written_xml = write_meta(&reread).map_err(|e| e.to_string())?;
@@ -60,7 +60,7 @@ fn with_tree(
     sections: &Rpf9Sections,
     text: Vec<u8>,
 ) -> Result<(Rpf9Sections, MetaInstance), String> {
-    let (_, layout) = open(&sections.virtual_section, &sections.physical)
+    let (_, layout) = from_sections(&sections.virtual_section, &sections.physical)
         .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))?;
     let ContainerLayout::Rbm(rbm) = layout.container else {
         return Err("GTA VI's RBM reader gave this body no headerless layout".to_string());

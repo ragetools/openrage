@@ -31,7 +31,7 @@ pub(super) struct WaterCache(Arc<Mutex<WaterSlots>>);
 pub fn read(archive: &Path, offset: u64) -> Result<WaterData, String> {
     let file = File::open(archive).map_err(|e| e.to_string())?;
     let (_, body) = read_rpf9_body(&file, offset, BODY_LIMIT).map_err(|e| e.to_string())?;
-    WaterData::open(&body).map_err(|e| e.to_string())
+    WaterData::from_bytes(&body).map_err(|e| e.to_string())
 }
 
 /// The water of the install at `root`, read once on a worker and held: `None` until it is read, and where the install's table gives no such document or it does not read.

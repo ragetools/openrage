@@ -166,8 +166,9 @@ impl MetaDocument {
         install: crate::state::gta6::install::InstallSession,
     ) -> Result<Self, String> {
         ensure_meta_host();
-        let (instance, layout) = or_io::meta::binary::rbm::gta6::open(virtual_section, physical)
-            .map_err(|e| e.to_string())?;
+        let (instance, layout) =
+            or_io::meta::binary::rbm::gta6::from_sections(virtual_section, physical)
+                .map_err(|e| e.to_string())?;
         let parsed = or_io::meta::MetaDocument {
             instance,
             raw_bytes: Vec::new(),

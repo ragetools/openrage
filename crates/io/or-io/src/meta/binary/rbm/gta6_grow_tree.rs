@@ -17,7 +17,7 @@ use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::Value;
 use crate::meta::instance::MetaInstance;
 
-use super::gta6::{open, write_sections};
+use super::gta6::{from_sections, write_sections};
 use super::gta6_grow::{append_to_block, insert_element, remove_element, Gta6GrowError, COUNTED};
 use super::schema::{PsoType, RbmClass, RbmClassEntry, RbmModel};
 
@@ -101,7 +101,7 @@ fn grown_in_place(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u8
     for op in ops {
         apply(&mut sections, op)?;
     }
-    let (decoded, grown) = open(&sections.virtual_section, &sections.physical)?;
+    let (decoded, grown) = from_sections(&sections.virtual_section, &sections.physical)?;
     let ContainerLayout::Rbm(grown) = grown.container else {
         return Err(other(
             "the grown body no longer reads as a headerless resource",
@@ -110,7 +110,7 @@ fn grown_in_place(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u8
     let mut completed = instance.clone();
     complete(&mut completed, &decoded);
     let (v, p) = write_sections(&grown, &completed)?;
-    open(&v, &p)?;
+    from_sections(&v, &p)?;
     Ok((v, p))
 }
 
@@ -448,7 +448,7 @@ mod tests {
 
     fn opened(s: &Rpf9Sections) -> (MetaInstance, RbmLayout) {
         let (instance, MetaLayout { container, .. }) =
-            open(&s.virtual_section, &s.physical).expect("it opens");
+            from_sections(&s.virtual_section, &s.physical).expect("it opens");
         let ContainerLayout::Rbm(layout) = container else {
             panic!("a headerless RBM layout");
         };

@@ -415,7 +415,7 @@ pub fn words_of<'a>(configs: impl IntoIterator<Item = &'a Config>) -> HashSet<u6
 
 impl WorldState {
     /// The selectors of the table-form document `bytes`.
-    pub fn open(bytes: &[u8]) -> Result<Self, WorldStateError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, WorldStateError> {
         Self::read(&table::form::model_of(bytes)?)
     }
 

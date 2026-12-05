@@ -11,7 +11,7 @@ pub(crate) fn print_body(virtual_section: &[u8], physical: &[u8]) -> Result<(), 
     if !anim_scene::is_anim_scene(virtual_section) {
         return Ok(());
     }
-    let body = anim_scene::open(virtual_section, physical)
+    let body = anim_scene::from_sections(virtual_section, physical)
         .map_err(|e| format!("GTA VI's anim-scene reader refuses this body: {e}"))?;
     lines(&body, ROWS).iter().for_each(|l| println!("{l}"));
     Ok(())

@@ -15,7 +15,7 @@ use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::Value;
 use crate::meta::instance::MetaInstance;
 
-use super::gta6::{described_namespaces, open};
+use super::gta6::{described_namespaces, from_sections};
 
 const VIRTUAL: u64 = 0x5000_0000;
 const PHYSICAL: u64 = 0x6000_0000;
@@ -37,7 +37,7 @@ fn other(why: impl std::fmt::Display) -> MetaError {
 pub(super) fn write(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u8>, Vec<u8>)> {
     let mut written = laid_anew(layout, instance)?;
     for round in 0..ROUNDS {
-        let (decoded, again) = open(&written.0, &written.1)?;
+        let (decoded, again) = from_sections(&written.0, &written.1)?;
         let ContainerLayout::Rbm(again) = again.container else {
             return Err(other(
                 "the body laid out anew no longer reads as a headerless resource",
@@ -584,7 +584,7 @@ mod tests {
     }
 
     fn opened(v: &[u8], p: &[u8]) -> (MetaInstance, RbmLayout) {
-        let (instance, MetaLayout { container, .. }) = open(v, p).expect("it opens");
+        let (instance, MetaLayout { container, .. }) = from_sections(v, p).expect("it opens");
         let ContainerLayout::Rbm(layout) = container else {
             panic!("a headerless RBM layout");
         };

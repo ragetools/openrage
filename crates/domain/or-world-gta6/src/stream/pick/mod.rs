@@ -133,7 +133,7 @@ impl Bodies {
             return Err(unread("it is no resource".to_owned()));
         };
         let (virtual_section, physical) = resource.sections(&bytes);
-        let map = or_io::gta6::map::stream::open(virtual_section, physical)
+        let map = or_io::gta6::map::stream::from_sections(virtual_section, physical)
             .map_err(|e| unread(e.to_string()))?;
         Ok(super::LaidBody {
             map,

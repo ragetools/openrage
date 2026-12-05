@@ -63,9 +63,11 @@ pub(super) struct Side {
 }
 
 pub(super) fn side(sections: Rpf9Sections) -> Result<Side, String> {
-    let (tree, layout) =
-        or_io::meta::binary::rbm::gta6::open(&sections.virtual_section, &sections.physical)
-            .map_err(|e| e.to_string())?;
+    let (tree, layout) = or_io::meta::binary::rbm::gta6::from_sections(
+        &sections.virtual_section,
+        &sections.physical,
+    )
+    .map_err(|e| e.to_string())?;
     Ok(Side {
         sections,
         tree,
@@ -187,7 +189,7 @@ fn related(
         };
         let root = map::root_type(&s.virtual_section);
         if root == Some(map::C_MAP_TYPES) {
-            if let Ok(MapBody::Types(t)) = map::open(&s.virtual_section, &s.physical) {
+            if let Ok(MapBody::Types(t)) = map::from_sections(&s.virtual_section, &s.physical) {
                 archetypes.extend((t.archetypes.iter()).map(|a| (a.name_word, a.clone())));
             }
             continue;
@@ -195,7 +197,7 @@ fn related(
         if root != Some(map::C_MAP_DATA) {
             continue;
         }
-        let named = match links::open(&s.virtual_section, &s.physical) {
+        let named = match links::from_sections(&s.virtual_section, &s.physical) {
             Ok((MapBody::Data(m), Ok(Links::Data(l)))) => {
                 parents.contains(&m.name) || l.lod_parents.iter().any(|p| p.name == name)
             }
@@ -454,7 +456,7 @@ impl AppState {
             Edit::Remove(index) => (vec![*index], false),
         };
         let (name, lists, levels) =
-            match map::open(&map_sections.virtual_section, &map_sections.physical) {
+            match map::from_sections(&map_sections.virtual_section, &map_sections.physical) {
                 Ok(MapBody::Data(m)) => (
                     m.name,
                     m.prop_lists.len() + m.grass_lists.len(),
@@ -808,7 +810,7 @@ mod tests {
     fn an_edit_of_sections_that_are_no_map_is_refused_before_any_body_is_written() {
         // The refusal is the map's own read's, made before any related body is looked at.
         let s = sections(0);
-        let why = match map::open(&s.virtual_section, &s.physical) {
+        let why = match map::from_sections(&s.virtual_section, &s.physical) {
             Err(e) => e.to_string(),
             Ok(_) => panic!("four zero bytes read as a map"),
         };

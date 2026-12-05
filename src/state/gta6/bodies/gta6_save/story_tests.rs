@@ -231,7 +231,7 @@ fn record(payload: &[u8]) -> Vec<u8> {
         size_again: 0,
     };
     let payload = payload.to_vec();
-    (save::Asav { header, payload }.save()).expect("the record writes")
+    (save::Asav { header, payload }.to_bytes()).expect("the record writes")
 }
 
 #[test]
@@ -300,7 +300,7 @@ fn a_console_story_save_opens_as_its_story_and_writes_back_a_file_its_cipher_ope
     let written = doc.to_bytes().expect("writes");
     let cipher =
         SaveCipher::from_exe(&std::fs::read(exe).expect("the executable")).expect("a cipher");
-    let again = StorySave::open(&written, &cipher).expect("the tag holds");
+    let again = StorySave::from_bytes(&written, &cipher).expect("the tag holds");
     let block = (again.jsav.blocks())
         .find(|block| block.hash == story::UNLOCKS_BLOCK)
         .expect("the unlocks");
@@ -312,7 +312,7 @@ fn a_console_story_save_opens_as_its_story_and_writes_back_a_file_its_cipher_ope
     assert_eq!(again.header().slot, slot);
     assert_eq!(
         again.header().slot,
-        StorySave::open(&file0, &cipher)
+        StorySave::from_bytes(&file0, &cipher)
             .expect("opens")
             .header()
             .slot

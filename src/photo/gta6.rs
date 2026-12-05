@@ -508,7 +508,7 @@ fn kit_parts<'m>(
     let file = std::fs::File::open(&kit.archive).map_err(|e| e.to_string())?;
     let (find, bytes) = read_rpf9_body(&file, kit.offset, 64 << 20).map_err(|e| e.to_string())?;
     let sections = Rpf9Sections::of(&find, &bytes).ok_or("its catalogue is no resource")?;
-    let body = ped_catalogue::open(&sections.virtual_section, &sections.physical)
+    let body = ped_catalogue::from_sections(&sections.virtual_section, &sections.physical)
         .map_err(|e| e.to_string())?;
     let character =
         pick_character(&body, models).ok_or("no character of its catalogue wears a model found")?;

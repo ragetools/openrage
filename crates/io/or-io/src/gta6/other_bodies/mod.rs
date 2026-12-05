@@ -101,7 +101,7 @@ pub struct Gta6HeightMap {
 }
 
 impl Gta6HeightMap {
-    pub fn open(bytes: &[u8]) -> Result<Self> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         const WHAT: &str = "GTA VI height map";
         let header = bytes
             .get(..HEADER_LEN)
@@ -155,7 +155,7 @@ impl Gta6HeightMap {
     }
 
     /// Writes the 44-byte header with the carried bytes, a full span per row, then both halves.
-    pub fn save(&self) -> Result<Vec<u8>> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>> {
         const WHAT: &str = "GTA VI height map";
         let grid = &self.grid;
         let (cols, rows) = (usize::from(grid.num_cols), usize::from(grid.num_rows));
@@ -232,7 +232,7 @@ pub struct Gta6HeightGrid {
 }
 
 impl Gta6HeightGrid {
-    pub fn open(bytes: &[u8]) -> Result<Self> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         const WHAT: &str = "GTA VI height grid";
         let header = bytes
             .get(..HEADER_LEN)
@@ -300,7 +300,7 @@ impl Gta6HeightGrid {
     }
 
     /// Writes the header, each row's span packed after the rows before it, then the cells.
-    pub fn save(&self) -> Result<Vec<u8>> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>> {
         const WHAT: &str = "GTA VI height grid";
         let rows = u16::try_from(self.rows.len())
             .map_err(|_| refuse(WHAT, format!("{} rows pass u16", self.rows.len())))?;
@@ -464,7 +464,7 @@ pub struct SpanGrid {
 }
 
 impl SpanGrid {
-    pub fn open(bytes: &[u8]) -> Result<Self> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         const WHAT: &str = "GTA VI span grid";
         let head = bytes
             .get(..SPAN_GRID_HEAD)
@@ -571,7 +571,7 @@ impl SpanGrid {
     }
 
     /// Writes the head with the cell count the planes hold, the spans, then both planes.
-    pub fn save(&self) -> Result<Vec<u8>> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>> {
         let end = u16::try_from(self.spans.len())
             .ok()
             .and_then(|n| self.first_row.checked_add(n))
@@ -598,7 +598,7 @@ impl SpanGrid {
         out.extend_from_slice(&self.planes[0]);
         out.extend_from_slice(&self.planes[1]);
         // What a save writes is what an open accepts: rows, spans and the two planes' lengths.
-        Self::open(&out)?;
+        Self::from_bytes(&out)?;
         Ok(out)
     }
 }
@@ -625,7 +625,7 @@ pub struct MoveNetworkHead {
 }
 
 impl MoveNetworkHead {
-    pub fn open(bytes: &[u8]) -> Result<Self> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         const WHAT: &str = "GTA VI MoVE network";
         if bytes.get(..4) != Some(&b"MoVE"[..]) || bytes.get(4..20) != Some(&MOVE_VERSION[..]) {
             return Err(refuse(
@@ -693,7 +693,7 @@ impl MoveNetworkHead {
     }
 
     /// Writes the head with its length word computed, then the carried bytes after the root's id.
-    pub fn save(&self) -> Result<Vec<u8>> {
+    pub fn to_bytes(&self) -> Result<Vec<u8>> {
         const WHAT: &str = "GTA VI MoVE network";
         let mut out = Vec::new();
         out.extend_from_slice(b"MoVE");
@@ -739,7 +739,7 @@ pub struct EdupHead {
 }
 
 impl EdupHead {
-    pub fn open(bytes: &[u8]) -> Result<Self> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self> {
         const WHAT: &str = "GTA VI EDUP body";
         let head = bytes
             .get(..EDUP_HEAD)

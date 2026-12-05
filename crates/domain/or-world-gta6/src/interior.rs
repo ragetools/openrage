@@ -443,7 +443,7 @@ fn interiors_at(
         return None;
     };
     let (virtual_section, physical) = resource.sections(&bytes);
-    interior::open(virtual_section, physical)
+    interior::from_sections(virtual_section, physical)
         .inspect_err(|error| tracing::debug!(offset = row.offset, %error, "interiors not read"))
         .ok()
 }

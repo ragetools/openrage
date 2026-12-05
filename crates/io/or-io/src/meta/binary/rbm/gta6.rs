@@ -250,7 +250,10 @@ impl<'b> Sections<'b> {
 }
 
 /// The value tree and layout of a GTA VI headerless RBM resource, from its two inflated sections.
-pub fn open(virtual_section: &[u8], physical_section: &[u8]) -> Result<(MetaInstance, MetaLayout)> {
+pub fn from_sections(
+    virtual_section: &[u8],
+    physical_section: &[u8],
+) -> Result<(MetaInstance, MetaLayout)> {
     let _names = crate::meta::binary::hash_index::title_names();
     let (whole_virtual, whole_physical) = (padded(virtual_section), padded(physical_section));
     let (virtual_section, physical_section) = (&*whole_virtual, &*whole_physical);
@@ -594,7 +597,7 @@ mod tests {
     const ARRAY_INFO: u32 = 0x100;
 
     fn open_body(b: &Body) -> Result<(MetaInstance, MetaLayout)> {
-        open(&b.virtual_section, &b.physical_section)
+        from_sections(&b.virtual_section, &b.physical_section)
     }
 
     #[cfg(feature = "gta6")]
@@ -619,7 +622,7 @@ mod tests {
         let (v, p) = write_sections(rbm, &instance).expect("it writes");
         assert_ne!(v, b.virtual_section);
         assert_ne!(p, b.physical_section);
-        let (again, layout) = open(&v, &p).expect("it reads back");
+        let (again, layout) = from_sections(&v, &p).expect("it reads back");
         assert_eq!(again, instance);
         let ContainerLayout::Rbm(rbm) = &layout.container else {
             panic!("an RBM layout");
@@ -738,7 +741,7 @@ mod tests {
         let b = body();
         for len in 0..b.virtual_section.len().min(ELEMENTS + 16) {
             assert!(
-                open(&b.virtual_section[..len], &b.physical_section).is_err(),
+                from_sections(&b.virtual_section[..len], &b.physical_section).is_err(),
                 "{len} virtual bytes read"
             );
         }
@@ -746,7 +749,7 @@ mod tests {
         let whole = b.physical_section.len();
         for len in (0..whole).filter(|len| len.next_multiple_of(16) < whole) {
             assert!(
-                open(&b.virtual_section, &b.physical_section[..len]).is_err(),
+                from_sections(&b.virtual_section, &b.physical_section[..len]).is_err(),
                 "{len} physical bytes read"
             );
         }
@@ -759,7 +762,7 @@ mod tests {
         // The physical block ends with 0.75's four bytes; one is dropped and read back as zero.
         let mut p = b.physical_section.clone();
         let last = p.pop().expect("a byte");
-        let (short, layout) = open(&b.virtual_section, &p).expect("it reads");
+        let (short, layout) = from_sections(&b.virtual_section, &p).expect("it reads");
         let Value::Pointer(Some(pointed)) = &short.fields[4].1 else {
             panic!("a pointer");
         };

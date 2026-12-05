@@ -192,7 +192,7 @@ fn root_of(bytes: &[u8], wanted: u32) -> Result<MetaInstance, TerrainTileError> 
 
 impl TileBounds {
     /// The bounds of the document `bytes`.
-    pub fn open(bytes: &[u8]) -> Result<Self, TerrainTileError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, TerrainTileError> {
         Self::from_tree(&root_of(bytes, TILE_BOUNDS)?)
     }
 
@@ -225,7 +225,7 @@ impl TileBounds {
 
 impl TileMaterial {
     /// The material of the document `bytes`.
-    pub fn open(bytes: &[u8]) -> Result<Self, TerrainTileError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, TerrainTileError> {
         Self::from_tree(&root_of(bytes, TILE_MATERIAL)?)
     }
 

@@ -9,12 +9,14 @@ fn edup(count: u32, rest: &[u8]) -> Vec<u8> {
 }
 
 fn refusal(bytes: &[u8]) -> String {
-    EdupHead::open(bytes).expect_err("refused").to_string()
+    EdupHead::from_bytes(bytes)
+        .expect_err("refused")
+        .to_string()
 }
 
 #[test]
 fn a_counted_head_reads_its_count_and_payload_length_and_no_length_word() {
-    let head = EdupHead::open(&edup(33, &[0xA5; 1540])).expect("reads");
+    let head = EdupHead::from_bytes(&edup(33, &[0xA5; 1540])).expect("reads");
     assert_eq!(
         head,
         EdupHead {
@@ -24,8 +26,18 @@ fn a_counted_head_reads_its_count_and_payload_length_and_no_length_word() {
         }
     );
     // A counted head checks no width: 228 is 4 x 57, 1,540 is no multiple of 33.
-    assert_eq!(EdupHead::open(&edup(4, &[0; 228])).expect("reads").count, 4);
-    assert_eq!(EdupHead::open(&edup(7, &[])).expect("reads").payload_len, 0);
+    assert_eq!(
+        EdupHead::from_bytes(&edup(4, &[0; 228]))
+            .expect("reads")
+            .count,
+        4
+    );
+    assert_eq!(
+        EdupHead::from_bytes(&edup(7, &[]))
+            .expect("reads")
+            .payload_len,
+        0
+    );
 }
 
 #[test]

@@ -161,7 +161,7 @@ pub(crate) fn remove(
 
 /// Whether the map body `sections` names the map `name` as a level-of-detail parent, or is the map named `parent`.
 fn names(sections: &Rpf9Sections, name: u32, parent: Option<u32>) -> bool {
-    match links::open(&sections.virtual_section, &sections.physical) {
+    match links::from_sections(&sections.virtual_section, &sections.physical) {
         Ok((MapBody::Data(m), Ok(Links::Data(l)))) => {
             Some(m.name) == parent || l.lod_parents.iter().any(|p| p.name == name)
         }
@@ -209,7 +209,7 @@ impl AppState {
         };
         let sections = meta.headerless_sections().ok_or_else(not_read)??;
         let mut revisions = vec![(path.clone(), meta.revision())];
-        let name = match map::open(&sections.virtual_section, &sections.physical) {
+        let name = match map::from_sections(&sections.virtual_section, &sections.physical) {
             Ok(MapBody::Data(m)) => {
                 crate::state::gta6_world_edit::held_at_its_place(&picked, m.entities.get(place))?;
                 m.name

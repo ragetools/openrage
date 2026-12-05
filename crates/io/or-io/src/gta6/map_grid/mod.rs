@@ -47,7 +47,7 @@ fn le64(bytes: &[u8], at: usize) -> u64 {
 
 /// The regions a list states, in the order it states them; refused where the bytes are no list.
 pub fn read(bytes: &[u8]) -> Result<Vec<Region>, MapGridError> {
-    let body = Body::open(bytes)?;
+    let body = Body::from_bytes(bytes)?;
     let no = MapGridError::NotAList;
     let mut roots = body.blocks.iter().filter(|b| b.class == REGION_LIST);
     let (Some(root), None) = (roots.next(), roots.next()) else {

@@ -147,7 +147,7 @@ fn fixture_of(install: PathBuf) -> Fixture {
         paths.push(body_path(&archive, row.offset, BodyView::Headerless));
         rows.push(row);
         let streamed =
-            or_io::gta6::map::stream::open(&sections.virtual_section, &sections.physical);
+            or_io::gta6::map::stream::from_sections(&sections.virtual_section, &sections.physical);
         maps.push(streamed.expect("the streamer reads the body"));
     }
     let archetypes: Vec<(u64, f32, Option<u64>)> = [1, 2, 3, 4, 5, 9]

@@ -122,7 +122,7 @@ fn broken(why: impl Into<String>) -> WaterError {
 
 impl WaterData {
     /// The water the table-form document `bytes` holds.
-    pub fn open(bytes: &[u8]) -> Result<Self, WaterError> {
+    pub fn from_bytes(bytes: &[u8]) -> Result<Self, WaterError> {
         Self::read(&table::form::model_of(bytes).map_err(WaterError::Model)?)
     }
 

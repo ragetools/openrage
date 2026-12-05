@@ -15,7 +15,7 @@ pub(in crate::state) fn payload(
     platform: or_io::Platform,
     bytes: &[u8],
 ) -> Result<DocPayload, String> {
-    let file = Sgd5File::open(bytes, platform)
+    let file = Sgd5File::from_bytes(bytes, platform)
         .map_err(|e| tr!("GTA VI's SGD5 reader does not read this body: {e}", e = e))?;
     let text = lines(&file).join("\n");
     Ok(crate::state::document_io::text_payload(

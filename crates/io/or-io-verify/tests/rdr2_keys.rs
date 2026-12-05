@@ -222,7 +222,7 @@ fn a_resource_opens_as_the_bytes_its_flags_state() {
                 }
                 let result = a
                     .read_entry(node.entry_index())
-                    .and_then(|bytes| Rsc8::open(&bytes));
+                    .and_then(|bytes| Rsc8::from_bytes(&bytes));
                 match result {
                     Ok(_) => opened += 1,
                     Err(e) => {

@@ -624,7 +624,7 @@ fn animation(find: &Rpf9ScanFind, bytes: &[u8]) -> Result<DocPayload, String> {
     if !matches!(find.kind, Rpf9BodyKind::StoredRsc8 { .. }) {
         return read(bytes);
     }
-    let rsc = or_io::container::rpf::rsc8::Rsc8::open(bytes).map_err(|e| e.to_string())?;
+    let rsc = or_io::container::rpf::rsc8::Rsc8::from_bytes(bytes).map_err(|e| e.to_string())?;
     read(&rsc.data()[..rsc.virtual_size().min(rsc.data().len())])
 }
 

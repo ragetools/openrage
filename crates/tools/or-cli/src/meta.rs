@@ -122,7 +122,7 @@ fn gta6_headerless(bytes: &[u8]) -> Option<Result<MetaInstance, String>> {
             ));
         }
         ensure_meta_host();
-        gta6::open(bytes, &[])
+        gta6::from_sections(bytes, &[])
             .map(|(instance, _)| instance)
             .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))
     };

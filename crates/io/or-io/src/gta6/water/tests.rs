@@ -56,7 +56,7 @@ fn the_quads_of_a_document_are_read_with_their_heights_and_corners() {
         2,
         QUAD,
     );
-    let water = WaterData::open(&bytes).expect("a water document");
+    let water = WaterData::from_bytes(&bytes).expect("a water document");
     assert_eq!(water.quads.len(), 2);
     let first = water.quads[0];
     assert_eq!((first.min, first.max), ([-10, -20], [30, 40]));
@@ -139,11 +139,11 @@ fn every_changed_byte_is_read_or_refused_and_never_a_panic() {
         QUAD,
     );
     crate::gta6::mutated_tests::every_change(&bytes, |bytes| {
-        let _ = WaterData::open(bytes);
+        let _ = WaterData::from_bytes(bytes);
     });
     // The border is read only from a body that declares it.
     let bordered = body(&bordered_classes(), &[(WATER_DATA, bordered_root())], 1);
     crate::gta6::mutated_tests::every_change(&bordered, |bytes| {
-        let _ = WaterData::open(bytes);
+        let _ = WaterData::from_bytes(bytes);
     });
 }

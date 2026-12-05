@@ -370,7 +370,7 @@ impl AppState {
             parsed.instance = tree;
         }
         let after = side(edited.headerless_sections().ok_or_else(not_read)??)?;
-        match map::open(&after.sections.virtual_section, &after.sections.physical) {
+        match map::from_sections(&after.sections.virtual_section, &after.sections.physical) {
             Ok(MapBody::Types(_)) => {}
             Ok(MapBody::Data(_)) => {
                 return Err(tr!("The edited map types body does not read back as one.").to_string())

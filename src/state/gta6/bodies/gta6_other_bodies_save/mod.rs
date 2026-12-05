@@ -31,13 +31,13 @@ pub(in crate::state) fn edited(
     let write: Arc<Write> = Arc::new(move || {
         let stored = crate::state::rpf9_scan::extracted_body(&install, &archive, offset)?;
         if OtherBody::of(&stored, stored.len() as u64) == Some(OtherBody::HeightGrid) {
-            let mut body = Gta6HeightGrid::open(&stored).map_err(|e| e.to_string())?;
+            let mut body = Gta6HeightGrid::from_bytes(&stored).map_err(|e| e.to_string())?;
             body.set_height_map(&grid).map_err(|e| e.to_string())?;
-            return body.save().map_err(|e| e.to_string());
+            return body.to_bytes().map_err(|e| e.to_string());
         }
-        let mut map = Gta6HeightMap::open(&stored).map_err(|e| e.to_string())?;
+        let mut map = Gta6HeightMap::from_bytes(&stored).map_err(|e| e.to_string())?;
         map.grid = grid.clone();
-        map.save().map_err(|e| e.to_string())
+        map.to_bytes().map_err(|e| e.to_string())
     });
     Some(Ok(EditedSave::Written(write)))
 }
@@ -119,8 +119,9 @@ mod tests {
         let saved = dir.path().join("saved.hmap");
         assert!(state.save_active_document_as(saved.clone()));
         finished(&mut state);
-        let read = Gta6HeightMap::open(&std::fs::read(&saved).expect("the file")).expect("opens");
-        let mut expected = Gta6HeightMap::open(&pamh()).expect("opens");
+        let read =
+            Gta6HeightMap::from_bytes(&std::fs::read(&saved).expect("the file")).expect("opens");
+        let mut expected = Gta6HeightMap::from_bytes(&pamh()).expect("opens");
         expected.grid.max[4] = 200;
         expected.grid.min[1] = 3;
         assert_eq!(read, expected);
@@ -186,7 +187,7 @@ mod tests {
         finished(&mut state);
         let said: Vec<_> = state.toasts.iter().map(|t| t.message.clone()).collect();
         let out = std::fs::read(&saved).unwrap_or_else(|e| panic!("{e}: {said:?}"));
-        let read = Gta6HeightGrid::open(&out).expect("opens as a height grid");
+        let read = Gta6HeightGrid::from_bytes(&out).expect("opens as a height grid");
         assert_eq!(read.height_map().expect("a height map"), edited);
         assert_eq!(read.carried, u32::from_le_bytes([4, 0xA1, 0xB2, 0xC3]));
     }

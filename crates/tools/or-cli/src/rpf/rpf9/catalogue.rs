@@ -275,7 +275,7 @@ fn triple(v: [f32; 3]) -> String {
 
 /// One line per archetype of a map types body; `None` where the body is not one.
 fn archetype_lines(sections: &Rpf9Sections, source: &str) -> Option<Vec<String>> {
-    match map::open(&sections.virtual_section, &sections.physical) {
+    match map::from_sections(&sections.virtual_section, &sections.physical) {
         Ok(MapBody::Types(types)) => Some(
             types
                 .archetypes
@@ -381,7 +381,7 @@ fn ped_lines(sections: &Rpf9Sections, kit: &str, source: &str) -> Option<Vec<Str
     if !ped_catalogue::is_ped_catalogue(v) {
         return None;
     }
-    let body = ped_catalogue::open(v, p).ok()?;
+    let body = ped_catalogue::from_sections(v, p).ok()?;
     let vocabulary = crate::gta6::names::vocabulary();
     Some(
         (body.characters())

@@ -499,8 +499,8 @@ fn pso_edit(library: &SchemaLibrary, keys: &GtaViKeys, original: &[u8]) -> Resul
 }
 
 fn meta_edit(original: &[u8], s: &Rpf9Sections) -> Result<Edits, String> {
-    let (mut instance, layout) =
-        headerless_meta::open(&s.virtual_section, &s.physical).map_err(|e| e.to_string())?;
+    let (mut instance, layout) = headerless_meta::from_sections(&s.virtual_section, &s.physical)
+        .map_err(|e| e.to_string())?;
     let ContainerLayout::Rbm(rbm) = &layout.container else {
         return Err("it opens as no RBM layout".into());
     };

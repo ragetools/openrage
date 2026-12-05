@@ -143,7 +143,7 @@ impl Census {
 
     /// Open the map types body `sections`, then save it with a pair added and with one removed.
     fn body(&mut self, sections: &Rpf9Sections) {
-        let opened = headerless::open(&sections.virtual_section, &sections.physical);
+        let opened = headerless::from_sections(&sections.virtual_section, &sections.physical);
         let (tree, layout) = match opened {
             Ok((tree, layout)) => match layout.container {
                 ContainerLayout::Rbm(layout) => (tree, layout),
@@ -181,7 +181,7 @@ impl Census {
             }
             let outcome = match write_grown(&layout, &edited) {
                 Ok((v, p)) => {
-                    let back = headerless::open(&v, &p).map(|(back, _)| pairs_in(&back));
+                    let back = headerless::from_sections(&v, &p).map(|(back, _)| pairs_in(&back));
                     match back.ok() == Some(want) {
                         true => "taken, and read back".to_string(),
                         false => "taken, and read back wrong".to_string(),

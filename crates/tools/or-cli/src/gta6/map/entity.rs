@@ -70,7 +70,7 @@ pub(crate) fn cmd_map_entity(args: &[String]) -> Result<(), String> {
     let offset = crate::rpf::parse_offset(offset)?;
     let file = File::open(path.as_str()).map_err(|e| format!("open({path}): {e}"))?;
     let target = body_at(&file, offset, limit)?;
-    let Ok(MapBody::Data(m)) = map::open(&target.virtual_section, &target.physical) else {
+    let Ok(MapBody::Data(m)) = map::from_sections(&target.virtual_section, &target.physical) else {
         return Err(format!("the body at {offset:#X} is no CMapData that reads"));
     };
     let parent = |k: usize| -> Result<Option<u32>, String> {
@@ -254,7 +254,7 @@ fn related(
         let s = body_at(file, at, limit).map_err(unknown)?;
         let root = map::root_type(&s.virtual_section);
         if root == Some(map::C_MAP_TYPES) {
-            if let Ok(MapBody::Types(t)) = map::open(&s.virtual_section, &s.physical) {
+            if let Ok(MapBody::Types(t)) = map::from_sections(&s.virtual_section, &s.physical) {
                 archetypes.extend((t.archetypes.iter()).map(|a| (a.name_word, a.clone())));
             }
             continue;
@@ -262,7 +262,7 @@ fn related(
         if root != Some(map::C_MAP_DATA) {
             continue;
         }
-        let named = match links::open(&s.virtual_section, &s.physical) {
+        let named = match links::from_sections(&s.virtual_section, &s.physical) {
             Ok((MapBody::Data(m), Ok(Links::Data(l)))) => {
                 parents.contains(&m.name) || l.lod_parents.iter().any(|p| p.name == name)
             }
@@ -280,7 +280,7 @@ fn related(
 /// `s` as a loose resource, once it reads back as a map.
 fn loose(s: &Rpf9Sections) -> Result<Vec<u8>, String> {
     let (saved, back) = crate::rpf::write_and_reread_rpf9(s)?;
-    match map::open(&back.virtual_section, &back.physical) {
+    match map::from_sections(&back.virtual_section, &back.physical) {
         Ok(MapBody::Data(_)) => Ok(saved),
         Ok(MapBody::Types(_)) => Err("the written map reads back as map types".to_string()),
         Err(e) => Err(format!("the written map does not read back: {e}")),

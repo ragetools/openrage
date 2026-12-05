@@ -682,7 +682,7 @@ fn extract_converts_each_gta_vi_body_as_the_verb_of_its_kind_does_and_stores_the
 #[test]
 fn a_scanned_headerless_metadata_body_takes_its_edited_xml_into_a_loose_resource() {
     use or_io::container::rpf::{read_rpf9_body, write_rpf9_resource, Rpf9Sections};
-    use or_io::meta::binary::rbm::gta6::open;
+    use or_io::meta::binary::rbm::gta6::from_sections;
     use or_io::meta::Value;
     use std::io::Cursor;
 
@@ -703,7 +703,7 @@ fn a_scanned_headerless_metadata_body_takes_its_edited_xml_into_a_loose_resource
     };
     let stored = sections(bytes, 0x1000);
     let value = |s: &Rpf9Sections| {
-        let (tree, _) = open(&s.virtual_section, &s.physical).expect("it opens");
+        let (tree, _) = from_sections(&s.virtual_section, &s.physical).expect("it opens");
         tree.fields[0].1.clone()
     };
 

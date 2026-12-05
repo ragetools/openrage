@@ -56,7 +56,7 @@ pub(crate) fn cmd_scan_frame_pass(args: &[String]) -> Result<(), String> {
     let (_, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
     let platform = or_io::container::rpf::rpf9_platform_of(std::path::Path::new(path))
         .unwrap_or(or_io::Platform::XboxSeries);
-    let container = Sgd5File::open(&bytes, platform)
+    let container = Sgd5File::from_bytes(&bytes, platform)
         .map_err(|e| format!("the SGD5 container at {offset:#X} does not read: {e}"))?;
     if let Some(name) = step {
         let program = gta6_step_program(&container, &name)?;

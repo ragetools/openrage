@@ -323,7 +323,7 @@ fn check(mut args: Vec<String>, out: Option<PathBuf>) -> Result<(), String> {
         _ => return Err("usage: rdna-devices <ARCHIVE.rpf> <OFFSET> [--out <REPORT.json>], or --merge <REPORT.json>...".into()),
     };
     if list {
-        let file = or_io::gta5::shaders::sgd5::Sgd5File::open(&body, platform)
+        let file = or_io::gta5::shaders::sgd5::Sgd5File::from_bytes(&body, platform)
             .map_err(|e| e.to_string())?;
         print!("{}", rdna_devices::listing(&file, &body));
         return Ok(());

@@ -608,7 +608,7 @@ pub(in crate::state) fn learn_effects(
     bytes: &[u8],
     platform: or_io::Platform,
 ) -> Result<usize, String> {
-    let file = Sgd5File::open(bytes, platform).map_err(|e| e.to_string())?;
+    let file = Sgd5File::from_bytes(bytes, platform).map_err(|e| e.to_string())?;
     let learned = shader_definitions("gta6", "gta6", std::slice::from_ref(&file));
     let count = learned.shaders.len();
     let fresh: HashSet<u32> = learned.shaders.iter().map(|s| s.name_hash).collect();

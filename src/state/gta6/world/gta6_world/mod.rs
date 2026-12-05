@@ -246,7 +246,7 @@ pub(in crate::state) fn keep(
     match kind {
         WorldKind::MapData | WorldKind::MapTypes => {
             let body = crate::state::gta6_map::opened_map(&gta6.world, path).and_then(Result::ok);
-            let found = lights::open(virtual_section, physical).ok();
+            let found = lights::from_sections(virtual_section, physical).ok();
             let mut world = world(&gta6.world);
             match (body.as_deref(), &found) {
                 (Some(MapBody::Data(m)), _) => world.index(path, m),
@@ -259,7 +259,7 @@ pub(in crate::state) fn keep(
             }
         }
         WorldKind::LaneNodes | WorldKind::LaneLinks | WorldKind::LaneJunctions => {
-            if let Ok(body) = lanes::open(virtual_section, physical) {
+            if let Ok(body) = lanes::from_sections(virtual_section, physical) {
                 world(&gta6.world).lanes.keep(body);
             }
         }
@@ -276,7 +276,7 @@ pub(in crate::state) fn keep_searched_types(
     virtual_section: &[u8],
     physical: &[u8],
 ) {
-    if let Ok(found) = lights::open(virtual_section, physical) {
+    if let Ok(found) = lights::from_sections(virtual_section, physical) {
         if !found.effects.is_empty() {
             world(session).keep_archetype_lights(types, &found);
         }

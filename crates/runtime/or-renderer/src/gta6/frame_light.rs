@@ -152,7 +152,7 @@ fn programs(archive: &Path) -> Result<Programs, String> {
             read_rpf9_body(&file, find.offset, CONTAINER_LIMIT).map_err(|e| e.to_string())?;
         let platform =
             or_io::container::rpf::rpf9_platform_of(archive).unwrap_or(or_io::Platform::XboxSeries);
-        let container = Sgd5File::open(&bytes, platform).map_err(|e| e.to_string())?;
+        let container = Sgd5File::from_bytes(&bytes, platform).map_err(|e| e.to_string())?;
         let read = |(program, effect): (&Sgd5Program, &Sgd5Table)| -> Result<Program, String> {
             let stream = (bytes.get(program.stream.clone()))
                 .ok_or_else(|| format!("{} lies past its container", program.name))?;

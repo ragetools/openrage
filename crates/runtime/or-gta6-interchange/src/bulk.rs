@@ -823,7 +823,7 @@ fn resource_converted(
     ) && bytes.get(0x10..0x14) == Some(b"0DRP")
     {
         ensure_meta_host();
-        let instance = or_io::meta::binary::rbm::gta6::open(virtual_section, physical)
+        let instance = or_io::meta::binary::rbm::gta6::from_sections(virtual_section, physical)
             .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))?
             .0;
         let xml = or_io::meta::write_meta(&instance).map_err(|e| e.to_string())?;
