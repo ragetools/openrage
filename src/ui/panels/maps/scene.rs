@@ -22,6 +22,7 @@ use crate::state::workbench::{Pick, PickKind, Preview};
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
 use crate::ui::commands::Action;
+use crate::ui::panels::viewport::camera_inputs;
 use crate::ui::theme;
 
 /// The least the 3D view is drawn when the dock is far too short for everything.
@@ -109,25 +110,6 @@ fn tools(ui: &mut egui::Ui, state: &mut AppState) {
         );
         named(floor, tr!("Ground height in metres"));
     });
-}
-
-/// The camera inputs a pointer over the view makes when it is not on a handle.
-fn camera_inputs(ui: &egui::Ui, response: &egui::Response) -> CameraInputs {
-    let mut inputs = CameraInputs::default();
-    if response.dragged_by(egui::PointerButton::Middle)
-        || (response.dragged_by(egui::PointerButton::Primary) && ui.input(|i| i.modifiers.shift))
-    {
-        inputs.pan = response.drag_delta();
-    } else if response.dragged_by(egui::PointerButton::Primary) {
-        inputs.orbit = response.drag_delta();
-    }
-    if response.hovered() {
-        let scroll = ui.input(|i| i.smooth_scroll_delta);
-        if scroll.y != 0.0 {
-            inputs.zoom = (scroll.y / 80.0).clamp(-2.0, 2.0);
-        }
-    }
-    inputs
 }
 
 /// The pose a key moves the entity to: the arrows and Page Up and Down move a step (ten with Shift), the brackets turn about the vertical.

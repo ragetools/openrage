@@ -37,8 +37,7 @@ fn make_params<'a>(
         emitter_matrix: Mat4::IDENTITY,
         effect_velocity: Vec3::ZERO,
         emitter_velocity: Vec3::ZERO,
-        gravity: 0.0,
-        wind_velocity: Vec3::ZERO,
+        world: or_simulation::manager::WorldHooks::default(),
         random: rand,
         ptx_random_table: ptx_table,
         evo_list: None,
@@ -54,16 +53,8 @@ fn make_params<'a>(
         attractor_geometry: AttractorGeometry::default(),
         effect_colour_tint_override: Vec4::ONE,
         effect_rgba_rand_index: 0,
-        collision_bvh: None,
-        river_field: None,
-        wind_field: None,
-        wall_time_seconds: 0.0,
         real_dt: dt,
-        water_field: None,
-        water_z_camera: 0.0,
-        air_resistance: 1.0,
         lod_alpha_mult: 1.0,
-        sinks: or_simulation::PtfxSinks::none(),
         effect_spawner_trigger_ratio: -1.0,
     }
 }
@@ -166,7 +157,7 @@ fn wind_outside_low_lod_is_no_op() {
     let rand = RandomTable::new();
     let ptx_table = PtxRandomTable::default();
     let mut params = make_params(&rule, &effect, &emitter, &rand, &ptx_table, 1.0 / 60.0);
-    params.wind_velocity = Vec3::new(50.0, 0.0, 0.0);
+    params.world.wind_velocity = Vec3::new(50.0, 0.0, 0.0);
     params.camera_pos = Vec3::ZERO;
     w.update_point(0, &mut buf, &params);
     assert_eq!(
@@ -217,7 +208,7 @@ fn update_culled_effect_freezes_clock() {
     let random = RandomTable::default();
     let ptx = PtxRandomTable::default();
     eff.set_camera_pos(Vec3::new(100.0, 0.0, 0.0));
-    eff.update_with_world(0.5, &random, &ptx, 0.0, Vec3::ZERO, None, None);
+    eff.update(0.5, &random, &ptx, 0.0, Vec3::ZERO);
     assert!(eff.is_update_culled, "should be update-culled");
     assert!(
         eff.time_seconds < 1e-5,

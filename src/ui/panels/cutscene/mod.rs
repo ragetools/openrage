@@ -7,11 +7,11 @@ use std::sync::Arc;
 
 use or_renderer::ShadingMode;
 
-use crate::render::viewport::CameraInputs;
 use crate::render::RenderBridge;
 use crate::state::cutscene::{is_cutscene, Reading};
 use crate::state::{AppState, DocumentId};
 use crate::ui::panels;
+use crate::ui::panels::viewport::camera_inputs;
 use crate::ui::theme;
 use crate::ui::timeline::TimelineState;
 
@@ -164,20 +164,7 @@ fn draw_view(
     }
     state.panels.get_or_default_mut::<View>().written = written;
 
-    let mut inputs = CameraInputs::default();
-    if response.dragged_by(egui::PointerButton::Middle)
-        || (response.dragged_by(egui::PointerButton::Primary) && ui.input(|i| i.modifiers.shift))
-    {
-        inputs.pan = response.drag_delta();
-    } else if response.dragged_by(egui::PointerButton::Primary) {
-        inputs.orbit = response.drag_delta();
-    }
-    if response.hovered() {
-        let scroll = ui.input(|i| i.smooth_scroll_delta);
-        if scroll.y != 0.0 {
-            inputs.zoom = (scroll.y / 80.0).clamp(-2.0, 2.0);
-        }
-    }
+    let inputs = camera_inputs(ui, &response);
     let moved =
         inputs.orbit != egui::Vec2::ZERO || inputs.pan != egui::Vec2::ZERO || inputs.zoom != 0.0;
     // Moving the view takes it off the cutscene's camera.

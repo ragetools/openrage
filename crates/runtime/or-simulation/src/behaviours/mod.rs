@@ -50,7 +50,7 @@ pub use liquid::{Liquid, LiquidBatch, LiquidEmit, LiquidPool};
 pub use matrix_weight::MatrixWeight;
 pub use noise::Noise;
 pub use pause::Pause;
-pub use river::{ConstantRiverField, River, RiverField};
+pub use river::River;
 pub use rotation::{Rotation, RotationSpeed};
 pub use size::Size;
 pub use velocity::Velocity;
@@ -217,8 +217,10 @@ mod fire_stub_tests {
             emitter_matrix: glam::Mat4::IDENTITY,
             effect_velocity: glam::Vec3::ZERO,
             emitter_velocity: glam::Vec3::ZERO,
-            gravity: 0.0,
-            wind_velocity: glam::Vec3::ZERO,
+            world: crate::manager::WorldHooks {
+                sinks,
+                ..crate::manager::WorldHooks::default()
+            },
             random,
             ptx_random_table: ptx_table,
             evo_list: None,
@@ -234,16 +236,8 @@ mod fire_stub_tests {
             attractor_geometry: crate::behaviour::AttractorGeometry::default(),
             effect_colour_tint_override: glam::Vec4::ONE,
             effect_rgba_rand_index: 0,
-            collision_bvh: None,
-            river_field: None,
-            wind_field: None,
-            wall_time_seconds: 0.0,
             real_dt: 0.0,
-            water_field: None,
-            water_z_camera: 0.0,
-            air_resistance: 1.0,
             lod_alpha_mult: 1.0,
-            sinks,
             effect_spawner_trigger_ratio: -1.0,
         }
     }

@@ -108,12 +108,6 @@ fn utc(seconds: u64) -> String {
     )
 }
 
-/// Whether `path` sits under the lane root of the checkout beside it.
-#[allow(dead_code)]
-pub fn is_lane(path: &Path) -> bool {
-    path.join(MARKER).exists()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

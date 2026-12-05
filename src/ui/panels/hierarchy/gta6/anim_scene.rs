@@ -8,9 +8,8 @@ pub(crate) fn draw_gta6_anim_scene(
     state: &AppState,
     doc_id: DocumentId,
 ) -> bool {
-    let read = state
-        .document(doc_id)
-        .and_then(crate::ui::panels::gta6_anim_scene::of);
+    let read = (state.document(doc_id))
+        .and_then(|doc| crate::ui::panels::gta6_anim_scene::of(&state.gta6.reads, doc));
     let Some(read) = read else {
         return false;
     };

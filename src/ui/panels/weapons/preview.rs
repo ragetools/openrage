@@ -7,11 +7,11 @@
 use or_weapons::assemble::assemble;
 
 use super::WeaponsUi;
-use crate::render::viewport::CameraInputs;
 use crate::render::RenderBridge;
 use crate::state::workbench::{ViewMode, WeaponsWork};
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
+use crate::ui::panels::viewport::camera_inputs;
 use crate::ui::theme;
 
 /// The least the 3D view is drawn when the dock is far too short for everything.
@@ -146,20 +146,7 @@ fn view(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderBridg
     bridge.refresh_dressed_as(state.workbench.weapons().preview_scene(), mode.channel());
     bridge.refresh_lines(state);
 
-    let mut inputs = CameraInputs::default();
-    if response.dragged_by(egui::PointerButton::Middle)
-        || (response.dragged_by(egui::PointerButton::Primary) && ui.input(|i| i.modifiers.shift))
-    {
-        inputs.pan = response.drag_delta();
-    } else if response.dragged_by(egui::PointerButton::Primary) {
-        inputs.orbit = response.drag_delta();
-    }
-    if response.hovered() {
-        let scroll = ui.input(|i| i.smooth_scroll_delta);
-        if scroll.y != 0.0 {
-            inputs.zoom = (scroll.y / 80.0).clamp(-2.0, 2.0);
-        }
-    }
+    let inputs = camera_inputs(ui, &response);
     bridge.push_inputs(inputs);
 
     match bridge.texture_id() {

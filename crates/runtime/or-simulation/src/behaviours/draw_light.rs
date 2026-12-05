@@ -47,7 +47,7 @@ impl BehaviourImpl for DrawLight {
             self.data.casts_shadows,
         );
 
-        if let Some(sink) = params.sinks.light {
+        if let Some(sink) = params.world.sinks.light {
             // The intensity curve states the falloff exponent as its third and fourth numbers, the range curve the cone's angle
             let falloff = intensity_v.z + (intensity_v.w - intensity_v.z) * bias;
             let angle = range_v.z + (range_v.w - range_v.z) * bias;

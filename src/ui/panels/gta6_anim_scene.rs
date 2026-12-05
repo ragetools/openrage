@@ -1,8 +1,7 @@
 //! A scanned GTA VI anim scene's timeline, above its metadata view: the scene's own events as the
 //! top row, then a row per entity, each event a span from its start to its end. Read only.
 
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::gta6::anim_scene::{self, AnimSceneBody, Event, Scene};
 use or_io::meta::binary::rbm::schema::RbmModel;
@@ -11,6 +10,7 @@ use or_io::meta::MetaInstance;
 use or_transport::{TimeRange, Transport};
 
 use crate::state::{AppState, DocPayload, Document, DocumentId};
+use crate::ui::panels::gta6_reads::Gta6Reads;
 use crate::ui::theme;
 use crate::ui::timeline::{
     self, ChannelRow, RowEvents, RowId, RowKind, SpanEvent, TimelineSource, TimelineState,
@@ -40,19 +40,11 @@ pub(crate) fn holds_one(doc: &Document) -> bool {
     scene_model(doc).is_some()
 }
 
-type Typed = BTreeMap<DocumentId, (u64, Result<Arc<AnimSceneBody>, String>)>;
-
-/// What each document's tree was last typed to, at the tree's revision.
-// ponytail: one map for the whole app, which no close empties, typed on the UI thread once per revision; a worker if a scene's size makes that frame hitch.
-fn typed() -> MutexGuard<'static, Typed> {
-    static TYPED: Mutex<Typed> = Mutex::new(BTreeMap::new());
-    TYPED.lock().unwrap_or_else(|p| p.into_inner())
-}
-
 /// The anim scene the value tree of `doc` states, or why it is refused; `None` for any other document.
-pub(crate) fn of(doc: &Document) -> Option<Result<Arc<AnimSceneBody>, String>> {
+// ponytail: typed on the UI thread once per revision; a worker if a scene's size makes that frame hitch.
+pub(crate) fn of(reads: &Gta6Reads, doc: &Document) -> Option<Result<Arc<AnimSceneBody>, String>> {
     let (model, tree, revision) = scene_model(doc)?;
-    let mut typed = typed();
+    let mut typed = reads.typed();
     if let Some((_, read)) = typed.get(&doc.id).filter(|(at, _)| *at == revision) {
         return Some(read.clone());
     }
@@ -186,7 +178,7 @@ impl TimelineSource for SceneTimeline {
 
 /// Draw the timeline of the anim scene the document `doc_id` holds; whether it holds one.
 pub(crate) fn draw(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) -> bool {
-    let read = state.document(doc_id).and_then(of);
+    let read = (state.document(doc_id)).and_then(|doc| of(&state.gta6.reads, doc));
     let body = match read {
         None => return false,
         Some(Ok(body)) => body,

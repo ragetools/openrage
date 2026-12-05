@@ -655,6 +655,7 @@ impl AppState {
         self.textures.clear_for_document(id);
         self.closed_documents.push(id);
         self.sim.forget_doc(id);
+        self.gta6.reads.forget(id);
 
         if let Some(binding) = removed_binding {
             if let Some(parent) = self.document_mut(binding.parent_doc_id) {

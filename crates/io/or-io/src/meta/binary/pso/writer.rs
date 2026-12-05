@@ -78,7 +78,7 @@ pub fn write_with_coverage(
     let real = encode(layout, instance, None)?;
     let poisoned = encode(layout, instance, Some(POISON))?;
 
-    let (start, len) = psin_span(layout, &real)?;
+    let (start, len) = psin_span(layout)?;
     let mut report = CoverageReport {
         untouched: Vec::new(),
         total_bytes: len,
@@ -101,7 +101,7 @@ pub fn write_with_coverage(
     Ok((real, report))
 }
 
-fn psin_span(layout: &PsoLayout, out: &[u8]) -> Result<(usize, usize)> {
+fn psin_span(layout: &PsoLayout) -> Result<(usize, usize)> {
     let mut offset = 0usize;
     for ident in &layout.section_order {
         let len = match ident {
@@ -117,7 +117,6 @@ fn psin_span(layout: &PsoLayout, out: &[u8]) -> Result<(usize, usize)> {
         };
         offset += len;
     }
-    let _ = out;
     Err(MetaError::Other("pso: no PSIN section in layout".into()))
 }
 

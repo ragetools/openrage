@@ -68,7 +68,7 @@ update, spawning and updating alike.
 | `ptxu_Noise` | A fresh signed random vector per frame, scaled by each keyframe's bias |
 | `ptxu_ZCull` | Culls or clamps above or below a reference height: the effect's, the emitter's, or the water height at the camera or at the particle (the host's `WaterField`) |
 | `ptxu_Dampening` | Air resistance from `WorldEnvironment::air_resistance` |
-| `ptxu_River` | Moves particles with the host's `RiverField`; a no-op without one |
+| `ptxu_River` | Parsed and does nothing: the simulation has no river flow to move particles with |
 | `ptxu_Liquid`, `ptxu_DecalPool` | Aggregated into `liquid_batches` and `decal_pool_batches`, drawn as wire gizmos by `append_gizmo_lines` |
 | `ptxu_Light` | Kept as the lights of the last update and drawn as spheres of the game's `point` pass, or as cones of its `spot` pass where the rule's light type is not nought ([Viewport_Shading_Modes.md](Viewport_Shading_Modes.md)) |
 | `ptxu_FogVolume` | Kept as the volumes of the last update and drawn over the lit frame by the game's `vfx_fogvolume` effect ([Viewport_Shading_Modes.md](Viewport_Shading_Modes.md)) |
@@ -274,9 +274,9 @@ What the batch builders decide on the CPU:
 - A Gen9 `.ypt` is watched like any other, but its reload goes through the Gen8
   reader, which refuses it, so the document keeps its old payload and the log
   says the reload failed.
-- The app sets no collision BVH, no river field and no high-quality evolution
-  value, so collision meets the ground plane, `ptxu_River` does nothing and an
-  `hq` slot keeps its own value. `LodDistanceDriver` can override the LOD ramp,
+- The app sets no collision BVH and no high-quality evolution value, so
+  collision meets the ground plane and an `hq` slot keeps its own value, and
+  `ptxu_River` does nothing. `LodDistanceDriver` can override the LOD ramp,
   and no panel enables it.
 - `use_data_volume` is read and not consumed.
 - Rendering fidelity is bounded by the shader contract's own gaps: see

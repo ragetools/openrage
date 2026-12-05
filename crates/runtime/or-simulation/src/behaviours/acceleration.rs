@@ -62,7 +62,7 @@ impl BehaviourImpl for Acceleration {
         accel = reference_space::transform_vector(self.data.reference_space, accel, params);
 
         if self.data.enable_gravity {
-            accel.z *= -params.gravity;
+            accel.z *= -params.world.gravity;
         }
 
         let accn_kfp = params

@@ -263,12 +263,11 @@ pub fn check(model: &Weapons, facts: &Facts) -> Vec<Finding> {
                 Some(Fact::Source(source)) => {
                     models += usize::from(source.is_model());
                     metadata += usize::from(source.is_metadata());
-                    let (file, kind) = if source.is_metadata() {
-                        (crate::layout::data_path(&source.file_name()), "data")
+                    let file = if source.is_metadata() {
+                        crate::layout::data_path(&source.file_name())
                     } else {
-                        (crate::layout::stream_path(&source.file_name()), "stream")
+                        crate::layout::stream_path(&source.file_name())
                     };
-                    let _ = kind;
                     let places = cooked_to.entry(file.to_ascii_lowercase()).or_default();
                     if !places.contains(&path.as_str()) {
                         places.push(path);

@@ -404,8 +404,7 @@ impl EmitterInst {
                 emitter_matrix: self.creation_domain.local_to_world,
                 effect_velocity: params_template.effect_velocity,
                 emitter_velocity,
-                gravity: params_template.gravity,
-                wind_velocity: params_template.wind_velocity,
+                world: params_template.world,
                 random: params_template.random,
                 ptx_random_table: params_template.ptx_random_table,
                 evo_list: self.evolution_list.as_ref().or(params_template.evo_list),
@@ -421,16 +420,8 @@ impl EmitterInst {
                 attractor_geometry,
                 effect_colour_tint_override: params_template.spawned_colour_tint,
                 effect_rgba_rand_index: params_template.effect_rgba_rand_index,
-                collision_bvh: params_template.collision_bvh,
-                river_field: params_template.river_field,
-                wind_field: params_template.wind_field,
-                wall_time_seconds: params_template.wall_time_seconds,
                 real_dt: params_template.real_dt,
-                water_field: params_template.water_field,
-                water_z_camera: params_template.water_z_camera,
-                air_resistance: params_template.air_resistance,
                 lod_alpha_mult: params_template.lod_alpha_mult,
-                sinks: params_template.sinks,
                 effect_spawner_trigger_ratio: if !self
                     .rules
                     .particle
@@ -470,8 +461,7 @@ impl EmitterInst {
             emitter_matrix: self.creation_domain.local_to_world,
             effect_velocity: params_template.effect_velocity,
             emitter_velocity,
-            gravity: params_template.gravity,
-            wind_velocity: params_template.wind_velocity,
+            world: params_template.world,
             random: params_template.random,
             ptx_random_table: params_template.ptx_random_table,
             evo_list: self.evolution_list.as_ref().or(params_template.evo_list),
@@ -491,16 +481,8 @@ impl EmitterInst {
             attractor_geometry,
             effect_colour_tint_override: params_template.spawned_colour_tint,
             effect_rgba_rand_index: params_template.effect_rgba_rand_index,
-            collision_bvh: params_template.collision_bvh,
-            river_field: params_template.river_field,
-            wind_field: params_template.wind_field,
-            wall_time_seconds: params_template.wall_time_seconds,
             real_dt: params_template.real_dt,
-            water_field: params_template.water_field,
-            water_z_camera: params_template.water_z_camera,
-            air_resistance: params_template.air_resistance,
             lod_alpha_mult: params_template.lod_alpha_mult,
-            sinks: params_template.sinks,
             effect_spawner_trigger_ratio: if !self
                 .rules
                 .particle
@@ -559,7 +541,6 @@ impl EmitterInst {
             let trigger_consumed = flags.contains(crate::point::PointFlags::SPAWN_EFFECT);
             let trigger_fallback = !trigger_consumed && self.points.life_ratio[i] >= trigger_ratio;
             if has_at_ratio && (trigger_consumed || trigger_fallback) {
-                let _ = trigger_ratio;
                 let pos = self.points.curr_pos[i];
                 let mtx = glam::Mat4::from_translation(pos);
                 let scalars = SpawnedScalars::sample_from_spawner(
@@ -851,13 +832,12 @@ impl EmitterInst {
         params: &BehaviourParamsTemplate<'_>,
         position_offset: Vec3,
     ) {
-        let _ = params.ptx_random_table;
         let rand_idx = self.next_rand_index;
         self.next_rand_index = self.next_rand_index.wrapping_add(1);
         let i = self.points.spawn(rand_idx);
 
         let pos_uvw = three_uniforms(params.random, rand_idx as u32);
-        let mut pos = self.creation_domain.sample_position(pos_uvw) + position_offset;
+        let pos = self.creation_domain.sample_position(pos_uvw) + position_offset;
         let vel_uvw = three_uniforms(params.random, rand_idx as u32 + 3);
         let vel = self.velocity_domain.sample_direction(vel_uvw);
 
@@ -879,8 +859,7 @@ impl EmitterInst {
         self.points.emitter_life_ratio[i] = self.current_life_ratio;
         self.points.playback_rate[i] = 1.0;
 
-        let evo_for_snap = if let Some(emitter_evo) = self.evolution_list.as_ref() {
-            let _ = emitter_evo;
+        let evo_for_snap = if self.evolution_list.is_some() {
             self.evo_values.as_slice()
         } else {
             params.evo_values
@@ -897,7 +876,6 @@ impl EmitterInst {
             _ => (pos - cam_pos).length_squared(),
         };
         self.points.sort_val[i] = sort_val;
-        let _ = &mut pos;
     }
 }
 
@@ -909,8 +887,7 @@ pub struct BehaviourParamsTemplate<'a> {
     pub effect_matrix: Mat4,
     pub prev_effect_matrix: Mat4,
     pub effect_velocity: Vec3,
-    pub gravity: f32,
-    pub wind_velocity: Vec3,
+    pub world: crate::manager::WorldHooks<'a>,
     pub random: &'a RandomTable,
     pub ptx_random_table: &'a crate::random_table::PtxRandomTable,
     pub evo_list: Option<&'a or_particle_model::rules::EvolutionList>,
@@ -920,19 +897,6 @@ pub struct BehaviourParamsTemplate<'a> {
     pub camera_basis: glam::Mat3,
     pub effect_rgba_rand_index: u8,
     pub spawned_colour_tint: Vec4,
-    pub collision_bvh: Option<&'a crate::collision::BvhCollider>,
-    pub river_field: Option<&'a (dyn crate::behaviours::RiverField + Send + Sync)>,
-    pub wind_field: Option<&'a (dyn crate::behaviours::WindField + Send + Sync)>,
-    pub wall_time_seconds: f32,
     pub real_dt: f32,
-    pub water_field: Option<&'a (dyn crate::behaviours::WaterField + Send + Sync)>,
-    pub water_z_camera: f32,
-    pub air_resistance: f32,
     pub lod_alpha_mult: f32,
-    pub sinks: crate::sinks::PtfxSinks<'a>,
-}
-
-#[allow(dead_code)]
-fn _vec4_unused() -> Vec4 {
-    Vec4::ZERO
 }

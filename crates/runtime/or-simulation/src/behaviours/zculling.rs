@@ -45,7 +45,7 @@ impl ZCulling {
         match self.data.reference_space {
             ReferenceSpace::EFFECT => params.effect_matrix.w_axis.z,
             ReferenceSpace::EMITTER => params.emitter_matrix.w_axis.z,
-            ReferenceSpace::WATER_Z_CAMERA => params.water_z_camera,
+            ReferenceSpace::WATER_Z_CAMERA => params.world.water_z_camera,
             ReferenceSpace::WATER_Z_POINT => params.water_z_at(buf.curr_pos[idx]),
             _ => 0.0,
         }

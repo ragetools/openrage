@@ -155,7 +155,7 @@ impl BehaviourImpl for Collision {
             return;
         }
 
-        if let Some(bvh) = params.collision_bvh {
+        if let Some(bvh) = params.world.collision_bvh {
             let particle_r = buf.dimensions[idx].w.abs();
             let radius_mult = if self.data.radius_mult > 1e-5 {
                 self.data.radius_mult

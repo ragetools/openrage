@@ -17,6 +17,7 @@ pub mod game_picker;
 pub mod gta6_anim_scene;
 pub mod gta6_characters;
 pub mod gta6_cutscenes;
+pub(crate) mod gta6_reads;
 pub mod gta6_save_question;
 pub mod guide;
 pub mod gxt2_table;

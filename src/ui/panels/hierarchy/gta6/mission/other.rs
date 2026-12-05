@@ -1,9 +1,9 @@
 //! The elements of a state's run that are not placed in the world: a row per element by its key,
 //! opening into its value's members and everything below them, as the body declares them.
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use or_io::gta6::mission_other::{Declared, OtherElement};
+use or_io::gta6::mission_other::Declared;
 use or_io::gta6::mission_tables::StateRecord;
 use or_io::gta6::names::Vocabulary;
 use or_io::meta::binary::hash_index::default_hash_index;
@@ -11,24 +11,7 @@ use or_io::meta::Value;
 
 use super::*;
 use crate::state::gta6_names;
-
-/// An element with its key label computed once, so the per-frame draw neither decodes nor looks a
-/// name up.
-struct OtherRow {
-    key: String,
-    element: OtherElement,
-}
-
-type Decoded = Arc<Result<Vec<OtherRow>, String>>;
-
-/// The one run last opened, decoded once with its key labels; re-decoded only when the open run,
-/// the document's form (its bytes) or the vocabulary served changes. One run is open at a time, so
-/// a single slot suffices.
-// ponytail: single-entry cache keyed by the form's bytes, the record and the vocabulary; two runs
-// open at once re-decode by turns, as CURRENT does for the form.
-#[allow(clippy::type_complexity)]
-static DECODED: Mutex<Option<((usize, usize, u32, Option<(usize, usize)>, usize), Decoded)>> =
-    Mutex::new(None);
+use crate::ui::panels::gta6_reads::{Decoded, OtherRow};
 
 /// What an element's key is shown as: the name `vocabulary` holds for it, else the metadata names'
 /// for a narrow key, else its digits.
@@ -46,28 +29,17 @@ fn key_label(vocabulary: &Vocabulary, wide: bool, key: u64) -> String {
 
 /// `record`'s run decoded, from the cache where the form, the record and the vocabulary are the
 /// ones last decoded with.
-fn decoded(
-    install: &crate::state::gta6::install::InstallSession,
-    bytes: &[u8],
-    body: &Body,
-    record: &StateRecord,
-) -> Decoded {
-    let vocabulary = gta6_names::vocabulary(install);
-    let key = (
-        bytes.as_ptr() as usize,
-        bytes.len(),
-        record.key,
-        record.run,
-        Arc::as_ptr(&vocabulary) as usize,
-    );
-    let mut kept = DECODED.lock().unwrap_or_else(|p| p.into_inner());
-    if let Some((cached_key, decoded)) = kept.as_ref() {
-        if *cached_key == key {
-            return decoded.clone();
-        }
+fn decoded(tables: &Tables<'_>, record: &StateRecord) -> Decoded {
+    let vocabulary = gta6_names::vocabulary(tables.install);
+    let key = (tables.form, record.key, record.run);
+    let mut kept = tables.reads.decoded();
+    let hit = (kept.as_ref())
+        .filter(|(at, labelled, _)| *at == key && Arc::ptr_eq(labelled, &vocabulary));
+    if let Some((_, _, decoded)) = hit {
+        return decoded.clone();
     }
-    let rows = Declared::open(bytes)
-        .and_then(|declared| declared.elements(body, record))
+    let rows = Declared::open(tables.bytes)
+        .and_then(|declared| declared.elements(tables.body, record))
         .map(|elements| {
             (elements.into_iter())
                 .map(|element| OtherRow {
@@ -78,20 +50,14 @@ fn decoded(
         })
         .map_err(|e| e.to_string());
     let decoded: Decoded = Arc::new(rows);
-    *kept = Some((key, decoded.clone()));
+    *kept = Some((key, vocabulary, decoded.clone()));
     decoded
 }
 
-/// A row per element of `record`'s run in `bytes`, or why the run does not read.
-pub(super) fn rows(
-    ui: &mut egui::Ui,
-    id: egui::Id,
-    install: &crate::state::gta6::install::InstallSession,
-    bytes: &[u8],
-    body: &Body,
-    record: &StateRecord,
-) {
-    let decoded = decoded(install, bytes, body, record);
+/// A row per element of `record`'s run in the tables' bytes, or why the run does not read.
+pub(super) fn rows(ui: &mut egui::Ui, id: egui::Id, tables: &Tables<'_>, record: &StateRecord) {
+    let install = tables.install;
+    let decoded = decoded(tables, record);
     let rows = match decoded.as_ref() {
         Ok(rows) => rows,
         Err(e) => {

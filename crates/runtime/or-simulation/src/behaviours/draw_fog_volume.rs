@@ -100,7 +100,7 @@ impl BehaviourImpl for DrawFogVolume {
         buf.color[idx] = Vec4::new(tint.x, tint.y, tint.z, density);
         buf.dimensions[idx] = scale;
 
-        if let (Some(sink), Some(volume)) = (params.sinks.fog_volume, volume) {
+        if let (Some(sink), Some(volume)) = (params.world.sinks.fog_volume, volume) {
             sink.add_fog_volume(volume);
         }
     }

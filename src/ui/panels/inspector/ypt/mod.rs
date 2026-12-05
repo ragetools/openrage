@@ -3,6 +3,7 @@ mod model;
 mod selected;
 pub(crate) mod steps;
 
+pub(crate) use behaviour::behaviour_label;
 use behaviour::*;
 use model::*;
 pub(super) use selected::draw_ypt;
@@ -153,7 +154,6 @@ pub(super) fn draw_ypt_event_slot_mut<T: ParticleTarget>(
     doc_id: DocumentId,
     effect_idx: usize,
     emitter_idx: usize,
-    show_particle: bool,
 ) {
     let mut dirty = false;
     let before;
@@ -239,7 +239,6 @@ pub(super) fn draw_ypt_event_slot_mut<T: ParticleTarget>(
                 dirty = true;
             }
         });
-        let _ = show_particle;
     }
     if dirty {
         steps::effect(state, doc_id, effect_idx, before);

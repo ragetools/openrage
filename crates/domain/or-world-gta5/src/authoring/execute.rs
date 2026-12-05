@@ -225,14 +225,13 @@ impl WorkingSet {
     pub fn delete_entity(&mut self, map: u32, index: usize) -> Result<Renumbered, ExecError> {
         self.baseline();
         let doc = self.entity_doc(map)?;
-        let (len, parent_map, lod_in_parent, parent_index, containers) = {
+        let (parent_map, lod_in_parent, parent_index, containers) = {
             let data = MapData::new(&self.docs[doc].root).ok_or(ExecError::NoSuchMap(map))?;
             let len = data.entity_count();
             let Some(entity) = data.entities().nth(index) else {
                 return Err(ExecError::NoSuchEntity { map, index, len });
             };
             (
-                len,
                 data.parent(),
                 entity.lod_in_parent_map(),
                 entity.parent_index(),
@@ -250,7 +249,6 @@ impl WorkingSet {
                 children,
             });
         }
-        let _ = len;
 
         let mut out = Renumbered::default();
         if let Some(p) = parent_index {

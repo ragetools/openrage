@@ -577,7 +577,6 @@ fn paint_editor(
     let visible_first_char = rope.line_to_char(first_src.min(total_source_lines - 1));
     let visible_last_char = rope.line_to_char((last_src + 1).min(total_source_lines));
 
-    let mut painted_collapsed_pill = false;
     // ⚠ The lines' own painter: one scrolled sideways must not draw over the gutter.
     let body_painter = painter.with_clip_rect(body_rect);
     let text_x = body_rect.min.x - state.caret.scroll_x;
@@ -671,7 +670,6 @@ fn paint_editor(
                         pill_galley,
                         theme::TEXT_DIM.get(),
                     );
-                    painted_collapsed_pill = true;
                     break;
                 }
             }
@@ -725,7 +723,6 @@ fn paint_editor(
         }
     }
 
-    let _ = painted_collapsed_pill;
     if focus {
         ui.ctx().request_repaint();
     }
@@ -797,9 +794,6 @@ fn consume_find_shortcuts(ui: &mut egui::Ui, state: &mut EditorState) -> FindKey
         state.find.visible = true;
         state.find.mode = FindMode::Find;
         state.find.want_focus_query = true;
-        if let Some(sel) = state.caret.selection() {
-            let _ = sel;
-        }
     }
     if out.open_replace {
         state.find.visible = true;
@@ -1066,12 +1060,7 @@ fn drain_replace_updates(state: &mut EditorState, rope: &mut Rope) {
         return;
     };
     while let Some(upd) = worker.try_recv() {
-        let ReplaceUpdate {
-            gen,
-            match_count,
-            before,
-            after,
-        } = upd;
+        let ReplaceUpdate { gen, before, after } = upd;
         if gen != state.find.gen {
             continue;
         }
@@ -1094,7 +1083,6 @@ fn drain_replace_updates(state: &mut EditorState, rope: &mut Rope) {
         state.find.invalidate_results();
         state.find.last_dispatched_query.clear();
         state.find.matched_at_revision = u64::MAX;
-        let _ = match_count;
     }
 }
 
