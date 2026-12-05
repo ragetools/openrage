@@ -101,7 +101,9 @@ mod name_table;
 
 pub use name_table::{name_table_bytes, name_table_text};
 
+pub(crate) mod dds;
 mod hex;
+pub(super) mod io;
 
 pub use hex::HexDocument;
 
@@ -485,7 +487,7 @@ mod tests {
         };
         for kind in [DocumentKind::Rpf, DocumentKind::Text, DocumentKind::Meta] {
             assert!(
-                crate::state::document_io::resource_image_for(kind, &rsc7).is_none(),
+                crate::state::document::io::resource_image_for(kind, &rsc7).is_none(),
                 "{kind:?} should never keep a resource image"
             );
         }

@@ -18,7 +18,7 @@ pub(in crate::state) fn payload(
     let file = Sgd5File::from_bytes(bytes, platform)
         .map_err(|e| tr!("GTA VI's SGD5 reader does not read this body: {e}", e = e))?;
     let text = lines(&file).join("\n");
-    Ok(crate::state::document_io::text_payload(
+    Ok(crate::state::document::io::text_payload(
         path,
         text.into_bytes(),
     ))

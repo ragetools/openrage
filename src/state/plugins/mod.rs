@@ -578,7 +578,7 @@ impl AppState {
                     ..
                 }) = &outcome
                 {
-                    match super::document_io::resource_image_for(kind, bytes)
+                    match super::document::io::resource_image_for(kind, bytes)
                         .and_then(Arc::into_inner)
                     {
                         Some(written) => *image = written,

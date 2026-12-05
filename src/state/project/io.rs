@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::project::{load_project, save_project, Carried, ProjectFile, PROJECT_SCHEMA};
-use super::{save_prefs, AfterClose, AppState, DocumentKind};
+use crate::state::project::{load_project, save_project, Carried, ProjectFile, PROJECT_SCHEMA};
+use crate::state::{save_prefs, AfterClose, AppState, DocumentKind};
 
 impl AppState {
     pub fn snapshot_project(&self) -> ProjectFile {
@@ -13,7 +13,7 @@ impl AppState {
         for doc in &self.documents {
             let Some(path) = &doc.path else { continue };
             // The install is the app's own mount, kept across projects, and an opened folder is a place to look in.
-            if super::workbench::is_a_place(doc.kind()) {
+            if crate::state::workbench::is_a_place(doc.kind()) {
                 continue;
             }
             let index = carried.member(path, doc.kind());
@@ -114,7 +114,7 @@ impl AppState {
         );
     }
 
-    pub(super) fn start_new_session(&mut self) {
+    pub(in crate::state) fn start_new_session(&mut self) {
         self.close_all_but_the_install();
         self.leave_project();
     }
@@ -131,7 +131,7 @@ impl AppState {
         self.request_close(Vec::new(), AfterClose::CloseProject);
     }
 
-    pub(super) fn leave_project_for_the_start_page(&mut self) {
+    pub(in crate::state) fn leave_project_for_the_start_page(&mut self) {
         self.leave_project();
         self.show_start_page();
     }
@@ -186,7 +186,7 @@ impl AppState {
         // ⚠ A step, which Undo takes back whenever it is asked: no toast has a button that runs out.
         let said = tr!(
             "Removed {name} from the project",
-            name = super::workbench::leaf(path)
+            name = crate::state::workbench::leaf(path)
         );
         if held {
             self.record_step(said.clone());
@@ -240,7 +240,7 @@ impl AppState {
         );
     }
 
-    pub(super) fn open_project_now(&mut self, path: PathBuf) {
+    pub(in crate::state) fn open_project_now(&mut self, path: PathBuf) {
         let loaded = match load_project(&path) {
             Ok(p) => p,
             Err(e) => {
@@ -272,8 +272,9 @@ impl AppState {
 
         self.close_all_but_the_install();
         // ⚠ The workspace the project was left on beats the one its file states, which is the person's to set.
-        let wanted = super::workbench::remembered_workspace(&path).unwrap_or(project.workspace);
-        self.active_workspace = super::front_door::workspace_for(&project.container, wanted);
+        let wanted =
+            crate::state::workbench::remembered_workspace(&path).unwrap_or(project.workspace);
+        self.active_workspace = crate::state::front_door::workspace_for(&project.container, wanted);
         self.hide_start_page();
 
         // ⚠ No toast for a file the project names that is gone: Problems lists each with Locate… and Remove.

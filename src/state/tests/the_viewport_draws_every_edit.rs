@@ -6,7 +6,7 @@ use or_test_support::skip_corpus;
 
 use crate::render::thumbnails::ThumbKey;
 use crate::render::viewport::{LinesCacheKey, MeshCacheKey};
-use crate::state::document_io::empty_file_bytes_for_kind;
+use crate::state::document::io::empty_file_bytes_for_kind;
 use crate::state::tests::support::inspector::{
     drawable_with_a_material, edit_a_material, grid_row, open,
 };

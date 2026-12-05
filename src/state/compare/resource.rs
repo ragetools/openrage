@@ -14,7 +14,7 @@ use super::align::align;
 use super::archive::weighed;
 use super::found::{Change, FieldChange};
 use super::DEPTH;
-use crate::state::{document_io, DocumentKind, ResourceImage};
+use crate::state::{document, DocumentKind, ResourceImage};
 use crate::ui::panels::inspector::{declared_for, summary_in, Declared};
 
 /// One side: a resource's image, how its type is declared, and the parts it holds.
@@ -30,9 +30,9 @@ impl Resource {
     fn open(name: &str, bytes: &[u8]) -> Option<Self> {
         let kind = DocumentKind::from_path(Path::new(name))?;
         kind.resource_type()?;
-        let image = document_io::resource_image_for(kind, bytes)?;
+        let image = document::io::resource_image_for(kind, bytes)?;
         let format = or_io::gta5::formats::format(kind.extension())?;
-        let (pack, root) = document_io::described_for(format, &image)?;
+        let (pack, root) = document::io::described_for(format, &image)?;
         let outline = Outline::of_to(&pack, &root, image.view(), 0, DEPTH)?;
         let declared = declared_for(kind.extension(), image.seal.version());
         Some(Self {
@@ -652,7 +652,7 @@ mod tests {
         let drawable = GtaDrawable::<Gen8>::default()
             .to_bytes()
             .expect("a drawable saves");
-        let seal = (document_io::resource_image_for(DocumentKind::Ydr, &drawable))
+        let seal = (document::io::resource_image_for(DocumentKind::Ydr, &drawable))
             .expect("a drawable's image")
             .seal
             .clone();

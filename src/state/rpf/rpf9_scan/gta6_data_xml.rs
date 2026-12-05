@@ -2,19 +2,19 @@
 
 use std::path::Path;
 
-use crate::state::{document_io, DocPayload, MetaDocument};
+use crate::state::{document, DocPayload, MetaDocument};
 
 /// What text `bytes` of a GTA VI archive open as: XML through GTA VI's library where one is installed.
 pub(crate) fn payload(path: &Path, bytes: Vec<u8>) -> DocPayload {
     crate::state::ensure_meta_host();
     let Some(library) = or_io::meta::names_library().filter(|_| is_xml(&bytes)) else {
-        return document_io::text_payload(path, bytes);
+        return document::io::text_payload(path, bytes);
     };
     match or_io::meta::instance::parser::parse_typed_or_tree(library, &bytes) {
         Ok((instance, untyped)) => {
             DocPayload::Meta(MetaDocument::from_gta_vi_xml(bytes, instance, untyped))
         }
-        Err(_) => document_io::text_payload(path, bytes),
+        Err(_) => document::io::text_payload(path, bytes),
     }
 }
 

@@ -1,4 +1,4 @@
-use super::document_io::{
+use super::document::io::{
     atomic_write_with_backup, parse_payload_from_path, parse_payload_with, read_file_generation,
     resource_image_for, serialize_archive_records,
 };
@@ -6,6 +6,7 @@ use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use super::*;
 
 mod save_source;
+pub(super) mod watcher;
 use save_source::write_the_save;
 pub(super) use save_source::{SaveJob, SaveSource};
 

@@ -48,7 +48,7 @@ fn blank(id: u64) -> Document {
     // A path that names no folder of any install, and nothing is written there.
     let path = PathBuf::from(format!("writer{id}.ybn"));
     let mut doc = Document::new(crate::state::DocumentId(id), Some(path), payload);
-    doc.set_resource(crate::state::document_io::resource_image_for(kind, &bytes));
+    doc.set_resource(crate::state::document::io::resource_image_for(kind, &bytes));
     doc
 }
 

@@ -668,7 +668,7 @@ mod tests {
 
     /// What saving `doc` would write now.
     fn written(state: &AppState, doc: DocumentId) -> Vec<u8> {
-        crate::state::document_io::serialize_payload(
+        crate::state::document::io::serialize_payload(
             &state.document(doc).expect("open").payload,
             crate::state::prefs::RpfOutputMode::Open,
             std::sync::Arc::new(or_io::container::NoOpCryptoProvider::new()),

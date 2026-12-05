@@ -17,7 +17,7 @@ use crate::state::format_handlers as formats;
 /// and the suites that walk it carry the check instead:
 /// `kinds::tests::every_kind_has_exactly_one_row`,
 /// `capabilities::tests::every_kind_has_exactly_one_row` and
-/// `document_io::tests::a_named_kind_never_falls_through_these_matches`.
+/// `document::io::tests::a_named_kind_never_falls_through_these_matches`.
 ///
 /// ⚠ `Registered` carries a [`ResourceType`](or_io::container::resource::ResourceType),
 /// not a [`FormatId`](crate::state::format_handlers::FormatId): a kind is

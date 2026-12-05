@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use or_io::container::rpf::gta6_kinds::kind_label;
 use or_io::container::rpf::{Gta6Mount, GtaViKeys, NameResolver, RPF9_SLOT};
 
-use super::{document_io, AppState, Document, DocumentId, DocumentKind};
+use super::{document, AppState, Document, DocumentId, DocumentKind};
 
 /// A GTA VI model to photograph: its name, the archive file it is in and where its body starts.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -218,7 +218,7 @@ impl AppState {
     pub fn hold_bytes(&mut self, path: &Path, bytes: &[u8]) -> Result<DocumentId, String> {
         let kind = DocumentKind::from_path(path).ok_or("not a kind of file OpenRage opens")?;
         let payload =
-            document_io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?;
+            document::io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?;
         let id = self.alloc_doc_id();
         self.documents
             .push(Document::new(id, Some(path.to_path_buf()), payload));
@@ -236,7 +236,7 @@ impl AppState {
         let path = super::rpf::rpf9_scan::body_path(&model.archive, model.offset, view);
         let crypto = self.keys.provider();
         let (payload, _) =
-            document_io::parse_payload_from_path(&self.gta6, &path, DocumentKind::Hex, crypto)?;
+            document::io::parse_payload_from_path(&self.gta6, &path, DocumentKind::Hex, crypto)?;
         if !matches!(payload, super::DocPayload::Gta6Drawable(_)) {
             return Err("holds no model".into());
         }
@@ -258,7 +258,7 @@ impl AppState {
         kind: DocumentKind,
         bytes: &[u8],
     ) -> Result<or_io::Asset, String> {
-        match document_io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?
+        match document::io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?
         {
             super::DocPayload::Resource(asset) => Ok(asset),
             _ => Err("not a resource file".into()),

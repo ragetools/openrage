@@ -264,7 +264,7 @@ fn the_gate_stands_in_front_of_every_write() {
             "writing a clothing pack as one package file to a path a picker chose",
         ),
         (
-            "project_io.rs",
+            "project/io.rs",
             "save_project_to",
             "writing the project file, to a path a picker chose on Save project as",
         ),
@@ -394,7 +394,7 @@ fn a_refused_archive_in_the_mounted_install_is_not_written() {
     let mut state = crate::state::AppState::new();
     state.prompts.retail_edit_session_allow = false;
     state.prefs.edit_mode = EditMode::Overlay;
-    let bytes = crate::state::document_io::serialize_archive_records(
+    let bytes = crate::state::document::io::serialize_archive_records(
         vec![("a.txt".to_string(), b"entry".to_vec(), false)],
         crate::state::RpfOutputMode::Open,
         state.keys.provider(),
@@ -474,7 +474,7 @@ fn read_only_refuses_saving_an_archive_in_the_overlay() {
     let mut state = crate::state::AppState::new();
     state.prompts.retail_edit_session_allow = false;
     state.prefs.edit_mode = EditMode::ReadOnly;
-    let bytes = crate::state::document_io::serialize_archive_records(
+    let bytes = crate::state::document::io::serialize_archive_records(
         vec![("a.txt".to_string(), b"entry".to_vec(), false)],
         crate::state::RpfOutputMode::Open,
         state.keys.provider(),

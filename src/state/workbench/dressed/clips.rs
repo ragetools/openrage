@@ -53,7 +53,7 @@ fn parse(
     bytes: &[u8],
     crypto: &Arc<dyn RpfCryptoProvider>,
 ) -> Result<Arc<CrClipDictionary>, String> {
-    let payload = crate::state::document_io::parse_payload(
+    let payload = crate::state::document::io::parse_payload(
         name,
         DocumentKind::Ycd,
         bytes,

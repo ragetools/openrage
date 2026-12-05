@@ -1706,7 +1706,7 @@ mod tests {
         let path = std::path::PathBuf::from(format!("synthetic.{ext}"));
         let kind = DocumentKind::from_path(&path).expect("a kind for the extension");
         let crypto = std::sync::Arc::new(or_io::container::NoOpCryptoProvider::new());
-        super::super::document_io::parse_payload(&path, kind, bytes, crypto).expect("it opens")
+        super::super::document::io::parse_payload(&path, kind, bytes, crypto).expect("it opens")
     }
 
     /// A region with two vehicle nodes, the first linked, and one junction over a one-sample patch.

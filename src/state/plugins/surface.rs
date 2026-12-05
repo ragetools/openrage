@@ -566,7 +566,7 @@ impl AppState {
         let kind =
             (self.document(doc_id).map(|d| d.kind())).ok_or("the open document was closed")?;
         let Some(written) =
-            crate::state::document_io::resource_image_for(kind, &bytes).and_then(Arc::into_inner)
+            crate::state::document::io::resource_image_for(kind, &bytes).and_then(Arc::into_inner)
         else {
             return Err("the written file would not open as the document's image".into());
         };

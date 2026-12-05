@@ -123,7 +123,7 @@ fn skeleton_of(
     let path = format!("{}/{file}", or_title::install::freemode::PED_ARCHIVE);
     let bytes =
         (game.vfs.open(&path)).ok_or_else(|| tr!("{file} is not in the install", file = file))?;
-    let payload = crate::state::document_io::parse_payload(
+    let payload = crate::state::document::io::parse_payload(
         Path::new(&file),
         DocumentKind::Yft,
         &bytes,
@@ -172,7 +172,8 @@ pub(super) fn read_one(
         Kind::Model => DocumentKind::Ydd,
         Kind::Texture | Kind::Thumb => DocumentKind::Ytd,
     };
-    let payload = crate::state::document_io::parse_payload(&name, kind, &bytes, Arc::clone(crypto));
+    let payload =
+        crate::state::document::io::parse_payload(&name, kind, &bytes, Arc::clone(crypto));
     let asset = match payload {
         Ok(DocPayload::Resource(asset)) => asset,
         Ok(_) => return Loaded::Failed(tr!("is not a file of that kind").to_string()),
@@ -375,7 +376,7 @@ fn asset_of(
 ) -> Result<or_io::Asset, String> {
     let kind = DocumentKind::from_path(name)
         .ok_or_else(|| tr!("is not a file of that kind").to_string())?;
-    match crate::state::document_io::parse_payload(name, kind, bytes, Arc::clone(crypto))? {
+    match crate::state::document::io::parse_payload(name, kind, bytes, Arc::clone(crypto))? {
         DocPayload::Resource(asset) => Ok(asset),
         _ => Err(tr!("is not a file of that kind").to_string()),
     }

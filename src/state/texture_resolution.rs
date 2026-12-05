@@ -674,13 +674,13 @@ impl AppState {
             return Err(format!("{}: no loader for this file type", path.display()));
         };
         let provider = self.keys.provider();
-        let payload = super::document_io::parse_payload(path, kind, &bytes, provider)
+        let payload = super::document::io::parse_payload(path, kind, &bytes, provider)
             .map_err(|e| format!("{}: {e}", path.display()))?;
         if payload.kind() != super::DocumentKind::Ytd {
             return Err(format!("{} is not a texture dictionary", path.display()));
         }
 
-        let resource = super::document_io::resource_image_for(kind, &bytes);
+        let resource = super::document::io::resource_image_for(kind, &bytes);
         let id = self.alloc_doc_id();
         self.documents
             .push(Document::new(id, Some(path.to_path_buf()), payload).with_resource(resource));
@@ -797,9 +797,9 @@ impl AppState {
         let kind = super::DocumentKind::from_path(&display_path)
             .ok_or_else(|| format!("No loader registered for {entry_path}"))?;
         let provider = self.keys.provider();
-        let payload = super::document_io::parse_payload(&display_path, kind, &bytes, provider)
+        let payload = super::document::io::parse_payload(&display_path, kind, &bytes, provider)
             .map_err(|e| format!("{entry_path}: {e}"))?;
-        let resource = super::document_io::resource_image_for(kind, &bytes);
+        let resource = super::document::io::resource_image_for(kind, &bytes);
         Ok(self.attach_hidden_document(display_path, payload, binding, resource))
     }
 
@@ -1023,14 +1023,14 @@ impl AppState {
             return false;
         };
         let provider = self.keys.provider();
-        let payload = match super::document_io::parse_payload(path, kind, &bytes, provider) {
+        let payload = match super::document::io::parse_payload(path, kind, &bytes, provider) {
             Ok(payload) => payload,
             Err(error) => {
                 tracing::warn!(%error, path = %path.display(), "texture dictionary failed to open");
                 return false;
             }
         };
-        let resource = super::document_io::resource_image_for(kind, &bytes);
+        let resource = super::document::io::resource_image_for(kind, &bytes);
         let id = self.alloc_doc_id();
         self.documents
             .push(Document::new(id, Some(path.to_path_buf()), payload).with_resource(resource));

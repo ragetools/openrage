@@ -33,7 +33,7 @@ fn mounted(root: &Path, install: bool, mode: EditMode, name: &str, shipped: &[u8
     state.prompts.retail_edit_session_allow = false;
     state.prefs.edit_mode = mode;
     state.prefs.export_fixes = ExportFixes::Ask;
-    let bytes = crate::state::document_io::serialize_archive_records(
+    let bytes = crate::state::document::io::serialize_archive_records(
         vec![(name.to_string(), shipped.to_vec(), false)],
         RpfOutputMode::Open,
         state.keys.provider(),

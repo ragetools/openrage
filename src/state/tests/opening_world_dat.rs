@@ -132,7 +132,7 @@ fn distant_lights_open_from_an_archive_and_from_disk_and_save_their_bytes() {
 
     let root = dir.path().join("install");
     std::fs::create_dir_all(&root).expect("the install root");
-    let archive = crate::state::document_io::serialize_archive_records(
+    let archive = crate::state::document::io::serialize_archive_records(
         vec![(
             "data/levels/gta5/distantlights_hd.dat".to_string(),
             bytes.clone(),

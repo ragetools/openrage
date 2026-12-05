@@ -123,7 +123,7 @@ pub(crate) const EDITED: &[u8] = b"edited";
 
 /// An unencrypted archive of `entries`.
 pub(crate) fn archive(entries: &[(&str, &[u8])]) -> Vec<u8> {
-    crate::state::document_io::serialize_archive_records(
+    crate::state::document::io::serialize_archive_records(
         entries
             .iter()
             .map(|(path, bytes)| (path.to_string(), bytes.to_vec(), false))

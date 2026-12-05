@@ -208,7 +208,7 @@ The source form was the second question, and the one the draft said had to be me
 | Reused as they are | Added |
 |---|---|
 | Outline, Inspector, the viewport with its simulation, the timeline and the texture preview of the Particle workspace | The Effects panel: the effects of every `.ypt` of the project, one row per effect, with the file it is in |
-| `src/state/sim.rs`, which keeps the manager, pins and drivers, and `src/state/file_watcher.rs`, which reloads an open `.ypt` as it is saved | A layout the template docks, and the Particle pack template |
+| `src/state/sim.rs`, which keeps the manager, pins and drivers, and `src/state/file_io/watcher.rs`, which reloads an open `.ypt` as it is saved | A layout the template docks, and the Particle pack template |
 | The name index that learns rule names from open `.ypt` files (`src/state/name_index.rs`) | An empty state for the workspace when a project holds no effects |
 
 **Builds.** A FiveM resource ships a `.ypt` at `stream/`. A singleplayer DLC and an `.oiv` need a place for the file inside an archive and a type; the cell reads *needs a type* by the rule `refuses` in `crates/domain/or-project/src/dlc.rs`, and what retail packs do with a `.ypt` is not measured in this tree, so the cells stay locked until a wave measures it. Built (wave P43) as drafted, derived by `cannot_ship` and not declared.

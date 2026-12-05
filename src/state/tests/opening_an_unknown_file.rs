@@ -64,7 +64,7 @@ fn a_binary_dat_with_no_reader_opens_as_hex_under_its_refusal() {
 fn an_archive_entry_no_reader_opens_opens_as_hex() {
     let dir = tempfile::tempdir().expect("a scratch directory");
     let mut state = AppState::new();
-    let archive = crate::state::document_io::serialize_archive_records(
+    let archive = crate::state::document::io::serialize_archive_records(
         vec![(
             "data/probe.zzunknown".to_string(),
             BINARY_TABLE.to_vec(),

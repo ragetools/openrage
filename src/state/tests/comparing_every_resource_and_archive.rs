@@ -20,7 +20,7 @@ use or_io::gta5::{
 use or_test_support::{skip_install, GAME_ROOT_ENV};
 
 use crate::state::compare::{By, Change, Comparison};
-use crate::state::document_io::serialize_archive_records;
+use crate::state::document::io::serialize_archive_records;
 use crate::state::jobs::JobKind;
 use crate::state::prefs::RpfOutputMode;
 use crate::state::tests::support::archives::{archive as archive_bytes, fragmented, settle};

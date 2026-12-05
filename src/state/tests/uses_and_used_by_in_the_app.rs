@@ -8,7 +8,7 @@
 
 use egui::accesskit::Role;
 
-use crate::state::document_io::empty_file_bytes_for_kind;
+use crate::state::document::io::empty_file_bytes_for_kind;
 use crate::state::tests::support::archives::archive;
 use crate::state::tests::support::uses::{
     clis_set, cold, listed, opened_entries, placing, types, Screen, PROPS,

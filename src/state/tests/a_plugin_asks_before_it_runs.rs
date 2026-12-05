@@ -58,7 +58,7 @@ fn state_with(plugin: &InstalledPlugin, path: PathBuf) -> AppState {
     let payload = (handler.empty)();
     let bytes = handler.save(&payload).expect("a blank serializes");
     let mut doc = Document::new(crate::state::DocumentId(1), Some(path), payload);
-    doc.set_resource(crate::state::document_io::resource_image_for(KIND, &bytes));
+    doc.set_resource(crate::state::document::io::resource_image_for(KIND, &bytes));
     assert!(
         crate::state::described_root(&doc).is_some(),
         "the sample reads a described root"
@@ -170,7 +170,7 @@ fn state_with_ydd(plugin: &InstalledPlugin, path: PathBuf) -> AppState {
         .open(&path, &bytes)
         .expect("the authored .ydd reads");
     let mut doc = Document::new(crate::state::DocumentId(1), Some(path), payload);
-    doc.set_resource(crate::state::document_io::resource_image_for(
+    doc.set_resource(crate::state::document::io::resource_image_for(
         DocumentKind::Ydd,
         &bytes,
     ));

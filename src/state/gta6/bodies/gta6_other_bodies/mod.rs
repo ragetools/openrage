@@ -110,7 +110,7 @@ pub(in crate::state) fn payload(
             crate::state::gta6::install::gta6_object_trees::lines(install, bytes)?
         }
     };
-    Ok(crate::state::document_io::text_payload(
+    Ok(crate::state::document::io::text_payload(
         path,
         facts.join("\n").into_bytes(),
     ))

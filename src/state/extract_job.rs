@@ -21,8 +21,8 @@ use or_io::container::RpfEntryKind;
 use or_job::{Cancel, Progress, Report, Snapshot, Step};
 use or_title::vfs::ArchiveDevice;
 
+use super::document::io::{canonical_form, canonical_form_repairing, has_canonical_form};
 use super::document::{DocumentId, RpfNodeId};
-use super::document_io::{canonical_form, canonical_form_repairing, has_canonical_form};
 use super::extract_planning::{OpenUnder, Planning};
 use super::jobs::{JobKind, Outcome, RunningJob, Then};
 use super::prefs::ExportFixes;
@@ -547,7 +547,7 @@ pub fn run_extraction(
             }
         }
         let write = |bytes: &[u8]| match on_clash {
-            OnClash::Save => super::document_io::atomic_write_with_backup(&target, bytes),
+            OnClash::Save => super::document::io::atomic_write_with_backup(&target, bytes),
             _ => std::fs::write(&target, bytes),
         };
         match item.export_bytes(form, fixes) {

@@ -283,7 +283,7 @@ fn the_named_kinds_are_the_variants_the_enum_declares() {
     assert_eq!(
         declared, listed,
         "`DocumentKind::NAMED` is what `kinds`, `capabilities` and \
-         `document_io` are checked for completeness against, so a variant \
+         `document::io` are checked for completeness against, so a variant \
          missing from it is a kind with no table row, no capability row and \
          no reader that nothing else fails on."
     );

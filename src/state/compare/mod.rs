@@ -26,7 +26,7 @@ use super::document::{DocumentId, RpfNodeId};
 use super::extract_job::{plan, ExtractItem, TypeFilter};
 use super::jobs::{JobKind, Outcome, RunningJob, Then};
 use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
-use super::{document_io, retail, AppState, DocPayload, Document, DocumentKind, RpfEditSession};
+use super::{document, retail, AppState, DocPayload, Document, DocumentKind, RpfEditSession};
 
 /// How many levels of parts a resource comparison reads: more than the inspector's outline, since a comparison lists a difference and cannot leave a deep part to be opened.
 pub(super) const DEPTH: usize = 24;
@@ -255,7 +255,7 @@ fn opened(name: &str, bytes: &[u8]) -> Option<DocPayload> {
         return None;
     }
     let crypto: Arc<dyn RpfCryptoProvider> = Arc::new(NoOpCryptoProvider::new());
-    document_io::parse_payload(path, kind, bytes, crypto).ok()
+    document::io::parse_payload(path, kind, bytes, crypto).ok()
 }
 
 /// A text's lines, or a metadata file's as its XML holds them.

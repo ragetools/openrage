@@ -1,6 +1,6 @@
 //! What a save writes, and where its bytes go.
 
-use super::super::document_io::{atomic_write_with_backup, serialize_payload_repairing};
+use super::super::document::io::{atomic_write_with_backup, serialize_payload_repairing};
 use super::*;
 
 /// A save on a worker: the file it writes, the flag that stops it before the write, and where its result arrives.

@@ -162,7 +162,7 @@ fn read(file: &Path, crypto: Arc<dyn RpfCryptoProvider>) -> Result<Thumb, String
         .is_some_and(|e| e.eq_ignore_ascii_case("ytd"))
     {
         let name = named.clone();
-        let asset = match crate::state::document_io::parse_payload(
+        let asset = match crate::state::document::io::parse_payload(
             &name,
             DocumentKind::Ytd,
             &bytes,

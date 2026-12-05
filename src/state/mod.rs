@@ -13,13 +13,11 @@ pub mod compare;
 pub mod convert;
 mod convert_words;
 pub mod cutscene;
-pub mod dds_document;
 pub mod defrag_job;
 pub mod delete_prompt;
 pub mod dependencies;
 pub mod dlc_pack;
 pub(crate) mod document;
-mod document_io;
 pub mod drivers;
 mod edit_history;
 pub mod entry_preview;
@@ -29,7 +27,6 @@ pub mod extract_job;
 pub mod extract_planning;
 pub mod file_index;
 pub(crate) mod file_io;
-pub mod file_watcher;
 pub mod files_view;
 pub mod format_handlers;
 pub mod frame_stats;
@@ -73,8 +70,6 @@ pub mod prefs;
 pub mod presets;
 pub mod preview_scene;
 mod project;
-mod project_io;
-mod project_shadow;
 pub mod reference_names;
 mod reload_open_file;
 pub mod retail;
@@ -115,6 +110,8 @@ use app_clusters::{DocumentIoQueue, Gta6Finders};
 pub use clip_regions::ClipRegionsLoadResult;
 pub use closing::{AfterClose, CloseAnswer};
 pub use clothing::{Clothing, ClothingVariant};
+pub use document::io::{described_root, never_written};
+use document::io::{empty_file_bytes_for_kind, empty_payload_for_kind, unique_child_name};
 pub use document::{
     drawable_mut, enhanced_drawable_mut, enhanced_drawables_of, ensure_meta_host,
     meta_names_from_the_text, meta_schema, name_table_text, natives_dir, ArchiveId, BaselineValue,
@@ -124,8 +121,6 @@ pub use document::{
     STRING_NAMES_NEED_KEYS,
 };
 pub(crate) use document::{hash_name_or_text, hash_text_name, meta_text_name};
-pub use document_io::{described_root, never_written};
-use document_io::{empty_file_bytes_for_kind, empty_payload_for_kind, unique_child_name};
 pub use edit_history::{Change, ClipFieldSnapshot, EditDirection, EditHistory, Swap};
 pub use expander::{
     DiskScanItem, ExpansionRequest, ExpansionResult, ResolvedArchive, WorkerArchiveSource,

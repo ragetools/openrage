@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::state::{
-    document_io, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face,
-    gta6::audio::gta6_dialogue, gta6::audio::gta6_text, gta6::bodies::gta6_other_bodies,
-    gta6::bodies::gta6_resource, gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
+    document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::gta6_dialogue,
+    gta6::audio::gta6_text, gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource,
+    gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
     gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool,
     gta6::particles::gta6_particles, ttpf_document,
 };
@@ -80,7 +80,7 @@ pub(super) fn body_payload(
                     return Ok(DocPayload::Gta6Expressions(Arc::from(set)))
                 }
                 Some(gta6_face::Learned::Facts(text)) => {
-                    return Ok(document_io::text_payload(path, text.into_bytes()))
+                    return Ok(document::io::text_payload(path, text.into_bytes()))
                 }
                 None => {}
             }
@@ -124,7 +124,7 @@ pub(super) fn body_payload(
                 return Ok(p);
             }
             gta6_resource::facts(&gta6.bodies, &gta6.install, &resource, signature, &bytes)
-                .map(|text| document_io::text_payload(path, text.into_bytes()))
+                .map(|text| document::io::text_payload(path, text.into_bytes()))
         }
         View::Drawable => {
             let (virtual_section, physical) = resource()?.sections(&bytes);

@@ -120,7 +120,7 @@ fn a_replaced_dds_saves_back_as_dds() {
     );
     assert_eq!(saved.header.mip_map_count, 5);
     let reopened = DocPayload::Dds(
-        crate::state::dds_document::open("saved", &saved).expect("the save reopens"),
+        crate::state::document::dds::open("saved", &saved).expect("the save reopens"),
     );
     let texture = textures::texture_at(&reopened, TextureSource::Document, "saved")
         .expect("the reopened texture");
@@ -132,6 +132,6 @@ fn a_replaced_dds_saves_back_as_dds() {
 fn a_cube_map_is_refused_rather_than_cut_to_one_face() {
     let mut cube = eight_by_eight_dxt1();
     cube.header.caps2 = caps2::CUBEMAP;
-    let error = crate::state::dds_document::open("sky", &cube).unwrap_err();
+    let error = crate::state::document::dds::open("sky", &cube).unwrap_err();
     assert!(error.contains("cube"), "unhelpful: {error}");
 }

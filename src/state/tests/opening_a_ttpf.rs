@@ -77,7 +77,7 @@ fn a_ttpf_texture_replaced_from_an_image_saves_as_a_new_pack_that_reads_it_back(
         std::fs::read(&source).expect("read") == pack(0xF800),
         "the source is untouched"
     );
-    assert!(crate::state::document_io::why_not_authorable(DocumentKind::Ttpf).is_some());
+    assert!(crate::state::document::io::why_not_authorable(DocumentKind::Ttpf).is_some());
 }
 
 #[test]

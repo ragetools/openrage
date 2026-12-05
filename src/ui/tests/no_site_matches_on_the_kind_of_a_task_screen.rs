@@ -103,7 +103,7 @@ const READ_THE_TABLE: &[&str] = &[
     "state/front_door/cards.rs",
     "state/front_door/new_project.rs",
     "state/mod.rs",
-    "state/project_io.rs",
+    "state/project/io.rs",
     "ui/panels/empty_state.rs",
     "ui/panels/start_page.rs",
     "ui/panels/menu.rs",

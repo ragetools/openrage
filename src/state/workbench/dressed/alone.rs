@@ -51,7 +51,7 @@ impl AppState {
             .ok_or_else(|| tr!("{model} leaves the pack", model = model))?;
         let (bytes, name) = pack_bytes(&path)?;
         let crypto = self.keys.provider();
-        let DocPayload::Resource(asset) = crate::state::document_io::parse_payload(
+        let DocPayload::Resource(asset) = crate::state::document::io::parse_payload(
             &name,
             DocumentKind::Ydd,
             &bytes,
@@ -113,7 +113,7 @@ impl AppState {
             let Ok(bytes) = std::fs::read(file) else {
                 continue;
             };
-            let payload = crate::state::document_io::parse_payload(
+            let payload = crate::state::document::io::parse_payload(
                 file,
                 DocumentKind::Ytd,
                 &bytes,

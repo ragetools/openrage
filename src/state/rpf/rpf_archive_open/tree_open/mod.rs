@@ -14,7 +14,7 @@ use or_io::gta6::other_bodies::OtherBody;
 
 use crate::state::document::{DocumentId, HexDocument, MetaDocument, RpfNodeId};
 use crate::state::rpf::Rpf9Session;
-use crate::state::{document_io, AppState, DocPayload, RpfEntryBinding};
+use crate::state::{document, AppState, DocPayload, RpfEntryBinding};
 
 /// Where the worker finds the keys the archive's tables open with.
 pub(in crate::state) type Keys = Arc<dyn Fn() -> Result<Arc<GtaViKeys>, String> + Send + Sync>;
@@ -272,10 +272,10 @@ fn by_head(rpf9: &Rpf9Session, path: &Path, bytes: Vec<u8>) -> DocPayload {
             rpf9.clone(),
         ));
     }
-    if document_io::is_text(&bytes) {
+    if document::io::is_text(&bytes) {
         return crate::state::rpf::rpf9_scan::gta6_data_xml::payload(path, bytes);
     }
-    let banner = document_io::no_reader(path);
+    let banner = document::io::no_reader(path);
     DocPayload::Hex(HexDocument { bytes, banner })
 }
 

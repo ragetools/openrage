@@ -1,7 +1,7 @@
 //! Background jobs held running or ended, and the packs and exports they read.
 
 use crate::state::convert::{Converted, ConvertedFile};
-use crate::state::document_io::empty_file_bytes_for_kind;
+use crate::state::document::io::empty_file_bytes_for_kind;
 use crate::state::gltf::{Asked, Export, ExportChoice};
 use crate::state::jobs::JobKind;
 use crate::state::tests::support::archives::{archive, errors};

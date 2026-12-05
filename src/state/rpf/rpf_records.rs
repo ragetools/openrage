@@ -112,7 +112,7 @@ impl RpfEditSession {
             .filter(|slot| slot.dirty)
         {
             let records = self.records_under(id)?;
-            return crate::state::document_io::archive_from_records(
+            return crate::state::document::io::archive_from_records(
                 records,
                 slot.archive.header.encryption,
                 Arc::clone(&self.crypto),

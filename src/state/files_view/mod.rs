@@ -95,7 +95,7 @@ pub fn kind_by_head(kind: String, head: &[u8]) -> String {
     if head.starts_with(b"RBF0") {
         return "RBF".into();
     }
-    if !super::document_io::is_text(head) {
+    if !super::document::io::is_text(head) {
         return kind;
     }
     let text = head.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(head);
