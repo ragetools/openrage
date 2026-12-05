@@ -31,6 +31,7 @@
 mod cases;
 mod cond;
 mod exits;
+mod folds;
 mod graph;
 mod inlined;
 mod layout;
@@ -145,6 +146,10 @@ fn finished(
             tidy(&mut body, &mut named);
         }
     }
+    let (copies, void) = (cx.options.on(Pass::Tails), head.returns == Returns::Void);
+    if gotos && named.values().any(|count| *count > 0) {
+        rejoined(&mut body, &mut named, copies, void);
+    }
     // A body that runs into the next is a `goto case` in C#, whether or not a label is named.
     if gotos {
         exits::fallen(&mut body);
@@ -162,7 +167,11 @@ fn finished(
         exits::steps_last(&mut body);
     }
     // ⚠ Last: the rules above may move a label into a block a `goto` stands outside of.
-    scoped::scoped(&mut body);
+    if scoped::scoped(&mut body) > 0 && gotos {
+        // What a construct written as jumps leaves may fold again; no fold makes a `goto` enter a block.
+        let mut named = folds::named(&body);
+        rejoined(&mut body, &mut named, copies, void);
+    }
     plain_defaults(&mut body);
     // A void function returns by running off its end.
     if head.returns == Returns::Void && matches!(body.last(), Some(Stmt::Return(None))) {
@@ -185,6 +194,44 @@ fn rounds(
             break;
         }
         tidy(body, named);
+    }
+}
+
+/// The code under a label one `goto` names moved there, the folds of [`folds`], and where `copies`, the `goto`s of each label written as copies of the code at it where that takes out a jump for each copy.
+// A copy may end in a `goto` to where the code at the label runs on to: kept only where the folds
+// then take that `goto` out, so no copy is written that leaves as many jumps as before.
+fn rejoined(body: &mut Vec<Stmt>, named: &mut HashMap<Label, u32>, copies: bool, void: bool) {
+    // Merging labels renames `goto`s: the counts are taken after.
+    let merged = folds::merged(body);
+    *named = folds::named(body);
+    let moved = tails::moved(body, named);
+    if folds::folded(body) || merged || moved {
+        *named = folds::named(body);
+        tidy(body, named);
+        tails::swept(body, named);
+    }
+    if !copies {
+        return;
+    }
+    for label in folds::labels(body) {
+        if named.get(&label).copied().unwrap_or(0) == 0 {
+            continue;
+        }
+        let before = tree::counts(body).gotos;
+        let mut trial = body.clone();
+        let mut counts = named.clone();
+        let made = tails::jumped(&mut trial, &mut counts, void, label);
+        if made == 0 {
+            continue;
+        }
+        folds::folded(&mut trial);
+        counts = folds::named(&trial);
+        tidy(&mut trial, &mut counts);
+        tails::swept(&mut trial, &mut counts);
+        if tree::counts(&trial).gotos + made <= before {
+            *body = trial;
+            *named = counts;
+        }
     }
 }
 

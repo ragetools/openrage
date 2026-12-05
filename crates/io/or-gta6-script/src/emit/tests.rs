@@ -2348,6 +2348,10 @@ fn multibyte_structs_emit_equality_and_cells_conversions_and_reparse() {
         "    public static bool operator !=(Struct16 a, Struct16 b) => default;",
         "    public static implicit operator Struct16(Cells2 v) => default;",
         "    public static implicit operator Cells2(Struct16 v) => default;",
+        // A struct of one handle's 16 bytes is made of a handle in one conversion.
+        "    public static implicit operator Struct16(Handle v) => default;",
+        "    public static implicit operator Struct16(Ped v) => default;",
+        "    public static implicit operator Struct16(Vehicle v) => default;",
         // 240-byte struct (`cells == 30`): equality + Cells30 conversions.
         "    public static bool operator ==(Struct240 a, Struct240 b) => default;",
         "    public static bool operator !=(Struct240 a, Struct240 b) => default;",
@@ -2361,6 +2365,7 @@ fn multibyte_structs_emit_equality_and_cells_conversions_and_reparse() {
     }
     assert!(!text.contains("operator Struct8(int"), "{text}");
     assert!(!text.contains("operator Struct16(Cell "), "{text}");
+    assert!(!text.contains("operator Struct240(Ped "), "{text}");
 
     // Prelude scanner picks up `Cells2` and `Cells30` automatically from emitted source.
     let mut used = Used::default();

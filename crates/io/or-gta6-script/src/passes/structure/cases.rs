@@ -15,8 +15,9 @@
 //
 // [`bodies`] reads code anywhere in the function that only jumps reach, past a statement that
 // leaves, and that ends by leaving, as the body of the case whose only statement is the first of
-// those jumps, where every jump to it is such a body of one switch: `switch (x) { case 2: goto L;
-// .. } ..; return; L: S; return;` is `switch (x) { case 2: S; return; .. }`.
+// those jumps, where every jump to it is such a body of one switch or stands in a body of it:
+// `switch (x) { case 2: goto L; .. } ..; return; L: S; return;` is `switch (x) { case 2: S;
+// return; .. }`, a jump in another body then the jump C# writes to a case.
 
 use std::collections::HashMap;
 
@@ -169,24 +170,23 @@ fn jumped_behind(
     None
 }
 
-/// Moves the code at each label that only the bodies of cases of one switch jump to, each the jump alone, into the first of those bodies, where it stands past a statement that leaves and ends by leaving or runs into the next such code of the same switch; whether one moved.
+/// Moves the code at each label that only the bodies of cases of one switch jump to, at least one the jump alone, into the first such body, where it stands past a statement that leaves and ends by leaving or runs into the next such code of the same switch; whether one moved.
 // ⚠ Only jumps reach the code, so its place holds no meaning; the label goes with it, so the
 // other bodies still land there, and code that ran into the next label jumps there from its
 // body, the jump to the head of another case of its switch. A `break` or `continue` in it would
 // leave another construct in the case, so the code holds none of its own.
 pub(super) fn bodies(body: &mut Vec<Stmt>, named: &mut HashMap<Label, u32>) -> bool {
     let mut changed = false;
-    // The jumps this rule put at the end of a body it filled, to the code that body ran into.
-    let mut ran: HashMap<Label, u32> = HashMap::new();
     // Each move takes a label's every jump in; bounded by the labels of the function.
     for _ in 0..named.len() {
-        let only = case_only(body);
-        // The switch, by the order met, whose bodies are every jump to the label.
+        let (only, inside) = case_only(body);
+        // The switch, by the order met, whose bodies are every jump to the label, or hold it: the
+        // jumps this rule put at the end of a body it filled among them.
         let switch_of = |label: &Label| {
             let jumps = named.get(label).copied().unwrap_or(0);
             let (switch, count) = only.get(label).copied()?;
-            let ran = ran.get(label).copied().unwrap_or(0);
-            (count > 0 && count.saturating_add(ran) == jumps).then_some(switch)
+            let held = inside.get(&(switch, *label)).copied().unwrap_or(0);
+            (count > 0 && count.saturating_add(held) == jumps).then_some(switch)
         };
         let Some((label, code, into)) = taken(body, &switch_of) else {
             break;
@@ -224,18 +224,20 @@ pub(super) fn bodies(body: &mut Vec<Stmt>, named: &mut HashMap<Label, u32>) -> b
         }
         if let Some(next) = into {
             *named.entry(next).or_insert(0) += 1;
-            *ran.entry(next).or_insert(0) += 1;
         }
         changed = true;
     }
     changed
 }
 
-/// The switch, by the order met, whose bodies of cases, each a jump alone, jump to each label, and how many; none for a label the bodies of two switches jump to.
+/// The switch, by the order met, whose bodies of cases, each a jump alone, jump to each label, and how many; none for a label the bodies of two switches jump to. Then the other jumps each switch's bodies hold to each label, outside a switch inside them.
 // ⚠ Only the lists [`super::nested`] reaches, which a move searches: a switch a construct holds
-// counts no jump, so a label one of its bodies jumps to is never taken.
-fn case_only(body: &[Stmt]) -> HashMap<Label, (usize, u32)> {
+// counts no jump, so a label one of its bodies jumps to is never taken. A jump a body holds to
+// code moved to the head of another body of its switch is the jump C# writes to a case.
+#[allow(clippy::type_complexity)]
+fn case_only(body: &[Stmt]) -> (HashMap<Label, (usize, u32)>, HashMap<(usize, Label), u32>) {
     let mut found: HashMap<Label, (usize, u32)> = HashMap::new();
+    let mut inside: HashMap<(usize, Label), u32> = HashMap::new();
     let mut switches = 0usize;
     let mut work: Vec<&[Stmt]> = vec![body];
     while let Some(list) = work.pop() {
@@ -249,13 +251,26 @@ fn case_only(body: &[Stmt]) -> HashMap<Label, (usize, u32)> {
                             true => count.saturating_add(1),
                             false => 0,
                         };
+                        continue;
+                    }
+                    let mut held: Vec<&[Stmt]> = vec![&case.body];
+                    while let Some(list) = held.pop() {
+                        for stmt in list {
+                            match stmt {
+                                Stmt::Goto(label) => {
+                                    *inside.entry((switches, *label)).or_insert(0) += 1
+                                }
+                                Stmt::Switch { .. } => {}
+                                other => held.extend(plain(other)),
+                            }
+                        }
                     }
                 }
             }
             work.extend(plain(stmt));
         }
     }
-    found
+    (found, inside)
 }
 
 /// Takes out of `body` the code at the first label `switch_of` gives a switch for, which stands past a statement that leaves, holds no `break` or `continue` of a construct around it, and ends by leaving or runs into the next label of its list that `switch_of` gives the same switch for; the label, the code with the label first and a jump to the next label where it ran into it, and that label.

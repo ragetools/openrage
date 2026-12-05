@@ -87,6 +87,8 @@ pub struct Rows {
     pub made: BTreeMap<(TypeKey, u32), BTreeSet<TypeKey>>,
     /// Types every object a store at each offset puts is of, by the type the store went through: a type above the object's own, which the settling does not read as `made`.
     pub held: BTreeMap<(TypeKey, u32), BTreeSet<TypeKey>>,
+    /// The types a cast of what each reference field holds names, by the type the field was loaded through: each lies below the field's type, or above it.
+    pub cast: BTreeMap<(TypeKey, u32), BTreeSet<TypeKey>>,
     /// The member-table fields of a type another program defines, until every program is in.
     pub stated: Vec<Stated>,
     /// What the accesses read through a field the settled project types showed, kept apart from the rows.
@@ -211,6 +213,7 @@ pub enum Fact {
     Truth((TypeKey, u32), bool),
     Made((TypeKey, u32), TypeKey),
     Held((TypeKey, u32), TypeKey),
+    Cast((TypeKey, u32), TypeKey),
 }
 
 /// What an access through fields the settled project types showed, with the fields it went through from the base out.
@@ -775,9 +778,18 @@ fn held_type(project: &Project, function: &FunctionKey, origin: &Origin) -> Opti
 const UNTYPED: TypeKey = TypeKey(0x7FFF_FFFF);
 
 /// Whether the field at `offset` of `ty` is, in a settled `project`, a reference of no proved type.
+// ⚠ A field of `System.Object` is one [`promote_managed_fields`] found nothing read through: what
+// a later reading finds read through it is kept as through any reference of no proved type.
 fn untyped_reference(project: &Project, ty: TypeKey, offset: u32) -> bool {
     let field = project.field(ty, offset);
-    field.is_some_and(|field| field.bytes == 8 && field.kind == Kind::Pointer)
+    field.is_some_and(|field| {
+        field.bytes == 8
+            && match &field.kind {
+                Kind::Pointer => true,
+                Kind::Object(name) => name == OBJECT,
+                _ => false,
+            }
+    })
 }
 
 /// Whether the field a chain went through refers, in a settled `project`, to the type it did when the chain was read, or to one derived from it.
@@ -1038,6 +1050,8 @@ struct Seen<'a> {
     made: Vec<(TypeKey, u32, TypeKey)>,
     /// What the stores seen put, where a type every object put is of is proved: a part's `Rows::held`.
     held: Vec<(TypeKey, u32, TypeKey)>,
+    /// What the casts of a reference field's value seen name: a part's `Rows::cast`.
+    cast: Vec<(TypeKey, u32, TypeKey)>,
     /// What the accesses through fields the settled project types showed.
     chained: Vec<Chained>,
     /// Each way into a reference field, in a second reading.
@@ -1374,6 +1388,7 @@ impl Seen<'_> {
             Fact::Truth(place, truth) => self.truths.push((place, truth)),
             Fact::Made((key, offset), ty) => self.made.push((key, offset, ty)),
             Fact::Held((key, offset), ty) => self.held.push((key, offset, ty)),
+            Fact::Cast((key, offset), ty) => self.cast.push((key, offset, ty)),
         }
     }
 
@@ -1801,6 +1816,41 @@ impl Seen<'_> {
                     self.keep(links.clone(), Fact::Held((key, offset), ty));
                 }
             }
+        }
+    }
+
+    /// Notes the type a cast named `name` takes what the reference field `value` loads to, where it loads one through a base of known type, in a second reading.
+    // ⚠ A class is cast only to a class on its own line of bases or below it: the type the field
+    // is declared lies on the line of bases of the type cast to.
+    fn cast_as(&mut self, value: &Expr, name: &str) {
+        let Some(project) = self.project else {
+            return;
+        };
+        let target = (name.strip_prefix("cast<"))
+            .or_else(|| name.strip_prefix("try_cast<"))
+            .and_then(|rest| rest.strip_suffix('>'));
+        let Some(ty) = target.and_then(|target| object_of(project, &Kind::Object(target.into())))
+        else {
+            return;
+        };
+        match peel_ref(value) {
+            Expr::Load {
+                ty: Scalar::U64 | Scalar::I64,
+                addr,
+                offset,
+            } => {
+                if let Some((key, at, links, false)) = self.place(addr, *offset, 8) {
+                    if at >= self.start(key) {
+                        self.keep(links, Fact::Cast((key, at), ty));
+                    }
+                }
+            }
+            Expr::Var(var) => {
+                if let Some(place) = self.single_field_loads.get(var).copied() {
+                    self.keep(Vec::new(), Fact::Cast(place, ty));
+                }
+            }
+            _ => {}
         }
     }
 
@@ -2412,6 +2462,7 @@ impl Seen<'_> {
                             {
                                 self.mark_managed_ref(first);
                             }
+                            self.cast_as(first, name);
                         }
                         if name.starts_with("bytes_equal_") {
                             if let Some(second) = args.get(1) {
@@ -3371,6 +3422,7 @@ fn seen_through(
         non_bool: Vec::new(),
         made: Vec::new(),
         held: Vec::new(),
+        cast: Vec::new(),
         chained: Vec::new(),
         flows: Vec::new(),
         unchanged: BTreeSet::new(),
@@ -3460,6 +3512,14 @@ fn seen_through(
     for (key, offset, ty) in seen.held {
         let held = project.rows.held.entry((key, offset)).or_default();
         held.insert(ty);
+    }
+    for (key, offset, ty) in seen.cast {
+        project
+            .rows
+            .cast
+            .entry((key, offset))
+            .or_default()
+            .insert(ty);
     }
     project.rows.chained.extend(seen.chained);
     project.rows.flows.extend(seen.flows);
@@ -3741,6 +3801,9 @@ pub fn absorb(into: &mut Project, from: &mut Project) {
     for (place, types) in std::mem::take(&mut from.rows.held) {
         into.rows.held.entry(place).or_default().extend(types);
     }
+    for (place, types) in std::mem::take(&mut from.rows.cast) {
+        into.rows.cast.entry(place).or_default().extend(types);
+    }
     for (place, types) in std::mem::take(&mut from.rows.made) {
         into.rows.made.entry(place).or_default().extend(types);
     }
@@ -3959,6 +4022,7 @@ fn settle_core(
     // Kept, so that [`refine`] settles them again with more.
     let stored = std::mem::take(&mut project.rows.made);
     let proved = std::mem::take(&mut project.rows.held);
+    let casts = std::mem::take(&mut project.rows.cast);
     let chained = std::mem::take(&mut project.rows.chained);
     if keep_rows {
         project.rows = Rows {
@@ -3966,6 +4030,7 @@ fn settle_core(
             truths: project.truths.clone(),
             made: stored.clone(),
             held: proved.clone(),
+            cast: casts.clone(),
             stated: Vec::new(),
             chained,
             flows: Vec::new(),
@@ -4001,6 +4066,18 @@ fn settle_core(
         };
         if let Some(owner) = declarer(&project.types, key, &row) {
             held.entry((owner, offset)).or_default().extend(types);
+        }
+    }
+    // The types a cast of what each field holds names, under the type that declares it.
+    let mut cast: BTreeMap<(TypeKey, u32), BTreeSet<TypeKey>> = BTreeMap::new();
+    for ((key, offset), types) in casts {
+        let row = FieldFacts {
+            offset,
+            bytes: 8,
+            kind: Kind::Pointer,
+        };
+        if let Some(owner) = declarer(&project.types, key, &row) {
+            cast.entry((owner, offset)).or_default().extend(types);
         }
     }
     let mut seen: BTreeMap<TypeKey, BTreeMap<u32, Vec<FieldFacts>>> = BTreeMap::new();
@@ -4127,6 +4204,16 @@ fn settle_core(
                 let stored = held.get(&place).unwrap_or(&none);
                 if let Some(held) = holder(known, stored, *end) {
                     field.kind = Kind::Object(held.to_string());
+                } else if stored.is_empty() {
+                    // ⚠ A cast to a type that does not hold the bytes reached may be one up to a
+                    // type above the field's; one to a type that does, is one down to a type below it.
+                    let below: BTreeSet<TypeKey> = (cast.get(&place).into_iter().flatten())
+                        .copied()
+                        .filter(|ty| holds_bytes(known, *ty, *end))
+                        .collect();
+                    if let Some(held) = holder(known, &below, *end) {
+                        field.kind = Kind::Object(held.to_string());
+                    }
                 }
             }
             if field.bytes == 8
@@ -4178,6 +4265,7 @@ pub fn refine(project: &mut Project, parts: Vec<Project>) {
         truths,
         made,
         held,
+        cast,
         stated,
         mut chained,
         flows,
@@ -4210,6 +4298,7 @@ pub fn refine(project: &mut Project, parts: Vec<Project>) {
     project.fields = fields;
     project.rows.made = made;
     project.rows.held = held;
+    project.rows.cast = cast;
     project.rows.stated = stated;
     project.rows.chained = chained;
     for mut part in parts {
@@ -4260,6 +4349,7 @@ fn settle_with<'a>(
     project.truths = plain.truths.clone();
     project.rows.made = plain.made.clone();
     project.rows.held = plain.held.clone();
+    project.rows.cast = plain.cast.clone();
     // The ways in are read with the values each parameter is handed the address of.
     project.rows.calls.places = plain.calls.places.clone();
     for fact in facts {
@@ -4273,6 +4363,9 @@ fn settle_with<'a>(
             }
             Fact::Held(place, ty) => {
                 project.rows.held.entry(*place).or_default().insert(*ty);
+            }
+            Fact::Cast(place, ty) => {
+                project.rows.cast.entry(*place).or_default().insert(*ty);
             }
         }
     }
@@ -4299,7 +4392,9 @@ fn through_field(project: &Project, seen: &Chained) -> Option<((TypeKey, u32), u
     let end = match &seen.fact {
         Fact::Row(_, row) => u64::from(row.offset) + u64::from(row.bytes),
         Fact::Truth((_, offset), _) => u64::from(*offset) + 1,
-        Fact::Made((_, offset), _) | Fact::Held((_, offset), _) => u64::from(*offset) + 8,
+        Fact::Made((_, offset), _) | Fact::Held((_, offset), _) | Fact::Cast((_, offset), _) => {
+            u64::from(*offset) + 8
+        }
     };
     Some(((owner, link.offset), end))
 }
@@ -4415,7 +4510,8 @@ fn past(
             Fact::Row(key, _)
             | Fact::Truth((key, _), _)
             | Fact::Made((key, _), _)
-            | Fact::Held((key, _), _) => *key = arg,
+            | Fact::Held((key, _), _)
+            | Fact::Cast((key, _), _) => *key = arg,
         }
     }
     reached

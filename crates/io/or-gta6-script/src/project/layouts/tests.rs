@@ -1033,6 +1033,138 @@ fn a_reference_field_no_call_or_way_in_types_holds_the_least_type_above_what_is_
 }
 
 #[test]
+fn a_reference_field_no_store_types_that_is_cast_to_a_class_holds_the_least_type_above_it_that_holds_what_is_reached(
+) {
+    // `MADE`'s field at 8 is stored only what is not proved, `reached` is read through it, and
+    // the field is cast by the intrinsic `cast`.
+    let kind = |cast: Option<(String, bool)>, reached: u32| {
+        let mut body = vec![
+            set(Var::Local(0), made()),
+            store(StoreKind::Ref, param(0), 8, param(1)),
+            set(
+                Var::Local(1),
+                load(Scalar::I32, load(Scalar::U64, local(0), 8), reached),
+            ),
+        ];
+        if let Some((name, copied)) = cast {
+            // Cast as it is loaded, or through a variable assigned it once.
+            let cast_of = |of: Expr| Expr::Call {
+                callee: Callee::Intrinsic {
+                    name,
+                    ty: None,
+                    wrapper: None,
+                },
+                args: vec![of],
+                returns: Some(1),
+            };
+            let field = load(Scalar::U64, local(0), 8);
+            if copied {
+                body.push(set(Var::Local(3), field));
+                body.push(set(Var::Local(2), cast_of(local(3))));
+            } else {
+                body.push(set(Var::Local(2), cast_of(field)));
+            }
+        }
+        let project = read_thrice(classes(), &[function(0x40, body)]);
+        project.field(MADE, 8).map(|f| f.kind.clone())
+    };
+    let upper = Some(Kind::Object(UPPER.to_string()));
+    assert_eq!(kind(Some((format!("cast<{LOWER}>"), false)), 0x18), upper);
+    assert_eq!(
+        kind(Some((format!("try_cast<{LOWER}>"), false)), 0x18),
+        upper
+    );
+    assert_eq!(kind(Some((format!("cast<{LOWER}>"), true)), 0x18), upper);
+    // Bytes `LOWER` does not hold, a type the project does not hold, and no cast.
+    assert_eq!(
+        kind(Some((format!("cast<{LOWER}>"), false)), 0x30),
+        Some(Kind::Pointer)
+    );
+    assert_eq!(
+        kind(
+            Some(("cast<type_0A0A0000000000FF>".to_owned(), false)),
+            0x18
+        ),
+        Some(Kind::Pointer)
+    );
+    assert_eq!(kind(None, 0x18), Some(Kind::Pointer));
+}
+
+#[test]
+fn a_cast_up_to_a_type_that_does_not_hold_what_is_reached_says_nothing_of_the_field() {
+    // `TINY` of four bytes lies above `UPPER`, and `MADE`'s field at 8 is read at 0x18 and cast
+    // up to `TINY`.
+    const TINY: TypeKey = TypeKey(0x0A0A_0000_0000_0031);
+    let kind = |stored: Option<TypeKey>| {
+        let mut project = classes();
+        let tiny = TypeFacts {
+            base: Some(TypeKey(0x8000_0000)),
+            byte_size: 4,
+            ..TypeFacts::default()
+        };
+        project.types.insert(TINY, tiny);
+        if let Some(upper) = project.types.get_mut(&UPPER) {
+            upper.base = Some(TINY);
+        }
+        let mut body = vec![set(Var::Local(0), made())];
+        body.extend(stored.map(|ty| store(StoreKind::Ref, local(0), 8, object(ty))));
+        body.push(store(StoreKind::Ref, param(0), 8, param(1)));
+        let read = load(Scalar::I32, load(Scalar::U64, local(0), 8), 0x18);
+        body.push(set(Var::Local(1), read));
+        let cast = Expr::Call {
+            callee: Callee::Intrinsic {
+                name: format!("cast<{TINY}>"),
+                ty: None,
+                wrapper: None,
+            },
+            args: vec![load(Scalar::U64, local(0), 8)],
+            returns: Some(1),
+        };
+        body.push(set(Var::Local(2), cast));
+        let project = read_thrice(project, &[function(0x40, body)]);
+        project.field(MADE, 8).map(|f| f.kind.clone())
+    };
+    // What is stored still types it, and the cast alone does not.
+    assert_eq!(kind(Some(LOWER)), Some(Kind::Object(UPPER.to_string())));
+    assert_eq!(kind(None), Some(Kind::Pointer));
+}
+
+#[test]
+fn what_a_later_reading_reaches_through_a_field_of_system_object_is_reached_through_the_field() {
+    // `MADE`'s field at 8 is stored a `LOWER`, and what is not proved through an untyped base.
+    let stores = function(
+        0x40,
+        vec![
+            set(Var::Local(0), made()),
+            store(StoreKind::Ref, local(0), 8, object(LOWER)),
+            store(StoreKind::Ref, param(0), 8, param(1)),
+        ],
+    );
+    let mut project = read_twice(classes(), std::slice::from_ref(&stores));
+    // Nothing is read through it yet: a managed reference and no more.
+    promote_managed_fields(&mut project);
+    let kind = |project: &Project| project.field(MADE, 8).map(|f| f.kind.clone());
+    assert_eq!(kind(&project), Some(Kind::Object(OBJECT.to_owned())));
+    // A reading with that project finds 0x18 read through it.
+    let reads = function(
+        0x50,
+        vec![
+            set(Var::Local(0), made()),
+            set(
+                Var::Local(1),
+                load(Scalar::I32, load(Scalar::U64, local(0), 8), 0x18),
+            ),
+        ],
+    );
+    let mut part = Project::default();
+    for f in [&stores, &reads] {
+        of_typed_function(&mut part, f, &project);
+    }
+    refine(&mut project, vec![part]);
+    assert_eq!(kind(&project), Some(Kind::Object(UPPER.to_string())));
+}
+
+#[test]
 fn a_call_whose_result_the_project_types_stores_an_object_of_that_type_for_what_is_reached_through_the_field(
 ) {
     use crate::project::Signature;

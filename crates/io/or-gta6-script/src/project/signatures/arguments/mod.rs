@@ -58,6 +58,8 @@ const OBJECT: TypeKey = TypeKey(0x8000_0000);
 const OBJECT_SLOTS: u32 = 4;
 /// The bases followed up from a type that holds a function of a line: no line is that long, and a ring of bases must end.
 const MAX_BASES: usize = 64;
+/// The bytes an object starts with before its first field.
+const OBJECT_HEADER: u32 = 8;
 
 /// What a call goes to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -345,6 +347,8 @@ pub(super) struct Calls {
     pub(super) body_cells: Vec<BodyCell>,
     /// What each assignment to a global of one cell stores; `None` where it may be anything, or where code writes the global otherwise.
     pub(super) stores: Vec<(Global, Option<BTreeSet<Source>>)>,
+    /// The bytes the function's own code reads or writes through each parameter cell it leaves as it came: the cell, the offset and the width.
+    pub(super) through: BTreeSet<(u32, u32, u32)>,
 }
 
 /// A program's global by its byte offset, as code names it.
@@ -446,8 +450,10 @@ pub struct Arguments {
     unread_globals: BTreeSet<Global>,
     /// Once they have: what each store read hands each global, by the function that makes it; `None` where some store or write may hand anything.
     globals: BTreeMap<Global, Option<Vec<(FunctionKey, Source)>>>,
-    /// What each global a typing typed held before it.
-    global_priors: BTreeMap<Global, Kind>,
+    /// What each global a typing typed held before it; `None` where nothing was stated of it.
+    global_priors: BTreeMap<Global, Option<Kind>>,
+    /// Once they have: the bytes each function's own code reads or writes through each parameter cell it leaves as it came, by offset and width.
+    through: BTreeMap<(FunctionKey, u32), BTreeSet<(u32, u32)>>,
     /// How many functions each way no call shows reaches, for [`census`].
     #[cfg(test)]
     ways: BTreeMap<&'static str, usize>,
@@ -487,6 +493,7 @@ pub(super) fn of_function(
     }
     calls.returned = reading.returned(f);
     calls.stores = reading.stores(f);
+    calls.through = through_params(f, &reading.changed);
     calls.changed = reading.changed.clone();
     calls.direct_changed = sites::changed(f);
     calls.body_cells = body
@@ -1535,6 +1542,7 @@ impl<'f> Reading<'f> {
             delegate_bound: delegate_bound.into_iter().collect(),
             raw_taken: raw_taken.into_iter().collect(),
             returned: Returned::Not,
+            through: BTreeSet::new(),
             changed: BTreeSet::new(),
             direct_changed: BTreeSet::new(),
             body_cells: Vec::new(),
@@ -1726,6 +1734,51 @@ impl<'f> Reading<'f> {
         );
         stores
     }
+}
+
+/// Each access of `f` through a parameter cell not in `changed`, read as it came: the cell, the offset and the bytes.
+fn through_params(f: &cfg::Function, changed: &BTreeSet<u32>) -> BTreeSet<(u32, u32, u32)> {
+    let mut through = BTreeSet::new();
+    let mut note = |access: Option<(&Expr, u32, u32)>| {
+        if let Some((Expr::Var(Var::Param(n)), offset, bytes)) = access {
+            if !changed.contains(n) {
+                through.insert((*n, offset, bytes));
+            }
+        }
+    };
+    fn loaded(e: &Expr) -> Option<(&Expr, u32, u32)> {
+        match e {
+            Expr::Load { ty, addr, offset } => Some((addr, *offset, ty.bytes())),
+            Expr::LoadBytes {
+                addr,
+                offset,
+                bytes,
+            } => Some((addr, *offset, *bytes)),
+            _ => None,
+        }
+    }
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            note(match stmt {
+                Stmt::Store {
+                    kind, addr, offset, ..
+                } => Some((addr, *offset, kind.bytes())),
+                Stmt::StoreBytes {
+                    addr,
+                    offset,
+                    bytes,
+                    ..
+                } => Some((addr, *offset, *bytes)),
+                Stmt::StepI32 { addr, offset, .. } => Some((addr, *offset, 4)),
+                _ => None,
+            });
+            stmt.each_expr(&mut |top| top.walk(&mut |e| note(loaded(e))));
+        }
+        if let Some(top) = block.term.expr() {
+            top.walk(&mut |e| note(loaded(e)));
+        }
+    }
+    through
 }
 
 /// The global `var` names, where it is a program's global and no static.
@@ -2057,6 +2110,15 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
         let all = (line.functions.iter()).all(|function| priors.contains_key(&(*function, cell)));
         (open && all).then(|| priors.get(&(*root, cell)).cloned())?
     };
+    let mut through: BTreeMap<(FunctionKey, u32), BTreeSet<(u32, u32)>> = BTreeMap::new();
+    for (key, calls) in &read {
+        for (cell, offset, bytes) in &calls.through {
+            through
+                .entry((*key, *cell))
+                .or_default()
+                .insert((*offset, *bytes));
+        }
+    }
     let mut cells: BTreeMap<(FunctionKey, u32), Gathered> = BTreeMap::new();
     let mut dim: BTreeMap<(FunctionKey, u32), Gathered> = BTreeMap::new();
     let gather = |cells: &mut BTreeMap<(FunctionKey, u32), Gathered>,
@@ -2181,6 +2243,7 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
         unread_globals: BTreeSet::new(),
         globals,
         global_priors: BTreeMap::new(),
+        through,
         #[cfg(test)]
         ways,
     };
@@ -3240,6 +3303,22 @@ fn nearest(project: &Project, types: &[TypeKey]) -> Option<TypeKey> {
     object_kind(project, &kind)
 }
 
+/// Whether every access of the global at `offset` of `info` takes its whole cell, of no stated kind, and no access of another global reaches into it.
+// ⚠ A program others import keeps no map of the cells that hold a reference, so a cell of it
+// stated nothing may hold one: only what every store hands it says what.
+fn whole_cell(info: &crate::project::ProgramInfo, offset: u32) -> bool {
+    let cells = &info.global_cells;
+    let own = cells.iter().find(|cell| cell.offset == offset);
+    let end = offset.saturating_add(8);
+    let overlaps = |cell: &crate::project::FieldFacts| {
+        cell.offset != offset
+            && cell.offset < end
+            && cell.offset.saturating_add(cell.bytes) > offset
+    };
+    own.is_some_and(|cell| cell.bytes == 8 && cell.kind == Kind::Unknown)
+        && !cells.iter().any(overlaps)
+}
+
 /// One typing of the nodes, with `typed` what the round before typed, which a field is read through.
 struct Round<'a> {
     project: &'a Project,
@@ -3558,22 +3637,39 @@ impl Round<'_> {
         }
     }
 
-    /// The script type, or the array of one, each open parameter cell of a function no slot holds is likely of, by what the calls that say hand it: `typed` holds what the rounds proved and what the likely round before read.
     /// The type of each global that holds a reference every store read hands an object of one line of types or of one type of the runtime, and that no code not read may write.
     fn stored(&self) -> Vec<(Global, Kind)> {
         let project = self.project;
+        let imported: BTreeSet<u32> = (project.programs.values())
+            .flat_map(|info| info.imports.iter().map(|import| import.program))
+            .collect();
+        // ⚠ A function nothing outside its program may reach, every way into which is a call read
+        // code makes, and that no such call names, never runs: what it stores is never held where
+        // code that runs stores too. A global only such code stores is typed as that code reads it.
+        let called: BTreeSet<&FunctionKey> = project.calls.values().flatten().collect();
+        let runs = |key: &FunctionKey| {
+            self.arguments.blind.contains(key)
+                || called.contains(key)
+                || project.outside.function_reached(*key)
+        };
         let mut typed = Vec::new();
         for (global, from) in &self.arguments.globals {
             let (program, offset) = *global;
-            let reference = (project.programs.get(&program))
-                .is_some_and(|info| info.globals.get(&offset) == Some(&Kind::Pointer));
+            let reference = (project.programs.get(&program)).is_some_and(|info| {
+                match info.globals.get(&offset) {
+                    Some(Kind::Pointer) => true,
+                    None => imported.contains(&program) && whole_cell(info, offset),
+                    Some(_) => false,
+                }
+            });
             let Some(from) = from.as_ref().filter(|_| reference) else {
                 continue;
             };
             let mut scripted: Vec<TypeKey> = Vec::new();
             let mut runtime: BTreeSet<TypeKey> = BTreeSet::new();
             let mut vague = false;
-            for (caller, source) in from {
+            let live = from.iter().any(|(caller, _)| runs(caller));
+            for (caller, source) in from.iter().filter(|(caller, _)| !live || runs(caller)) {
                 match source {
                     Source::Made(ty) if ty.builtin().is_some() => {
                         runtime.insert(*ty);
@@ -3599,6 +3695,7 @@ impl Round<'_> {
         typed
     }
 
+    /// The script type, or the array of one, each open parameter cell of a function no slot holds is likely of, by what the calls that say hand it: `typed` holds what the rounds proved and what the likely round before read.
     fn likely(&self) -> BTreeMap<(FunctionKey, u32), Kind> {
         let project = self.project;
         let arguments = self.arguments;
@@ -3656,17 +3753,19 @@ impl Round<'_> {
             // ⚠ A call that says nothing may hand a sibling of the type the others agree on: so many
             // more must say than do not.
             let enough = |known: usize| known >= 1 && known >= unknown * LIKELY_ENOUGH;
+            let one = || resolved(project, &all).and_then(|kind| object_kind(project, &kind));
             let kind = match (objects, arrays.len()) {
                 (0, known) if enough(known) && alike => arrays.pop(),
                 // Objects of types that share none are objects, and of no one type of the script.
-                (known, 0) if enough(known) => Some(
-                    resolved(project, &all)
-                        .and_then(|kind| object_kind(project, &kind))
-                        .map_or_else(
-                            || Kind::Object(super::OBJECT.to_owned()),
-                            |ty| Kind::Object(ty.to_string()),
-                        ),
-                ),
+                (known, 0) if enough(known) => Some(one().map_or_else(
+                    || Kind::Object(super::OBJECT.to_owned()),
+                    |ty| Kind::Object(ty.to_string()),
+                )),
+                // ⚠ Fewer calls say than `enough` asks, but the function's own code reads the
+                // cell as an object of the type the others agree on lays out.
+                (known, 0) if known >= 1 && known >= unknown => one()
+                    .filter(|ty| self.fits(place, *ty))
+                    .map(|ty| Kind::Object(ty.to_string())),
                 _ => None,
             };
             if let Some(kind) = kind {
@@ -3674,6 +3773,42 @@ impl Round<'_> {
             }
         }
         read
+    }
+
+    /// Whether the function's own code goes through the parameter cell `place` and every access it makes lies within an object of `ty` and fits the field of `ty` it starts at.
+    fn fits(&self, place: &(FunctionKey, u32), ty: TypeKey) -> bool {
+        let project = self.project;
+        let Some(facts) = project.types.get(&ty).filter(|facts| !facts.is_value()) else {
+            return false;
+        };
+        let end = u64::from(OBJECT_HEADER) + u64::from(facts.byte_size);
+        let mut fields: Vec<&crate::project::FieldFacts> = Vec::new();
+        let mut at = Some(ty);
+        for _ in 0..MAX_BASES {
+            let Some(held) = at else {
+                break;
+            };
+            fields.extend(project.fields.get(&held).into_iter().flatten());
+            at = project.types.get(&held).and_then(|facts| facts.base);
+        }
+        let fit = |(offset, bytes): &(u32, u32)| {
+            let (offset, bytes) = (u64::from(*offset), u64::from(*bytes));
+            let inside = offset >= u64::from(OBJECT_HEADER) && offset + bytes <= end;
+            // A field it starts within, or one it runs into, is no field of its own.
+            let clear = fields.iter().all(|field| {
+                let (from, to) = (
+                    u64::from(field.offset),
+                    u64::from(field.offset) + u64::from(field.bytes),
+                );
+                match from == offset {
+                    true => bytes <= to - from,
+                    false => offset + bytes <= from || to <= offset,
+                }
+            });
+            inside && clear
+        };
+        let through = self.arguments.through.get(place);
+        through.is_some_and(|through| !through.is_empty() && through.iter().all(fit))
     }
 
     /// Whether the project states, before this typing, one plain kind of what every function of the kept line under `root` hands back through its slot.
@@ -3994,7 +4129,10 @@ fn typed_by_calls(project: &mut Project, fields: bool) {
     }
     for ((program, offset), prior) in std::mem::take(&mut arguments.global_priors) {
         if let Some(info) = project.programs.get_mut(&program) {
-            info.globals.insert(offset, prior);
+            match prior {
+                Some(prior) => info.globals.insert(offset, prior),
+                None => info.globals.remove(&offset),
+            };
         }
     }
     unwiden(project);
@@ -4042,9 +4180,8 @@ fn typed_by_calls(project: &mut Project, fields: bool) {
     };
     for ((program, offset), kind) in stored {
         if let Some(info) = project.programs.get_mut(&program) {
-            if let Some(prior) = info.globals.insert(offset, kind) {
-                arguments.global_priors.insert((program, offset), prior);
-            }
+            let prior = info.globals.insert(offset, kind);
+            arguments.global_priors.insert((program, offset), prior);
         }
     }
     // ⚠ A cell every way into which is an `int` widened by its sign, or a narrower number or a

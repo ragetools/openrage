@@ -194,3 +194,72 @@ fn the_header_states_the_bound_the_copies_are_held_to() {
     let said = format!("at most {LANDED} statements with no call");
     assert!(LANDED_SAID.contains(&said), "{LANDED_SAID}");
 }
+
+/// [`moved`] over `body`: the flow as it was.
+fn moved_as(body: Vec<Stmt>) -> Vec<Stmt> {
+    let before = cfg::lower_body(body.clone()).expect("the body lowers");
+    let mut named = counted(&body);
+    let mut out = body;
+    moved(&mut out, &mut named);
+    let after = cfg::lower_body(out.clone()).expect("the result lowers");
+    if let Err(why) = same_flow(&before, &after) {
+        panic!("the flow changed: {why}\n{out:#?}");
+    }
+    out
+}
+
+#[test]
+fn the_code_one_goto_names_behind_a_return_is_written_where_the_goto_stands() {
+    // `switch (p1) { case 1: s1; break; case 2: goto L; } s4; return; L: s3; return;`
+    let body = vec![
+        switch_on(
+            1,
+            vec![
+                case(&[Some(1)], vec![s(1), Stmt::Break]),
+                case(&[Some(2)], vec![goes(L)]),
+            ],
+        ),
+        s(4),
+        returns(),
+        Stmt::Label(L),
+        s(3),
+        returns(),
+    ];
+    assert_eq!(
+        moved_as(body),
+        [
+            switch_on(
+                1,
+                vec![
+                    case(&[Some(1)], vec![s(1), Stmt::Break]),
+                    case(&[Some(2)], vec![s(3), returns()]),
+                ],
+            ),
+            s(4),
+            returns(),
+        ]
+    );
+}
+
+#[test]
+fn code_whose_break_would_leave_another_construct_stays() {
+    // In a loop: `L: s3; break;` leaves the loop, and moved into the switch would leave the switch.
+    let body = vec![Stmt::While {
+        cond: p(0),
+        body: vec![
+            switch_on(
+                1,
+                vec![
+                    case(&[Some(1)], vec![s(1), Stmt::Break]),
+                    case(&[Some(2)], vec![goes(L)]),
+                ],
+            ),
+            s(4),
+            Stmt::Continue,
+            Stmt::Label(L),
+            s(3),
+            Stmt::Break,
+        ],
+    }];
+    assert_eq!(moved_as(body.clone()), body);
+}

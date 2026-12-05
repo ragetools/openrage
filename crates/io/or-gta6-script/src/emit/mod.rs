@@ -10,6 +10,7 @@ use std::fmt::Write;
 
 use super::class::{Class, ClassKind, Field, Method, Role, Unit};
 use super::ir::{Callee, Expr, Kind, Returns, TypeKey, Var};
+use super::names::natives::WIDE_HANDLES;
 use super::passes::classes;
 use super::print::{self, Lambdas, ListingWriter, Read};
 use super::project::{types, FieldFacts};
@@ -1633,6 +1634,12 @@ struct ParsedOverrideInfo {
     sig: OverrideSig,
 }
 
+/// Whether a struct holds one field of its own, of the 16 bytes of an engine handle, at its start.
+fn wraps_a_handle(class: &Class) -> bool {
+    let mut own = class.fields.iter().filter(|field| !field.is_static);
+    matches!((own.next(), own.next()), (Some(field), None) if field.offset == 0 && field.bytes == 16)
+}
+
 /// Emits C# equality (`==`/`!=`) and conversion (`int`/`uint`/`Cell`/`CellsN`) operators on
 /// `ClassKind::Struct` value types (`CS0019`/`CS0029`/`CS0030`) and delegate combine/remove
 /// operators on `ClassKind::Delegate` classes (`CS0019`).
@@ -1709,6 +1716,14 @@ fn emit_synthetic_operators(
                     if name != cells_ty {
                         add_conv("implicit", name, &cells_ty);
                         add_conv("implicit", &cells_ty, name);
+                    }
+                    // ⚠ A struct of one handle's cells is made of a handle, which C# converts to it
+                    // in one step only: a handle to `Cells2` and on is two conversions of its own.
+                    if wraps_a_handle(class) {
+                        for handle in std::iter::once("Handle").chain(WIDE_HANDLES.iter().copied())
+                        {
+                            add_conv("implicit", name, handle);
+                        }
                     }
                 }
             }

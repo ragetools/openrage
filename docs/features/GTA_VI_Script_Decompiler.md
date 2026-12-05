@@ -296,8 +296,12 @@ was.
   return;`): the one statement written more than once, which the header says. A jump
   to the label from outside the copy stays the jump it is. `case-bodies` moves code that only jumps
   reach and that ends by leaving into the body of a case that is a jump to it alone, where every
-  jump to it is such a body of one switch, the others then `goto case`, and code a body of a switch
-  holds past a statement that leaves, which one other body's only statement jumps to, into that body.
+  jump to it is such a body of one switch or stands in a body of it, the others then `goto case`,
+  and code a body of a switch holds past a statement that leaves, which one other body's only
+  statement jumps to, into that body. Under `gotos`, an `if` whose arm jumps to where the statements
+  after it run on to takes them as its other arm, a `goto` to where control goes anyway goes, a
+  `goto` out of a loop or a switch to what follows it is its `break`, and code one `goto` names,
+  which nothing runs into and which ends by leaving, is written where that `goto` stands.
 - **Names**: `names`, `hash-text`, `native-params`, `role-names`, `locals`. `locals` names a
   `v_` or `stack_` variable no rewrite took out by its kind, `flag`, `num`, `obj`, `callback`,
   `cell`, `cells`, as the local a source holds such a value in: its address is taken, it holds

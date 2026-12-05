@@ -38,6 +38,13 @@ const VALUE: u32 = 0x1C;
 const STRUCT: u32 = 0x04;
 /// The runtime's type every enum derives from.
 const ENUM: TypeKey = TypeKey(0x8000_0029);
+/// The instance members of the runtime's `System.Type` whose one parameter is a `System.Type`.
+const TYPE_TAKERS: &[&str] = &[
+    "IsAssignableFrom",
+    "IsAssignableTo",
+    "IsEquivalentTo",
+    "IsSubclassOf",
+];
 
 /// Infers the kind of every variable and constant, then drops each cast the kinds make redundant and types each access.
 pub fn run(f: &mut cfg::Function, names: &Names, stats: &mut Stats) {
@@ -74,6 +81,8 @@ pub fn run_in(f: &mut cfg::Function, cx: &Context<'_>, _stats: &mut Stats) {
     if let Some(first) = first {
         typing.likely_ints(&f.cfg, &first);
     }
+    typing.stated_truths(&f.head);
+    typing.truths(&f.cfg);
     typing.settle(&f.cfg);
     typing.find_zero_upper(&f.cfg);
     typing.loosen(&f.cfg);
@@ -215,6 +224,21 @@ impl<'a> Around<'a> {
         super::sugar_runtime::result(path, args.len()).map(Lat::Is)
     }
 
+    /// The argument an instance member of the runtime's `System.Type` is handed as another `System.Type`, where `kinds` and `runtime` are on.
+    fn type_argument(&self, callee: &Callee, args: &[Expr]) -> Option<(usize, Kind)> {
+        let Callee::Builtin { path, ty, method } = callee else {
+            return None;
+        };
+        if !(self.kinds && self.runtime) || args.len() != 2 {
+            return None;
+        }
+        let resolved = self.names.builtin(*ty, *method).unwrap_or(path.as_str());
+        let member = resolved.strip_prefix("System.Type.")?;
+        TYPE_TAKERS
+            .contains(&member)
+            .then(|| (1, Kind::Object("System.Type".to_owned())))
+    }
+
     /// Whether a call is `System.Delegate.Combine`/`Remove`/`RemoveAll` yielding one cell.
     fn delegate_yield(&self, callee: &Callee, returns: Option<u32>) -> bool {
         if !(self.kinds && returns == Some(1)) {
@@ -249,7 +273,11 @@ impl<'a> Around<'a> {
                     .flatten()
             });
         let Some(params) = params else {
-            return arg_reads(self.names, callee, args, wide, self.natives);
+            let mut reads = arg_reads(self.names, callee, args, wide, self.natives);
+            if let Some((at, kind)) = self.type_argument(callee, args) {
+                reads[at] = Read::Hint(Lat::Is(kind));
+            }
+            return reads;
         };
         // ⚠ A parameter of one cell must face an argument of one, and a wider one a wider
         // argument, or a kind would land on the cell beside its own.
@@ -486,6 +514,8 @@ struct Facts {
     /// How often each variable is read by name, and how many of those reads take only whether it is zero.
     // ⚠ A read through the variable's own address is in neither count.
     tested: HashMap<Var, (u32, u32)>,
+    /// How many of those reads hand the variable on where what takes it states an integer or a truth.
+    handed_ints: HashMap<Var, u32>,
     /// The one named reference each variable is handed on as, a conflict where two calls take two.
     // ⚠ Kept from the joins: what is passed may derive from what is taken, so an assignment says more.
     wanted: HashMap<Var, Lat>,
@@ -854,6 +884,15 @@ pub(super) fn narrowings(f: &mut cfg::Function) -> bool {
         }
     }
     changed
+}
+
+/// Whether what is known of a variable is an integer a truth widens into.
+fn widened_truth(lat: &Lat) -> bool {
+    match lat {
+        Lat::Int32 => true,
+        Lat::Is(kind) => kinds::widens(&Kind::Bool, kind),
+        _ => false,
+    }
 }
 
 /// Whether an operator reads a signed and an unsigned operand alike.
@@ -1581,7 +1620,13 @@ impl Scan<'_> {
         count.0 = count.0.saturating_add(1);
         let (lat, bytes) = match read {
             Read::Cell | Read::Truth | Read::Keep | Read::Operand { .. } => (Lat::None, 8),
-            Read::Hint(lat) => (self.hinted(var, lat), 8),
+            Read::Hint(lat) => {
+                if matches!(lat, Lat::Int32) || lat.kind().is_integer() || lat.kind() == Kind::Bool
+                {
+                    *self.facts.handed_ints.entry(var).or_default() += 1;
+                }
+                (self.hinted(var, lat), 8)
+            }
             Read::Base => {
                 if self.around.kinds && !self.untyped(var) {
                     self.facts.raw_base.insert(var);
@@ -1920,6 +1965,71 @@ impl Typing<'_> {
             .collect();
         if alone.is_empty() || !self.infer_with(cfg, first, &alone, &before) {
             self.known = before;
+        }
+    }
+
+    /// Gives back its `bool` to each parameter the function's own settled signature states a `bool`, where the evidence only widened it to an integer.
+    // ⚠ The signature is what every call is written by: a call hands such a cell `true` or
+    // `false`, which no integer parameter takes. Handed on to an integer, the cell still holds 0
+    // or 1, so the integer said nothing the truth does not.
+    fn stated_truths(&mut self, head: &Head) {
+        let Some(own) = self.around.held(FunctionKey::new(head.program, head.at)) else {
+            return;
+        };
+        // ⚠ A signature of other cells than the function takes is another function's.
+        let cells = (own.params.iter()).try_fold(0u32, |sum, param| sum.checked_add(param.cells));
+        if cells != Some(head.params) {
+            return;
+        }
+        let mut cell = 0u32;
+        for param in &own.params {
+            let var = Var::Param(cell);
+            cell += param.cells;
+            if param.cells != 1 || param.kind != Kind::Bool || !self.typed(var) {
+                continue;
+            }
+            if widened_truth(&self.lat(var)) {
+                self.known.insert(var, Lat::Is(Kind::Bool));
+            }
+        }
+    }
+
+    /// Makes a truth of each variable of the function's own that every assignment gives a truth or a 0 or 1, at least one of them no constant, where every read of it takes only whether it is zero or hands it on as an integer or a truth.
+    // ⚠ Only one no write through an address can reach: its cell then holds 0 or 1, which an
+    // integer that takes it reads as the same number, so the integer it was joined to said nothing
+    // the truth does not.
+    fn truths(&mut self, cfg: &cfg::Cfg) {
+        // Whether every value each variable is given is a truth, and whether one is no constant.
+        let mut given: HashMap<Var, (bool, bool)> = HashMap::new();
+        for stmt in cfg.blocks.iter().flat_map(|block| &block.stmts) {
+            let mut note = |target: Var, value: Option<&Expr>| {
+                let held = given.entry(target).or_insert((true, false));
+                match value {
+                    Some(value) if zero_or_one(value).is_some() => {}
+                    Some(value) if self.truth(value) => held.1 = true,
+                    _ => held.0 = false,
+                }
+            };
+            match stmt {
+                Stmt::Assign { target, value } => note(*target, Some(value)),
+                // A value of several cells spread over the targets is no truth of each.
+                Stmt::AssignMany { targets, values } => {
+                    let paired = targets.len() == values.len();
+                    for (n, target) in targets.iter().enumerate() {
+                        note(*target, values.get(n).filter(|_| paired));
+                    }
+                }
+                _ => {}
+            }
+        }
+        for (var, (only, computed)) in given {
+            let (reads, tests) = self.facts.tested.get(&var).copied().unwrap_or((0, 0));
+            let handed = self.facts.handed_ints.get(&var).copied().unwrap_or(0);
+            let own = !matches!(var, Var::Param(_));
+            let free = own && self.typed(var) && self.sealed(var) && widened_truth(&self.lat(var));
+            if only && computed && reads == tests.saturating_add(handed) && free {
+                self.known.insert(var, Lat::Is(Kind::Bool));
+            }
         }
     }
 
