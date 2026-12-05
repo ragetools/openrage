@@ -87,7 +87,7 @@ fn usage(msg: &str) -> ExitCode {
 /// The keys, the names and the cutscenes of the install at `root`.
 fn open(root: &Path, options: &Options) -> Result<(GtaViKeys, NameResolver, Vec<Row>), String> {
     let keys = super::keys::load(options.keys.as_deref(), options.exe.as_deref())?;
-    let names = super::name_sources::load(options.names.as_deref());
+    let names = super::names::sources::load(options.names.as_deref());
     let rows = catalogue::catalogue(root, &keys, &names);
     if rows.is_empty() {
         return Err(format!(
@@ -336,7 +336,7 @@ mod tests {
             return;
         };
         let keys = GtaViKeys::from_file(&snapshot).expect("the key snapshot parses");
-        let names = super::super::name_sources::load(None);
+        let names = super::super::names::sources::load(None);
         let rows = catalogue::catalogue(&build, &keys, &names);
         if rows.is_empty() {
             or_test_support::skip_install(

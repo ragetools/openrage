@@ -17,6 +17,9 @@ use or_world::aabb::agreement;
 use or_world::transform::{placed_corners, scale_of};
 use or_world::Aabb as Box3;
 
+pub(crate) mod entities;
+pub(crate) mod entity;
+
 const USAGE: &str =
     "usage: rpf scan-maps <archive.rpf> [--from <offset>] [--to <offset>] [--limit <bytes>] [--list] [--check] [--extents] [--names]";
 

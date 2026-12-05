@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::io::{BufRead, BufReader, BufWriter, Write as _};
 
-use crate::gta6::rdna_run::{Record, TRANSLATED};
+use crate::gta6::rdna::run::{Record, TRANSLATED};
 
 /// The blocks of a class listed at most.
 const LISTED: usize = 20;

@@ -941,7 +941,7 @@ fn load_names(dir: Option<&Path>) -> Vec<Source> {
     // Every source at once, last: what it alone names is the local cache and the bundled words.
     names.push(Source {
         label: CACHE_AND_WORDS,
-        resolver: crate::gta6::name_sources::load(dir),
+        resolver: crate::gta6::names::sources::load(dir),
     });
     names
 }

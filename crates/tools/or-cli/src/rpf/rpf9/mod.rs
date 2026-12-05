@@ -159,7 +159,7 @@ fn take_common<'a>(
 pub(crate) use crate::gta6::keys::load as load_keys;
 
 /// Bundled names supplemented by a names folder or `OPENRAGE_GTA6_NAMES`, and the local vocabulary.
-pub(crate) use crate::gta6::name_sources::load as load_resolver;
+pub(crate) use crate::gta6::names::sources::load as load_resolver;
 
 // --- mounting and the inner path --------------------------------------------
 

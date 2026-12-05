@@ -10,7 +10,6 @@ use serde_json::{json, Map, Value};
 
 use super::serve::{self, LineRead, Session};
 
-#[path = "mcp_gta6.rs"]
 mod gta6;
 
 /// The name a client lists this server under.

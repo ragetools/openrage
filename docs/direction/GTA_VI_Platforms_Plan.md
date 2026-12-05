@@ -83,7 +83,7 @@ Read at `6b1dda52`. Each is a fact of one build written as a fact of the game.
 
 **Walking an install.**
 
-- Six functions list a GTA VI install's archives, each its own walk of the disk: `crates/domain/or-world-gta6/src/index/mount/mod.rs`, `src/state/gta6/install/gta6_install_scan.rs`, `crates/tools/or-cli/src/rpf/rpf9/mod.rs`, `crates/tools/or-cli/src/gta6/install.rs`, `crates/tools/or-cli/src/gta6/hashes/mod.rs` and `crates/tools/or-cli/src/gta6/names_mine/mod.rs`. Two more list its packs. None goes through `crates/title/or-title/src/install/crawl.rs`, and none knows a `_concat` file, so each would list every pair as two unrelated archives.
+- Six functions list a GTA VI install's archives, each its own walk of the disk: `crates/domain/or-world-gta6/src/index/mount/mod.rs`, `src/state/gta6/install/gta6_install_scan.rs`, `crates/tools/or-cli/src/rpf/rpf9/mod.rs`, `crates/tools/or-cli/src/gta6/install.rs`, `crates/tools/or-cli/src/gta6/names/hashes/mod.rs` and `crates/tools/or-cli/src/gta6/names/mine/mod.rs`. Two more list its packs. None goes through `crates/title/or-title/src/install/crawl.rs`, and none knows a `_concat` file, so each would list every pair as two unrelated archives.
 - The executable is looked for in four places, three of them by the `.exe` ending, and the app reads `common.rpf`, `levels.rpf`, `textures.rpf` and `shaders.rpf` by name, each as one file.
 
 **Shaders.**

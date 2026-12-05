@@ -74,11 +74,11 @@ const ALLOWED: &[(&str, &str)] = &[
         "an ignored test, run by name, that keeps a build cache between runs by design",
     ),
     (
-        "crates/tools/or-cli/src/mcp.rs",
+        "crates/tools/or-cli/src/mcp/mod.rs",
         "the pictures of a `shots` call that names no folder, which its caller reads afterwards and no test makes; and a test's path to an install that is not there, where nothing is written",
     ),
     (
-        "crates/tools/or-cli/src/gta6/rdna.rs",
+        "crates/tools/or-cli/src/gta6/rdna/mod.rs",
         "the scratch of one scan a person runs, which the command removes when it ends and no test makes",
     ),
     (
