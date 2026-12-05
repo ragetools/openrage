@@ -71,9 +71,11 @@ struct CellPart {
 
 impl Swap for CellPart {
     fn swap(&mut self, _: &mut DocPayload) -> bool {
-        let Some(now) =
-            crate::state::gta6_navmesh::replace(&self.physics, &self.path, Arc::clone(&self.cell))
-        else {
+        let Some(now) = crate::state::gta6::physics::gta6_navmesh::replace(
+            &self.physics,
+            &self.path,
+            Arc::clone(&self.cell),
+        ) else {
             return false;
         };
         self.cell = now;
@@ -135,7 +137,8 @@ impl AppState {
         polygon: usize,
     ) -> Option<Result<String, String>> {
         let path = self.document(doc)?.path.clone()?;
-        let cell = crate::state::gta6_navmesh::scanned_cell(&self.gta6.physics, &path)?;
+        let cell =
+            crate::state::gta6::physics::gta6_navmesh::scanned_cell(&self.gta6.physics, &path)?;
         Some(self.delete_in_cell(doc, &path, &cell, polygon))
     }
 
@@ -146,7 +149,8 @@ impl AppState {
         cell: &NavMesh,
         polygon: usize,
     ) -> Result<String, String> {
-        let near = crate::state::gta6_navmesh::linked_cells(&self.gta6.physics, path, cell);
+        let near =
+            crate::state::gta6::physics::gta6_navmesh::linked_cells(&self.gta6.physics, path, cell);
         let closed = (self.unopened(path, &near)).map_err(|cells| looking(polygon, &cells))?;
         let open = others(&closed, cell, &near, polygon)?;
         let bodies: Vec<&NavMesh> = open.iter().map(|b| &**b).collect();
@@ -266,8 +270,9 @@ impl AppState {
         let mut planned = deletions(&physics).get(path).cloned().unwrap_or_default();
         planned.push(step);
         tried(path, planned)?;
-        let held = crate::state::gta6_navmesh::replace(&physics, path, Arc::new(made.mesh))
-            .ok_or_else(closed)?;
+        let held =
+            crate::state::gta6::physics::gta6_navmesh::replace(&physics, path, Arc::new(made.mesh))
+                .ok_or_else(closed)?;
         if let Some(view) = self.document_mut(doc).and_then(|d| view_of(&mut d.payload)) {
             *view = edited;
         }
@@ -317,7 +322,7 @@ fn view_after(before: &CNavMesh, made: &NavRebuild) -> Result<CNavMesh, String> 
     let flags: Vec<u32> = (before.polys_array.as_deref()).map_or(Vec::new(), |l| {
         l.iter().map(TNavMeshPoly::as_integer1).collect()
     });
-    let open = crate::state::gta6_navmesh_edit::open_edges(before);
+    let open = crate::state::gta6::physics::gta6_navmesh_edit::open_edges(before);
     let nowhere = TAdjPoly::leading_to(0, NO_NEIGHBOUR).map_err(|e| e.to_string())?;
     if let Some(polygons) = view.polys_array.as_deref_mut() {
         let all = (polygons.sub_arrays.iter_mut()).flat_map(|s| s.elements.iter_mut());

@@ -7,8 +7,8 @@ use or_io::gta6::headerless::{Bound, BoundGeometry, ChildBound, Primitive, Resou
 
 use super::bound_place_edit::{embedded_child, triple};
 use super::*;
-use crate::state::gta6_bound::selected_child;
-use crate::state::gta6_physics_edit::bound_reshape::ReshapeEdit;
+use crate::state::gta6::physics::gta6_bound::selected_child;
+use crate::state::gta6::physics::gta6_physics_edit::bound_reshape::ReshapeEdit;
 
 /// The types a primitive child is given, by type byte.
 const TYPES: [(u8, &str); 6] = [

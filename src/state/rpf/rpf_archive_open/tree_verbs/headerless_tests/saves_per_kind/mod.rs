@@ -289,7 +289,8 @@ fn kind_of(
             "texture dictionary"
         }
         DocPayload::Resource(or_io::Asset::NavMesh(_))
-            if crate::state::gta6_navmesh::scanned_cell(&gta6.physics, path).is_some() =>
+            if crate::state::gta6::physics::gta6_navmesh::scanned_cell(&gta6.physics, path)
+                .is_some() =>
         {
             "navigation mesh"
         }

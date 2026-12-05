@@ -1059,7 +1059,7 @@ impl AppState {
             let physics = self.gta6.physics.clone();
             if let Some(doc) = self.document_mut(doc).filter(|d| d.history.at() == at) {
                 doc.mark_saved();
-                super::gta6_physics_edit::bound_reshape::saved_over(&physics, doc);
+                super::gta6::physics::gta6_physics_edit::bound_reshape::saved_over(&physics, doc);
             }
         }
         // ⚠ Where an extraction's, an Export as…'s, a conversion's and a glTF export's writes all end, so Uses reads the install again once one landed under it.

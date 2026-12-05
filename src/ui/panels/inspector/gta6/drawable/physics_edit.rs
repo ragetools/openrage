@@ -9,8 +9,8 @@ use or_io::gta6::headerless::{
 };
 
 use super::*;
-use crate::state::gta6_bound::selected_child;
-use crate::state::gta6_physics_edit::{dimensions, BoundEdit, FragmentEdit};
+use crate::state::gta6::physics::gta6_bound::selected_child;
+use crate::state::gta6::physics::gta6_physics_edit::{dimensions, BoundEdit, FragmentEdit};
 
 fn note(ui: &mut egui::Ui, text: &str) {
     ui.label(

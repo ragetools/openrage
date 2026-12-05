@@ -357,7 +357,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         lines: Some(lines::ynv),
         bounds: Some(bounds::ynv),
         // A scanned GTA VI cell's polygon flags, written over its body.
-        edited_sections: Some(super::gta6_physics_edit::edited_cell),
+        edited_sections: Some(super::gta6::physics::gta6_physics_edit::edited_cell),
         ..FormatCapabilities::none(DocumentKind::Ynv)
     },
     FormatCapabilities {

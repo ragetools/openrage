@@ -78,7 +78,7 @@ impl AppState {
         let edited = self.edited_sections(doc)?;
         // The neighbouring bodies whose links an edit of a scanned cell renumbered.
         let beside = (self.document(doc)).map_or(Vec::new(), |doc| {
-            crate::state::gta6_navmesh_delete::links::beside(&self.gta6.physics, doc)
+            crate::state::gta6::physics::gta6_navmesh_delete::links::beside(&self.gta6.physics, doc)
         });
         Some(self.start_edited_save(edited, dest, name, reads, beside))
     }
