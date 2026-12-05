@@ -144,7 +144,7 @@ fn box_of(rows: &[[f32; 4]; 3]) -> Shape {
 }
 
 fn map(bytes: &[u8]) -> Result<MapRecords, String> {
-    let root = parse(bytes).ok_or("it does not read as metadata")?;
+    let root = parse(bytes).map_err(|e| format!("it does not read as metadata: {e}"))?;
     let map = MapData::new(&root).ok_or("its root is no map")?;
     let car = |car: crate::CarGenerator<'_>| {
         Some(CarRecord {

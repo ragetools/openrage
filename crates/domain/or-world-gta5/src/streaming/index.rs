@@ -102,7 +102,7 @@ fn tree_of(bytes: &[u8]) -> Option<MetaInstance> {
         let typed = or_io::meta::instance::parser::parse_meta(schema, body);
         return typed.or_else(|_| parse_schemaless(body)).ok();
     }
-    world_index::parse(bytes)
+    world_index::parse(bytes).ok()
 }
 
 /// What the link of GTA V made beside the rows of `index`.

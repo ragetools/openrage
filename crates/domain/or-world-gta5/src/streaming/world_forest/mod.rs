@@ -77,10 +77,12 @@ pub fn request_of<'a>(index: &'a WorldIndex, map: &Map) -> Request<'a> {
 }
 
 /// Why a file gave the forest nothing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Unread {
     #[error("the archive that lists it gave no file")]
     Absent,
+    #[error("the file does not read as metadata: {0}")]
+    Unparsed(String),
     #[error("it does not read as a map")]
     NotAMap,
     #[error("one of its entities did not read, so a place among them names no one")]
@@ -396,7 +398,7 @@ impl<'a> WorldForest<'a> {
         let mut now = BTreeSet::new();
         for (map, why, _) in wanted.into_values() {
             if let Some(refused) = self.refused.get(&map.hash) {
-                out.unread.push((map, *refused));
+                out.unread.push((map, refused.clone()));
                 continue;
             }
             let Some(held) = self.held.get(&map.hash) else {
@@ -459,7 +461,7 @@ impl<'a> WorldForest<'a> {
                 out.interiors.push(at);
                 continue;
             }
-            let read = match self.refused_interiors.get(&at.archetype).copied() {
+            let read = match self.refused_interiors.get(&at.archetype).cloned() {
                 Some(refused) => Err(refused),
                 None if at.entity >= MOST_KEYED => Err(Unread::NotKeyed),
                 None => read::interior(
@@ -471,7 +473,7 @@ impl<'a> WorldForest<'a> {
                 )
                 .inspect_err(|refused| {
                     tracing::warn!(archetype = at.archetype, why = %refused, "an interior gave the forest nothing");
-                    self.refused_interiors.insert(at.archetype, *refused);
+                    self.refused_interiors.insert(at.archetype, refused.clone());
                 }),
             };
             match read {

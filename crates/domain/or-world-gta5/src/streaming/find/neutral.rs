@@ -119,7 +119,7 @@ fn placed_of(
     let mut placements = PlacementIndex::watching([model]);
     let maps = kept.placed.get(&model).map_or(&[][..], |(_, maps)| maps);
     for map in maps.iter().filter_map(|at| world.maps().get(*at as usize)) {
-        let root = (source.open(map.archive, &map.logical)).and_then(|bytes| parse(&bytes));
+        let root = (source.open(map.archive, &map.logical)).and_then(|bytes| parse(&bytes).ok());
         if let Some(data) = root.as_ref().and_then(MapData::new) {
             placements.add(&data);
         }

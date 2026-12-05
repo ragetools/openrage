@@ -361,7 +361,8 @@ impl Gta5World {
         bytes: &[u8],
     ) -> Result<Arc<dyn MapBody>, WorldError> {
         let (_, of) = map_of(index, map)?;
-        let root = world_index::parse(bytes).ok_or_else(|| unread(&of.logical, Unread::NotAMap))?;
+        let root = world_index::parse(bytes)
+            .map_err(|e| unread(&of.logical, Unread::Unparsed(e.to_string())))?;
         self.body_of(index, map, &root)
     }
 
@@ -376,7 +377,8 @@ impl Gta5World {
     ) -> Result<(OwnMap, Arc<dyn MapBody>), WorldError> {
         let linked = linked(index)?;
         let refused = |why: Unread| unread(source, why);
-        let root = world_index::parse(bytes).ok_or_else(|| refused(Unread::NotAMap))?;
+        let root =
+            world_index::parse(bytes).map_err(|e| refused(Unread::Unparsed(e.to_string())))?;
         let data = MapData::new(&root).ok_or_else(|| refused(Unread::NotAMap))?;
         let of = Map {
             name: source.to_owned(),
@@ -455,7 +457,7 @@ impl Gta5World {
     /// The file of `map` as its value tree, read from the archive that lists it.
     fn tree_of(&self, map: &Map) -> Result<or_io::meta::MetaInstance, Unread> {
         let bytes = (self.source.open(map.archive, &map.logical)).ok_or(Unread::Absent)?;
-        world_index::parse(&bytes).ok_or(Unread::NotAMap)
+        world_index::parse(&bytes).map_err(|e| Unread::Unparsed(e.to_string()))
     }
 }
 

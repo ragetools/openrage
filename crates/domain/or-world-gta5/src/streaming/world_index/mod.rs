@@ -30,7 +30,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use crate::{ArchetypeKind, MapData, MapTypes, StateGroups};
 use glam::Vec3;
 use or_io::meta::binary::parse_meta_binary_full;
-use or_io::meta::{DecodeGaps, ErrorMode, MetaInstance};
+use or_io::meta::{DecodeGaps, ErrorMode, MetaError, MetaInstance};
 use or_title::vfs::{EntryFacts, Vfs};
 use or_world::model::EVERY_HOUR;
 
@@ -515,12 +515,10 @@ pub(crate) fn winning_files(
     files
 }
 
-/// A metadata file as its value tree, read as the dependency tables read one.
-pub fn parse(bytes: &[u8]) -> Option<MetaInstance> {
+/// A binary metadata file as its value tree, read as the dependency tables read one.
+pub fn parse(bytes: &[u8]) -> Result<MetaInstance, MetaError> {
     let mut diags = DecodeGaps::new(ErrorMode::Lenient);
-    parse_meta_binary_full(or_io::meta::default_library(), bytes, &mut diags)
-        .ok()
-        .map(|(root, _)| root)
+    parse_meta_binary_full(or_io::meta::default_library(), bytes, &mut diags).map(|(root, _)| root)
 }
 
 /// Each archetype `map` places and how often.
@@ -533,7 +531,7 @@ fn placed_by(map: &MapData<'_>) -> Counted {
 }
 
 fn map_facts(bytes: &[u8]) -> Option<MapFacts> {
-    let root = parse(bytes)?;
+    let root = parse(bytes).ok()?;
     let map = MapData::new(&root)?;
     let mut interiors: Vec<u32> = map
         .entities()
@@ -557,7 +555,7 @@ fn map_facts(bytes: &[u8]) -> Option<MapFacts> {
 
 /// The archetypes a type file declares, and each archetype its interiors hold with how often.
 fn archetype_rows(bytes: &[u8]) -> Option<(Vec<ArchetypeRow>, Counted)> {
-    let root = parse(bytes)?;
+    let root = parse(bytes).ok()?;
     let types = MapTypes::new(&root)?;
     let rows = types
         .archetypes()
@@ -591,7 +589,7 @@ fn archetype_rows(bytes: &[u8]) -> Option<(Vec<ArchetypeRow>, Counted)> {
 }
 
 fn manifest_row(logical: String, bytes: Option<&[u8]>) -> ManifestRow {
-    let root = bytes.and_then(parse);
+    let root = bytes.and_then(|bytes| parse(bytes).ok());
     let manifest = root.as_ref().and_then(crate::Manifest::new);
     let (groups, interiors) = manifest.map(stated_bounds).unwrap_or_default();
     let gates = manifest.into_iter().flat_map(|m| m.state_groups());

@@ -158,7 +158,7 @@ fn placement(entity: &Entity<'_>) -> Affine3A {
 /// The entities of `map`, read from the archive that lists it.
 pub fn map(index: &WorldIndex, source: &dyn WorldSource, map: &Map) -> Result<ReadMap, Unread> {
     let bytes = (source.open(map.archive, &map.logical)).ok_or(Unread::Absent)?;
-    let root = world_index::parse(&bytes).ok_or(Unread::NotAMap)?;
+    let root = world_index::parse(&bytes).map_err(|e| Unread::Unparsed(e.to_string()))?;
     let data = MapData::new(&root).ok_or(Unread::NotAMap)?;
     entities_of(index, map, &data)
 }
@@ -228,7 +228,7 @@ pub fn interior(
     let row = index.archetype(archetype).ok_or(Unread::Undeclared)?;
     let file = index.type_file(row.type_file).ok_or(Unread::Undeclared)?;
     let bytes = (source.open(file.archive, &file.logical)).ok_or(Unread::Absent)?;
-    let root = world_index::parse(&bytes).ok_or(Unread::NotATypeFile)?;
+    let root = world_index::parse(&bytes).map_err(|e| Unread::Unparsed(e.to_string()))?;
     let types = MapTypes::new(&root).ok_or(Unread::NotATypeFile)?;
     let declared = types.archetypes().find(|a| a.name() == archetype);
     let interior = declared
