@@ -863,7 +863,6 @@ struct ArrayHeader {
 }
 
 #[cfg(feature = "gta6")]
-#[path = "pform_group_write.rs"]
 mod group_write;
 
 use super::super::coerce::{
