@@ -10,7 +10,7 @@ use super::prefs::{LOD_SCALES, SPEEDS};
 use super::selection::{selection_done, selection_drawn, Edits, SelectionTyped};
 use super::{offered, Capture, Pose};
 use crate::render::RenderBridge;
-use crate::state::gta6::world::gta6_world::worldview::{self as gta6_worldview, Viewer};
+use crate::state::gta6::world::gta6_world::worldview::{self, Viewer};
 use crate::state::world_session::Picking;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
@@ -85,7 +85,7 @@ fn group_name(
 /// Which interior and room the camera stands in, where it stands in one.
 fn where_inside(
     install: &crate::state::gta6::install::InstallSession,
-    inside: gta6_worldview::Inside,
+    inside: worldview::Inside,
 ) -> String {
     tr!(
         "In the interior {interior}, room {room}",
@@ -145,7 +145,7 @@ pub fn draw_side(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut Re
     let mut typed = std::mem::take(&mut state.panels.get_or_default_mut::<SelectionTyped>().typed);
     let mut selection = None;
     let world = state.gta6.world.clone();
-    let mut viewer = gta6_worldview::viewer(&world);
+    let mut viewer = worldview::viewer(&world);
     egui::ScrollArea::vertical().show(ui, |ui| {
         if blocked(ui, state, &mut viewer) {
             ui.separator();

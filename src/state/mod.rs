@@ -18,7 +18,7 @@ pub mod defrag_job;
 pub mod delete_prompt;
 pub mod dependencies;
 pub mod dlc_pack;
-mod document;
+pub(crate) mod document;
 mod document_io;
 pub mod drivers;
 mod edit_history;
@@ -116,7 +116,7 @@ pub use clip_regions::ClipRegionsLoadResult;
 pub use closing::{AfterClose, CloseAnswer};
 pub use clothing::{Clothing, ClothingVariant};
 pub use document::{
-    drawable_mut, enhanced_drawable_mut, enhanced_drawables_of, ensure_meta_host, gta6_script,
+    drawable_mut, enhanced_drawable_mut, enhanced_drawables_of, ensure_meta_host,
     meta_names_from_the_text, meta_schema, name_table_text, natives_dir, ArchiveId, BaselineValue,
     DatTable, DocPayload, Document, DocumentId, DocumentKind, DocumentStrings, FxcDocument,
     Gta6ScriptDocument, HexDocument, LoadingState, MaterialAddress, MaterialBaseline, MetaDocument,

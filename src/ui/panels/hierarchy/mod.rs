@@ -4,11 +4,7 @@ mod drawable;
 mod files;
 mod fxc;
 mod gen9;
-mod gta6;
-pub(crate) use gta6::{
-    expressions as gta6_expressions, filters as gta6_filters, save as gta6_save,
-    script as gta6_script,
-};
+pub(crate) mod gta6;
 mod navigation;
 mod outline_panel;
 pub(crate) mod pictures;

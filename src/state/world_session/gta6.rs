@@ -1,4 +1,4 @@
-//! GTA VI's world session: a shell over the viewer of `gta6_worldview`, which streams and selects
+//! GTA VI's world session: a shell over the viewer of `gta6_world::worldview`, which streams and selects
 //! with GTA VI's own streamer and is held per `AppState` in `gta6::world::WorldSession`.
 //!
 //! ⚠ The World screen and the bridge draw GTA VI through that viewer themselves: this shell

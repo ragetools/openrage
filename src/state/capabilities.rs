@@ -538,9 +538,9 @@ static BUILTIN: &[FormatCapabilities] = &[
         ..FormatCapabilities::none(DocumentKind::Gta6Text)
     },
     crate::ui::panels::inspector::gta6_text::AUDIO_DATA_CAPABILITIES,
-    crate::ui::panels::hierarchy::gta6_expressions::CAPABILITIES,
-    crate::ui::panels::hierarchy::gta6_save::CAPABILITIES,
-    crate::ui::panels::hierarchy::gta6_script::CAPABILITIES,
+    crate::ui::panels::hierarchy::gta6::expressions::CAPABILITIES,
+    crate::ui::panels::hierarchy::gta6::save::CAPABILITIES,
+    crate::ui::panels::hierarchy::gta6::script::CAPABILITIES,
     FormatCapabilities {
         selection_summary: Some(rpf_summary),
         outline: Some(outline::rpf),

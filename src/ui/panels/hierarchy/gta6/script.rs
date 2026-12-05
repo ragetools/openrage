@@ -10,7 +10,7 @@ use or_gta6_script::{decode, opcode, Level};
 
 use super::*;
 use crate::state::capabilities::FormatCapabilities;
-use crate::state::gta6_script::{labels_on, names_dir, set_labels, Ask};
+use crate::state::document::gta6_script::{labels_on, names_dir, set_labels, Ask};
 use crate::state::Gta6ScriptDocument;
 use crate::ui::panels::text_editor::script_view;
 
@@ -352,7 +352,7 @@ fn draw_picked(
 }
 
 /// Each names list read, in the order read, with what it named that no list before it did.
-fn counted(read: &crate::state::gta6_script::Read) -> String {
+fn counted(read: &crate::state::document::gta6_script::Read) -> String {
     let each = (read.named.iter()).map(|(label, new)| format!("{label} ({new})"));
     each.collect::<Vec<String>>().join(", ")
 }

@@ -25,7 +25,7 @@ mod side;
 mod water;
 
 use crate::render::RenderBridge;
-use crate::state::gta6::world::gta6_world::worldview::{self as gta6_worldview, Viewer};
+use crate::state::gta6::world::gta6_world::worldview::{self, Viewer};
 use crate::state::world_session::ray_through;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
@@ -217,7 +217,7 @@ pub fn draw_view(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut Re
     // The session of this install is held: another game's, where one was, ends here.
     state.world_session();
     let world = state.gta6.world.clone();
-    let mut viewer = gta6_worldview::viewer(&world);
+    let mut viewer = worldview::viewer(&world);
     viewer.open(game, &root);
     viewer.poll();
     remember(ui, state, &mut viewer, &root);
@@ -260,7 +260,7 @@ pub fn draw_view(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut Re
     if holds_keys {
         moving |= keys::fly(ui, &response, &mut turned);
     }
-    let mut viewer = gta6_worldview::viewer(&state.gta6.world);
+    let mut viewer = worldview::viewer(&state.gta6.world);
     viewer.camera = turned;
     if response.hovered() {
         let notches = ui.input(|i| i.smooth_scroll_delta.y) / 50.0;

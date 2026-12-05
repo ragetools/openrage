@@ -479,7 +479,7 @@ fn selection_summary(state: &AppState) -> String {
         return String::new();
     };
     if let crate::state::DocPayload::Gta6Expressions(set) = &doc.payload {
-        return super::hierarchy::gta6_expressions::summary_with(&state.gta6.install, set, sel);
+        return super::hierarchy::gta6::expressions::summary_with(&state.gta6.install, set, sel);
     }
     capabilities::for_payload(&doc.payload)
         .and_then(|row| row.selection_summary)
