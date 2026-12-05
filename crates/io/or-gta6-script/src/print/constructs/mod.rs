@@ -609,7 +609,7 @@ impl Writer<'_> {
             None => {
                 self.line(indent, &format!("{name} = del(({params}) =>"));
                 self.line(indent, "{");
-                self.out.push_str(&text);
+                self.lines(&text);
                 self.line(indent, "});");
             }
         }

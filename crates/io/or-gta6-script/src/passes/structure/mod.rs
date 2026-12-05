@@ -35,6 +35,7 @@ mod graph;
 mod inlined;
 mod layout;
 mod region;
+mod scoped;
 mod tails;
 pub(crate) use self::inlined::{
     broken, case_heads, entered, name as inlined_name, outlined, INLINED_SAID,
@@ -160,6 +161,8 @@ fn finished(
     if cx.options.on(Pass::For) {
         exits::steps_last(&mut body);
     }
+    // ⚠ Last: the rules above may move a label into a block a `goto` stands outside of.
+    scoped::scoped(&mut body);
     plain_defaults(&mut body);
     // A void function returns by running off its end.
     if head.returns == Returns::Void && matches!(body.last(), Some(Stmt::Return(None))) {

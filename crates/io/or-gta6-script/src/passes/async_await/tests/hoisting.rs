@@ -657,6 +657,99 @@ fn a_pointer_this_field_hoists_as_the_owners_object_kind() {
 }
 
 #[test]
+fn a_kick_off_local_assigned_only_this_takes_the_owners_object_kind() {
+    use crate::ir::{TypeKey, VarInfo, Width};
+
+    let owner_kind = Kind::Object(TypeKey(0x1111_2222_3333_4444).to_string());
+    let calls = CALLS.replace(
+        "store_ref(Vm.Address(locals, 0), 0x18, p1);",
+        "store_ref(Vm.Address(locals, 0), 0x18, p0);",
+    );
+    let names = Names::default();
+    let options = Options::baseline().with(Pass::Await);
+    let cx = Context::new(&names, Project::empty(), options);
+    let mut kick = joined(two(&calls), &cx).remove(1);
+    let at = kick
+        .body
+        .iter()
+        .position(|stmt| {
+            matches!(
+                stmt,
+                tree::Stmt::Simple(Stmt::Store {
+                    offset: 0x18,
+                    value: Expr::Var(Var::Param(0)),
+                    ..
+                })
+            )
+        })
+        .expect("this copied into machine field 0x18");
+    let info = |kind: Kind| VarInfo {
+        width: Width::Cell,
+        kind,
+        name: None,
+        single: true,
+    };
+    kick.head
+        .vars
+        .insert(Var::Param(0), info(owner_kind.clone()));
+    // `local_77 = p0; DEMO.USE(local_77);` and `local_78 = p0; local_78 = &local_1;`, both of no kind but a pointer.
+    let (copy, mixed) = (Var::Local(77), Var::Local(78));
+    let used = |var: Var| {
+        tree::Stmt::Simple(Stmt::Eval(Expr::Call {
+            callee: Callee::Native {
+                namespace: Some("DEMO".to_owned()),
+                name: "USE".to_owned(),
+                hash: 4,
+                rva: 4,
+            },
+            args: vec![Expr::Var(var)],
+            returns: Some(0),
+        }))
+    };
+    let assigned = |target: Var, value: Expr| tree::Stmt::Simple(Stmt::Assign { target, value });
+    kick.body.splice(
+        0..0,
+        [
+            assigned(copy, Expr::Var(Var::Param(0))),
+            used(copy),
+            assigned(mixed, Expr::Var(Var::Param(0))),
+            assigned(
+                mixed,
+                Expr::AddrOf {
+                    var: Var::Local(1),
+                    cell: 0,
+                },
+            ),
+            used(mixed),
+        ],
+    );
+    for var in [copy, mixed] {
+        kick.head.vars.insert(var, info(Kind::Pointer));
+    }
+    let given = [(0x18, Var::Param(0), at + 5, 8)];
+    let pointer_fields = vec![Field {
+        offset: 0x18,
+        bytes: 8,
+        kind: Kind::Pointer,
+        is_static: false,
+    }];
+    let made = hoisted(
+        &kick,
+        Machine::Local(Var::Local(0)),
+        &pointer_fields,
+        &given,
+        &[],
+        &BTreeMap::new(),
+        Filled::proved(Project::empty()),
+    )
+    .expect("hoisted");
+    let kind = |var: Var| made.whole.head.vars.get(&var).map(|info| info.kind.clone());
+    assert_eq!(kind(copy), Some(owner_kind));
+    assert_eq!(kind(mixed), Some(Kind::Pointer));
+    assert!(runs_as(&made.back_of(&made.whole).expect("back"), &kick));
+}
+
+#[test]
 fn pointer_hoisted_locals_promote_from_managed_inits_while_raw_pointers_stay_pointer() {
     use crate::ir::{Const, VmType};
 

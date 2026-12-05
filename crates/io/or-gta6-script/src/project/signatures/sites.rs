@@ -715,6 +715,9 @@ pub(super) struct Firsts {
     pub(super) ref_counts: Vec<(FunctionKey, u32)>,
     /// The slots the code takes a delegate of, in order.
     pub(super) delegates: Vec<Slot>,
+    /// The locals the code proves one cell wide: an address of another local stops short of each.
+    // ⚠ Proved of the form a front end made and of no later one (`values::widths`).
+    pub(super) singles: BTreeSet<u32>,
 }
 
 impl Firsts {
@@ -763,6 +766,10 @@ impl Firsts {
             taken,
             ref_counts: ref_counts.into_iter().collect(),
             delegates: delegates.into_iter().collect(),
+            singles: match f.head.incomplete {
+                Some(_) => BTreeSet::new(),
+                None => crate::passes::values::single_locals(f),
+            },
         }
     }
 }

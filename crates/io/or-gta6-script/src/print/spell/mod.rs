@@ -419,7 +419,8 @@ impl Writer<'_> {
         if !self.sharp {
             return None;
         }
-        if let Some(float) = self.likely(e) {
+        // ⚠ What is declared an `int` takes no float: the number is written as the integer it is there.
+        if let (false, Some(float)) = (signed_i32, self.likely(e)) {
             return Some(float);
         }
         let e = bits(e);
@@ -575,6 +576,25 @@ impl Writer<'_> {
         }
     }
 
+    /// A truth as a parameter declared an integer takes it: `1` for `true`, `as_i32(a == b)` for a test.
+    pub(super) fn given_truth(&mut self, kind: &Kind, arg: &Expr) -> Option<String> {
+        let helper = match kind {
+            Kind::I32 | Kind::I64 => "as_i32",
+            Kind::U64 => "as_u64",
+            _ => return None,
+        };
+        if !(self.sharp && self.options.on(Pass::Kinds)) {
+            return None;
+        }
+        let arg = bits(arg);
+        if let Expr::Const(c) = arg {
+            return (c.kind == Kind::Bool).then(|| c.bits.to_string());
+        }
+        let compared = matches!(arg, Expr::Binary { op, .. } if op.is_comparison());
+        let truth = compared || super::yields_truth(arg) || self.prints_bool(arg);
+        truth.then(|| format!("{helper}({})", self.expr(arg, 0)))
+    }
+
     /// The name a function of a program is written under: the user's, else the one its front end gave it.
     pub(super) fn function_name(&self, program: u32, at: u32, listed: &str) -> String {
         let named = match self.sharp {
@@ -598,6 +618,10 @@ impl Writer<'_> {
 
     /// The name of the field at byte `offset` of an object of type `ty`: the user's for the type or a base of it, else `f_` and the offset.
     pub(super) fn field_name(&self, ty: Option<TypeKey>, offset: u32) -> String {
+        let field = ty.and_then(|ty| self.project.field(ty, offset));
+        if field.is_some_and(|field| field.kind == Kind::Pointer) {
+            self.points();
+        }
         let mut next = ty;
         for _ in 0..MAX_BASES {
             let Some(ty) = next else {

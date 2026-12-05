@@ -414,7 +414,7 @@ fn typed_part_param_hints_feed_signatures_and_revert_with_native_types_off() {
         let stated_cx = Context::new(&names, project, options.with(Pass::NativeTypes));
         let mut part = Project::default();
         for f in &functions {
-            let (typed, proved_hints, stated_hints) =
+            let (typed, proved_hints, stated_hints, _) =
                 type_function_for_part(f.clone(), &cx, Some(&stated_cx), &reading, project, &names);
             let fn_key = FunctionKey::new(typed.head.program, typed.head.at);
             signatures::record_param_hints(&mut part, fn_key, proved_hints, false);
@@ -485,4 +485,213 @@ fn typed_part_param_hints_feed_signatures_and_revert_with_native_types_off() {
     assert_eq!(loaded.slot_parameters(ty(1), 5), None);
     assert!(loaded.stated.is_empty());
     assert_eq!(loaded.signatures[&key(0x40)].params[0].kind, Kind::F32);
+}
+
+#[test]
+fn a_native_called_by_its_address_states_the_kind_of_a_parameter_handed_to_it() {
+    use crate::project::{Param, Signature};
+    use or_io::gta5::script::natives::{NativeDb, NativeName, NativeParam};
+
+    let native_hash = 0x0000_0000_0000_0003u64;
+    // As a compiled program calls it: by its handler's address, with no hash.
+    let call = Stmt::Eval(Expr::Call {
+        callee: Callee::Native {
+            namespace: None,
+            name: "native_000007".to_owned(),
+            hash: 0,
+            rva: 7,
+        },
+        returns: Some(0),
+        args: vec![Expr::Var(Var::Param(0))],
+    });
+    let f = Function {
+        head: Head {
+            value_types: Default::default(),
+            program: 1,
+            at: 0x10,
+            name: "func_000010".to_owned(),
+            returns: Returns::Void,
+            params: 1,
+            locals: 0,
+            vars: BTreeMap::new(),
+            incomplete: None,
+        },
+        cfg: Cfg {
+            blocks: vec![Block {
+                at: None,
+                stmts: vec![call],
+                term: Terminator::Return(None),
+            }],
+        },
+    };
+    let key = FunctionKey::new(1, 0x10);
+    let mut project = Project::default();
+    project.signatures.insert(
+        key,
+        Signature {
+            params: vec![Param {
+                kind: Kind::Unknown,
+                cells: 1,
+            }],
+            returns: 0,
+            result: Kind::Unknown,
+        },
+    );
+    let listed = NativeName {
+        namespace: Some("DEMO".to_owned()),
+        name: "SET_FLAG".to_owned(),
+        params: vec![NativeParam {
+            ty: "BOOL".to_owned(),
+            name: "flag".to_owned(),
+        }],
+        returns: None,
+    };
+    let mut names = Names {
+        natives: Some(NativeDb::from_names("test", [(native_hash, listed)])),
+        ..Names::default()
+    };
+    let options = Options::baseline()
+        .with(Pass::Kinds)
+        .with(Pass::Interproc)
+        .with(Pass::CallKinds);
+    let empty = Names::default();
+    let hints = |names: &Names| {
+        let cx = Context::new(&empty, &project, options);
+        let stated_cx = Context::new(names, &project, options.with(Pass::NativeTypes));
+        let (_, proved, stated, _) =
+            type_function_for_part(f.clone(), &cx, Some(&stated_cx), &project, &project, names);
+        (proved, stated)
+    };
+    // No list says which native the handler at the address is: nothing is stated.
+    assert_eq!(hints(&names), (Vec::new(), Vec::new()));
+    names.native_hashes.insert(7, native_hash);
+    assert_eq!(hints(&names), (Vec::new(), vec![(0, Kind::Bool)]));
+}
+
+#[test]
+fn a_run_of_parameters_a_function_hands_whole_to_a_parameter_of_as_many_cells_is_one_parameter_its_callers_hand_whole(
+) {
+    use crate::project::{Param, Signature};
+    let key = |at: u32| FunctionKey::new(1, at);
+    let one = || Param {
+        kind: Kind::Unknown,
+        cells: 1,
+    };
+    let make_fn = |at: u32, params: u32, stmts: Vec<Stmt>| Function {
+        head: Head {
+            value_types: Default::default(),
+            program: 1,
+            at,
+            name: format!("func_{at:06X}"),
+            returns: Returns::Void,
+            params,
+            locals: 2,
+            vars: BTreeMap::new(),
+            incomplete: None,
+        },
+        cfg: Cfg {
+            blocks: vec![Block {
+                at: None,
+                stmts,
+                term: Terminator::Return(None),
+            }],
+        },
+    };
+    let call = |at: u32, args: Vec<Expr>| {
+        Stmt::Eval(Expr::Call {
+            callee: Callee::Local {
+                name: format!("func_{at:06X}"),
+                at,
+            },
+            returns: Some(0),
+            args,
+        })
+    };
+    let p = |n: u32| Expr::Var(Var::Param(n));
+    // As `func_0894FD` hands its cells 6 and 7 to the parameter of two cells of `func_054199`:
+    // `0x20` hands its cells 1 and 2 in order, `0x30` hands them the other way round, and `0x40`
+    // hands them in order but assigns its cell 2 alone first.
+    let wide = Param {
+        kind: Kind::Aggregate(2),
+        cells: 2,
+    };
+    let use_it = |arg: Expr| {
+        Stmt::Eval(Expr::Call {
+            callee: Callee::Native {
+                namespace: Some("DEMO".to_owned()),
+                name: "USE".to_owned(),
+                hash: 3,
+                rva: 3,
+            },
+            returns: Some(0),
+            args: vec![arg],
+        })
+    };
+    let functions = [
+        make_fn(
+            0x20,
+            4,
+            vec![call(0x10, vec![p(0), p(1), p(2)]), use_it(p(3))],
+        ),
+        make_fn(
+            0x30,
+            4,
+            vec![call(0x10, vec![p(0), p(2), p(1)]), use_it(p(3))],
+        ),
+        make_fn(
+            0x40,
+            4,
+            vec![
+                Stmt::Assign {
+                    target: Var::Param(2),
+                    value: Expr::Const(Const::i32(1)),
+                },
+                call(0x10, vec![p(0), p(1), p(2)]),
+                use_it(p(3)),
+            ],
+        ),
+    ];
+    let mut project = Project::default();
+    let callee = Signature {
+        params: vec![one(), wide.clone()],
+        returns: 0,
+        result: Kind::Unknown,
+    };
+    project.signatures.insert(key(0x10), callee);
+    for at in [0x20, 0x30, 0x40] {
+        let open = Signature {
+            params: vec![one(); 4],
+            returns: 0,
+            result: Kind::Unknown,
+        };
+        project.signatures.insert(key(at), open);
+    }
+    let options = Options::baseline()
+        .with(Pass::Kinds)
+        .with(Pass::Interproc)
+        .with(Pass::CallKinds);
+    let names = Names::default();
+    let mut part = Project::default();
+    {
+        let cx = Context::new(&names, &project, options);
+        for f in &functions {
+            let (typed, proved, stated, wides) =
+                type_function_for_part(f.clone(), &cx, None, &project, &project, &names);
+            let at = FunctionKey::new(typed.head.program, typed.head.at);
+            signatures::record_param_hints(&mut part, at, proved, false);
+            signatures::record_param_hints(&mut part, at, stated, true);
+            signatures::record_param_wides(&mut part, at, wides);
+        }
+    }
+    refine(&mut project, vec![part]);
+    assert_eq!(
+        project.signatures[&key(0x20)].params,
+        vec![one(), wide, one()]
+    );
+    assert_eq!(project.signatures[&key(0x30)].params, vec![one(); 4]);
+    assert_eq!(project.signatures[&key(0x40)].params, vec![one(); 4]);
+    // A refining with no reading changes nothing.
+    let before = project.signatures.clone();
+    refine(&mut project, Vec::new());
+    assert_eq!(project.signatures, before);
 }

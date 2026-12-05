@@ -550,3 +550,100 @@ fn a_single_use_block_lambda_inlines_into_its_call_and_reads_back() {
     let (_, read) = bound_read(&binds, &lambda, Some(broken.as_str()));
     assert!(read.is_err(), "{broken}");
 }
+
+#[test]
+fn an_unsafe_block_states_the_statements_it_holds_where_it_stands() {
+    let body = || vec![used(p(0)), simple(set(Var::Local(0), p(1))), used(local(0))];
+    let plain = "    DEMO.USE(p0);\n    Cell local_0 = p1;\n    DEMO.USE(local_0);\n";
+    assert_eq!(source_says(body(), plain), Ok(true));
+    // The block runs nothing of its own, and a local declared before it is assigned in it.
+    let blocked =
+        "    unsafe\n    {\n        DEMO.USE(p0);\n    }\n    Cell local_0;\n    unsafe\n    \
+                   {\n        local_0 = p1;\n    }\n    DEMO.USE(local_0);\n";
+    assert_eq!(source_says(body(), blocked), Ok(true));
+    // ⚠ What it holds is still held against the function.
+    let other = blocked.replace("DEMO.USE(p0);", "DEMO.USE(p1);");
+    assert_eq!(source_says(body(), &other), Ok(false));
+    let dropped = blocked.replace("        DEMO.USE(p0);\n", "");
+    assert_eq!(source_says(body(), &dropped), Ok(false));
+}
+
+#[test]
+fn a_zero_written_default_is_the_zero_and_no_other_number() {
+    let stored = |value: Expr| vec![used(value)];
+    let null = || constant_of(0, Kind::Pointer);
+    assert_eq!(
+        source_says(stored(null()), "    DEMO.USE(default);\n"),
+        Ok(true)
+    );
+    assert_eq!(
+        source_says(stored(null()), "    DEMO.USE(null);\n"),
+        Ok(true)
+    );
+    assert_eq!(
+        source_says(stored(int(1)), "    DEMO.USE(default);\n"),
+        Ok(false)
+    );
+}
+
+#[test]
+fn a_comparison_asked_whether_it_came_to_one_reads_as_the_comparison() {
+    let asked = |mark: BinOp| vec![used(op(mark, op(BinOp::Lt, p(0), p(1)), int(1)))];
+    assert_eq!(
+        source_says(asked(BinOp::Eq), "    DEMO.USE(p0 < p1);\n"),
+        Ok(true)
+    );
+    assert_eq!(
+        source_says(asked(BinOp::Ne), "    DEMO.USE(p0 >= p1);\n"),
+        Ok(true)
+    );
+    assert_eq!(
+        source_says(asked(BinOp::Ne), "    DEMO.USE(!(p0 < p1));\n"),
+        Ok(true)
+    );
+    assert_eq!(
+        source_says(asked(BinOp::Ne), "    DEMO.USE(p0 < p1);\n"),
+        Ok(false)
+    );
+    // ⚠ Only a comparison yields nothing but zero and one: any other value is compared as it stands.
+    let value = vec![used(op(BinOp::Ne, p(0), int(1)))];
+    assert_eq!(source_says(value, "    DEMO.USE(!p0);\n"), Ok(false));
+}
+
+#[test]
+fn a_tuple_handed_to_a_call_is_the_cells_it_holds_and_no_helper_takes_it_apart() {
+    let call = || vec![simple(Stmt::Eval(native("USE", vec![p(0), p(1), int(2)])))];
+    assert_eq!(
+        source_says(call(), "    DEMO.USE(p0, (p1, 2));\n"),
+        Ok(true)
+    );
+    assert_eq!(
+        source_says(call(), "    DEMO.USE((p0, p1), 2);\n"),
+        Ok(true)
+    );
+    // ⚠ The cells are still held one by one against the call's.
+    assert_eq!(
+        source_says(call(), "    DEMO.USE(p0, (2, p1));\n"),
+        Ok(false)
+    );
+    // A helper takes what it is handed as it stands.
+    let helped = vec![simple(Stmt::Eval(intrinsic("demo_pair", vec![p(0), p(1)])))];
+    assert_eq!(source_says(helped, "    demo_pair((p0, p1));\n"), Ok(false));
+}
+
+#[test]
+fn a_types_equality_over_cells_reads_back_as_its_sign_with_each_side_whole() {
+    let compared = || {
+        let left = Expr::Cells(vec![p(0), p(1)]);
+        let equal = builtin("System.Guid.op_Equality", vec![left, p(2)]);
+        let sugared = Expr::Sugar {
+            kind: ExprSugar::Operator,
+            e: Box::new(equal),
+        };
+        vec![simple(Stmt::Eval(native("USE", vec![sugared])))]
+    };
+    let text = "    DEMO.USE((p0, p1) == p2);\n";
+    assert_eq!(source_says(compared(), text), Ok(true));
+    // The four first passes write it the same way.
+    reads_back(compared());
+}

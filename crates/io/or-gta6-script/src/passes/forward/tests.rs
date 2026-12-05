@@ -1,5 +1,5 @@
 use super::*;
-use crate::ir::Callee;
+use crate::ir::{Callee, Kind};
 use crate::listing::Listing;
 use crate::{Names, Options, Project};
 
@@ -264,5 +264,61 @@ fn a_clear_stays_where_its_bytes_may_have_been_written_since_or_it_reaches_furth
         cleared_twice("", "zero_bytes(Vm.Address(locals, 4), 4);"),
     ] {
         assert_eq!(again(&body), (false, read(&body).cfg), "{body}");
+    }
+}
+
+/// The first statement of the one block forward leaves of `body`.
+fn first(body: &str) -> Stmt {
+    let f = ran(&[Pass::Forward], read(body));
+    f.cfg.blocks[0].stmts[0].clone()
+}
+
+/// `local_3` given `value`.
+fn given(value: Expr) -> Stmt {
+    Stmt::Assign {
+        target: Var::Local(3),
+        value,
+    }
+}
+
+#[test]
+fn a_constant_and_the_stores_that_at_once_fill_its_cell_are_one_assignment() {
+    // Bytes of the cell, each where its store puts it.
+    let filled = first(
+        "local_3 = 0; store_u8(Vm.Address(locals, 3), 0x3, 1); store_u8(Vm.Address(locals, 3), 0x0, 2); store_i32(Vm.Address(locals, 3), 0x4, 7); Native.DEMO.USE(local_3); return;",
+    );
+    let bits = (7u64 << 32) | (1 << 24) | 2;
+    let kind = Kind::U64;
+    assert_eq!(filled, given(Expr::Const(Const { bits, kind })));
+    // A clear of seven bytes is the whole cell where nothing writes the eighth, and a byte above the fourth is filled as any other.
+    let cleared = first(
+        "zero_bytes(Vm.Address(locals, 3), 7); store_u8(Vm.Address(locals, 3), 0x6, 3); Native.DEMO.USE(local_3); return;",
+    );
+    let bits = 3u64 << 48;
+    let kind = Kind::U64;
+    assert_eq!(cleared, given(Expr::Const(Const { bits, kind })));
+    // The low bytes of a cell of zeroes are the value with nothing above them.
+    let cut = first(
+        "local_3 = 0; store_i32(Vm.Address(locals, 3), 0x0, p0); Native.DEMO.USE(local_3); return;",
+    );
+    let low = Expr::cast(Scalar::U32, Expr::Var(Var::Param(0)));
+    assert_eq!(cut, given(low));
+}
+
+#[test]
+fn a_constant_stays_beside_a_store_that_is_not_of_its_cell_alone() {
+    for body in [
+        // The bytes of the local after it.
+        "local_3 = 0; store_i32(Vm.Address(locals, 3), 0x8, 5); Native.DEMO.USE(local_3); return;",
+        // A callee may write the cell before the store does.
+        "local_3 = 0; store_i32(Vm.Address(locals, 3), 0x0, Native.DEMO.GET(p0)); Native.DEMO.USE(local_3); return;",
+        // A load may read the cell.
+        "local_3 = 0; store_i32(Vm.Address(locals, 3), 0x0, load_i32(p0, 0x0)); Native.DEMO.USE(local_3); return;",
+        // Bytes above those a value that is no constant fills.
+        "local_3 = 0; store_i32(Vm.Address(locals, 3), 0x4, p0); Native.DEMO.USE(local_3); return;",
+        // A clear that stops below a byte a store writes.
+        "zero_bytes(Vm.Address(locals, 3), 4); store_u8(Vm.Address(locals, 3), 0x6, 3); Native.DEMO.USE(local_3); return;",
+    ] {
+        stays(&[Pass::Forward], body);
     }
 }

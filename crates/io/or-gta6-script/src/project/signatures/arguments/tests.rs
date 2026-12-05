@@ -866,6 +866,52 @@ fn explains_what_the_calls_hand_a_parameter_cell() {
 }
 
 #[test]
+#[ignore = "as explains_what_the_calls_hand_a_parameter_cell, once every program is read again with the project as an export reads it; run by name"]
+fn explains_what_the_calls_hand_a_parameter_cell_once_the_fields_are_settled() {
+    use crate::project::index;
+    let (Some(dir), Ok(asked)) = (
+        std::env::var_os("OPENRAGE_GTA6_SCRIPTS"),
+        std::env::var("OPENRAGE_EXPLAIN"),
+    ) else {
+        return;
+    };
+    let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .expect("the folder reads")
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .filter(|path| path.is_file())
+        .collect();
+    paths.sort();
+    let bodies: Vec<Vec<u8>> = (paths.iter())
+        .filter_map(|path| std::fs::read(path).ok())
+        .collect();
+    let tables = index::tables(bodies.iter().map(Vec::as_slice));
+    let parts = index::parts(&paths);
+    let mut project = index::merge(parts.into_iter().filter_map(Result::ok).collect());
+    for _ in 0..index::READINGS {
+        let typed = {
+            let reading = index::for_reading(&project);
+            crate::par::map(bodies.iter().collect(), |body: &Vec<u8>| {
+                index::typed_part(body, &tables, &reading).ok()
+            })
+        };
+        index::refine(&mut project, typed.into_iter().flatten().collect());
+    }
+    for one in asked.split(',') {
+        let mut parts = one.split(':').map(|part| u32::from_str_radix(part, 16));
+        let (Some(Ok(program)), Some(Ok(at)), Some(Ok(cell))) =
+            (parts.next(), parts.next(), parts.next())
+        else {
+            continue;
+        };
+        let held = project.signatures.get(&FunctionKey::new(program, at));
+        eprintln!("EXPLAIN: signature {held:?}");
+        for line in explain(&project, FunctionKey::new(program, at), cell) {
+            eprintln!("EXPLAIN: {line}");
+        }
+    }
+}
+
+#[test]
 fn a_constant_is_a_bound_of_its_bits_whatever_kind_its_reader_gave_it() {
     let head = Head {
         value_types: Default::default(),
@@ -2609,5 +2655,178 @@ fn a_cell_is_likely_of_a_type_where_four_times_as_many_functions_hand_objects_as
     classes(&mut project, &[(0xC1, None)]);
     let project = solved(&mut project);
     assert_eq!(likely(project, 0x10, 0), Some(object(0xC1)));
+    assert_eq!(likely(project, 0x20, 0), None);
+}
+
+/// A caller that hands `func_{callee}` an object of `0xC3` it kept in `local_3` past a native handed `address`, and then two of `0xC2`; `row` assigns `local_2` beside `local_3`.
+fn handing_past_an_address(at: u32, callee: u32, address: &str, row: bool) -> String {
+    let beside = if row { "local_2 = 0; " } else { "" };
+    let body = format!(
+        "{beside}local_3 = {}; Native.DEMO.USE({address}); \
+         local_0 = local_3; func_{callee:06X}(local_0); \
+         local_0 = {}; func_{callee:06X}(local_0); \
+         local_0 = {}; func_{callee:06X}(local_0); return;",
+        new(0xC3),
+        new(0xC2),
+        new(0xC2),
+    );
+    function("void", at, 0, &body)
+}
+
+fn solved_siblings(functions: &[String]) -> Project {
+    let mut project = parts(functions);
+    classes(
+        &mut project,
+        &[(0xC1, None), (0xC2, Some(0xC1)), (0xC3, Some(0xC1))],
+    );
+    settle(&mut project);
+    by_calls(&mut project);
+    project
+}
+
+#[test]
+fn an_object_kept_in_a_local_proved_one_cell_wide_is_what_it_holds_past_the_address_of_another() {
+    // `func_0176D6` of `nodrunkpassengers.cs`: a sibling kept in `local_72`, then handed on
+    // through `local_0` past natives handed `&local_24`.
+    let functions = [
+        takes(0x10, 1),
+        takes(0x20, 1),
+        takes(0x30, 1),
+        // `local_3` stands alone: the address of `local_1` stops short of it.
+        handing_past_an_address(0x100, 0x10, "Vm.Address(locals, 1)", false),
+        // Its own address is handed out.
+        handing_past_an_address(0x110, 0x20, "Vm.Address(locals, 3)", false),
+        // Moved by a count not known, the address of `local_1` may come out anywhere.
+        handing_past_an_address(
+            0x120,
+            0x30,
+            "byte_offset(Vm.Address(locals, 1), local_2)",
+            false,
+        ),
+    ];
+    let project = solved_siblings(&functions);
+    // Both siblings are handed: the parameter is of their base, and of neither sibling.
+    assert_eq!(param(&project, 0x10, 0), object(0xC1));
+    assert_eq!(param(&project, 0x20, 0), Kind::Unknown);
+    assert_eq!(param(&project, 0x30, 0), Kind::Unknown);
+}
+
+#[test]
+fn an_object_handed_through_a_local_above_an_address_taken_is_likely_of_its_type_too() {
+    // As above, with `local_3` assigned beside `local_2`: nothing proves it a variable of its own.
+    let functions = [
+        takes(0x10, 1),
+        takes(0x20, 1),
+        handing_past_an_address(0x100, 0x10, "Vm.Address(locals, 1)", true),
+        // The address is the local's own: what the native leaves in it nothing says.
+        handing_past_an_address(0x110, 0x20, "Vm.Address(locals, 3)", true),
+    ];
+    let project = solved_siblings(&functions);
+    // No proof either way: a write through the address may reach the local.
+    assert_eq!(param(&project, 0x10, 0), Kind::Unknown);
+    assert_eq!(param(&project, 0x20, 0), Kind::Unknown);
+    // Both classes are read, so the cell is of the type both are, and never of one sibling.
+    assert_eq!(likely(&project, 0x10, 0), Some(object(0xC1)));
+    assert_eq!(likely(&project, 0x20, 0), None);
+}
+
+#[test]
+fn a_global_every_store_of_which_is_an_object_of_one_line_or_one_runtime_type_is_of_it() {
+    let global = |offset: u32| format!("Vm.Globals(0x00000001U)[0x{offset:X}]");
+    let random = "Vm.NewObject(new VmType(\"System.Random\", 24, 0x80000123U, 0x0U))";
+    let stores = format!(
+        "{} = {}; {} = {}; Native.DEMO.USE(Vm.GlobalAddress(0x00000001U, 0x30)); {} = {}; \
+         {} = {random}; {} = {}; {} = 0; return;",
+        global(0x10),
+        new(0xC2),
+        global(0x20),
+        new(0xC2),
+        global(0x30),
+        new(0xC2),
+        global(0x40),
+        global(0x48),
+        new(0xC2),
+        global(0x50),
+    );
+    let more = format!(
+        "{} = {}; {} = p0; {} = {}; return;",
+        global(0x10),
+        new(0xC3),
+        global(0x20),
+        global(0x50),
+        new(0xC3),
+    );
+    let functions = [
+        function("void", 0x100, 0, &stores),
+        function("void", 0x110, 1, &more),
+    ];
+    let build = |unread: bool| {
+        let mut project = parts(&functions);
+        classes(
+            &mut project,
+            &[(0xC1, None), (0xC2, Some(0xC1)), (0xC3, Some(0xC1))],
+        );
+        let info = project.programs.entry(1).or_default();
+        info.program = 1;
+        // The cells the container maps as references; 0x48 is none.
+        for offset in [0x10, 0x20, 0x30, 0x40, 0x50] {
+            info.globals.insert(offset, Kind::Pointer);
+        }
+        if unread {
+            project.unseen.insert(FunctionKey::new(1, ANY));
+        }
+        settle(&mut project);
+        by_calls(&mut project);
+        project
+    };
+    let held = |project: &Project, offset: u32| project.programs[&1].globals.get(&offset).cloned();
+    let mut project = build(false);
+    for _ in 0..2 {
+        // Two siblings: their base.
+        assert_eq!(held(&project, 0x10), Some(object(0xC1)));
+        // A parameter no call types may hold anything.
+        assert_eq!(held(&project, 0x20), Some(Kind::Pointer));
+        // A native handed its address may write anything there.
+        assert_eq!(held(&project, 0x30), Some(Kind::Pointer));
+        assert_eq!(
+            held(&project, 0x40),
+            Some(Kind::Object("type_80000123".to_owned()))
+        );
+        assert_eq!(held(&project, 0x48), None);
+        // Null beside objects says nothing against them.
+        assert_eq!(held(&project, 0x50), Some(object(0xC3)));
+        // A typing again takes back what the one before gave, and gives it again.
+        by_calls(&mut project);
+    }
+    // Code of the program that was not read may store anything.
+    let project = build(true);
+    assert_eq!(held(&project, 0x10), Some(Kind::Pointer));
+    assert_eq!(held(&project, 0x40), Some(Kind::Pointer));
+}
+
+#[test]
+fn a_cell_handed_objects_of_types_that_share_none_is_likely_an_object() {
+    // `func_018D77` of program B63FE7D7: callers hand its first cell objects of a hundred types.
+    let caller = format!(
+        "func_000010({}); func_000010({}); func_000020({}); func_000020(local_0); return;",
+        new(0xC1),
+        new(0xD1),
+        new(0xC1),
+    );
+    let functions = [
+        takes(0x10, 1),
+        takes(0x20, 1),
+        function("void", 0x100, 0, &caller),
+    ];
+    let mut project = parts(&functions);
+    classes(&mut project, &[(0xC1, None), (0xD1, None)]);
+    let project = solved(&mut project);
+    // Proved, a reference and no more.
+    assert_eq!(param(project, 0x10, 0), Kind::Pointer);
+    assert_eq!(
+        likely(project, 0x10, 0),
+        Some(Kind::Object("System.Object".to_owned()))
+    );
+    // A value that may be anything beside a lone object is too few to say so.
     assert_eq!(likely(project, 0x20, 0), None);
 }

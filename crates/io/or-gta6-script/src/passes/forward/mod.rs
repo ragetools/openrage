@@ -15,7 +15,7 @@ use crate::{Context, Pass, Stats};
 
 use self::flow::Set;
 use super::values::effects::{each_top, evaluated, stored, sure_loads, Effects, Facts, Place};
-use super::values::fold::{across, constant, low_clears, made};
+use super::values::fold::{across, constant, low_clears, made, patched};
 
 /// The names this file's rewrites are switched by.
 pub const PASSES: &[Pass] = &[Pass::Forward, Pass::DeadLoads];
@@ -47,7 +47,8 @@ type Site = (BlockId, usize);
 // two holds an object no one else has yet, or where it is the same variable and other bytes.
 // A temporary that is zeroed and filled through its own address is no memory at all: `cells`.
 // `forward` also moves a temporary's value to its one read in a later block (`across`), and
-// writes a clear of the low bytes of a local whose upper bytes stay zero as `local = 0`, and reads
+// writes a clear of the low bytes of a local whose upper bytes stay zero as `local = 0` and a
+// constant with the stores that at once fill bytes of its cell as one assignment, and reads
 // a temporary given zero cells whose address only clears it as those zeroes (`zeroed`), and
 // removes a clear of bytes an earlier clear left zero (`cleared_again`). With `escape`, it moves a
 // value in its block past the binding of a delegate just made (`delegates`), and past the setting
@@ -67,6 +68,7 @@ pub fn run(f: &mut cfg::Function, cx: &Context<'_>, _stats: &mut Stats) -> bool 
         changed |= zeroed(f);
         changed |= stores(f, options.on(Pass::Escape));
         changed |= low_clears(f);
+        changed |= patched(f);
         let escape = options.on(Pass::Escape);
         let delegates = escape && options.on(Pass::Delegates);
         changed |= made(f, delegates, escape && options.on(Pass::Initialisers));

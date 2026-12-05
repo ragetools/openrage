@@ -2426,10 +2426,11 @@ impl Typing<'_> {
     // ⚠ Declared `int`, such a variable reads as 32 bits where the code takes the 64 its cell
     // holds. One that loses its kind is a whole cell to what it is copied into, hence the rounds.
     fn loosen(&mut self, cfg: &cfg::Cfg) {
+        let listed = self.listed(cfg);
         for round in 0..=LOOSE_ROUNDS {
             let unproved = |(var, lat): (&Var, &Lat)| {
-                (kinds::number_bytes(&lat.kind()).is_some() && !self.normal.contains(var))
-                    .then_some(*var)
+                let kept = self.normal.contains(var) || listed.contains(var);
+                (kinds::number_bytes(&lat.kind()).is_some() && !kept).then_some(*var)
             };
             let mut loose: Vec<Var> = self.known.iter().filter_map(unproved).collect();
             if loose.is_empty() {
@@ -2455,6 +2456,34 @@ impl Typing<'_> {
                 self.loose.insert(var);
             }
         }
+    }
+
+    /// The variables only assignments write, each given nothing but the one cell of natives a natives list states the variable's kind of, where `native-types` is on.
+    // ⚠ The list's word on a result, no proof of the cell above it: such a variable keeps its kind
+    // where it is read whole, and the casts that say how much of it is read stay.
+    fn listed(&self, cfg: &cfg::Cfg) -> HashSet<Var> {
+        if !self.around.natives {
+            return HashSet::new();
+        }
+        let mut given: HashMap<Var, bool> = HashMap::new();
+        each_def(cfg, &mut |target, value| {
+            let stated = match value {
+                Expr::Call {
+                    callee: callee @ Callee::Native { .. },
+                    returns,
+                    ..
+                } => {
+                    let (lat, _) = yields(self.around.names, callee, *returns, true);
+                    lat != Lat::None && lat == self.lat(target)
+                }
+                _ => false,
+            };
+            *given.entry(target).or_insert(true) &= stated;
+        });
+        (given.into_iter())
+            .filter(|(var, stated)| *stated && !matches!(var, Var::Param(_)) && self.sealed(*var))
+            .map(|(var, _)| var)
+            .collect()
     }
 
     /// Notes a read of `var` that takes more of its cell than its kind fills.

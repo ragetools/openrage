@@ -58,12 +58,57 @@ pub struct Used {
     declared: BTreeSet<String>,
     /// Which coordinate fields (`X`, `Y`, `Z`) a source-declared `struct Vector3` already declares.
     vector3_fields: BTreeSet<char>,
+    /// The runtime's types the sources name by their index alone, `type_8000` and four hex digits.
+    indexed: BTreeSet<String>,
+    /// The argument shapes of each call of a member of a runtime generic type named by its arity, `Dictionary_2.FindEntry(...)`, by type and member.
+    runtime_calls: BTreeMap<(String, String), BTreeSet<Vec<ArgShape>>>,
+    /// The interfaces the sources declare `partial` at the top of a file, of which the prelude writes the part a call of the interface names.
+    open_ended: BTreeSet<String>,
+    /// Each slot called as a member of a type, `I.Method_N(...)`, by the type's name and the slot's: where `I` is an interface, a call on an object of no proved type.
+    slot_calls: BTreeSet<(String, String)>,
+    /// The names of the members each interface of [`Used::open_ended`] declares in its source.
+    open_members: BTreeSet<(String, String)>,
+}
+
+/// Whether `name` is a type the prelude declares whatever the sources name: no source declares another under it.
+pub(crate) fn declares(name: &str) -> bool {
+    let numbered = |prefix: &str| {
+        (name.strip_prefix(prefix))
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+    };
+    HANDLES.contains(&name)
+        || numbered("Cells")
+        || numbered("Bytes")
+        || matches!(
+            name,
+            "Cell"
+                | "Handle"
+                | "Vector3"
+                | "ScriptDelegate"
+                | "CellNull"
+                | "AnyEnumerator"
+                | "ScriptHelpers"
+                | "Natives"
+        )
+}
+
+/// Whether `name` is a generic type of the runtime as a list names it, its arity after a `_`: `Dictionary_2`.
+fn is_arity_named(name: &str) -> bool {
+    let Some((open, arity)) = name.rsplit_once('_') else {
+        return false;
+    };
+    open.bytes().next().is_some_and(|b| b.is_ascii_uppercase())
+        && open.bytes().all(|b| b.is_ascii_alphanumeric())
+        && !arity.is_empty()
+        && arity.bytes().all(|b| b.is_ascii_digit())
 }
 
 impl Used {
     /// Takes in what `text`, one source, names.
     pub fn read(&mut self, text: &str) {
         record_vector3_fields(&mut self.vector3_fields, text);
+        // The partial interface whose members the lines read now declare.
+        let mut open: Option<String> = None;
         for line in text.lines() {
             let words: Vec<&str> = line.split_whitespace().take(8).collect();
             let at = words
@@ -73,6 +118,22 @@ impl Used {
                 let name = name.split(['<', ':']).next().unwrap_or_default();
                 self.declared
                     .insert(name.trim_start_matches('@').to_owned());
+            }
+            let top = line.strip_prefix("unsafe ").unwrap_or(line);
+            if let Some(name) = top.strip_prefix("partial interface ") {
+                let name = name.split([' ', '<', ':']).next().unwrap_or_default();
+                self.open_ended.insert(name.to_owned());
+                open = Some(name.to_owned());
+            } else if line.starts_with('}') {
+                open = None;
+            } else if let Some(ty) = &open {
+                let head = line
+                    .strip_prefix("    ")
+                    .filter(|head| !head.starts_with(' '));
+                let named = head.and_then(|head| head.split_once('('));
+                if let Some(member) = named.and_then(|(head, _)| head.split(' ').next_back()) {
+                    self.open_members.insert((ty.clone(), member.to_owned()));
+                }
             }
         }
         let bytes = text.as_bytes();
@@ -89,6 +150,11 @@ impl Used {
                 .find(|&i| !word(bytes[i]))
                 .unwrap_or(bytes.len());
             let name = &text[at..end];
+            if let Some(slot) = slot_called(name, &text[end..]) {
+                if at == 0 || bytes[at - 1] != b'.' {
+                    self.slot_calls.insert((name.to_owned(), slot.to_owned()));
+                }
+            }
             let number = |prefix: &str| {
                 name.strip_prefix(prefix)
                     .and_then(|n| n.parse::<u32>().ok())
@@ -111,6 +177,22 @@ impl Used {
                 {
                     self.hashed_calls
                         .entry(name.to_owned())
+                        .or_default()
+                        .insert(shape);
+                }
+            } else if name.len() == 13
+                && name.starts_with("type_8000")
+                && name[5..].bytes().all(|b| b.is_ascii_hexdigit())
+            {
+                self.indexed.insert(name.to_owned());
+            } else if is_arity_named(name) && bytes.get(end) == Some(&b'.') {
+                let member_end = (end + 1..bytes.len())
+                    .find(|&i| !word(bytes[i]))
+                    .unwrap_or(bytes.len());
+                if let Some(shape) = call_shape(&text[member_end..]) {
+                    let member = text[end + 1..member_end].to_owned();
+                    self.runtime_calls
+                        .entry((name.to_owned(), member))
                         .or_default()
                         .insert(shape);
                 }
@@ -162,10 +244,74 @@ impl Used {
         }
         self.declared.extend(other.declared.iter().cloned());
         self.vector3_fields.extend(&other.vector3_fields);
+        self.indexed.extend(other.indexed.iter().cloned());
+        for (key, shapes) in &other.runtime_calls {
+            self.runtime_calls
+                .entry(key.clone())
+                .or_default()
+                .extend(shapes.iter().cloned());
+        }
         for (n, args) in &other.barriers {
             let most = self.barriers.entry(*n).or_default();
             *most = (*most).max(*args);
         }
+        self.open_ended.extend(other.open_ended.iter().cloned());
+        self.slot_calls.extend(other.slot_calls.iter().cloned());
+        self.open_members.extend(other.open_members.iter().cloned());
+    }
+}
+
+/// The slot `Method_N` that `after`, the text after the name of a type, calls as a member of it: `.Method_N(`.
+fn slot_called<'t>(name: &str, after: &'t str) -> Option<&'t str> {
+    let typed =
+        name.starts_with("type_") || name.bytes().next().is_some_and(|b| b.is_ascii_uppercase());
+    let after = after.strip_prefix('.').filter(|_| typed)?;
+    let digits = after.strip_prefix("Method_")?;
+    let n = digits.bytes().take_while(u8::is_ascii_digit).count();
+    let slot = &after[.."Method_".len() + n];
+    (n > 0 && digits[n..].starts_with('(')).then_some(slot)
+}
+
+/// The part of each interface a source declares `partial` that a call of it as `I.Method_N(object, ...)` names: a static stub of each slot so called, of a cell or of a reference, in that order of choice, and one called on an object where the source declares none.
+// ⚠ Only the sources together say which slots are so called, and the interface's own file
+// declares the rest of it: one stub of each slot of every interface would be most of a file.
+// C# drops the static members from a call on an object only where the slot has another: with
+// none, the call on an object would name the static one.
+fn open_ended_parts(out: &mut String, used: &Used) {
+    let mut slots: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (ty, slot) in &used.slot_calls {
+        if used.open_ended.contains(ty) {
+            slots.entry(ty).or_default().push(slot);
+        }
+    }
+    for (ty, called) in slots {
+        let _ = writeln!(
+            out,
+            "partial interface {ty}
+{{"
+        );
+        for slot in called {
+            if !used
+                .open_members
+                .contains(&(ty.to_owned(), slot.to_owned()))
+            {
+                let _ = writeln!(
+                    out,
+                    "    public Cell {slot}(params object[] args) => default;"
+                );
+            }
+            for object in ["Cell", "object"] {
+                let _ = writeln!(
+                    out,
+                    "    public static Cell {slot}({object} self, params object[] args) => default;"
+                );
+            }
+        }
+        out.push_str(
+            "}
+
+",
+        );
     }
 }
 
@@ -400,6 +546,9 @@ const NUMBERS: [&str; 12] = [
 /// The numeric types that meet a cell in mixed binary operators without C# overload ambiguity.
 const MIXED_NUMBERS: [&str; 6] = ["int", "uint", "long", "ulong", "float", "double"];
 
+/// The narrow integers a comparison meets a cell with: one is turned into a cell and into an `int` alike, so that only its own operator says which.
+const NARROW: [&str; 5] = ["byte", "sbyte", "short", "ushort", "char"];
+
 /// The integral types that meet a cell in mixed bitwise operators (excluding `bool`, which would trigger `CS0217` on `&&`/`||`).
 const MIXED_BITWISE: [&str; 4] = ["int", "uint", "long", "ulong"];
 
@@ -459,7 +608,7 @@ fn numeric(ty: &str) -> String {
             out,
             "    public static bool operator {op}({ty} a, {ty} b) => default;"
         );
-        for n in MIXED_NUMBERS {
+        for n in MIXED_NUMBERS.iter().chain(&NARROW) {
             let _ = writeln!(
                 out,
                 "    public static bool operator {op}({ty} a, {n} b) => default;"
@@ -631,6 +780,7 @@ const HELPERS: &str = r#"    public static AnyEnumerator GetEnumerator(this obje
     public static void initialize_from_constant(Cell array, int constant) { }
     public static void initialize_from_constant(object array, int constant) { }
     public static Cell addr<T>(ref T v) => default;
+    public static Cell addr(ref void* v) => default;
     public static Cell* stack_alloc_zeroed(int count, int align) => default;
     public static Cell* stack_address(int offset) => default;
     public static Cell* byte_offset(Cell at, Cell by) => default;
@@ -781,6 +931,7 @@ pub fn prelude(names: &Names, used: &Used) -> String {
     let mut out = String::from(
         "// OpenRage: the prelude of the decompiled GTA VI scripts, written so that the folder compiles as one C#\n\
          // project; every member is a stub of the shape the sources use, and does nothing.\n\
+         global using System.Threading.Tasks;\n\
          global using static ScriptHelpers;\n\
          global using static Natives;\n\n",
     );
@@ -791,6 +942,19 @@ pub fn prelude(names: &Names, used: &Used) -> String {
              public object Current => default;\n    \
              public bool MoveNext() => default;\n}\n\n",
         );
+    }
+    // ⚠ `null` and `default` are turned into every type a cell is compared with, and C# picks
+    // none: this class is turned into each of them and made of none, so its operator is the one
+    // better than the rest.
+    if !own("CellNull") {
+        out.push_str("public sealed unsafe class CellNull\n{\n");
+        for to in NUMBERS.iter().chain(&["Cell", "void*", "(Cell, Cell)"]) {
+            let _ = writeln!(
+                out,
+                "    public static implicit operator {to}(CellNull v) => default;"
+            );
+        }
+        out.push_str("}\n\n");
     }
     // ⚠ A cell of no proved kind may hold an address: it is made of and turned into a pointer too.
     // ⚠ No `object` equality overload: `cell == null` would then be ambiguous with `void*`.
@@ -816,7 +980,11 @@ pub fn prelude(names: &Names, used: &Used) -> String {
          public static bool operator ==((Cell, Cell) a, Cell b) => default;\n    \
          public static bool operator !=((Cell, Cell) a, Cell b) => default;\n    \
          public static bool operator ==(Cell a, (Cell, Cell) b) => default;\n    \
-         public static bool operator !=(Cell a, (Cell, Cell) b) => default;\n}}\n\n",
+         public static bool operator !=(Cell a, (Cell, Cell) b) => default;\n    \
+         public static bool operator ==(Cell a, CellNull b) => default;\n    \
+         public static bool operator !=(Cell a, CellNull b) => default;\n    \
+         public static bool operator ==(CellNull a, Cell b) => default;\n    \
+         public static bool operator !=(CellNull a, Cell b) => default;\n}}\n\n",
         numeric("Cell")
     );
     if !own("ScriptDelegate") {
@@ -1029,6 +1197,12 @@ pub fn prelude(names: &Names, used: &Used) -> String {
     }
     out.push_str("}\n\n");
     natives(&mut out, names, used);
+    // ⚠ A type of the runtime no list names is listed by a class as an interface it implements.
+    for name in used.indexed.iter().filter(|name| !own(name)) {
+        let _ = write!(out, "public interface {name}\n{{\n}}\n\n");
+    }
+    runtime_statics(&mut out, names, used);
+    open_ended_parts(&mut out, used);
     out.push_str(
         "namespace System\n{\n    public static unsafe class Rage\n    {\n        \
          public static Cell CompareExchange(Cell location, Cell value, Cell comparand) => default;\n        \
@@ -1043,7 +1217,8 @@ pub fn prelude(names: &Names, used: &Used) -> String {
          public static Cell CompareExchange<T>(ref T location, Cell value, object comparand) => default;\n        \
          public static Cell CompareExchange<T>(ref T location, object value, Cell comparand) => default;\n        \
          public static Cell CompareExchange<T>(ref T location, object value, object comparand) => default;\n        \
-         public static Cell CompareExchange(params object[] args) => default;\n    }\n}\n",
+         public static Cell CompareExchange(params object[] args) => default;\n        \
+         public static Cell AwaitInternal(params object[] args) => default;\n    }\n}\n",
     );
     out
 }
@@ -1441,6 +1616,33 @@ fn push_same_arity_ptr_overloads(
                 stub_line(result, name, generics.as_deref(), &params.join(", ")),
             );
         }
+    }
+}
+
+/// A class for each generic type of the runtime the sources call a member of by the name a list gives it, `Dictionary_2`, in the namespace the list names it in: C# has no type of that name, and each member called is a stub of the shapes its calls take.
+fn runtime_statics(out: &mut String, names: &Names, used: &Used) {
+    let own = |ty: &str| used.declared.contains(ty);
+    let mut classes: BTreeMap<(&str, &str), Vec<String>> = BTreeMap::new();
+    for ((ty, member), shapes) in &used.runtime_calls {
+        let spaces = names.types.values().filter_map(|full| {
+            let (space, short) = full.rsplit_once('.')?;
+            (short == ty).then_some(space)
+        });
+        let Some(space) = spaces.min().filter(|_| !own(ty)) else {
+            continue;
+        };
+        let lines = native_overloads(member, None, Some(shapes), &own);
+        classes.entry((space, ty)).or_default().push(lines);
+    }
+    for ((space, ty), members) in classes {
+        let _ = writeln!(
+            out,
+            "namespace {space}\n{{\n    public static unsafe class {ty}\n    {{"
+        );
+        for line in members.iter().flat_map(|lines| lines.lines()) {
+            let _ = writeln!(out, "    {line}");
+        }
+        out.push_str("    }\n}\n\n");
     }
 }
 

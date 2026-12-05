@@ -53,10 +53,180 @@ pub(crate) fn outlined(body: &mut Vec<Stmt>) -> usize {
     made += valued(body, &named, &mut done, &mut stops);
     made += tails(body, &named, &done);
     if made > 0 {
+        made = made.saturating_sub(taken_back(body));
         hidden(body);
         numbered(body);
     }
     made
+}
+
+/// How often `list` names each variable of `of`: assigns it, reads it or takes its address.
+fn named_in(list: &[Stmt], of: &HashSet<ir::Var>) -> HashMap<ir::Var, usize> {
+    let mut found: HashMap<ir::Var, usize> = HashMap::new();
+    tree::each_simple(list, &mut |stmt| {
+        for target in stmt.targets().iter().filter(|var| of.contains(var)) {
+            *found.entry(*target).or_default() += 1;
+        }
+    });
+    tree::each_expr(list, &mut |top| {
+        top.walk(&mut |e| {
+            if let Expr::Var(var) | Expr::AddrOf { var, .. } = e {
+                if of.contains(var) {
+                    *found.entry(*var).or_default() += 1;
+                }
+            }
+        });
+    });
+    found
+}
+
+/// The frame variables of `body` whose address is taken for more than a load or a store that goes through it at once, or an argument the printer may write `out` or `ref`, which C# writes with `&`.
+fn addressed(body: &[Stmt]) -> HashSet<ir::Var> {
+    let mut taken: HashMap<ir::Var, (usize, usize)> = HashMap::new();
+    let own = |e: &Expr| match e {
+        Expr::AddrOf { var, .. } if !matches!(var, ir::Var::Global { .. }) => Some(*var),
+        _ => None,
+    };
+    tree::each_expr(body, &mut |top| {
+        top.walk(&mut |e| {
+            if let Some(var) = own(e) {
+                taken.entry(var).or_default().0 += 1;
+            }
+            if let Expr::Load { addr, .. } | Expr::LoadBytes { addr, .. } = e {
+                if let Some(var) = own(addr) {
+                    taken.entry(var).or_default().1 += 1;
+                }
+            }
+            if let Expr::Call { callee, args, .. } = e {
+                for var in written_out(callee, args).filter_map(own) {
+                    taken.entry(var).or_default().1 += 1;
+                }
+            }
+        });
+    });
+    tree::each_simple(body, &mut |stmt| {
+        let through = match stmt {
+            ir::Stmt::Store { addr, .. }
+            | ir::Stmt::StoreBytes { addr, .. }
+            | ir::Stmt::StoreF32Slots { addr, .. }
+            | ir::Stmt::StepI32 { addr, .. } => own(addr),
+            _ => None,
+        };
+        if let Some(var) = through {
+            taken.entry(var).or_default().1 += 1;
+        }
+    });
+    taken
+        .into_iter()
+        .filter(|(_, (all, through))| all > through)
+        .map(|(var, _)| var)
+        .collect()
+}
+
+/// The addresses among `args` the printer writes as `out x` or `ref x`: a native's so marked, and the third argument of `TryGetValue(k, out v)`.
+// ⚠ A slot a list alone names `TryGetValue` counts as written `&v` here: its call is given back,
+// where a slot of another name the printer writes `&v` would be refused in a local function.
+fn written_out<'e>(callee: &ir::Callee, args: &'e [Expr]) -> impl Iterator<Item = &'e Expr> {
+    let marked = |arg: &'e Expr| match arg {
+        Expr::Sugar {
+            kind: ir::ExprSugar::Out | ir::ExprSugar::Ref,
+            e,
+        } => Some(&**e),
+        _ => None,
+    };
+    let natives = matches!(callee, ir::Callee::Native { .. });
+    let tried = match callee {
+        ir::Callee::Builtin { path, .. } => path.ends_with(".TryGetValue"),
+        ir::Callee::Virtual { method, .. } => method == "TryGetValue",
+        _ => false,
+    };
+    let value = (tried && args.len() == 3)
+        .then(|| args.get(2))
+        .flatten()
+        .map(|arg| marked(arg).unwrap_or(arg));
+    let marked = args.iter().filter(move |_| natives).filter_map(marked);
+    marked.chain(value)
+}
+
+/// Whether the first statement of `list` that names `var` declares it there, as the source level places a declaration: an assignment of it that reads it not, in a list that holds all `all` mentions of it.
+fn declares(list: &[Stmt], var: ir::Var, all: usize) -> bool {
+    let one: HashSet<ir::Var> = HashSet::from([var]);
+    let count = |stmts: &[Stmt]| named_in(stmts, &one).get(&var).copied().unwrap_or(0);
+    let first = list
+        .iter()
+        .find(|stmt| count(std::slice::from_ref(*stmt)) > 0);
+    match first {
+        None => false,
+        Some(Stmt::Simple(ir::Stmt::Assign { target, value })) => {
+            let mut reads = false;
+            value.walk(&mut |e| {
+                reads |= matches!(e, Expr::Var(of) | Expr::AddrOf { var: of, .. } if *of == var);
+            });
+            *target == var && !reads && count(list) == all
+        }
+        // Deeper: in the first list of the statement that names it, where the statement's own
+        // expressions name it nowhere.
+        Some(stmt) => {
+            let inner = lists(stmt);
+            let held: usize = inner.iter().map(|list| count(list)).sum();
+            let own = count(std::slice::from_ref(stmt)) != held;
+            let within = inner.into_iter().find(|list| count(list) > 0);
+            !own && within.is_some_and(|list| declares(list, var, all))
+        }
+    }
+}
+
+/// Whether the local function written of `helper` would use a variable of `addressed` that is declared outside it: a parameter, a local, or one no assignment in the helper declares.
+// ⚠ The printer declares a local whose address is taken at the top of its method, wherever it is
+// first assigned.
+fn captures(
+    helper: &[Stmt],
+    addressed: &HashSet<ir::Var>,
+    named: &HashMap<ir::Var, usize>,
+) -> bool {
+    named_in(helper, addressed).into_keys().any(|var| {
+        let all = named.get(&var).copied().unwrap_or(0);
+        matches!(var, ir::Var::Param(_) | ir::Var::Local(_)) || !declares(helper, var, all)
+    })
+}
+
+/// Gives back the statements of each inlined call whose local function would use a variable declared outside it whose address the function takes, and returns how many it gave back.
+// ⚠ C# lets no local function or lambda use a variable of its method whose address is taken
+// anywhere in the method: the jumps the call was read from are valid where the call is not.
+fn taken_back(body: &mut Vec<Stmt>) -> usize {
+    let addressed = addressed(body);
+    if addressed.is_empty() {
+        return 0;
+    }
+    let named = named_in(body, &addressed);
+    let mut back = 0usize;
+    let mut work: Vec<&mut Vec<Stmt>> = vec![body];
+    while let Some(list) = work.pop() {
+        let mut j = 0;
+        while j < list.len() {
+            let uses = match &list[j] {
+                Stmt::Sugar(sugar) => match &**sugar {
+                    Sugar::Inlined { helper, .. } => captures(helper, &addressed, &named),
+                    Sugar::Tail { tail, .. } => captures(tail, &addressed, &named),
+                    _ => false,
+                },
+                _ => false,
+            };
+            if !uses {
+                j += 1;
+                continue;
+            }
+            // What the call stood for is looked through again where it stands now.
+            if let Stmt::Sugar(sugar) = list.remove(j) {
+                list.splice(j..j, sugar.desugar());
+                back += 1;
+            }
+        }
+        for stmt in list.iter_mut() {
+            work.extend(tree::nested_mut(stmt));
+        }
+    }
+    back
 }
 
 /// One sweep of [`outlined`] over every list of `body`, the calls that run on to a label left out where `tests_only`; `waits` where the function awaits.
@@ -278,6 +448,22 @@ fn named(body: &[Stmt]) -> HashMap<Label, usize> {
     named
 }
 
+/// Whether every jump to a label `stmts` holds stands in `stmts`.
+fn closed(stmts: &[Stmt], named: &HashMap<Label, usize>) -> bool {
+    let mut work = vec![stmts];
+    while let Some(list) = work.pop() {
+        for stmt in list {
+            if let Stmt::Label(label) = stmt {
+                if tree::jumps_to(stmts, *label) != named.get(label).copied().unwrap_or(0) {
+                    return false;
+                }
+            }
+            work.extend(lists(stmt));
+        }
+    }
+    true
+}
+
 /// The statement lists `stmt` holds itself.
 fn lists(stmt: &Stmt) -> Vec<&[Stmt]> {
     match stmt {
@@ -466,7 +652,10 @@ fn tail(list: &mut Vec<Stmt>, upto: usize, way: &Way<'_>, whole: bool) -> usize 
     let clean = (first..upto)
         .take_while(|n| left_by(&list[first..=*n], way))
         .last();
-    let last = clean.and_then(|clean| (first..=clean).rev().find(|n| jumps(&list[*n])));
+    // ⚠ What follows the call stands in its `if`, a block C# lets no jump from outside enter.
+    let last = clean
+        .and_then(|clean| (first..=clean).rev().find(|n| jumps(&list[*n])))
+        .filter(|last| closed(&list[last + 1..upto], way.named));
     if let Some(last) = last {
         let mut taken: Vec<Stmt> = list.drain(first..upto).collect();
         let mut rest = taken.split_off(last + 1 - first);

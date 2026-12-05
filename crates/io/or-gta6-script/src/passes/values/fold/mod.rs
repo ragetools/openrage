@@ -286,19 +286,26 @@ fn own_loads(top: &Expr, own: &mut HashMap<Var, u32>, spoiled: &mut HashSet<Var>
     });
 }
 
-/// Writes each clear of the low four to seven bytes of a one-cell local as `local = 0`, where nothing ever writes a byte above the fourth but a clear.
-// A frame starts as zeroes: bytes that only clears and constants of 32 bits ever write are zero all
-// along, so a clear of every byte below them leaves the whole cell zero, as `local = 0` does.
+/// Writes each clear of the low bytes of a one-cell local as `local = 0`, where nothing but a clear ever writes a byte at or above the clear's end.
+// A frame starts as zeroes: bytes that only clears ever write are zero all along, so a clear of
+// every byte below them leaves the whole cell zero, as `local = 0` does. A store writes the bytes
+// it names and an assigned constant those up to its highest set one.
 // ⚠ Every address of the local must be one of its own loads and stores, no other local's address
 // may reach its cell, and no pointer either: a write the function does not state may reach the
 // upper bytes.
 pub(in crate::passes) fn low_clears(f: &mut cfg::Function) -> bool {
     let facts = Facts::of(f);
-    // The accesses through each local's own address, the locals a clear of the low bytes leaves
-    // whole, and the locals something writes above the low four bytes.
+    // The accesses through each local's own address, the locals a clear of some low bytes is
+    // made of, the end of the bytes something else writes of each, and the locals something
+    // writes that this does not follow.
     let mut own: HashMap<Var, u32> = HashMap::new();
     let mut clears: HashSet<Var> = HashSet::new();
+    let mut top: HashMap<Var, u32> = HashMap::new();
     let mut spoiled: HashSet<Var> = HashSet::new();
+    let mut written = |var: Var, end: u32| {
+        let held = top.entry(var).or_default();
+        *held = (*held).max(end);
+    };
     for block in &f.cfg.blocks {
         for stmt in &block.stmts {
             if let Some((
@@ -311,15 +318,17 @@ pub(in crate::passes) fn low_clears(f: &mut cfg::Function) -> bool {
             )) = stored(stmt)
             {
                 *own.entry(*var).or_default() += 1;
-                let low = bytes.is_some_and(|bytes| offset.saturating_add(bytes) <= 4);
-                match stmt {
+                let end = bytes
+                    .and_then(|bytes| offset.checked_add(bytes))
+                    .filter(|end| *end <= 8);
+                match (stmt, end) {
                     // Zeroes, however far they run.
-                    Stmt::ZeroBytes { bytes, .. } if *cell == 0 => {
-                        if (4..8).contains(bytes) {
+                    (Stmt::ZeroBytes { bytes, .. }, _) if *cell == 0 => {
+                        if (1..8).contains(bytes) {
                             clears.insert(*var);
                         }
                     }
-                    _ if *cell == 0 && low => {}
+                    (_, Some(end)) if *cell == 0 => written(*var, end),
                     _ => {
                         spoiled.insert(*var);
                     }
@@ -327,12 +336,12 @@ pub(in crate::passes) fn low_clears(f: &mut cfg::Function) -> bool {
             }
             match stmt {
                 Stmt::Assign {
+                    target,
                     value: Expr::Const(c),
-                    ..
-                } if c.bits <= u64::from(u32::MAX) => {}
+                } => written(*target, 8 - c.bits.leading_zeros() / 8),
                 other => spoiled.extend(other.targets().iter().copied()),
             }
-            stmt.each_expr(&mut |top| own_loads(top, &mut own, &mut spoiled));
+            stmt.each_expr(&mut |e| own_loads(e, &mut own, &mut spoiled));
         }
         if let Some(e) = block.term.expr() {
             own_loads(e, &mut own, &mut spoiled);
@@ -361,20 +370,162 @@ pub(in crate::passes) fn low_clears(f: &mut cfg::Function) -> bool {
     if whole.is_empty() {
         return false;
     }
+    let mut changed = false;
     for stmt in f.cfg.blocks.iter_mut().flat_map(|block| &mut block.stmts) {
         let var = match &*stmt {
             Stmt::ZeroBytes {
                 addr: Expr::AddrOf { var, cell: 0 },
                 bytes,
-            } if (4..8).contains(bytes) && whole.contains(var) => *var,
+            } if (1..8).contains(bytes)
+                && whole.contains(var)
+                && *bytes >= top.get(var).copied().unwrap_or(0) =>
+            {
+                *var
+            }
             _ => continue,
         };
         *stmt = Stmt::Assign {
             target: var,
             value: Expr::Const(Const::i32(0)),
         };
+        changed = true;
     }
-    true
+    changed
+}
+
+/// What a statement that follows the assignment of a constant to a variable makes of the variable's cell.
+enum Patch {
+    /// The constant the cell then holds.
+    Bits(u64),
+    /// The value the cell then holds, which is no constant.
+    Value(Expr),
+}
+
+/// `bits` with `bytes` bytes from `offset` on taken from the low bytes of `with`; `None` where they do not lie in one cell.
+fn set_bytes(bits: u64, offset: u32, bytes: u32, with: u64) -> Option<u64> {
+    let end = offset.checked_add(bytes)?;
+    if bytes == 0 || end > 8 {
+        return None;
+    }
+    let mask = match bytes {
+        8 => u64::MAX,
+        bytes => (1u64 << (8 * bytes)) - 1,
+    };
+    let shift = 8 * offset;
+    Some((bits & !(mask << shift)) | ((with & mask) << shift))
+}
+
+/// Whether `e` works its value out of constants and of variables other than `var`, by operators that cannot fault: no call, no load.
+fn plain_of_others(e: &Expr, var: Var) -> bool {
+    let mut plain = true;
+    e.walk(&mut |node| {
+        plain &= match node {
+            Expr::Const(_) | Expr::Cast { .. } | Expr::Truth(_) | Expr::Unary { .. } => true,
+            Expr::Var(read) => *read != var,
+            Expr::Binary { op, .. } => !matches!(op, BinOp::Div | BinOp::Rem),
+            _ => false,
+        };
+    });
+    plain
+}
+
+/// What `stmt` makes of the cell of `var`, which holds the constant `bits`: a store or a clear of bytes of that cell through the variable's own address.
+fn patch(stmt: &Stmt, var: Var, bits: u64) -> Option<Patch> {
+    let own = |addr: &Expr| matches!(addr, Expr::AddrOf { var: of, cell: 0 } if *of == var);
+    match stmt {
+        Stmt::Store {
+            kind,
+            addr,
+            offset,
+            value,
+        } if own(addr) => match value {
+            Expr::Const(c) => set_bytes(bits, *offset, kind.bytes(), c.bits).map(Patch::Bits),
+            // The low bytes of a cell of zeroes: the cell is the value with nothing above them.
+            value if bits == 0 && *offset == 0 && plain_of_others(value, var) => {
+                let value = value.clone();
+                Some(Patch::Value(match kind {
+                    StoreKind::U8 => Expr::cast(Scalar::U8, value),
+                    StoreKind::U16 => Expr::cast(Scalar::U16, value),
+                    StoreKind::I32 => Expr::cast(Scalar::U32, value),
+                    StoreKind::U64 | StoreKind::Ref => value,
+                }))
+            }
+            _ => None,
+        },
+        Stmt::StoreBytes {
+            addr,
+            offset,
+            bytes,
+            value: Expr::Const(c),
+        } if own(addr) => set_bytes(bits, *offset, *bytes, c.bits).map(Patch::Bits),
+        Stmt::ZeroBytes { addr, bytes } if own(addr) => {
+            set_bytes(bits, 0, *bytes, 0).map(Patch::Bits)
+        }
+        _ => None,
+    }
+}
+
+/// The constant a cell of these bits is written as: an `int` where 32 bits widen to it by their sign, else an unsigned number.
+fn cell_constant(bits: u64) -> Const {
+    let kind = match bits {
+        bits if bits == bits as u32 as i32 as i64 as u64 => Kind::I32,
+        bits if bits <= u64::from(u32::MAX) => Kind::U32,
+        _ => Kind::U64,
+    };
+    Const { bits, kind }
+}
+
+/// Writes a one-cell variable given a constant, and the stores that at once fill bytes of its cell through its own address, as one assignment of what they leave in it.
+// `local_3 = 0; store_u8(&local_3, 3, 1); store_u8(&local_3, 0, 1);` is `local_3 = 0x01000001;`
+// and `local_3 = 0; store_i32(&local_3, 0, x);` is `local_3 = (uint)x;`: the stores follow the
+// assignment with no statement between, so nothing reads the cell half filled.
+// ⚠ A value that is no constant moves only where it calls nothing and loads nothing: a callee
+// may write the cell after the constant and before the store, and a load may read it.
+pub(in crate::passes) fn patched(f: &mut cfg::Function) -> bool {
+    let facts = Facts::of(f);
+    let head = &f.head;
+    let mut changed = false;
+    for block in &mut f.cfg.blocks {
+        let mut i = 0;
+        while i < block.stmts.len() {
+            let (var, mut bits) = match &block.stmts[i] {
+                Stmt::Assign {
+                    target,
+                    value: Expr::Const(c),
+                } => (*target, c.bits),
+                _ => {
+                    i += 1;
+                    continue;
+                }
+            };
+            let frame = matches!(var, Var::Local(_) | Var::Value { .. } | Var::Stack { .. });
+            let one = !facts.widths.contains_key(&var)
+                && (head.vars.get(&var)).is_none_or(|info| info.width != Width::Cells);
+            let mut end = i + 1;
+            let mut value = None;
+            while let (true, Some(next)) = (frame && one, block.stmts.get(end)) {
+                match patch(next, var, bits) {
+                    Some(Patch::Bits(left)) => bits = left,
+                    Some(Patch::Value(left)) => value = Some(left),
+                    None => break,
+                }
+                end += 1;
+                if value.is_some() {
+                    break;
+                }
+            }
+            if end > i + 1 {
+                block.stmts.drain(i + 1..end);
+                block.stmts[i] = Stmt::Assign {
+                    target: var,
+                    value: value.unwrap_or_else(|| Expr::Const(cell_constant(bits))),
+                };
+                changed = true;
+            }
+            i += 1;
+        }
+    }
+    changed
 }
 
 /// The copy a temporary's value can move into, and the local that then holds it for every later reader.
