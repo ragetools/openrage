@@ -121,8 +121,7 @@ fn gta6_headerless(bytes: &[u8]) -> Option<Result<MetaInstance, String>> {
                 facts.physical_blocks
             ));
         }
-        // The names of GTA VI's snapshot are installed by the first ask for the schema.
-        schema();
+        ensure_meta_host();
         gta6::open(bytes, &[])
             .map(|(instance, _)| instance)
             .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))
@@ -1146,15 +1145,20 @@ pub(crate) fn schema() -> &'static or_io::meta::SchemaLibrary {
     or_title::schema::init_meta_host(config_dir)
 }
 
-pub(crate) fn has_schema() -> bool {
+/// Installs the metadata host where `main` has not, as in a test.
+pub(crate) fn ensure_meta_host() {
     schema();
+}
+
+pub(crate) fn has_schema() -> bool {
+    ensure_meta_host();
     or_io::meta::has_default_library()
 }
 
 /// A GTA VI data XML read through GTA VI's library, with the structure it names that the library
 /// lacks, which leaves the whole document untyped.
 fn gta6_xml(bytes: &[u8]) -> Result<(MetaInstance, Option<String>), String> {
-    schema();
+    ensure_meta_host();
     let library = or_io::meta::names_library().ok_or_else(|| {
         format!(
             "no GTA VI schema snapshot was found; set {} to one",

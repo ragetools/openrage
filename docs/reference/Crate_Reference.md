@@ -2747,7 +2747,7 @@ interleaved WAV; a GTA VI Opus stream `awc export` writes as Ogg Opus, one file 
 stream or channel, or decoded to WAV with `--wav`, and `awc decode-check` decodes every
 Opus stream of a container in memory, writing nothing. `convert retarget`, the app's Convert and a project build with a
 target share one call, `or_io::gta5::retarget::retarget_file`.
-Its library exports nothing but its entry points (`run`, `accepts`, `COMMANDS` and `read_mined_parser_names`): what a command and the app both
+Its library exports nothing but its entry points (`run`, `accepts` and `COMMANDS`): what a command and the app both
 compute lives in the crate of its layer and subject, which each names directly (`or-io`, `or-title`, `or-depends`, `or-interchange`,
 `or-project`, `or-world-gta6`, `or-gta6-interchange`), and no tool depends on `or-cli`.
 `addonped validate` and `verify` are the rules and the verifier of `or-addonped`; the plan and the build of its content are `project`.

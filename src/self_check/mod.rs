@@ -248,7 +248,13 @@ impl Drop for ScratchToRemove {
 
 /// The exit code.
 pub fn run(options: Options) -> i32 {
-    run_removing(options, crate::state::prefs::self_check_scratch_to_clean())
+    let scratch = crate::state::prefs::self_check_scratch_to_clean();
+    // ⚠ So that `or_title::config::config_dir`, which the CLI and the GTA VI export read, names the
+    // scratch as `config_root` does, rather than the machine owner's folder.
+    if let Some(dir) = &scratch {
+        or_title::config::set_config_dir_override(dir.clone());
+    }
+    run_removing(options, scratch)
 }
 
 /// [`run`] with the folder to remove named, which a test does since it cannot start the process with `--self-check`.

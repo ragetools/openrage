@@ -37,6 +37,7 @@ fn main() {
     // ⚠ Before diagnostics or any panel asks for translated text, which fixes the languages for the process.
     state::read_the_languages();
     diagnostics::install();
+    or_title::schema::init_meta_host(state::prefs::config_root);
 
     if std::env::args().nth(1).as_deref() == Some("--photo") {
         let args: Vec<String> = std::env::args().skip(2).collect();

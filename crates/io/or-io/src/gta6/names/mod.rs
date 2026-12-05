@@ -387,9 +387,12 @@ fn keep(
 /// The names the bodies of one archive state of themselves, by the offset each starts at.
 pub type Labels = BTreeMap<u64, String>;
 
+/// The folder the names are kept in, under the configuration directory and beside the executable.
+pub const NAMES_DIR: &str = "gta6_names";
+
 /// The folder the names are kept in, under the configuration directory `root`.
 fn folder(root: &Path) -> PathBuf {
-    root.join("gta6_names")
+    root.join(NAMES_DIR)
 }
 
 /// Where the vocabulary of every archive harvested is kept, under the configuration directory `root`.

@@ -115,7 +115,7 @@ fn header_lines(h: &AsavHeader) -> Vec<String> {
 /// The names the metadata names hold, GTA VI's parser names among them, each by the hash a save
 /// writes for it.
 fn key_names() -> HashMap<u32, String> {
-    crate::meta::schema();
+    crate::meta::ensure_meta_host();
     let _title = or_io::meta::binary::hash_index::title_names();
     (or_io::meta::binary::hash_index::default_hash_index().names())
         .map(|name| (save::key_hash(name), name.to_owned()))

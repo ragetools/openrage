@@ -31,6 +31,7 @@ use or_io::meta::diagnostics::DecodeGaps;
 use or_io::meta::schema::SchemaLibrary;
 use or_io::meta::Value;
 use or_io::{literal_string_hash, string_hash};
+use or_title::schema::mined_names_path;
 
 mod rules;
 use rules::{NESTED_CAP, SIBLING_CAP};
@@ -975,17 +976,10 @@ fn rows32(miner: &Miner) -> String {
         .collect()
 }
 
-/// The table `hashes mine` merges its rows into under the configuration folder `config`, which the GTA VI names cache reads too.
-fn mined_table(config: &Path) -> PathBuf {
-    config
-        .join("gta6_names")
-        .join(ragepar_names::RESOLVED_NAMES_FILE)
-}
-
 /// Merges the entry names `miner` found into the table under `config` that every verb's names
 /// cache reads, then its class and member names, which the metadata reader reads from there.
 fn merge_into_config(miner: &Miner, config: &Path) {
-    let table = mined_table(config);
+    let table = mined_names_path(config);
     let folder = table.parent().unwrap_or(config);
     let found = (miner.found64.iter()).map(|(&hash, name)| (hash, name.as_str()));
     // The names cache rewrites the table with the 32-bit rows it holds, so they go in after it.
@@ -998,13 +992,6 @@ fn merge_into_config(miner: &Miner, config: &Path) {
     }
     if let Err(error) = write_rows(&table, "", &rows) {
         tracing::warn!(%error, "could not add the class and member names to the local GTA VI names");
-    }
-}
-
-/// Has the metadata reader read the class and member names `hashes mine` merged into the configuration folder.
-pub fn read_mined_parser_names() {
-    if let Some(config) = or_title::config::config_dir() {
-        ragepar_names::load_from(&mined_table(&config));
     }
 }
 
@@ -1351,7 +1338,7 @@ fn mine(options: &Options) -> Result<Vec<String>, String> {
     if let Some(config) = &config {
         lines.push(format!(
             "  merged        {}: what every verb and the metadata reader read with no setting",
-            mined_table(config).display()
+            mined_names_path(config).display()
         ));
     }
     if cancel.is_set() {
@@ -1412,7 +1399,7 @@ fn cross_names(options: &Options) -> Result<Vec<String>, String> {
         merge_into_config(&miner, config);
         lines.push(format!(
             "  merged        {}: what every verb and the metadata reader read with no setting",
-            mined_table(config).display()
+            mined_names_path(config).display()
         ));
     }
     Ok(lines)
@@ -1479,7 +1466,7 @@ fn one_rule(options: &Options, rule: &named::Rule) -> Result<Vec<String>, String
         merge_into_config(&miner, &config);
         lines.push(format!(
             "  merged        {}: what every verb and the metadata reader read with no setting",
-            mined_table(&config).display()
+            mined_names_path(&config).display()
         ));
     }
     Ok(lines)

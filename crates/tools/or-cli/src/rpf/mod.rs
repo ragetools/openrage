@@ -930,8 +930,7 @@ fn metadata_xml(find: &Rpf9ScanFind, bytes: &[u8]) -> Result<String, String> {
             if bytes.get(0x10..0x14) == Some(b"0DRP") =>
         {
             let (virtual_section, physical) = resource.sections(bytes);
-            // The names of GTA VI's snapshot are installed by the first ask for the schema.
-            super::meta::schema();
+            super::meta::ensure_meta_host();
             or_io::meta::binary::rbm::gta6::open(virtual_section, physical)
                 .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))?
                 .0
@@ -1654,8 +1653,7 @@ fn open_headerless(resource: &Rpf9Resource, bytes: &[u8], name: &str) -> Result<
         );
     }
     let (virtual_section, physical) = resource.sections(bytes);
-    // The names of GTA VI's snapshot are installed by the first ask for the schema.
-    super::meta::schema();
+    super::meta::ensure_meta_host();
     let (instance, layout) = match or_io::meta::binary::rbm::gta6::open(virtual_section, physical) {
         Ok(opened) => opened,
         Err(e) => {

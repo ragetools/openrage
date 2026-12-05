@@ -24,7 +24,6 @@ mod format_summary;
 mod formats;
 mod gfx;
 mod gta6;
-pub use gta6::names::mine::read_mined_parser_names;
 mod import;
 mod inspect;
 mod install_history;

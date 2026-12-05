@@ -408,8 +408,7 @@ fn read_install(
     progress: &Progress,
 ) -> Result<DependencyIndex, String> {
     let (root, mount, _) = install;
-    // Installs the app's snapshot, which the command's parse reads every table with.
-    super::meta_schema();
+    super::ensure_meta_host();
     progress.now_on("Mounting the install");
     let game = build_mounted_game_with(&GtaInstall { root }, crypto, DlcCutoff::All, mount)
         .map_err(|e| format!("The install could not be mounted: {e}"))?;

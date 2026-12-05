@@ -135,8 +135,7 @@ fn row_of(text: &str) -> Row {
 fn key_names() -> &'static HashMap<u32, String> {
     static NAMES: OnceLock<HashMap<u32, String>> = OnceLock::new();
     NAMES.get_or_init(|| {
-        // The schema is asked for so that GTA VI's name snapshot is installed before the index is built.
-        crate::state::meta_schema();
+        crate::state::ensure_meta_host();
         let _title = or_io::meta::binary::hash_index::title_names();
         (default_hash_index().names())
             .map(|name| (save::key_hash(name), name.to_owned()))

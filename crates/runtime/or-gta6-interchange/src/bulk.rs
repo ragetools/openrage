@@ -786,6 +786,11 @@ fn schema() -> &'static or_io::meta::SchemaLibrary {
     or_title::schema::init_meta_host(or_title::config::config_dir)
 }
 
+/// Installs the metadata host where the binary has not, as in a test.
+fn ensure_meta_host() {
+    schema();
+}
+
 /// The headerless resource `resource` of `run` in `bytes` written as people open it: a text
 /// table as JSON, an RBM document as XML, a drawable as glTF with its embedded textures beside it,
 /// a dictionary's textures as pictures and its drawables as glTF, each in a folder of its name;
@@ -817,8 +822,7 @@ fn resource_converted(
         Rpf9Content::ResourceShaped | Rpf9Content::TextTable
     ) && bytes.get(0x10..0x14) == Some(b"0DRP")
     {
-        // The names of GTA VI's snapshot are installed by the first ask for the schema.
-        schema();
+        ensure_meta_host();
         let instance = or_io::meta::binary::rbm::gta6::open(virtual_section, physical)
             .map_err(|e| format!("GTA VI's RBM reader does not read this body: {e}"))?
             .0;

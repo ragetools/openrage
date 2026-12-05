@@ -27,7 +27,7 @@ pub fn run(args: &[String]) -> ExitCode {
     };
     let rest = &args[1..];
     // ⚠ `or_world`'s import, converge and encode read the installed default.
-    crate::meta::schema();
+    crate::meta::ensure_meta_host();
     match sub.as_str() {
         "info" => cmd_info(rest),
         "check" => cmd_check(rest),

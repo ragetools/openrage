@@ -633,7 +633,7 @@ fn an_edit_that_leaves_a_file_that_does_not_save_is_taken_back_and_says_why() {
         );
         return;
     }
-    crate::state::meta_schema();
+    crate::state::ensure_meta_host();
     assert!(or_io::meta::has_default_library());
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_maps_shell(dir.path());
