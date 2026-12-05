@@ -16,7 +16,7 @@ use or_world::caps::Capability;
 use or_world::collision::GroundProbe;
 use or_world::contract::{Keys, Opening, Worker, WorldInstall, WorldSpec, WorldTitle};
 use or_world::driver::{Driver, StreamReason};
-use or_world::find::{Asked, FindAsk, FindRow, Found, Group};
+use or_world::find::{FindAsk, FindHit, FindQuery, FindRow, Group};
 use or_world::kept::{self, Report, Verdict};
 use or_world::layers::{LayerAsk, LayerKind, Shape};
 use or_world::model::{Gate, Index, MapId, Moment, Switched};
@@ -273,7 +273,7 @@ fn find_line(word: &str, row: &FindRow) -> String {
         None => format!("{hash:#010x}"),
     };
     let found = match &row.found {
-        Found::Place(place) => {
+        FindHit::Place(place) => {
             let height = place.z.map_or("no height".to_string(), |z| z.to_string());
             let heading = place.heading.map(|heading| format!("  heading {heading}"));
             format!(
@@ -283,14 +283,14 @@ fn find_line(word: &str, row: &FindRow) -> String {
                 heading.unwrap_or_default()
             )
         }
-        Found::Model { hash, name, placed } => {
+        FindHit::Model { hash, name, placed } => {
             let placed = match placed {
                 Some(count) => format!("placed {count}"),
                 None => "placements not stated".to_string(),
             };
             format!("{}  {placed}", named(name, *hash))
         }
-        Found::Placed {
+        FindHit::Placed {
             model,
             model_name,
             file,
@@ -305,10 +305,10 @@ fn find_line(word: &str, row: &FindRow) -> String {
                 heading.unwrap_or_default()
             )
         }
-        Found::Map {
+        FindHit::Map {
             hash, name, file, ..
         } => format!("{name}  {hash:#010x}  {file}"),
-        Found::Own { name, detail } => format!("{name}  {detail}"),
+        FindHit::Own { name, detail } => format!("{name}  {detail}"),
     };
     let look = match row.look {
         Some(look) => format!("look at {} from {} m", point(look.at), look.back),
@@ -329,7 +329,7 @@ pub(super) fn find_lines(
     let kinds = opened.install.extras().finds;
     let mut worker = Worker::new();
     let mut ask = FindAsk {
-        what: Asked::Typed(text.to_string()),
+        what: FindQuery::Typed(text.to_string()),
         near,
         most,
     };
@@ -340,12 +340,12 @@ pub(super) fn find_lines(
     let first = answers[0].group(Group::Models).and_then(|models| {
         let row = models.rows.first()?;
         match row.found {
-            Found::Model { hash, .. } => Some(hash),
+            FindHit::Model { hash, .. } => Some(hash),
             _ => None,
         }
     });
     if let Some(model) = first.filter(|_| placements) {
-        ask.what = Asked::PlacedOf(model);
+        ask.what = FindQuery::PlacedOf(model);
         let placed = (opened.install).find(&opened.index, &ask, &mut worker);
         answers.push(placed.map_err(|e| e.to_string())?);
     }

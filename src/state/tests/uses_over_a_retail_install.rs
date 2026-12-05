@@ -12,7 +12,7 @@ use or_io::container::resource::{Compression, ResourceEnvelope as _, Rsc7};
 use or_io::container::rpf::crypto::{NoOpCryptoProvider, RpfCryptoProvider};
 use or_io::container::rpf::RpfArchive;
 use or_title::{build_mounted_game, ArchiveDevice, DlcCutoff, FileDevice, GtaInstall};
-use or_world_gta5::Via;
+use or_world_gta5::DependencyReason;
 
 use crate::state::tests::support::archives::archive;
 use crate::state::tests::support::uses::{bound_spanning, plain_map};
@@ -166,7 +166,7 @@ fn a_maps_first_uses_reads_each_of_its_bounds_for_its_header_alone() {
     for (bound, inside) in [("plain_map_0", true), ("ma@plain_map_1", false)] {
         assert_eq!(
             verdict(bound),
-            Via::MapStemConvention {
+            DependencyReason::MapStemConvention {
                 inside_streaming_box: Some(inside)
             },
             "{bound}"

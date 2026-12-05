@@ -625,7 +625,7 @@ fn asked_of(
         std::sync::Arc<dyn or_world::contract::WorldInstall>,
         or_world::model::Index,
     ),
-    what: or_world::find::Asked,
+    what: or_world::find::FindQuery,
     near: Option<Vec3>,
     most: usize,
 ) -> or_world::find::FindAnswer {
@@ -636,7 +636,7 @@ fn asked_of(
 
 #[test]
 fn through_the_contract_a_typed_model_is_listed_with_its_count_and_a_hash_finds_its_model() {
-    use or_world::find::{Asked as What, Found as Row, Group};
+    use or_world::find::{FindHit, FindQuery, Group};
     let (scratch, root) = install();
     let world = opened(&root, scratch.path());
     let model = hash("prop_bench");
@@ -644,11 +644,11 @@ fn through_the_contract_a_typed_model_is_listed_with_its_count_and_a_hash_finds_
     let count = (placements.filter(|entity| entity.archetype == "prop_bench")).count();
     assert!(count > 1, "the fixture places the model more than once");
 
-    let typed = asked_of(&world, What::Typed("Prop_Bench".into()), None, 8);
+    let typed = asked_of(&world, FindQuery::Typed("Prop_Bench".into()), None, 8);
     let models = typed.group(Group::Models).expect("models answer");
     assert_eq!(
         models.rows[0].found,
-        Row::Model {
+        FindHit::Model {
             hash: u64::from(model),
             name: Some("prop_bench".to_owned()),
             placed: Some(count),
@@ -656,21 +656,21 @@ fn through_the_contract_a_typed_model_is_listed_with_its_count_and_a_hash_finds_
         "the model the text names is first, with how often the maps place it"
     );
     // A model no map places is listed all the same, placed no time.
-    let unplaced = asked_of(&world, What::Typed("prop_unplaced".into()), None, 8);
+    let unplaced = asked_of(&world, FindQuery::Typed("prop_unplaced".into()), None, 8);
     let unplaced = &unplaced.group(Group::Models).expect("a model").rows[0];
     assert!(matches!(
         unplaced.found,
-        Row::Model {
+        FindHit::Model {
             placed: Some(0),
             ..
         }
     ));
     // A part of a name lists every model that holds it, and a list cut at a count says how many it left out.
-    let every = asked_of(&world, What::Typed("bench".into()), None, 64);
+    let every = asked_of(&world, FindQuery::Typed("bench".into()), None, 64);
     let every = every.group(Group::Models).expect("models").rows.len();
     let benches = MODELS.iter().filter(|name| name.contains("bench")).count();
     assert_eq!(every, benches);
-    let two = asked_of(&world, What::Typed("bench".into()), None, 2);
+    let two = asked_of(&world, FindQuery::Typed("bench".into()), None, 2);
     let two = two.group(Group::Models).expect("models");
     assert_eq!((two.rows.len(), two.left_out), (2, benches - 2));
 
@@ -680,21 +680,21 @@ fn through_the_contract_a_typed_model_is_listed_with_its_count_and_a_hash_finds_
         model.to_string(),
         (model as i32).to_string(),
     ] {
-        let hashed = asked_of(&world, What::Typed(spelling.clone()), None, 8);
+        let hashed = asked_of(&world, FindQuery::Typed(spelling.clone()), None, 8);
         let rows = &hashed.group(Group::Models).expect("a model").rows;
         assert_eq!(rows.len(), 1, "`{spelling}` names one model");
         assert!(
-            matches!(&rows[0].found, Row::Model { hash, placed, .. } if *hash == u64::from(model) && *placed == Some(count)),
+            matches!(&rows[0].found, FindHit::Model { hash, placed, .. } if *hash == u64::from(model) && *placed == Some(count)),
             "`{spelling}` finds {:?}",
             rows[0]
         );
     }
     // A map's name lists the map with its file and the middle of its box to look at.
-    let maps = asked_of(&world, What::Typed("m_doc".into()), None, 8);
+    let maps = asked_of(&world, FindQuery::Typed("m_doc".into()), None, 8);
     let [dock] = &maps.group(Group::Maps).expect("a map").rows[..] else {
         panic!("one map answers");
     };
-    let Row::Map {
+    let FindHit::Map {
         hash: named, file, ..
     } = &dock.found
     else {
@@ -709,7 +709,7 @@ fn through_the_contract_a_typed_model_is_listed_with_its_count_and_a_hash_finds_
 #[test]
 fn through_the_contract_the_placements_of_a_model_list_each_with_its_map_file_and_the_address_a_pick_names_it_by(
 ) {
-    use or_world::find::{Asked as What, Found as Row, Group};
+    use or_world::find::{FindHit, FindQuery, Group};
     let (scratch, root) = install();
     let world = opened(&root, scratch.path());
     let (install, index) = (&world.0, &world.1);
@@ -726,12 +726,17 @@ fn through_the_contract_the_placements_of_a_model_list_each_with_its_map_file_an
     let far = |entity: &Placed| Vec3::from(entity.position).distance(view);
     expected.sort_by(|a, b| far(&a.2).total_cmp(&far(&b.2)));
 
-    let whole = asked_of(&world, What::PlacedOf(u64::from(model)), Some(view), 64);
+    let whole = asked_of(
+        &world,
+        FindQuery::PlacedOf(u64::from(model)),
+        Some(view),
+        64,
+    );
     let listed = whole.group(Group::Placed).expect("placements");
     assert_eq!((listed.rows.len(), listed.left_out), (expected.len(), 0));
     let mut worker = or_world::contract::Worker::new();
     for (row, (map, at, entity)) in listed.rows.iter().zip(&expected) {
-        let Row::Placed {
+        let FindHit::Placed {
             model: of,
             model_name,
             file,
@@ -764,13 +769,13 @@ fn through_the_contract_the_placements_of_a_model_list_each_with_its_map_file_an
         assert_eq!(node, (id.key(), *at as u32));
     }
     // Cut at two: the two nearest, and the rest counted.
-    let two = asked_of(&world, What::PlacedOf(u64::from(model)), Some(view), 2);
+    let two = asked_of(&world, FindQuery::PlacedOf(u64::from(model)), Some(view), 2);
     let two = two.group(Group::Placed).expect("placements");
     assert_eq!(two.rows, listed.rows[..2]);
     assert_eq!(two.left_out, expected.len() - 2);
     // A model no map places, and a number no archetype is named by, list nothing.
     for none in [u64::from(hash("prop_unplaced")), u64::MAX] {
-        let none = asked_of(&world, What::PlacedOf(none), Some(view), 8);
+        let none = asked_of(&world, FindQuery::PlacedOf(none), Some(view), 8);
         assert!(none.groups.is_empty(), "{none:?}");
     }
 }
@@ -778,20 +783,20 @@ fn through_the_contract_the_placements_of_a_model_list_each_with_its_map_file_an
 #[test]
 fn through_the_contract_coordinates_pasted_as_a_script_vector_are_a_place_and_two_numbers_go_to_the_ground(
 ) {
-    use or_world::find::{Asked as What, Found as Row, Group, PLACE_BACK};
+    use or_world::find::{FindHit, FindQuery, Group, PLACE_BACK};
     let (scratch, root) = install();
     let world = opened(&root, scratch.path());
     let floor = level_square([TOWN[0], TOWN[1], FLOOR], 100.0, 0x21);
     let height = floor.vertex_position(0).expect("a vertex")[2];
     let typed = Vec3::new(150.0, 150.0, height + 0.5);
     let text = format!("vector4({}, {}, {}, 90.0)", typed.x, typed.y, typed.z);
-    let found = asked_of(&world, What::Typed(text), None, 8);
+    let found = asked_of(&world, FindQuery::Typed(text), None, 8);
     let first = found.groups.first().expect("a place");
     assert_eq!(first.group, Group::Places, "the place is the first group");
     let [place] = &first.rows[..] else {
         panic!("one place");
     };
-    let Row::Place(pasted) = &place.found else {
+    let FindHit::Place(pasted) = &place.found else {
         panic!("a place's row");
     };
     assert_eq!(
@@ -803,24 +808,24 @@ fn through_the_contract_coordinates_pasted_as_a_script_vector_are_a_place_and_tw
     // The map that streams there follows, and no model is searched for.
     let maps = found.group(Group::Maps).expect("the map there");
     assert!(
-        matches!(&maps.rows[..], [row] if matches!(&row.found, Row::Map { hash: map, .. } if *map == u64::from(hash("m_town"))))
+        matches!(&maps.rows[..], [row] if matches!(&row.found, FindHit::Map { hash: map, .. } if *map == u64::from(hash("m_town"))))
     );
     assert!(found.group(Group::Models).is_none());
 
     // Two numbers have no height: the place is looked at on the ground of its column.
-    let flat = asked_of(&world, What::Typed("150, 150".into()), None, 8);
+    let flat = asked_of(&world, FindQuery::Typed("150, 150".into()), None, 8);
     let place = &flat.group(Group::Places).expect("a place").rows[0];
     assert_eq!(
         place.look.map(|look| look.at),
         Some(Vec3::new(150.0, 150.0, height))
     );
     // Over no ground, two numbers are a place with nowhere to look.
-    let nowhere = asked_of(&world, What::Typed("-5000, -5000".into()), None, 8);
+    let nowhere = asked_of(&world, FindQuery::Typed("-5000, -5000".into()), None, 8);
     let place = &nowhere.group(Group::Places).expect("a place").rows[0];
     assert_eq!(place.look, None);
     // What has the shape of a place and is none is refused, with why.
     let ask = or_world::find::FindAsk {
-        what: What::Typed("vector3(1e39, 0, 0)".into()),
+        what: FindQuery::Typed("vector3(1e39, 0, 0)".into()),
         near: None,
         most: 8,
     };

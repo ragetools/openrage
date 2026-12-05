@@ -18,7 +18,7 @@ pub use or_world::aabb::agreement;
 use or_world::{transform, Aabb};
 
 use crate::archetypes::ArchetypeIndex;
-use crate::map_data::{self, GrassBatch, MapData};
+use crate::map_data::{self, BoxOccluder, GrassBatch, MapData};
 use crate::transform::Placement;
 
 /// What a recomputation produced, and how much of it it could see.
@@ -194,17 +194,16 @@ pub fn compute_typed(map: &CMapData, index: &ArchetypeIndex) -> Extents {
         acc.add_car_generator(vec3(generator.position), generator.perpendicular_length);
     }
     for occluder in &map.box_occluders {
-        let centre = Vec3::new(
-            f32::from(occluder.i_center_x) * 0.25,
-            f32::from(occluder.i_center_y) * 0.25,
-            f32::from(occluder.i_center_z) * 0.25,
+        let decoded = BoxOccluder::from_packed(
+            [
+                occluder.i_center_x,
+                occluder.i_center_y,
+                occluder.i_center_z,
+            ]
+            .map(i32::from),
+            [occluder.i_length, occluder.i_width, occluder.i_height].map(i32::from),
         );
-        let size = Vec3::new(
-            f32::from(occluder.i_length) * 0.25,
-            f32::from(occluder.i_width) * 0.25,
-            f32::from(occluder.i_height) * 0.25,
-        );
-        acc.add_box_occluder(centre, size);
+        acc.add_box_occluder(decoded.centre, decoded.size);
     }
     for model in &map.occlude_models {
         acc.add_occlude_model(vec3(model.bmin), vec3(model.bmax));

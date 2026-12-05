@@ -736,7 +736,7 @@ it uses the adapter's `made-up` fixtures, as the tests of the resolver and the c
 carries the bound a `physicsDictionary` points at, and a `.ybn`'s header box, from the front of its
 file alone, `Vfs::open_head`), `tables`, `world_index`, `world_collision`, `find`,
 `model_catalogue` (which was `models`, a name the adapter already had), `vehicles` and
-`world_forest`; `archetype_assets` holds the two types of the resolver the index names, `Via` and
+`world_forest`; `archetype_assets` holds the two types of the resolver the index names, `DependencyReason` and
 `ArchetypeAssetIndex`. What they say of `Resolver`, `Census` and `export` is still `or-depends`'.
 
 `world_index::WorldIndex` is the world of a mounted GTA V install by name and

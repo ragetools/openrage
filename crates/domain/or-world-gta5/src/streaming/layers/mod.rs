@@ -25,7 +25,7 @@ use or_world::layers::{
 };
 use or_world::sentence;
 
-use crate::archetype_assets::Via;
+use crate::archetype_assets::DependencyReason;
 use crate::content_flags::content;
 use crate::world_index::{self, BoundAt, Carrier, Map, Span, WorldIndex, WorldSource};
 
@@ -575,7 +575,8 @@ impl Asking<'_> {
         let (at, radius) = (gathered.at(), gathered.radius());
         let world = self.world;
         let of_an_interior = |found: &BoundAt<'_>| {
-            let interior = |carrier: &Carrier| matches!(carrier.via, Via::ManifestInterior);
+            let interior =
+                |carrier: &Carrier| matches!(carrier.via, DependencyReason::ManifestInterior);
             !found.carriers.is_empty() && found.carriers.iter().all(interior)
         };
         // ⚠ A file that states no box is asked wherever a map that carries it streams, so that

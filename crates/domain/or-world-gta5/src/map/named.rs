@@ -19,7 +19,7 @@ use or_world::streaming::NodeId;
 use crate::body::Body;
 use crate::index::{linked, map_of, Holding, Linked};
 use crate::models::held_at;
-use crate::world_forest::read::{Placed, What};
+use crate::world_forest::read::{DrawnBy, Placed};
 
 /// What stands between the path and the entity's place, between that and its guid, and before a place inside an interior.
 const WORDS: [&str; 3] = ["  entity ", "  guid ", "  interior entity "];
@@ -31,7 +31,7 @@ const PROJECT: &str = "project  ";
 /// The name of the archetype `placed` names, where its model is a file of its own called by it.
 // ⚠ A type file states an archetype's hash and never its name, and an entry of a dictionary has no file to be called by.
 fn archetype_name(linked: &Linked, placed: &Placed) -> Option<String> {
-    let What::Model(_) = placed.what else {
+    let DrawnBy::Model(_) = placed.what else {
         return None;
     };
     named_by_its_file(linked, placed.archetype)

@@ -142,17 +142,16 @@ impl<'a> MapData<'a> {
     /// why they are integers in the file and why a box further than about
     /// 8 km from the origin cannot be expressed.
     pub fn box_occluders(&self) -> impl Iterator<Item = BoxOccluder> + 'a {
-        field::structs_at(self.root, keys::BOX_OCCLUDERS).map(|inst| BoxOccluder {
-            centre: Vec3::new(
-                field::i32_at(inst, keys::I_CENTER_X).unwrap_or(0) as f32 * 0.25,
-                field::i32_at(inst, keys::I_CENTER_Y).unwrap_or(0) as f32 * 0.25,
-                field::i32_at(inst, keys::I_CENTER_Z).unwrap_or(0) as f32 * 0.25,
-            ),
-            size: Vec3::new(
-                field::i32_at(inst, keys::I_LENGTH).unwrap_or(0) as f32 * 0.25,
-                field::i32_at(inst, keys::I_WIDTH).unwrap_or(0) as f32 * 0.25,
-                field::i32_at(inst, keys::I_HEIGHT).unwrap_or(0) as f32 * 0.25,
-            ),
+        field::structs_at(self.root, keys::BOX_OCCLUDERS).map(|inst| {
+            let at = |key| field::i32_at(inst, key).unwrap_or(0);
+            BoxOccluder::from_packed(
+                [
+                    at(keys::I_CENTER_X),
+                    at(keys::I_CENTER_Y),
+                    at(keys::I_CENTER_Z),
+                ],
+                [at(keys::I_LENGTH), at(keys::I_WIDTH), at(keys::I_HEIGHT)],
+            )
         })
     }
 
@@ -417,6 +416,17 @@ fn array_len(value: &Value) -> usize {
 pub struct BoxOccluder {
     pub centre: Vec3,
     pub size: Vec3,
+}
+
+impl BoxOccluder {
+    /// The occluder whose centre and size the file states in quarter-metres.
+    pub(crate) fn from_packed(center: [i32; 3], size: [i32; 3]) -> Self {
+        let metres = |q: [i32; 3]| Vec3::new(q[0] as f32, q[1] as f32, q[2] as f32) * 0.25;
+        Self {
+            centre: metres(center),
+            size: metres(size),
+        }
+    }
 }
 
 /// The grass batches carried by a typed [`or_io::meta::typed::CMapData`].

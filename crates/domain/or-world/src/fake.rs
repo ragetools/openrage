@@ -23,8 +23,8 @@ use crate::contract::{
     WorldError, WorldIndexer, WorldInstall, WorldLook, WorldSpec, WorldTitle, Written,
 };
 use crate::find::{
-    place_row, seen_from, Asked, FindAnswer, FindAsk, FindGroup, FindKind, FindRow, Found, Group,
-    Look,
+    place_row, seen_from, FindAnswer, FindAsk, FindGroup, FindHit, FindKind, FindQuery, FindRow,
+    FindView, Group,
 };
 use crate::kept::{Fnv, Input, Inputs, Section, SectionReader, Stamp};
 use crate::kit::{
@@ -1353,14 +1353,14 @@ impl WorldInstall for Install {
                         false => place.to_string(),
                     };
                     rows.push(FindRow {
-                        found: Found::Placed {
+                        found: FindHit::Placed {
                             model,
                             model_name: model_name(AssetKey(model)),
                             file: map.label.to_owned(),
                             address: Some(format!("{}:{place}", map.label)),
                             heading: None,
                         },
-                        look: Some(Look {
+                        look: Some(FindView {
                             at: node.at,
                             back: seen_from(1.0),
                         }),
@@ -1378,11 +1378,11 @@ impl WorldInstall for Install {
             rows
         };
         let text = match &ask.what {
-            Asked::PlacedOf(model) => {
+            FindQuery::PlacedOf(model) => {
                 push(Group::Placed, placed_of(*model));
                 return Ok(answer);
             }
-            Asked::Typed(text) => text,
+            FindQuery::Typed(text) => text,
         };
         let pasted = read_pasted(text).map_err(|why| WorldError::Asked(why.to_string()))?;
         let (named, hash) = match pasted {
@@ -1401,7 +1401,7 @@ impl WorldInstall for Install {
         let models = models.map(|(key, name)| {
             let placed = placed_of(key.0);
             FindRow {
-                found: Found::Model {
+                found: FindHit::Model {
                     hash: key.0,
                     name: Some((*name).to_owned()),
                     placed: Some(placed.len() + usize::from(has(Fault::FindCountLies))),
@@ -1419,13 +1419,13 @@ impl WorldInstall for Install {
                 (map.centre - half, map.centre + half)
             });
             FindRow {
-                found: Found::Map {
+                found: FindHit::Map {
                     hash: row.name,
                     name: row.label.clone(),
                     file: row.label.clone(),
                     span,
                 },
-                look: def.map(|map| Look {
+                look: def.map(|map| FindView {
                     at: map.centre,
                     back: map.half * 2.0,
                 }),

@@ -34,7 +34,7 @@ use or_io::meta::{DecodeGaps, ErrorMode, MetaError, MetaInstance};
 use or_title::vfs::{EntryFacts, Vfs};
 use or_world::model::EVERY_HOUR;
 
-use crate::archetype_assets::Via;
+use crate::archetype_assets::DependencyReason;
 use crate::catalogue::{map_of_bound_stem, Kind};
 use crate::contents::ModelContents;
 use crate::tables::{stated_bounds, InstallTables, NamedBounds};
@@ -275,9 +275,9 @@ pub struct Bound {
 /// What carries a bound, and why the index says so.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Carrier {
-    /// The map group or the map, or for [`Via::ManifestInterior`] the interior archetype.
+    /// The map group or the map, or for [`DependencyReason::ManifestInterior`] the interior archetype.
     pub name: u32,
-    pub via: Via,
+    pub via: DependencyReason,
 }
 
 /// One bound a map's collision is in.
@@ -285,7 +285,7 @@ pub struct Carrier {
 pub struct Carried<'a> {
     /// The bound's name, as the manifest or the filename gives it.
     pub name: u32,
-    pub via: Via,
+    pub via: DependencyReason,
     /// `None` where the mount holds no such file.
     pub bound: Option<&'a Bound>,
 }
@@ -958,7 +958,7 @@ impl WorldIndex {
     /// Say what carries each bound, and build the two trees.
     fn carry(&mut self) {
         let mut carriers: HashMap<u32, Vec<Carrier>> = HashMap::new();
-        let mut carry = |bound: u32, name: u32, via: Via| {
+        let mut carry = |bound: u32, name: u32, via: DependencyReason| {
             carriers
                 .entry(bound)
                 .or_default()
@@ -966,12 +966,12 @@ impl WorldIndex {
         };
         for group in self.tables.bounded_groups() {
             for &bound in self.tables.static_bounds_of(group) {
-                carry(bound, group, Via::ManifestMapDataGroup);
+                carry(bound, group, DependencyReason::ManifestMapDataGroup);
             }
         }
         for interior in self.tables.bounded_interiors() {
             for &bound in self.tables.interior_bounds_of(interior) {
-                carry(bound, interior, Via::ManifestInterior);
+                carry(bound, interior, DependencyReason::ManifestInterior);
             }
         }
         for map in self.maps.iter().chain(&self.taken_over) {
@@ -997,7 +997,7 @@ impl WorldIndex {
         // interior alone carries about the interior's: neither box is a place in the world.
         let in_the_world = |bound: &Bound| {
             let mut carriers = self.carriers.get(&bound.hash).into_iter().flatten();
-            carriers.any(|by| by.via != Via::ManifestInterior)
+            carriers.any(|by| by.via != DependencyReason::ManifestInterior)
         };
         self.bound_tree =
             BoxTree::build(self.bounds.iter().enumerate().filter_map(|(at, bound)| {
@@ -1015,7 +1015,7 @@ impl WorldIndex {
                 continue;
             }
             for carrier in self.carriers.get(&bound.hash).into_iter().flatten() {
-                if !matches!(carrier.via, Via::ManifestInterior) {
+                if !matches!(carrier.via, DependencyReason::ManifestInterior) {
                     boxless.entry(carrier.name).or_default().push(at as u32);
                 }
             }
@@ -1036,7 +1036,7 @@ impl WorldIndex {
             );
             Carried {
                 name,
-                via: Via::MapStemConvention {
+                via: DependencyReason::MapStemConvention {
                     inside_streaming_box: inside,
                 },
                 bound,
@@ -1167,13 +1167,13 @@ impl WorldIndex {
         };
         let group = (self.tables.static_bounds_of(map.hash).iter()).map(|&name| Carried {
             name,
-            via: Via::ManifestMapDataGroup,
+            via: DependencyReason::ManifestMapDataGroup,
             bound: self.bound(name),
         });
         let interiors = map.interiors.iter().flat_map(|&interior| {
             (self.tables.interior_bounds_of(interior).iter()).map(|&name| Carried {
                 name,
-                via: Via::ManifestInterior,
+                via: DependencyReason::ManifestInterior,
                 bound: self.bound(name),
             })
         });

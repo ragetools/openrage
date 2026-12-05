@@ -16,8 +16,8 @@ use glam::{Quat, Vec3};
 use or_world::streaming::{NodeState, View, FADE};
 use or_world_gta5::state::{flags as group_flags, Gate, NOT_BY_DEFAULT};
 use or_world_gta5::world_forest::{
-    interior_key, map_box, model_of, request_of, streams_in, Model, ModelFiles, NoModel, Request,
-    Selected, Unread, Why, PRESTREAM,
+    interior_key, map_box, model_of, request_of, streams_in, ForestReason, Model, ModelFiles,
+    NoModel, Request, Selected, Unread, PRESTREAM,
 };
 use or_world_gta5::world_index::{refresh, KeptState};
 use or_world_gta5::{MountedWorld, WorldForest, WorldIndex, WorldSource};
@@ -124,12 +124,12 @@ fn a_parent_in_the_parent_map_swaps_with_its_children_as_one_in_their_own_file_d
     let lod_map = index.map(hash("m_lod")).expect("the map is indexed");
     assert_eq!(request_of(&index, lod_map), Request::Script);
     let streamed = forest.stream(&at(240.0, 0.0, 0.0), &noon());
-    let why: Vec<(&str, Why)> = (streamed.wanted.iter())
+    let why: Vec<(&str, ForestReason)> = (streamed.wanted.iter())
         .map(|w| (w.map.name.as_str(), w.why))
         .collect();
-    assert!(why.contains(&("m_hd", Why::Own)), "{why:?}");
+    assert!(why.contains(&("m_hd", ForestReason::Own)), "{why:?}");
     assert!(
-        why.contains(&("m_lod", Why::ParentOf(hash("m_hd")))),
+        why.contains(&("m_lod", ForestReason::ParentOf(hash("m_hd")))),
         "{why:?}"
     );
     assert_eq!(why.len(), 2);

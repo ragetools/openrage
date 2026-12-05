@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use or_io::gta5::data::asset_name::AssetName;
-use or_world_gta5::archetype_assets::{ArchetypeAssetIndex, ArchetypeAssets, Via};
+use or_world_gta5::archetype_assets::{ArchetypeAssetIndex, ArchetypeAssets, DependencyReason};
 use or_world_gta5::catalogue::{Catalogue, Kind, Located};
 use or_world_gta5::contents::ModelContents;
 use or_world_gta5::tables::InstallTables;
@@ -35,7 +35,7 @@ impl Found {
 /// One thing an asset needs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Edge {
-    pub via: Via,
+    pub via: DependencyReason,
     pub kind: Kind,
     pub name: u32,
     pub found: Found,
@@ -95,7 +95,9 @@ impl DependencySet {
 
     /// The edge carrying the archetype's own model.
     pub fn asset_edge(&self) -> Option<&Edge> {
-        self.edges.iter().find(|e| e.via == Via::ArchetypeAsset)
+        self.edges
+            .iter()
+            .find(|e| e.via == DependencyReason::ArchetypeAsset)
     }
 }
 
@@ -158,7 +160,7 @@ impl<'a> Resolver<'a> {
         if assets.owner != 0 {
             self.push(
                 &mut set,
-                Via::DeclaringTypeFile,
+                DependencyReason::DeclaringTypeFile,
                 Kind::MapTypes,
                 assets.owner,
             );
@@ -197,7 +199,7 @@ impl<'a> Resolver<'a> {
             };
             set.found_asset_kind = (found != Found::Missing).then_some(kind);
             set.edges.push(Edge {
-                via: Via::ArchetypeAsset,
+                via: DependencyReason::ArchetypeAsset,
                 kind,
                 name: assets.asset_name,
                 found,
@@ -212,7 +214,7 @@ impl<'a> Resolver<'a> {
         if assets.drawable_dictionary != 0 {
             self.push(
                 &mut set,
-                Via::ArchetypeDrawableDictionary,
+                DependencyReason::ArchetypeDrawableDictionary,
                 Kind::DrawableDict,
                 assets.drawable_dictionary,
             );
@@ -220,7 +222,7 @@ impl<'a> Resolver<'a> {
         if assets.clip_dictionary != 0 {
             self.push(
                 &mut set,
-                Via::ArchetypeClipDictionary,
+                DependencyReason::ArchetypeClipDictionary,
                 Kind::ClipDict,
                 assets.clip_dictionary,
             );
@@ -248,7 +250,7 @@ impl<'a> Resolver<'a> {
                 },
             };
             set.edges.push(Edge {
-                via: Via::ArchetypePhysicsDictionary,
+                via: DependencyReason::ArchetypePhysicsDictionary,
                 kind,
                 name: assets.physics_dictionary,
                 found,
@@ -257,7 +259,12 @@ impl<'a> Resolver<'a> {
         // ⚠ Only a manifest's `Interiors` names an interior's collision, keyed
         // by the archetype; no field of the archetype states it.
         for &bound in self.tables.interior_bounds_of(name) {
-            self.push(&mut set, Via::ManifestInterior, Kind::Bounds, bound);
+            self.push(
+                &mut set,
+                DependencyReason::ManifestInterior,
+                Kind::Bounds,
+                bound,
+            );
         }
 
         self.push_textures(&mut set, assets);
@@ -282,13 +289,18 @@ impl<'a> Resolver<'a> {
         };
         let stated = self.tables.static_bounds_of(name);
         for &bound in stated {
-            self.push(&mut set, Via::ManifestMapDataGroup, Kind::Bounds, bound);
+            self.push(
+                &mut set,
+                DependencyReason::ManifestMapDataGroup,
+                Kind::Bounds,
+                bound,
+            );
         }
         if stated.is_empty() {
             for &bound in self.catalogue.stem_bounds_of(name) {
                 let inside_streaming_box =
                     self.contents.and_then(|c| c.bound_inside_map(bound, name));
-                let via = Via::MapStemConvention {
+                let via = DependencyReason::MapStemConvention {
                     inside_streaming_box,
                 };
                 self.push(&mut set, via, Kind::Bounds, bound);
@@ -304,7 +316,7 @@ impl<'a> Resolver<'a> {
         if assets.texture_dictionary != 0 {
             self.push(
                 set,
-                Via::ArchetypeTextureDictionary,
+                DependencyReason::ArchetypeTextureDictionary,
                 Kind::TextureDict,
                 assets.texture_dictionary,
             );
@@ -317,7 +329,12 @@ impl<'a> Resolver<'a> {
                 if !seen.insert(parent) {
                     break;
                 }
-                self.push(set, Via::TextureDictionaryParent, Kind::TextureDict, parent);
+                self.push(
+                    set,
+                    DependencyReason::TextureDictionaryParent,
+                    Kind::TextureDict,
+                    parent,
+                );
                 cursor = parent;
             }
         }
@@ -325,7 +342,12 @@ impl<'a> Resolver<'a> {
         // the archetype, so this is keyed on `assetName`.
         if let Some(hd) = self.tables.hd_texture_for(assets.asset_name) {
             if seen.insert(hd) {
-                self.push(set, Via::ManifestHdTexture, Kind::TextureDict, hd);
+                self.push(
+                    set,
+                    DependencyReason::ManifestHdTexture,
+                    Kind::TextureDict,
+                    hd,
+                );
             }
         }
     }
@@ -349,7 +371,7 @@ impl<'a> Resolver<'a> {
         }
         if let Some(located) = self.catalogue.find_named(&companion, found.kind) {
             set.edges.push(Edge {
-                via: Via::HighDetailCompanion,
+                via: DependencyReason::HighDetailCompanion,
                 kind: found.kind,
                 name: or_io::string_hash(companion.as_bytes()),
                 found: Found::File(located.logical.clone()),
@@ -357,7 +379,7 @@ impl<'a> Resolver<'a> {
         }
     }
 
-    fn push(&self, set: &mut DependencySet, via: Via, kind: Kind, name: u32) {
+    fn push(&self, set: &mut DependencySet, via: DependencyReason, kind: Kind, name: u32) {
         set.edges.push(Edge {
             via,
             kind,

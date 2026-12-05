@@ -254,6 +254,16 @@ impl<Q: Copy + Eq + Hash + Send + 'static, A: Default + Send + 'static> Pool<Q, 
             .map(|(request, answer, ..)| (request, answer))
             .collect()
     }
+
+    /// The answers that arrived, at most `most` of them.
+    pub fn take_up_to(&self, most: usize) -> Vec<(Q, A)> {
+        let mut left = most;
+        self.take(|| {
+            let more = left > 0;
+            left = left.saturating_sub(1);
+            more
+        })
+    }
 }
 
 /// `wanted` with the nearest last, where a worker takes it from.
@@ -286,5 +296,33 @@ impl<Q, A> Drop for Pool<Q, A> {
         queue.stopped = true;
         drop(queue);
         self.shared.woken.notify_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bounded_take_leaves_the_rest_for_the_next() {
+        let pool: Pool<u32, u32> = Pool::bounded(1, (u64::MAX, |_| 1), || (), |_, q| q);
+        pool.want((1..=4).map(|q| (q as f32, q)).collect());
+        // One worker answers in turn, so once four are weighed the first three were sent.
+        let started = Instant::now();
+        while pool.shared.queue.lock().map_or(0, |q| q.waiting) < 4 {
+            assert!(
+                started.elapsed().as_secs() < 30,
+                "the worker never answered"
+            );
+            std::thread::yield_now();
+        }
+        assert!(pool.take_up_to(0).is_empty());
+        assert_eq!(pool.take_up_to(2).len(), 2);
+        let mut rest = Vec::new();
+        while rest.len() < 2 {
+            assert!(started.elapsed().as_secs() < 30, "an answer never arrived");
+            rest.extend(pool.take_up_to(2));
+        }
+        assert_eq!(rest.len(), 2);
     }
 }

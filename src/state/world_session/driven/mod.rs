@@ -772,12 +772,7 @@ fn run(
 
         // ⚠ What the readers answered is taken before anything is asked: an ask made first would name again what this turn takes, and it would be read twice.
         let room = QUEUED.saturating_sub(shared.state().models.len());
-        let mut left = room;
-        let taken = models.take(|| {
-            let more = left > 0;
-            left = left.saturating_sub(1);
-            more
-        });
+        let taken = models.take_up_to(room);
         let mut arrived_models = Vec::with_capacity(taken.len());
         for (ask, read) in taken {
             match read.answer() {
@@ -795,12 +790,7 @@ fn run(
             }
         }
         let room = QUEUED.saturating_sub(shared.state().textures.len());
-        let mut left = room;
-        let taken = textures.take(|| {
-            let more = left > 0;
-            left = left.saturating_sub(1);
-            more
-        });
+        let taken = textures.take_up_to(room);
         let mut arrived_textures = Vec::with_capacity(taken.len());
         for (ask, read) in taken {
             texture_asks.retain(|(_, asked)| *asked != ask);

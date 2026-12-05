@@ -13,7 +13,7 @@ use crate::world_index::{self, Archetype, Map, WorldIndex, WorldSource};
 
 /// What an entity is to a selection.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum What {
+pub enum DrawnBy {
     /// The files that draw it.
     Model(ModelFiles),
     /// Nothing says what draws it: it stands as a box.
@@ -32,7 +32,7 @@ pub struct Placed {
     pub guid: u32,
     /// From the model's own space to the world.
     pub to_world: Affine3A,
-    pub what: What,
+    pub what: DrawnBy,
     /// The hours its archetype draws in, one bit an hour with bit 0 for midnight.
     pub hours: u32,
     /// What the game's programs are told of it for a draw, as [`crate::profile::EntityWord`] packs it.
@@ -41,9 +41,9 @@ pub struct Placed {
 
 impl Placed {
     /// What it is to a selection in the hour `hour` of the day, 0 to 23: nothing outside the hours of its archetype.
-    pub fn what_at(&self, hour: u32) -> What {
+    pub fn what_at(&self, hour: u32) -> DrawnBy {
         match self.hours & (1 << (hour % 24)) {
-            0 => What::Nothing,
+            0 => DrawnBy::Nothing,
             _ => self.what,
         }
     }
@@ -93,13 +93,13 @@ impl ReadMap {
 }
 
 /// What draws the archetype named `archetype`, as the index's row of it says.
-pub fn what_of(index: &WorldIndex, archetype: u32, interior: bool) -> What {
+pub fn what_of(index: &WorldIndex, archetype: u32, interior: bool) -> DrawnBy {
     match index.archetype(archetype) {
-        _ if archetype == 0 => What::Box(NoModel::Unnamed),
-        None => What::Box(NoModel::Undeclared),
-        Some(_) if interior => What::Interior,
-        Some(row) if row.asset_name == 0 => What::Nothing,
-        Some(row) => What::Model(ModelFiles {
+        _ if archetype == 0 => DrawnBy::Box(NoModel::Unnamed),
+        None => DrawnBy::Box(NoModel::Undeclared),
+        Some(_) if interior => DrawnBy::Interior,
+        Some(row) if row.asset_name == 0 => DrawnBy::Nothing,
+        Some(row) => DrawnBy::Model(ModelFiles {
             drawable: row.asset_name,
             dictionary: Some(row.drawable_dictionary).filter(|name| *name != 0),
             textures: Some(row.texture_dictionary).filter(|name| *name != 0),

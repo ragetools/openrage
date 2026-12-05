@@ -10,8 +10,8 @@ use std::collections::HashMap;
 use or_io::NameIndex;
 use or_world::contract::WorldError;
 use or_world::find::{
-    place_row, seen_from, Asked as What, FindAnswer, FindAsk, FindGroup, FindKind, FindRow,
-    Found as Row, Group, Look,
+    place_row, seen_from, FindAnswer, FindAsk, FindGroup, FindHit, FindKind, FindQuery, FindRow,
+    FindView, Group,
 };
 use or_world::place::PastedPlace;
 use or_world::sentence;
@@ -93,18 +93,18 @@ fn map_row(map: &MapFound) -> FindRow {
     let look = map
         .extents
         .zip(map.centre)
-        .map(|((min, max), centre)| Look {
+        .map(|((min, max), centre)| FindView {
             at: centre,
             back: (min.distance(max) * 0.75).clamp(MAP_BACK.0, MAP_BACK.1),
         });
     FindRow {
-        found: Row::Map {
+        found: FindHit::Map {
             hash: u64::from(map.hash),
             name: map.name.clone(),
             file: map.logical.clone(),
             span: map.extents,
         },
-        look: look.filter(Look::sound),
+        look: look.filter(FindView::sound),
     }
 }
 
@@ -145,12 +145,12 @@ fn placed_of(
             }
             _ => None,
         };
-        let look = placement.position.map(|at| Look {
+        let look = placement.position.map(|at| FindView {
             at,
             back: seen_from(radius),
         });
         FindRow {
-            found: Row::Placed {
+            found: FindHit::Placed {
                 model: u64::from(model),
                 model_name: model_name.clone(),
                 file: (placement.logical.clone())
@@ -158,7 +158,7 @@ fn placed_of(
                 address,
                 heading: placement.heading(),
             },
-            look: look.filter(Look::sound),
+            look: look.filter(FindView::sound),
         }
     });
     FindGroup {
@@ -177,14 +177,14 @@ pub(crate) fn ask(
 ) -> Result<FindAnswer, WorldError> {
     let mut answer = FindAnswer::default();
     let text = match &ask.what {
-        What::PlacedOf(model) => {
+        FindQuery::PlacedOf(model) => {
             // A GTA V archetype is named by 32 bits: a wider number names none.
             if let Ok(model) = u32::try_from(*model) {
                 answer.push(placed_of(world, source, kept, model, ask));
             }
             return Ok(answer);
         }
-        What::Typed(text) => text,
+        FindQuery::Typed(text) => text,
     };
     // ⚠ No placement is handed to the question: it would walk every map for them.
     let none = PlacementIndex::watching([]);
@@ -238,7 +238,7 @@ pub(crate) fn ask(
         return Ok(answer);
     }
     let models = found.models.iter().map(|model| FindRow {
-        found: Row::Model {
+        found: FindHit::Model {
             hash: u64::from(model.hash),
             name: model.name.clone(),
             placed: Some(kept.placed.get(&model.hash).map_or(0, |(count, _)| *count)),

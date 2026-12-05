@@ -15,7 +15,7 @@ use or_depends::{Census, DependencyIndex, Derivable, Resolver, Stated, RULES};
 use or_io::decl::Gen8;
 use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::{File as _, GtaDrawable, GtaFragType, PgDictionary};
-use or_world_gta5::{PlacementIndex, Via};
+use or_world_gta5::{DependencyReason, PlacementIndex};
 
 use super::world::{flag_value, limit_of, name_or_hash};
 
@@ -126,7 +126,7 @@ fn cmd_of(args: &[String]) -> ExitCode {
     let mut outside = 0usize;
     for edge in &set.edges {
         let (via, verdict) = match edge.via {
-            Via::MapStemConvention { .. } => (
+            DependencyReason::MapStemConvention { .. } => (
                 "MapStemConvention".to_string(),
                 or_depends::export::verdict(edge.via)
                     .map_or_else(String::new, |says| format!("  [convention; {says}]")),
@@ -135,7 +135,7 @@ fn cmd_of(args: &[String]) -> ExitCode {
         };
         let flagged = matches!(
             edge.via,
-            Via::MapStemConvention {
+            DependencyReason::MapStemConvention {
                 inside_streaming_box: Some(false)
             }
         );
@@ -372,13 +372,13 @@ fn cmd_census(args: &[String]) -> ExitCode {
         }
         for edge in &set.edges {
             match edge.via {
-                Via::MapStemConvention {
+                DependencyReason::MapStemConvention {
                     inside_streaming_box: Some(true),
                 } => inside += 1,
-                Via::MapStemConvention {
+                DependencyReason::MapStemConvention {
                     inside_streaming_box: Some(false),
                 } => outside += 1,
-                Via::MapStemConvention {
+                DependencyReason::MapStemConvention {
                     inside_streaming_box: None,
                 } => unchecked += 1,
                 _ => {}
@@ -492,7 +492,7 @@ fn cmd_textures(args: &[String]) -> ExitCode {
             .unwrap_or_default();
 
         // The dictionaries behind this model, in fall-through order.
-        let mut tiers: Vec<(or_world_gta5::Via, u32)> = Vec::new();
+        let mut tiers: Vec<(or_world_gta5::DependencyReason, u32)> = Vec::new();
         for edge in &set.edges {
             if edge.kind == or_world_gta5::Kind::TextureDict && edge.is_resolved() {
                 tiers.push((edge.via, edge.name));
@@ -545,13 +545,15 @@ fn cmd_textures(args: &[String]) -> ExitCode {
                         .is_some_and(|names| names.contains(&key))
                 });
                 match tier.map(|(via, _)| via) {
-                    Some(or_world_gta5::Via::ArchetypeTextureDictionary) => {
+                    Some(or_world_gta5::DependencyReason::ArchetypeTextureDictionary) => {
                         sources.archetype_dictionary += 1
                     }
-                    Some(or_world_gta5::Via::TextureDictionaryParent) => {
+                    Some(or_world_gta5::DependencyReason::TextureDictionaryParent) => {
                         sources.parent_dictionary += 1
                     }
-                    Some(or_world_gta5::Via::ManifestHdTexture) => sources.manifest_hd += 1,
+                    Some(or_world_gta5::DependencyReason::ManifestHdTexture) => {
+                        sources.manifest_hd += 1
+                    }
                     _ => sources.nowhere += 1,
                 }
             }

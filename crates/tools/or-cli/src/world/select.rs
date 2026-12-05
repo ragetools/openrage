@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use glam::Vec3;
 use or_title::{MapMode, MountedGame};
 use or_world::streaming::{Level, NodeState, View};
-use or_world_gta5::world_forest::{Instance, Model, Selected, Streamed, Why};
+use or_world_gta5::world_forest::{ForestReason, Instance, Model, Selected, Streamed};
 use or_world_gta5::WorldState;
 use or_world_gta5::{Catalogue, Kind, MountedWorld, WorldForest, WorldIndex, WorldSource};
 use serde_json::json;
@@ -151,10 +151,10 @@ fn map_logical(index: &WorldIndex, hash: u32) -> Option<&str> {
     index.map(hash).map(|map| map.logical.as_str())
 }
 
-fn why_in_words(index: &WorldIndex, why: Why) -> String {
+fn why_in_words(index: &WorldIndex, why: ForestReason) -> String {
     match why {
-        Why::Own => "the view is within its box".to_string(),
-        Why::ParentOf(child) => format!("the parent of {}", map_name(index, child)),
+        ForestReason::Own => "the view is within its box".to_string(),
+        ForestReason::ParentOf(child) => format!("the parent of {}", map_name(index, child)),
     }
 }
 
