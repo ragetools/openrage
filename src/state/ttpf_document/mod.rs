@@ -867,7 +867,7 @@ pub(super) fn holds(asker: Option<&Document>, payload: &DocPayload, name: &str) 
 /// Whether `doc` is a GTA VI document: a pack, a scanned body or a GTA VI animation.
 pub(super) fn is_gta_vi(doc: Option<&Document>) -> bool {
     doc.is_some_and(|doc| {
-        doc.read_only == Some(super::rpf9_scan::READ_ONLY_BODY)
+        doc.read_only == Some(super::rpf::rpf9_scan::READ_ONLY_BODY)
             || matches!(
                 doc.payload,
                 DocPayload::Ttpf(_) | DocPayload::Gta6Drawable(_) | DocPayload::Gta6Anim(_)

@@ -18,8 +18,8 @@ use or_io::gta6::text_language::{read_table, tables_of, LanguageTable};
 use or_job::{Cancel, Progress};
 
 use crate::state::jobs::{file_name, lock, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
-use crate::state::rpf_archive_open::tree_verbs::{
+use crate::state::rpf::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
+use crate::state::rpf::rpf_archive_open::tree_verbs::{
     as_read_said, patched_said, plan_save, with_kept, write_planned, Found as RowAt, Replaced,
     Saved,
 };
@@ -454,7 +454,7 @@ impl AppState {
         };
         let path = body_path(&line.archive, table.offset, View::Bytes);
         let rpf9 = self.gta6.rpf9.clone();
-        crate::state::rpf_archive_open::tree_open::leave(
+        crate::state::rpf::rpf_archive_open::tree_open::leave(
             &self.gta6.rpf9,
             &path,
             &place,

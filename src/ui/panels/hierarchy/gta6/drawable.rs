@@ -55,7 +55,7 @@ fn bone_names(
             return names;
         }
     }
-    let skeleton = crate::state::rpf9_scan::scanned_skeleton(rpf9, doc.path.as_deref()?).ok();
+    let skeleton = crate::state::rpf::rpf9_scan::scanned_skeleton(rpf9, doc.path.as_deref()?).ok();
     let names = skeleton.map(|s| Arc::new(s.bones.into_iter().map(|b| b.name).collect()));
     ui.data_mut(|d| d.insert_temp(id, (epoch, names.clone())));
     names

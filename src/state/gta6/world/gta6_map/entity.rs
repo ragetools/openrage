@@ -31,7 +31,7 @@ use or_world_gta6::edit::entities::{
 use crate::state::document::MetaDocument;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{body_path, scanned_body, Ended as ScanEnded, Row, View};
+use crate::state::rpf::rpf9_scan::{body_path, scanned_body, Ended as ScanEnded, Row, View};
 use crate::state::workbench::{Pick, PickKind};
 use crate::state::{AppState, DocPayload, DocumentId};
 

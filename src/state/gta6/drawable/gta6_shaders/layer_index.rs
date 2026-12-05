@@ -17,8 +17,8 @@ use or_io::gta6::hash::name_hash64;
 use or_io::meta::{MetaInstance, Value};
 
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
-use crate::state::rpf9_kept::word;
-use crate::state::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
+use crate::state::rpf::rpf9_kept::word;
+use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 use or_renderer::gta6::layers::{
     Definition, Index, Layered, Material, Row, Rows, TextureRow, LAYERS,
 };

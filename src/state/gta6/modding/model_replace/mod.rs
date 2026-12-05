@@ -229,7 +229,7 @@ impl AppState {
                 .to_string()
         };
         let path = document.path.clone().ok_or_else(no_file)?;
-        let (archive, offset) = crate::state::rpf9_scan::scanned_body(&path)
+        let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(&path)
             .map(|(archive, offset)| (archive.to_path_buf(), offset))
             .ok_or_else(no_file)?;
         let earlier = held(&self.gta6.modding)

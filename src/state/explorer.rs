@@ -7,8 +7,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::document::RpfNodeId;
-use super::rpf_node::{RpfNodeBacking, RpfSessionNode};
-use super::rpf_session::RpfEditSession;
+use super::rpf::rpf_node::{RpfNodeBacking, RpfSessionNode};
+use super::rpf::rpf_session::RpfEditSession;
 use or_io::container::rpf::Rpf9Kind;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]

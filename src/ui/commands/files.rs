@@ -619,10 +619,9 @@ fn open(state: &mut AppState, _: &egui::Context, target: &Target) {
 fn hash_of(state: &AppState, target: &Target) -> Result<String, &'static str> {
     let (doc, node) = row(state, target)?;
     match &state.document(doc).ok_or(crate::i18n::tr(GONE))?.payload {
-        DocPayload::Rpf(rpf) => Ok(crate::state::rpf9_scan::rpf9_tree_actions::copied_hash(
-            &rpf.session,
-            node,
-        )),
+        DocPayload::Rpf(rpf) => {
+            Ok(crate::state::rpf::rpf9_scan::rpf9_tree_actions::copied_hash(&rpf.session, node))
+        }
         _ => Err(crate::i18n::tr(GONE)),
     }
 }

@@ -5,8 +5,8 @@ use std::path::Path;
 use or_io::container::rpf::RpfEntry;
 
 use super::document::{DocumentId, RpfNodeId};
-use super::rpf_node::{ArchiveSource, RpfNodeBacking};
-use super::rpf_session::RpfEditSession;
+use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
+use super::rpf::rpf_session::RpfEditSession;
 use super::{AppState, DocPayload, PendingRetailEdit};
 use crate::platform::recycle_bin;
 

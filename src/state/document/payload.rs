@@ -5,7 +5,7 @@ use or_io::gta5::shaders::fxc::GrcEffect;
 use or_io::gta5::text::Gxt2;
 
 use super::{DatTable, DocumentKind, HexDocument, MetaDocument, RelDocument, TextDocument};
-use crate::state::rpf_session::{RpfDocument, RpfTreeKind};
+use crate::state::rpf::rpf_session::{RpfDocument, RpfTreeKind};
 
 /// A `.fxc`, and the bytes its DXBC blobs are located inside.
 ///
@@ -44,7 +44,7 @@ pub enum DocPayload {
     Ttpf(std::sync::Arc<crate::state::ttpf_document::TtpfDocument>),
     Rpf(RpfDocument),
     /// A GTA VI archive, as a scan without its table finds it.
-    Rpf9(std::sync::Arc<crate::state::rpf9_scan::Rpf9ScanDocument>),
+    Rpf9(std::sync::Arc<crate::state::rpf::rpf9_scan::Rpf9ScanDocument>),
     /// A GTA VI animation resource a scan found, read only.
     Gta6Anim(std::sync::Arc<or_io::gta6::anim::AnimResource>),
     /// A GTA VI drawable, fragment, bound or dictionary of drawables, its edited materials saved as a loose resource.

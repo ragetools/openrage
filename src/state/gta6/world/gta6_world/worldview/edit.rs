@@ -20,7 +20,7 @@ use super::Viewer;
 use crate::state::document::MetaDocument;
 use crate::state::panel_ids as ids;
 use crate::state::prefs::Game;
-use crate::state::rpf9_scan::{body_path, View};
+use crate::state::rpf::rpf9_scan::{body_path, View};
 use crate::state::workbench::{NoWorldEdit, TypedPose};
 use crate::state::world_session::gta6::Gta6Session;
 use crate::state::world_session::{ray_through, Picking, WorldKey};

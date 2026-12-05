@@ -60,7 +60,7 @@ pub(super) fn edition(doc: &crate::state::Document) -> Option<String> {
     // A GTA VI body is of neither GTA V edition, whatever its resource's version reads as.
     if doc
         .rpf9_session()
-        .is_some_and(|rpf9| crate::state::rpf9_scan::from_gta_vi(rpf9, doc.path.as_deref()))
+        .is_some_and(|rpf9| crate::state::rpf::rpf9_scan::from_gta_vi(rpf9, doc.path.as_deref()))
     {
         return None;
     }

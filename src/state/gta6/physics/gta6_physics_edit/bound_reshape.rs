@@ -436,7 +436,7 @@ fn tried(
     made: Vec<Made>,
     last: Vec<Option<(usize, usize)>>,
 ) -> Result<(), String> {
-    let Some((archive, offset)) = crate::state::rpf9_scan::scanned_body(path) else {
+    let Some((archive, offset)) = crate::state::rpf::rpf9_scan::scanned_body(path) else {
         return Ok(());
     };
     let edit = move |_, s: &mut Rpf9Sections| write_made(s, holder, &made, &last);

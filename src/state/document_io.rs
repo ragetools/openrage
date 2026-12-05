@@ -11,8 +11,8 @@ use super::gta6::bodies::gta6_save;
 use super::jobs::lock;
 use super::payload_handlers;
 use super::prefs::RpfOutputMode;
-use super::rpf_node::RpfNodeBacking;
-use super::rpf_session::{RpfDocument, RpfEditSession};
+use super::rpf::rpf_node::RpfNodeBacking;
+use super::rpf::rpf_session::{RpfDocument, RpfEditSession};
 
 /// The message the four enumerating matches in this file end with.
 ///
@@ -207,9 +207,9 @@ pub(super) fn parse_payload_from_path(
     kind: DocumentKind,
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
 ) -> std::result::Result<(DocPayload, Option<Arc<document::ResourceImage>>), String> {
-    if let Some((archive, offset)) = super::rpf9_scan::scanned_body(path) {
+    if let Some((archive, offset)) = super::rpf::rpf9_scan::scanned_body(path) {
         return Ok((
-            super::rpf9_scan::read_body(gta6, path, archive, offset)?,
+            super::rpf::rpf9_scan::read_body(gta6, path, archive, offset)?,
             None,
         ));
     }
@@ -220,12 +220,12 @@ pub(super) fn parse_payload_from_path(
     // ⚠ Before the whole read: a GTA VI archive can be tens of gigabytes, and is scanned instead, as is the tab of one read again.
     if matches!(kind, DocumentKind::Rpf | DocumentKind::Rpf9) {
         // Where a key opens its table it is the tree every archive opens as, and no scan runs.
-        if let Some(tree) = super::rpf_archive_open::gta6_tree(&gta6.rpf9, path) {
+        if let Some(tree) = super::rpf::rpf_archive_open::gta6_tree(&gta6.rpf9, path) {
             return Ok((tree, None));
         }
         // Else its scan lists it, and a toast says why.
-        super::rpf9_scan::rpf9_table::offer(&gta6.rpf9, path);
-        if let Some(scan) = super::rpf9_scan::Rpf9ScanDocument::open(path)? {
+        super::rpf::rpf9_scan::rpf9_table::offer(&gta6.rpf9, path);
+        if let Some(scan) = super::rpf::rpf9_scan::Rpf9ScanDocument::open(path)? {
             return Ok((DocPayload::Rpf9(Arc::new(scan)), None));
         }
     }
@@ -493,13 +493,15 @@ pub(super) fn serialize_payload(
         DocPayload::Gfx(movie) => movie.to_bytes().map_err(|e| e.to_string()),
         DocPayload::MoveNetwork(network) => network.to_bytes().map_err(|e| e.to_string()),
         DocPayload::Dds(texture) => super::dds_document::save(texture),
-        DocPayload::Rpf(v) => match super::rpf_archive_open::tree_verbs::refused_tree(&v.session) {
-            Some(why) => Err(why),
-            None => serialize_archive_records(v.session.file_records()?, rpf_mode, crypto),
-        },
+        DocPayload::Rpf(v) => {
+            match super::rpf::rpf_archive_open::tree_verbs::refused_tree(&v.session) {
+                Some(why) => Err(why),
+                None => serialize_archive_records(v.session.file_records()?, rpf_mode, crypto),
+            }
+        }
         DocPayload::Text(t) => Ok(t.encode()),
         DocPayload::Meta(m) => super::gta6::bodies::gta6_meta_save::meta_bytes(m, || {
-            super::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
+            super::rpf::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
         })
         .map_err(|e| format!("meta serialize: {e}")),
         DocPayload::Hex(_) => Err(crate::i18n::tr(READ_ONLY_HEX).to_string()),
@@ -667,9 +669,9 @@ fn empty_non_resource_payload(kind: DocumentKind) -> Option<DocPayload> {
                 },
                 focused_node: None,
                 tree_kind: match kind {
-                    DocumentKind::GameRoot => super::rpf_session::RpfTreeKind::GameRoot,
-                    DocumentKind::Folder => super::rpf_session::RpfTreeKind::Folder,
-                    _ => super::rpf_session::RpfTreeKind::Archive,
+                    DocumentKind::GameRoot => super::rpf::rpf_session::RpfTreeKind::GameRoot,
+                    DocumentKind::Folder => super::rpf::rpf_session::RpfTreeKind::Folder,
+                    _ => super::rpf::rpf_session::RpfTreeKind::Archive,
                 },
                 entry_documents: std::collections::HashMap::new(),
             })

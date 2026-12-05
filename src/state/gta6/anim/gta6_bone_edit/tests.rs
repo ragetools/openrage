@@ -91,7 +91,7 @@ fn read_back(path: &Path) -> Vec<u8> {
 }
 
 fn held(rpf9: &crate::state::rpf::Rpf9Session, path: &Path) -> or_io::gta6::headerless::Skeleton {
-    crate::state::rpf9_scan::scanned_skeleton(rpf9, path).expect("the skeleton it opened with")
+    crate::state::rpf::rpf9_scan::scanned_skeleton(rpf9, path).expect("the skeleton it opened with")
 }
 
 #[test]

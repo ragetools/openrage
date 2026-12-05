@@ -160,8 +160,8 @@ fn read(
     progress: &Progress,
 ) -> Result<(Index, String), String> {
     progress.now_on(tr!("Loading the keys and the names"));
-    let keys = crate::state::rpf9_scan::rpf9_table::keys(rpf9)?;
-    let names = crate::state::rpf9_scan::rpf9_table::resolver();
+    let keys = crate::state::rpf::rpf9_scan::rpf9_table::keys(rpf9)?;
+    let names = crate::state::rpf::rpf9_scan::rpf9_table::resolver();
     let file = kept_file(root);
     let kept = match file.as_deref().map(kept::load) {
         Some(Ok(kept)) => kept,

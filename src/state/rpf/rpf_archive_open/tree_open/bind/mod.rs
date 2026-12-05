@@ -50,7 +50,7 @@ fn row_body(
             let rpf9 = gta6.rpf9.clone();
             return Ok(Box::new(move || {
                 meta.ensure_text_current();
-                let keys = || crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok();
+                let keys = || crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok();
                 crate::state::gta6::bodies::gta6_meta_save::meta_bytes(&meta, keys)
             }));
         }
@@ -68,8 +68,9 @@ fn row_item(
         // An edited text body is stored in the encoding and line endings it was read with.
         DocPayload::Text(text)
             if doc.dirty
-                && (doc.path.as_deref())
-                    .is_some_and(|p| crate::state::rpf9_scan::opened_as_text(&gta6.rpf9, p)) =>
+                && (doc.path.as_deref()).is_some_and(|p| {
+                    crate::state::rpf::rpf9_scan::opened_as_text(&gta6.rpf9, p)
+                }) =>
         {
             return Ok(ExtractItem::bytes(name, text.encode()));
         }

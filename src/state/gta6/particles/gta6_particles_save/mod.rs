@@ -44,7 +44,7 @@ pub(in crate::state) fn edited_save(
     let DocPayload::Resource(or_io::Asset::Particles(ypt)) = &document.payload else {
         return None;
     };
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(path)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(path)?;
     let ypt = ypt.clone();
     let edit: Arc<EditSections> = Arc::new(move |_, sections: &mut Rpf9Sections| {
         // Every write goes to a copy, so a refused one leaves the sections as they were.

@@ -222,6 +222,6 @@ fn an_embedded_texture_is_replaced_drawn_undone_and_saved_into_its_own_tiles() {
     assert_eq!(replaced(&state.gta6.textures, &path, key), Some(smaller));
 
     // The body opened anew, as after a close that did not save, holds none of them.
-    crate::state::rpf9_scan::read_body(&state.gta6, &path, &path, 0).expect("it opens again");
+    crate::state::rpf::rpf9_scan::read_body(&state.gta6, &path, &path, 0).expect("it opens again");
     assert_eq!(replaced(&state.gta6.textures, &path, key), None);
 }

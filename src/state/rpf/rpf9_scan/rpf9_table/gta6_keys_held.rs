@@ -5,8 +5,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
+use crate::state::rpf::rpf9_scan::rpf9_table;
 use crate::state::rpf::Rpf9Session;
-use crate::state::rpf9_scan::rpf9_table;
 
 /// What the app knows of GTA VI's keys.
 #[derive(Clone, Debug, PartialEq, Eq)]

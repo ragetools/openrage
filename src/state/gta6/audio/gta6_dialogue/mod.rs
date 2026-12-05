@@ -20,7 +20,7 @@ use or_job::{Cancel, Progress};
 use super::AudioSession;
 use crate::state::gta6::session::Gta6Session;
 use crate::state::jobs::{JobKind, RunningJob};
-use crate::state::rpf9_scan::{body_path, Row, View};
+use crate::state::rpf::rpf9_scan::{body_path, Row, View};
 use crate::state::{AppState, DocPayload};
 
 /// The bytes a conversation body, a text table or a sounds body is read to.

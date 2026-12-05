@@ -26,7 +26,7 @@ use crate::state::gta6::world::gta6_world::worldview::stream::pick::{
 };
 use crate::state::gta6::world::gta6_world::worldview::stream::{Laid, LaidBody, Rows, World};
 use crate::state::gta6::world::gta6_world::worldview::{viewer, Viewer};
-use crate::state::rpf9_scan::{body_path, View};
+use crate::state::rpf::rpf9_scan::{body_path, View};
 
 /// What a click came to: what it met, nothing, or why what it met has no name.
 type Answer = Result<Option<Found>, PickError>;

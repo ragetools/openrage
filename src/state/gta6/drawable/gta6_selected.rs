@@ -72,7 +72,8 @@ pub(crate) fn selected_rows(
     };
     if let Some(bone) = bone_of(selection) {
         let skeleton =
-            crate::state::rpf9_scan::scanned_skeleton(&gta6.rpf9, doc.path.as_deref()?).ok()?;
+            crate::state::rpf::rpf9_scan::scanned_skeleton(&gta6.rpf9, doc.path.as_deref()?)
+                .ok()?;
         return bone_rows(&skeleton, bone);
     }
     if let Some((_, bone)) =

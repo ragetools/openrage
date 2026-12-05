@@ -28,7 +28,7 @@ pub(crate) fn edited_save(
     let DocPayload::Gta6Expressions(set) = &document.payload else {
         return None;
     };
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(document.path.as_deref()?)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(document.path.as_deref()?)?;
     let set = Arc::clone(set);
     let edit: Arc<EditSections> = Arc::new(move |_, sections: &mut Rpf9Sections| {
         let physical = sections.physical.len();

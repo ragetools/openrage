@@ -60,7 +60,7 @@ impl AppState {
         let id = rpf.session.add_folder(parent_id, name)?;
         doc.record(
             tr!("Add folder {name}", name = name),
-            crate::state::rpf_undo::added(id),
+            crate::state::rpf::rpf_undo::added(id),
         );
         Ok(id)
     }
@@ -145,7 +145,7 @@ impl AppState {
         );
         doc.record(
             label,
-            crate::state::rpf_undo::renamed(node_id, before.unwrap_or_default()),
+            crate::state::rpf::rpf_undo::renamed(node_id, before.unwrap_or_default()),
         );
         Ok(())
     }
@@ -169,7 +169,7 @@ impl AppState {
         &mut self,
         doc_id: DocumentId,
         node_id: RpfNodeId,
-    ) -> Result<Option<crate::state::rpf_undo::Rows>, String> {
+    ) -> Result<Option<crate::state::rpf::rpf_undo::Rows>, String> {
         let disk_path = self.disk_path_for_node(doc_id, node_id);
         if let Some(path) = &disk_path {
             self.no_job_holds(path, tr!("delete it"))?;
@@ -186,7 +186,7 @@ impl AppState {
             let rows = (rpf.session.take_rows(node_id))
                 .ok_or_else(|| tr!("RPF node {node_id} cannot be deleted", node_id = node_id))?;
             let label = tr!("Delete {name}", name = name.unwrap_or_default());
-            doc.record(label, crate::state::rpf_undo::deleted(node_id, rows));
+            doc.record(label, crate::state::rpf::rpf_undo::deleted(node_id, rows));
             return Ok(None);
         };
         let reached = !rpf.session.archives_opened_under(node_id).is_empty();
@@ -260,7 +260,7 @@ impl AppState {
                 let name = rpf.session.node(node_id).map(|n| n.name.clone());
                 rpf.session.move_node(node_id, new_parent)?;
                 let label = tr!("Move {name}", name = name.unwrap_or_default());
-                doc.record(label, crate::state::rpf_undo::moved(node_id, was));
+                doc.record(label, crate::state::rpf::rpf_undo::moved(node_id, was));
                 Ok(())
             }
             _ => {
@@ -342,7 +342,7 @@ impl AppState {
             // The file is on disk at once, so a step that takes it back is recorded as the file is written
             doc.record(
                 label,
-                crate::state::rpf_undo::wrote(written.0, written.1, id),
+                crate::state::rpf::rpf_undo::wrote(written.0, written.1, id),
             );
             return Ok(id);
         }
@@ -356,7 +356,7 @@ impl AppState {
         let id = rpf.session.add_file_copy(folder, name, bytes)?;
         doc.record(
             tr!("Add {name}", name = name),
-            crate::state::rpf_undo::added(id),
+            crate::state::rpf::rpf_undo::added(id),
         );
         Ok(id)
     }

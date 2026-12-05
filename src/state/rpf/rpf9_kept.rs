@@ -8,7 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use or_io::container::rpf::{seal_rpf9_scan, unseal_rpf9_scan, Rpf9ScanFind};
 
-use crate::state::rpf9_scan::{Ended, Found, Row, MAX_ROWS};
+use crate::state::rpf::rpf9_scan::{Ended, Found, Row, MAX_ROWS};
 
 /// The version of what this file writes of a scan: a change to it takes another.
 const VERSION: u64 = 1;

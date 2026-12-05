@@ -21,15 +21,16 @@ fn every_row_of_the_builds_smallest_archives_keeps_its_size_kind_and_hash() {
     const ARCHIVES: usize = 4;
     let build_root = std::env::var_os("OPENRAGE_GTA6_BUILD").map(PathBuf::from);
     let rpf9 = crate::state::rpf::Rpf9Session::default();
-    let (Some(build_root), Ok(keys)) =
-        (build_root, crate::state::rpf9_scan::rpf9_table::keys(&rpf9))
-    else {
+    let (Some(build_root), Ok(keys)) = (
+        build_root,
+        crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9),
+    ) else {
         or_test_support::skip_install(WHAT, "set OPENRAGE_GTA6_BUILD and OPENRAGE_GTA6_KEYS");
         return;
     };
     let provider: Arc<dyn RpfCryptoProvider> = Arc::new(Gta6Context {
         keys,
-        names: crate::state::rpf9_scan::rpf9_table::resolver(),
+        names: crate::state::rpf::rpf9_scan::rpf9_table::resolver(),
     });
     let mut disks: Vec<(u64, PathBuf)> = std::fs::read_dir(&build_root)
         .expect("the build root lists")

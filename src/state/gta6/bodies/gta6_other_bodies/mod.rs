@@ -14,7 +14,7 @@ use or_io::gta6::other_bodies::{
 use or_io::mrf::{Operation, Operator};
 
 use crate::state::document::DocPayload;
-use crate::state::rpf9_scan::View;
+use crate::state::rpf::rpf9_scan::View;
 
 pub(crate) mod nodes;
 

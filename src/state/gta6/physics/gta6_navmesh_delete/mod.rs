@@ -361,7 +361,7 @@ pub(in crate::state) fn saved_with(
 /// refuse is refused when it is made rather than at every save after it.
 // ponytail: the body is read on the UI thread, as the edit's other checks run; a job if cells grow.
 fn tried(path: &Path, made: Vec<Deletion>) -> Result<(), String> {
-    let Some((archive, offset)) = crate::state::rpf9_scan::scanned_body(path) else {
+    let Some((archive, offset)) = crate::state::rpf::rpf9_scan::scanned_body(path) else {
         return Ok(());
     };
     let edit = move |_, s: &mut Rpf9Sections| write_deletions(s, &made, &[]);

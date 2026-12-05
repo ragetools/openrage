@@ -26,8 +26,8 @@ use super::document_io::{canonical_form, canonical_form_repairing, has_canonical
 use super::extract_planning::{OpenUnder, Planning};
 use super::jobs::{JobKind, Outcome, RunningJob, Then};
 use super::prefs::ExportFixes;
-use super::rpf_node::RpfNodeBacking;
-use super::rpf_session::RpfEditSession;
+use super::rpf::rpf_node::RpfNodeBacking;
+use super::rpf::rpf_session::RpfEditSession;
 use super::{AppState, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
 
 /// Which extensions an extraction is for.
@@ -160,7 +160,7 @@ impl ExtractItem {
             ExtractSource::Bytes(bytes) => Ok((**bytes).clone()),
             ExtractSource::Disk(path) => std::fs::read(path).map_err(|e| e.to_string()),
             ExtractSource::Scanned(archive, offset, install) => {
-                super::rpf9_scan::extracted_body(install, archive, *offset)
+                super::rpf::rpf9_scan::extracted_body(install, archive, *offset)
             }
             ExtractSource::Sections(sections) => {
                 or_io::container::rpf::write_rpf9_resource(sections).map_err(|e| e.to_string())
@@ -175,7 +175,7 @@ impl ExtractItem {
                 device,
                 entry_index,
                 ..
-            } => match super::rpf_archive_open::tree_verbs::loose_body(
+            } => match super::rpf::rpf_archive_open::tree_verbs::loose_body(
                 device.archive(),
                 *entry_index,
                 form,

@@ -203,7 +203,7 @@ fn draw_text_doc(ui: &mut egui::Ui, app_state: &mut AppState, doc_id: crate::sta
     let editor_id = ui.id().with(("virtual_text_editor_v3", doc_id));
     let state_handle = load_state(ui.ctx(), doc_id);
     let read_only = (app_state.document(doc_id))
-        .is_some_and(|d| crate::state::rpf9_scan::text_takes_no_edit(&app_state.gta6.rpf9, d));
+        .is_some_and(|d| crate::state::rpf::rpf9_scan::text_takes_no_edit(&app_state.gta6.rpf9, d));
     if let Some(doc) = app_state.document(doc_id) {
         if let DocPayload::Text(t) | DocPayload::NameTable(t) = &doc.payload {
             let state = state_handle
@@ -293,7 +293,7 @@ fn draw_meta_doc(ui: &mut egui::Ui, app_state: &mut AppState, doc_id: crate::sta
     let state_handle = load_state(ui.ctx(), doc_id);
     // A scanned GTA VI metadata body saves its typed XML as a copy, as its form's edits.
     let read_only = (app_state.document(doc_id)).is_some_and(|d| {
-        (d.read_only).is_some_and(|why| why != crate::state::rpf9_scan::READ_ONLY_BODY)
+        (d.read_only).is_some_and(|why| why != crate::state::rpf::rpf9_scan::READ_ONLY_BODY)
     });
     if let Some(doc) = app_state.document(doc_id) {
         if let DocPayload::Meta(meta) = &doc.payload {

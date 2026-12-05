@@ -15,7 +15,7 @@ use or_job::{Cancel, Progress};
 
 use super::AudioSession;
 use crate::state::jobs::{JobKind, RunningJob};
-use crate::state::rpf9_scan::{row_at_offset, scanned_body, Row, Rpf9ScanDocument};
+use crate::state::rpf::rpf9_scan::{row_at_offset, scanned_body, Row, Rpf9ScanDocument};
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The most streams a container's table is read for: more than any container was measured to hold.

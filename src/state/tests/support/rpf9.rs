@@ -1,6 +1,6 @@
 //! GTA VI archives and bodies built by hand, and the scan that opens them.
 
-use crate::state::rpf9_scan::Row;
+use crate::state::rpf::rpf9_scan::Row;
 use crate::state::{AppState, DocPayload, DocumentId, ToastType};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};

@@ -14,7 +14,7 @@ use or_job::{Cancel, Progress};
 use super::AnimSession;
 use crate::state::gta6::anim::gta6_set_finding::FindEnded;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{body_path, view_of, Row, View};
+use crate::state::rpf::rpf9_scan::{body_path, view_of, Row, View};
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The bytes a body is read to, as the set search reads them.

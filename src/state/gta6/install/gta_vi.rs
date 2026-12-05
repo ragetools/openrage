@@ -196,19 +196,19 @@ pub(in crate::state) fn plain_folder_note(
     root: &Path,
 ) -> Option<(String, bool)> {
     folder_note(root, || {
-        crate::state::rpf9_scan::rpf9_table::gta6_keys_held::gta6_keys(rpf9)
+        crate::state::rpf::rpf9_scan::rpf9_table::gta6_keys_held::gta6_keys(rpf9)
     })
 }
 
 /// [`plain_folder_note`] with GTA VI's keys as `keys` says they stand.
 fn folder_note(
     root: &Path,
-    keys: impl FnOnce() -> crate::state::rpf9_scan::rpf9_table::gta6_keys_held::Gta6Keys,
+    keys: impl FnOnce() -> crate::state::rpf::rpf9_scan::rpf9_table::gta6_keys_held::Gta6Keys,
 ) -> Option<(String, bool)> {
     let title =
         Game::detect_from_root(root).filter(|t| !t.profile().is_supported() || read_by_scan(*t))?;
     if read_by_scan(title) {
-        use crate::state::rpf9_scan::rpf9_table::gta6_keys_held::Gta6Keys;
+        use crate::state::rpf::rpf9_scan::rpf9_table::gta6_keys_held::Gta6Keys;
         let note = match keys() {
             Gta6Keys::Asking => return None,
             Gta6Keys::Held { .. } => tr!(
@@ -302,7 +302,7 @@ mod tests {
         let archive = dir.join("common.rpf");
         let found = std::fs::metadata(&archive).expect("the archive").len();
         let header = Rpf9Header::parse(&rpf9_head(418)).expect("the head parses");
-        let keys = crate::state::rpf_archive_open::tree_verbs::tests::synthetic_keys()
+        let keys = crate::state::rpf::rpf_archive_open::tree_verbs::tests::synthetic_keys()
             .expect("the synthetic snapshot parses");
         let keyed = |path: &Path| {
             let mut file = std::fs::File::open(path).expect("the archive");
@@ -397,7 +397,7 @@ mod tests {
         // keys stand.
         state.open_folder(dir.clone());
         assert!(!says(&state, ToastType::Warning, &["GTA VI"]));
-        use crate::state::rpf9_scan::rpf9_table::gta6_keys_held::Gta6Keys;
+        use crate::state::rpf::rpf9_scan::rpf9_table::gta6_keys_held::Gta6Keys;
         let note = |keys: Gta6Keys| folder_note(&dir, move || keys);
         let scan = note(Gta6Keys::Missing("zq why".into())).expect("a note");
         assert!(!scan.1 && scan.0.contains("opens as a scan") && scan.0.contains("zq why"));

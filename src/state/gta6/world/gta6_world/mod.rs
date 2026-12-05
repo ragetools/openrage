@@ -331,7 +331,8 @@ impl World {
         if map.entities.is_empty() || self.indexed.iter().any(|p| p == path) {
             return;
         }
-        let offset = crate::state::rpf9_scan::scanned_body(path).map_or(0, |(_, offset)| offset);
+        let offset =
+            crate::state::rpf::rpf9_scan::scanned_body(path).map_or(0, |(_, offset)| offset);
         self.placed.add(offset, map);
         self.indexed.push(path.to_path_buf());
     }
@@ -425,7 +426,7 @@ impl crate::state::AppState {
     /// scan of the archive lists once it has ended, else the archive is scanned for them.
     pub(crate) fn fill_gta6_world(&mut self, region: Option<fill::Region>) -> Result<(), String> {
         let archive = (self.scanned_map())
-            .and_then(|s| crate::state::rpf9_scan::scanned_body(&s.path))
+            .and_then(|s| crate::state::rpf::rpf9_scan::scanned_body(&s.path))
             .map(|(archive, _)| archive.to_path_buf())
             .ok_or_else(|| {
                 tr!("This map is no body of a scanned archive, so no archive holds the world around it.")
@@ -434,11 +435,11 @@ impl crate::state::AppState {
         let offsets = self.documents.iter().find_map(|d| match &d.payload {
             crate::state::DocPayload::Rpf9(scan) if scan.path == archive && scan.start == 0 => {
                 let found = scan.found();
-                let whole = found.ended == Some(crate::state::rpf9_scan::Ended::Whole);
+                let whole = found.ended == Some(crate::state::rpf::rpf9_scan::Ended::Whole);
                 whole.then(|| {
                     (found.rows.iter())
                         .filter_map(|row| match row {
-                            crate::state::rpf9_scan::Row::Body(find)
+                            crate::state::rpf::rpf9_scan::Row::Body(find)
                                 if fill::starts_a_resource(find) =>
                             {
                                 Some(find.offset)
@@ -456,9 +457,9 @@ impl crate::state::AppState {
 
     /// Open the map body at `offset` of the archive at `archive`, as its row of the scan opens it.
     pub(crate) fn open_gta6_map_body(&mut self, archive: &Path, offset: u64) {
-        let view = crate::state::rpf9_scan::View::Headerless;
+        let view = crate::state::rpf::rpf9_scan::View::Headerless;
         self.open_scanned_path(
-            crate::state::rpf9_scan::body_path(archive, offset, view),
+            crate::state::rpf::rpf9_scan::body_path(archive, offset, view),
             false,
         );
     }

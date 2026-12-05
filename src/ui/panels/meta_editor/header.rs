@@ -45,7 +45,7 @@ pub fn draw(ui: &mut egui::Ui, state: &AppState, doc_id: DocumentId) {
         );
         let read_only = doc
             .read_only
-            .filter(|why| *why != crate::state::rpf9_scan::READ_ONLY_BODY);
+            .filter(|why| *why != crate::state::rpf::rpf9_scan::READ_ONLY_BODY);
         if let Some(why) = read_only {
             let mark = egui::RichText::new(tr!("read-only")).small().strong();
             ui.label(mark.color(theme::WARNING))

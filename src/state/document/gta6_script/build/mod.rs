@@ -78,7 +78,7 @@ pub(super) fn build(
     building: &Building,
     progress: &Progress,
 ) -> Result<PathBuf, String> {
-    let keys = crate::state::rpf9_scan::rpf9_table::keys(rpf9)?;
+    let keys = crate::state::rpf::rpf9_scan::rpf9_table::keys(rpf9)?;
     let (bodies, unread) = programs(archive, &keys, building, progress)?;
     // The natives lists the names folder holds, whose word types what they state, graded so.
     let shipped = or_io::container::rpf::shipped_script_names_dir();

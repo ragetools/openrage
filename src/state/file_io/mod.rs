@@ -365,7 +365,7 @@ impl AppState {
         } else {
             self.set_error(tr!("Could not open the file"), message.clone());
             // A body a scan found says what it is and why it does not open, which no plain sentence says.
-            let plain = (super::rpf9_scan::scanned_body(path).is_none())
+            let plain = (super::rpf::rpf9_scan::scanned_body(path).is_none())
                 .then(|| super::load_error::plain_reason(&message).to_string());
             self.error_dialog.open_plain(headline, plain, message);
         }
@@ -731,7 +731,7 @@ impl AppState {
         let DocPayload::Rpf(rpf) = &mut doc.payload else {
             return Ok(fs_path);
         };
-        let read_back = super::rpf_archive_open::open_archive_from_disk(
+        let read_back = super::rpf::rpf_archive_open::open_archive_from_disk(
             &fs_path,
             Arc::clone(&rpf.session.crypto),
         )
@@ -775,7 +775,7 @@ impl AppState {
                     archive_id = archive_id
                 )
             })?;
-            super::rpf_archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
+            super::rpf::rpf_archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
             let fs_path = slot.fs_path.clone().ok_or_else(|| {
                 tr!(
                     "Archive {archive_id} has no on-disk path",
@@ -823,7 +823,7 @@ impl AppState {
         };
         // A body a scan found is saved as a copy, so only Save refuses it.
         let scanned = (self.document(doc_id))
-            .is_some_and(|d| d.read_only == Some(super::rpf9_scan::READ_ONLY_BODY));
+            .is_some_and(|d| d.read_only == Some(super::rpf::rpf9_scan::READ_ONLY_BODY));
         if !scanned && self.refused_as_read_only_document(doc_id) {
             return false;
         }

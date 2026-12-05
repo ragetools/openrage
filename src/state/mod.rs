@@ -80,10 +80,6 @@ pub mod reference_names;
 mod reload_open_file;
 pub mod retail;
 pub mod rpf;
-pub use rpf::rpf9_scan;
-pub(crate) use rpf::{
-    rpf9_counted_names, rpf9_kept, rpf9_list, rpf_archive_open, rpf_node, rpf_session, rpf_undo,
-};
 pub mod save_destination;
 mod scaleform;
 pub mod search_index;
@@ -662,8 +658,8 @@ impl AppState {
             .with_rpf9(self.gta6.rpf9.clone())
             .with_resource(resource);
         doc.rpf_entry_binding = binding;
-        if rpf9_scan::scanned_body(&path).is_some() {
-            doc.read_only = Some(rpf9_scan::READ_ONLY_BODY);
+        if rpf::rpf9_scan::scanned_body(&path).is_some() {
+            doc.read_only = Some(rpf::rpf9_scan::READ_ONLY_BODY);
         }
         let kind = doc.kind();
         self.install.name_index.absorb(&doc.payload);

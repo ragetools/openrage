@@ -13,7 +13,7 @@ use or_io::gta6::hash::name_hash64;
 use or_io::gta6::headerless::{read_dictionary, Entry};
 
 use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
-use crate::state::rpf9_scan::{body_path, scanned_body, view_of, Ended, Row, READ_ONLY_BODY};
+use crate::state::rpf::rpf9_scan::{body_path, scanned_body, view_of, Ended, Row, READ_ONLY_BODY};
 use crate::state::{AppState, DocPayload, Document};
 
 /// The most a dictionary body read for the index or opened from it inflates to.
@@ -259,7 +259,7 @@ impl AppState {
         std::thread::spawn(move || {
             let read = match scanned_body(&path) {
                 Some((archive, offset)) => {
-                    crate::state::rpf9_scan::read_body(&gta6, &path, archive, offset)
+                    crate::state::rpf::rpf9_scan::read_body(&gta6, &path, archive, offset)
                 }
                 None => Err(path.display().to_string()),
             };

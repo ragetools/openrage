@@ -13,7 +13,7 @@ use or_io::gta6::hash::name_hash64;
 use or_io::gta6::TexturePack;
 
 use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
-use crate::state::rpf9_kept::word;
+use crate::state::rpf::rpf9_kept::word;
 use crate::state::{AppState, DocPayload, Document, DocumentId, DocumentKind};
 
 /// The version of what this file keeps of an index: a change to it takes another.

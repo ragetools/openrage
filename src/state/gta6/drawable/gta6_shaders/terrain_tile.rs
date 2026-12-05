@@ -125,7 +125,7 @@ fn source_of(state: &AppState, doc: &Document, tile: &str) -> Option<(String, So
         Some((key, Source::Tree(outer, beside)))
     };
     let scanned = || {
-        let (archive, _) = crate::state::rpf9_scan::scanned_body(doc.path.as_deref()?)?;
+        let (archive, _) = crate::state::rpf::rpf9_scan::scanned_body(doc.path.as_deref()?)?;
         let key = format!("{}|{tile}", archive.display()).to_lowercase();
         Some((key, Source::Scanned(archive.to_path_buf())))
     };
@@ -207,10 +207,10 @@ fn scanned_tiles(
 ) -> Vec<(TileBounds, TileMaterial)> {
     let tile = key.rsplit('|').next().unwrap_or_default();
     let read = || -> Result<Vec<(TileBounds, TileMaterial)>, String> {
-        let keys = crate::state::rpf9_scan::rpf9_table::keys(rpf9)?;
+        let keys = crate::state::rpf::rpf9_scan::rpf9_table::keys(rpf9)?;
         let mut file = File::open(archive).map_err(|e| e.to_string())?;
         let top = Gta6Mount::open_root(&mut file, &keys).map_err(|e| e.to_string())?;
-        let names = crate::state::rpf9_scan::rpf9_table::resolver();
+        let names = crate::state::rpf::rpf9_scan::rpf9_table::resolver();
         let paths = (top.archive.entries.iter()).filter_map(|e| names.lookup(e.name64));
         let beside = (tile_archive(paths, tile).and_then(|p| terrain_tile::images_beside(&p)))
             .ok_or("no named archive of the tile")?;

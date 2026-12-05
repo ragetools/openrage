@@ -222,6 +222,6 @@ fn a_geometry_replaced_in_the_app_is_a_step_that_undoes_and_a_save_makes_again()
     assert_eq!(g.vertex_count, 4);
 
     // The body opened anew holds none of its replaces.
-    crate::state::rpf9_scan::read_body(&state.gta6, &path, &path, 0).expect("it opens again");
+    crate::state::rpf::rpf9_scan::read_body(&state.gta6, &path, &path, 0).expect("it opens again");
     assert!(!held(&state.gta6.modding).contains_key(&path));
 }

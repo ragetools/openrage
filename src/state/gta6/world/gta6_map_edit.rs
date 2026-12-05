@@ -198,9 +198,9 @@ impl AppState {
     /// where a GTA VI tree's row opened it, else only as a file of its own.
     pub(crate) fn scanned_map_save_note(&self) -> &'static str {
         let path = self.scanned_map().map(|s| s.path.as_path());
-        match path.and_then(|p| crate::state::rpf_archive_open::tree_open::row_of(self, p)) {
+        match path.and_then(|p| crate::state::rpf::rpf_archive_open::tree_open::row_of(self, p)) {
             Some(_) => tr!("This body was opened from its row of a GTA VI archive's tree: Save writes its edits into that row, and the archive's Save as… writes a new file, a patched copy where the body fits its entry's chunks, whose table is unchanged and which no run of the game has loaded, else a rebuilt archive, which the game refuses because only its maker can sign the table."),
-            None => crate::i18n::tr(crate::state::rpf9_scan::READ_ONLY_BODY),
+            None => crate::i18n::tr(crate::state::rpf::rpf9_scan::READ_ONLY_BODY),
         }
     }
 
@@ -212,7 +212,7 @@ impl AppState {
             .collect();
         let shown = self.scanned_map();
         if let Some((archive, _)) =
-            shown.and_then(|s| crate::state::rpf9_scan::scanned_body(&s.path))
+            shown.and_then(|s| crate::state::rpf::rpf9_scan::scanned_body(&s.path))
         {
             held.push(archive);
         }
@@ -382,7 +382,7 @@ impl AppState {
             .ok_or_else(|| tr!("The scanned map's document is closed.").to_string())?;
         // A scanned body saves its edits as a copy, so its map edits as its form does.
         if let Some(why) =
-            (document.read_only).filter(|w| *w != crate::state::rpf9_scan::READ_ONLY_BODY)
+            (document.read_only).filter(|w| *w != crate::state::rpf::rpf9_scan::READ_ONLY_BODY)
         {
             return Err(crate::i18n::tr(why).to_string());
         }

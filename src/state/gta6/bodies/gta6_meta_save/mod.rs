@@ -105,7 +105,7 @@ impl AppState {
                 let mut meta = meta.clone();
                 meta.ensure_text_current();
                 meta_bytes(&meta, || {
-                    crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok()
+                    crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok()
                 })
             });
         let item = ExtractItem::written(name.clone(), write);

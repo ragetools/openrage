@@ -472,8 +472,8 @@ mod tests {
         let build =
             (std::env::var_os(BUILD_ENV).map(std::path::PathBuf::from)).filter(|p| p.is_dir());
         let rpf9 = crate::state::rpf::Rpf9Session::default();
-        let keys =
-            (build.as_ref()).and_then(|_| crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok());
+        let keys = (build.as_ref())
+            .and_then(|_| crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok());
         let (Some(build), Some(keys)) = (build, keys) else {
             or_test_support::skip_install(
                 "gta6 data XML splice",

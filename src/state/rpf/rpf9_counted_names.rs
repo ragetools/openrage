@@ -10,8 +10,8 @@ use or_io::container::rpf::{rpf9_names_by_count_at, Rpf9BodyKind, Rpf9NamesByCou
 use or_job::{Cancel, Progress};
 
 use crate::state::jobs::lock;
+use crate::state::rpf::rpf9_scan::{Ended, Found, Row, MAX_ROWS};
 use crate::state::rpf::Rpf9Session;
-use crate::state::rpf9_scan::{Ended, Found, Row, MAX_ROWS};
 
 type CountedNamesMap = BTreeMap<(PathBuf, u64), Rpf9ScanFind>;
 
@@ -49,7 +49,7 @@ pub(in crate::state) fn counted_scan(
     let key = (path.to_path_buf(), start);
     let names = known(rpf9).get(&key).copied().filter(|_| start > 0);
     let Some(names) = names else {
-        let ended = crate::state::rpf9_scan::scan(path, start, len, found, cancel, progress)?;
+        let ended = crate::state::rpf::rpf9_scan::scan(path, start, len, found, cancel, progress)?;
         if start == 0 && ended == Ended::Whole && !cancel.is_set() {
             if let Err(error) = place(path, found) {
                 tracing::warn!(%error, path = %path.display(), "no names were placed by count");
@@ -64,7 +64,7 @@ pub(in crate::state) fn counted_scan(
         return Ok(ended);
     };
     let to = names.offset.min(len);
-    let ended = crate::state::rpf9_scan::scan(path, start, to, found, cancel, progress)?;
+    let ended = crate::state::rpf::rpf9_scan::scan(path, start, to, found, cancel, progress)?;
     Ok(end_at(found, start, names, ended))
 }
 

@@ -128,7 +128,7 @@ fn apply(
             restored: asked.restored.len(),
         });
     }
-    let keys = crate::state::rpf9_scan::rpf9_table::keys(rpf9)?;
+    let keys = crate::state::rpf::rpf9_scan::rpf9_table::keys(rpf9)?;
     let mut packages = Vec::with_capacity(folders.len());
     for folder in folders {
         let package = ModPackage::read(folder).map_err(|e| e.to_string())?;

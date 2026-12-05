@@ -9,8 +9,8 @@ use or_io::container::rpf::{Rpf9Kind, Rpf9Place};
 use super::{body_path, rpf9_table, View};
 use crate::state::document::{DocumentId, RpfNodeId};
 use crate::state::files_view::file_stem_hash;
-use crate::state::rpf_archive_open::tree_open;
-use crate::state::rpf_session::RpfEditSession;
+use crate::state::rpf::rpf_archive_open::tree_open;
+use crate::state::rpf::rpf_session::RpfEditSession;
 use crate::state::{
     AppState, ArchiveSource, DocPayload, DocumentKind, RpfNodeBacking, RpfSessionNode,
 };
@@ -125,9 +125,9 @@ mod tests {
     use or_io::container::RpfArchive;
 
     use super::*;
-    use crate::state::rpf_session::RpfDocument;
+    use crate::state::rpf::rpf_session::RpfDocument;
 
-    use crate::state::rpf_archive_open::gta6_session::{self, Reading};
+    use crate::state::rpf::rpf_archive_open::gta6_session::{self, Reading};
 
     /// Archives opened through [`showing`] while this is held are read with `keys` and `names`.
     fn reading_with(keys: Arc<GtaViKeys>, names: NameResolver) -> Reading {

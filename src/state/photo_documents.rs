@@ -59,8 +59,8 @@ pub(crate) fn gta6_models_and_kits(
     only: Option<&HashSet<String>>,
     kits: Option<&HashSet<String>>,
 ) -> Result<(Vec<Gta6Model>, BTreeMap<String, Gta6Model>), String> {
-    let keys = super::rpf9_scan::rpf9_table::keys(&gta6.rpf9)?;
-    let names = super::rpf9_scan::rpf9_table::resolver();
+    let keys = super::rpf::rpf9_scan::rpf9_table::keys(&gta6.rpf9)?;
+    let names = super::rpf::rpf9_scan::rpf9_table::resolver();
     let mut archives = Vec::new();
     archives_under(root, &mut archives)
         .map_err(|e| format!("cannot read {}: {e}", root.display()))?;
@@ -232,8 +232,8 @@ impl AppState {
         model: &Gta6Model,
         root: &Path,
     ) -> Result<DocumentId, String> {
-        let view = super::rpf9_scan::View::Drawable;
-        let path = super::rpf9_scan::body_path(&model.archive, model.offset, view);
+        let view = super::rpf::rpf9_scan::View::Drawable;
+        let path = super::rpf::rpf9_scan::body_path(&model.archive, model.offset, view);
         let crypto = self.keys.provider();
         let (payload, _) =
             document_io::parse_payload_from_path(&self.gta6, &path, DocumentKind::Hex, crypto)?;

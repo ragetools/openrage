@@ -132,7 +132,8 @@ pub(crate) fn draw_properties(ui: &mut egui::Ui, state: &mut AppState) {
                 (Some(root), None) => format!("{}\\{}", root.display(), inner.replace('/', "\\")),
                 (None, None) => format!("/{inner}"),
             };
-            let hash = crate::state::rpf9_scan::rpf9_tree_actions::copied_hash(&rpf.session, node);
+            let hash =
+                crate::state::rpf::rpf9_scan::rpf9_tree_actions::copied_hash(&rpf.session, node);
             Some((node.name.clone(), facts, path, hash))
         }
         _ => None,

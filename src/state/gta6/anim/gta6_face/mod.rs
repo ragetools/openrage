@@ -294,7 +294,7 @@ pub(crate) fn model_skeleton(
     doc: DocumentId,
     path: &Path,
 ) -> Result<Skeleton, String> {
-    let own = crate::state::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path);
+    let own = crate::state::rpf::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path);
     let drawable = match state.document(doc).map(|d| &d.payload) {
         Some(DocPayload::Gta6Drawable(resource)) => match &**resource {
             Resource::Drawable(d) => d,

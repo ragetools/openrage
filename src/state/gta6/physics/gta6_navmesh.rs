@@ -12,7 +12,7 @@ use or_job::{Cancel, Progress};
 
 use super::PhysicsSession;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{body_path, view_of, Row};
+use crate::state::rpf::rpf9_scan::{body_path, view_of, Row};
 use crate::state::{AppState, DocPayload, DocumentId};
 
 const BORDERS: [Border; 4] = [Border::East, Border::West, Border::North, Border::South];

@@ -27,8 +27,8 @@ use super::stream::World;
 use super::Viewer;
 use crate::state::gta6::world::gta6_map::opened_map;
 use crate::state::prefs::Game;
-use crate::state::rpf9_scan::{body_path, View as BodyView};
-use crate::state::rpf_archive_open::tree_verbs::tests::{archive_of, synthetic_keys};
+use crate::state::rpf::rpf9_scan::{body_path, View as BodyView};
+use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{archive_of, synthetic_keys};
 use crate::state::world_session::gta6::Gta6Session;
 use crate::state::world_session::{ray_through, Picking, WorldKey};
 use crate::state::Workspace;
@@ -73,7 +73,8 @@ struct Fixture {
 
 /// The sections of the body a document path names, as its archive holds them.
 fn stored(path: &Path) -> Rpf9Sections {
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(path).expect("a body's path");
+    let (archive, offset) =
+        crate::state::rpf::rpf9_scan::scanned_body(path).expect("a body's path");
     let file = std::fs::File::open(archive).expect("the archive");
     let (find, bytes) = read_rpf9_body(&file, offset, u64::MAX).expect("the body reads");
     Rpf9Sections::of(&find, &bytes).expect("a resource")

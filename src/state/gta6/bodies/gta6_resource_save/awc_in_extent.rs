@@ -10,7 +10,7 @@ use or_io::awc::{AwcFile, AwcKey};
 use crate::state::document::{DocPayload, Document};
 use crate::state::gta6::bodies::gta6_other_bodies_save::Write;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
-use crate::state::rpf_archive_open::tree_open::{self, TableRead};
+use crate::state::rpf::rpf_archive_open::tree_open::{self, TableRead};
 
 /// The audio container row's `edited_sections`: a GTA VI body's edit laid on the worker in the
 /// extents of the container as read, else the whole container; `None` while nothing is edited.
@@ -25,7 +25,7 @@ pub(super) fn edited(
         return None;
     }
     let body = (doc.path.as_deref())
-        .and_then(|path| Some((path, crate::state::rpf9_scan::scanned_body(path)?)));
+        .and_then(|path| Some((path, crate::state::rpf::rpf9_scan::scanned_body(path)?)));
     let Some((path, (archive, offset))) = body else {
         return Some(awc.to_bytes().map(EditedSave::Bytes));
     };
@@ -58,7 +58,7 @@ fn as_read(
     offset: u64,
 ) -> Result<Vec<u8>, String> {
     match tree_open::read(&gta6.rpf9, path, archive, offset) {
-        None => crate::state::rpf9_scan::extracted_body(&gta6.install, archive, offset),
+        None => crate::state::rpf::rpf9_scan::extracted_body(&gta6.install, archive, offset),
         Some(read) => match read? {
             TableRead::Body(_, bytes) => Ok(bytes),
             TableRead::Plain(DocPayload::Hex(hex)) => Ok(hex.bytes),
@@ -93,16 +93,16 @@ mod tests {
 
     use super::{as_read, laid};
     use crate::state::document::{DocumentId, RpfNodeId};
-    use crate::state::rpf9_scan::{body_path, scanned_body, View};
-    use crate::state::rpf_archive_open::gta6_session::{self, Reading};
-    use crate::state::rpf_archive_open::tree_open::{leave, name, row_of};
-    use crate::state::rpf_archive_open::tree_verbs::headerless_tests::saves_per_kind::overlaid;
-    use crate::state::rpf_archive_open::tree_verbs::tests::synthetic_keys;
-    use crate::state::rpf_archive_open::tree_verbs::{
+    use crate::state::rpf::rpf9_scan::{body_path, scanned_body, View};
+    use crate::state::rpf::rpf_archive_open::gta6_session::{self, Reading};
+    use crate::state::rpf::rpf_archive_open::tree_open::{leave, name, row_of};
+    use crate::state::rpf::rpf_archive_open::tree_verbs::headerless_tests::saves_per_kind::overlaid;
+    use crate::state::rpf::rpf_archive_open::tree_verbs::tests::synthetic_keys;
+    use crate::state::rpf::rpf_archive_open::tree_verbs::{
         chains, plan_save, Planned, Replaced, Writes,
     };
-    use crate::state::rpf_node::ArchiveSource;
-    use crate::state::rpf_session::{RpfDocument, RpfEditSession};
+    use crate::state::rpf::rpf_node::ArchiveSource;
+    use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
     use crate::state::tests::support::audio::gta_vi;
     use crate::state::{AppState, DocPayload, Document, RpfNodeBacking, ToastType};
 
@@ -341,8 +341,8 @@ mod tests {
         let wait = || (Instant::now() + WAIT).min(started + END);
         let build = (std::env::var_os(BUILD_ENV).map(PathBuf::from)).filter(|p| p.is_dir());
         let rpf9 = crate::state::rpf::Rpf9Session::default();
-        let keys =
-            (build.as_ref()).and_then(|_| crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok());
+        let keys = (build.as_ref())
+            .and_then(|_| crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok());
         let (Some(build), Some(keys)) = (build, keys) else {
             or_test_support::skip_install(
                 WHAT,

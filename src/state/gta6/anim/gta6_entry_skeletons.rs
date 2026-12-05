@@ -106,7 +106,7 @@ pub(crate) fn shown(
     let path = doc.path.as_deref()?;
     match entry_of(doc, selection) {
         Some(code) => of(&gta6.anim, path, code),
-        None => crate::state::rpf9_scan::scanned_skeleton(&gta6.rpf9, path)
+        None => crate::state::rpf::rpf9_scan::scanned_skeleton(&gta6.rpf9, path)
             .ok()
             .or_else(|| all(&gta6.anim, path).into_iter().next().map(|(_, s)| s)),
     }

@@ -305,7 +305,8 @@ impl crate::state::AppState {
                 let file = held.map_or_else(String::new, |held| held.file_name());
                 // ⚠ A body read out of an archive is never saved over it: Save As in its tab writes a file of its own.
                 let in_archive = (held.and_then(|d| d.path.as_deref())).is_some_and(|path| {
-                    crate::state::rpf9_scan::scanned_body(path).is_some_and(|(at, _)| at != path)
+                    crate::state::rpf::rpf9_scan::scanned_body(path)
+                        .is_some_and(|(at, _)| at != path)
                 });
                 if in_archive {
                     self.show_info_toast(tr!(

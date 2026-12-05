@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 use super::*;
 use crate::state::gta6::audio::gta6_text::Gta6AudioDocument;
 use crate::state::jobs::JobKind;
-use crate::state::rpf9_scan::{body_path, View};
+use crate::state::rpf::rpf9_scan::{body_path, View};
 use crate::state::tests::support::audio::{gta_vi, opus_packets, opus_single};
 use crate::state::tests::support::rpf9::{rows, rpf9_head, scanned, settle, written, zlib};
 use crate::state::DocumentKind;

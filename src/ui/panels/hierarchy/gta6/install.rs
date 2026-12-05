@@ -10,8 +10,8 @@ use super::*;
 use crate::state::gta6::install::gta6_install_scan::{
     self as install, Hit, InstallFind, InstallFound, MOST_HITS,
 };
-use crate::state::rpf9_scan::rpf9_table::gta6_keys_held::{gta6_keys, Gta6Keys};
-use crate::state::rpf9_scan::{Ended, RowKind};
+use crate::state::rpf::rpf9_scan::rpf9_table::gta6_keys_held::{gta6_keys, Gta6Keys};
+use crate::state::rpf::rpf9_scan::{Ended, RowKind};
 use crate::ui::panels::inspector::rpf9_row_kind_label as kind_label;
 
 /// Rows a list shows before it scrolls.

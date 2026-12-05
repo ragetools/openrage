@@ -182,7 +182,7 @@ fn list(ui: &mut egui::Ui, mods: &Gta6Mods, asked: &mut Asked) {
         tr!("Rows two packages change"),
         tr!("The later package in the list wins each."),
     );
-    let names = crate::state::rpf9_scan::rpf9_table::resolver_if_built();
+    let names = crate::state::rpf::rpf9_scan::rpf9_table::resolver_if_built();
     for conflict in &mods.conflicts {
         let winner = conflict.packages.last().map_or("", String::as_str);
         let row: Vec<String> = (conflict.row.iter())

@@ -9,8 +9,8 @@ use or_io::gta6::hash::name_hash64;
 use or_io::meta::Value;
 
 use super::*;
-use crate::state::rpf9_scan::{body_path, View};
-use crate::state::rpf_archive_open::tree_verbs::tests::{
+use crate::state::rpf::rpf9_scan::{body_path, View};
+use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{
     rbm_section, source, synthetic_keys, table_form_pso, PSO, RESOURCE,
 };
 use crate::state::tests::support::rpf9::said;
@@ -142,8 +142,8 @@ fn big() -> Vec<u8> {
 
 #[test]
 fn a_row_saved_on_its_own_is_a_listed_job_whose_stop_leaves_no_file_and_logs_nothing_written() {
-    use crate::state::rpf_archive_open::tree_verbs::plan_job::{jobs, stop};
-    use crate::state::rpf_archive_open::tree_verbs::tests::{archive_of, listed};
+    use crate::state::rpf::rpf_archive_open::tree_verbs::plan_job::{jobs, stop};
+    use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{archive_of, listed};
     use or_io::container::rpf::gta6_container_write::Rpf9NewBody;
     const BIG: &str = "data/big.bin";
     let _serial = crate::ui::theme::serial();

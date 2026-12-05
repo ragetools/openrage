@@ -198,7 +198,7 @@ fn as_the_disk_has_it(path: &Path) -> PathBuf {
 
 impl AppState {
     /// The GTA VI archives open as what a scan finds in them.
-    fn archive_scans(&self) -> impl Iterator<Item = &super::rpf9_scan::Rpf9ScanDocument> {
+    fn archive_scans(&self) -> impl Iterator<Item = &super::rpf::rpf9_scan::Rpf9ScanDocument> {
         self.documents.iter().filter_map(|doc| match &doc.payload {
             super::DocPayload::Rpf9(scan) => Some(&**scan),
             _ => None,
@@ -266,7 +266,7 @@ impl AppState {
         ))
         .chain(super::gta6::modding::text_search::job(&self.gta6.modding))
         .chain(super::ttpf_document::calibration::job(&self.gta6.ttpf))
-        .chain(super::rpf_archive_open::tree_verbs::plan_job::jobs(
+        .chain(super::rpf::rpf_archive_open::tree_verbs::plan_job::jobs(
             &self.gta6.rpf9,
         ))
         .collect()
@@ -309,7 +309,7 @@ impl AppState {
             JobKind::Save => {
                 self.cancel_save();
                 // ⚠ A GTA VI tree's save being planned says its end once its worker sees the stop.
-                super::rpf_archive_open::tree_verbs::plan_job::stop(&self.gta6.rpf9);
+                super::rpf::rpf_archive_open::tree_verbs::plan_job::stop(&self.gta6.rpf9);
                 false
             }
             JobKind::Conversion => {

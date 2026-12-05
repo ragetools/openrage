@@ -568,7 +568,7 @@ pub(in crate::state) fn edited_cell(
     }
     let path = document.path.as_deref()?;
     let cell = crate::state::gta6::physics::gta6_navmesh::scanned_cell(&gta6.physics, path)?;
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(path)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(path)?;
     let DocPayload::Resource(or_io::Asset::NavMesh(mesh)) = &document.payload else {
         return None;
     };

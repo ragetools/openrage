@@ -15,7 +15,7 @@ use or_io::gta6::hash::name_hash64;
 use or_io::gta6::skin_tones::{self, SkinTones};
 
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
-use crate::state::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
+use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
 /// The largest body read.
 const BODY_LIMIT: u64 = 64 << 20;

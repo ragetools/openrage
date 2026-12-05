@@ -117,7 +117,7 @@ impl AppState {
     pub(crate) fn save_gta6_tree_in_place(&mut self, doc_id: DocumentId) -> bool {
         let rpf9 = self.gta6.rpf9.clone();
         self.in_place_or_ask(doc_id, move || {
-            crate::state::rpf9_scan::rpf9_table::keys(&rpf9)
+            crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9)
         })
     }
 
@@ -148,7 +148,7 @@ impl AppState {
     pub(crate) fn answer_gta6_in_place(&mut self, answer: InPlaceAnswer) {
         let rpf9 = self.gta6.rpf9.clone();
         self.answer_in_place_with(answer, move || {
-            crate::state::rpf9_scan::rpf9_table::keys(&rpf9)
+            crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9)
         });
     }
 

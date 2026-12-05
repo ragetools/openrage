@@ -185,7 +185,7 @@ impl AppState {
     /// found, whose Save As writes the replaced container.
     fn awc_writable(&self, doc: DocumentId) -> Result<(), String> {
         match self.document(doc).and_then(|d| d.read_only) {
-            Some(why) if why != super::rpf9_scan::READ_ONLY_BODY => {
+            Some(why) if why != super::rpf::rpf9_scan::READ_ONLY_BODY => {
                 Err(crate::i18n::tr(why).to_string())
             }
             _ => Ok(()),

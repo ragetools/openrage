@@ -173,7 +173,7 @@ impl AppState {
 
 /// Whether `doc` is a scanned GTA VI texture dictionary, shown as a Legacy one.
 pub(crate) fn is_scanned_dictionary(doc: &Document) -> bool {
-    doc.read_only == Some(crate::state::rpf9_scan::READ_ONLY_BODY)
+    doc.read_only == Some(crate::state::rpf::rpf9_scan::READ_ONLY_BODY)
         && matches!(
             doc.payload,
             DocPayload::Resource(or_io::Asset::TextureDict(_))
@@ -334,7 +334,7 @@ pub(in crate::state) fn edited_save(
     if !document.history.can_undo() {
         return None;
     }
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(document.path.as_deref()?)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(document.path.as_deref()?)?;
     let edit: Arc<EditSections> = match &document.payload {
         DocPayload::Gta6Drawable(resource) => {
             let drawables = shaders_of(resource);

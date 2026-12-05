@@ -17,8 +17,8 @@ use or_title::vfs::{is_archive_segment, ArchiveDevice, FolderDevice, GlobResult,
 use super::document::DocumentId;
 use super::memory::{hash_table_bytes, vec_bytes};
 use super::navigation::Arrival;
-use super::rpf_node::RpfNodeBacking;
-use super::rpf_session::RpfEditSession;
+use super::rpf::rpf_node::RpfNodeBacking;
+use super::rpf::rpf_session::RpfEditSession;
 use super::Selection;
 
 /// The mount an open document's own contents answer to.

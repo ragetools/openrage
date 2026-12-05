@@ -17,9 +17,9 @@ use or_job::{Cancel, Progress};
 use crate::state::document::{DocPayload, HexDocument, MetaDocument};
 use crate::state::extract_job::{run_extraction, ExtractItem, OnClash};
 use crate::state::jobs::{file_name, lock, JobKind, RunningJob};
+use crate::state::rpf::rpf9_counted_names::counted_scan;
+use crate::state::rpf::rpf9_kept::Kept;
 use crate::state::rpf::Rpf9Session;
-use crate::state::rpf9_counted_names::counted_scan;
-use crate::state::rpf9_kept::Kept;
 
 /// What one pass of the worker scans before it publishes its rows and looks for a stop.
 ///
@@ -90,7 +90,7 @@ impl Found {
     }
 }
 
-pub use crate::state::rpf9_list::{
+pub use crate::state::rpf::rpf9_list::{
     row_at_offset, rows_between, rows_to_extract, ListFilter, RowKind,
 };
 
@@ -491,9 +491,9 @@ pub(in crate::state) fn read_body(
     }
     // A clear row the archive's tree opened is read by its table, under the kind its start names.
     if let Some(read) =
-        crate::state::rpf_archive_open::tree_open::read(&gta6.rpf9, path, archive, offset)
+        crate::state::rpf::rpf_archive_open::tree_open::read(&gta6.rpf9, path, archive, offset)
     {
-        use crate::state::rpf_archive_open::tree_open::TableRead;
+        use crate::state::rpf::rpf_archive_open::tree_open::TableRead;
         return match read? {
             TableRead::Body(find, bytes) => {
                 origins(&gta6.rpf9).insert(path.to_path_buf(), (find, false));
@@ -750,7 +750,7 @@ impl crate::state::AppState {
         match view {
             // A nested archive's list is where its bodies open from, so its tab is kept.
             Ok(View::Archive) => {
-                crate::state::rpf9_counted_names::remember(
+                crate::state::rpf::rpf9_counted_names::remember(
                     &self.gta6.rpf9,
                     &scan.path,
                     &scan.found(),

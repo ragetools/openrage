@@ -83,7 +83,8 @@ impl Gta6Import {
             return Some(Err(only_a_drawable()));
         };
         let path = document.path.as_deref();
-        let Some((archive, offset)) = path.and_then(crate::state::rpf9_scan::scanned_body) else {
+        let Some((archive, offset)) = path.and_then(crate::state::rpf::rpf9_scan::scanned_body)
+        else {
             let why = tr!(
                 "This body has no file to be read again from, so no glTF replaces its geometry."
             );

@@ -17,7 +17,7 @@ use or_maps::{Name, Placed, Scene};
 use or_world::gizmo::Obb;
 
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{scanned_body, view_of, Row, View};
+use crate::state::rpf::rpf9_scan::{scanned_body, view_of, Row, View};
 use crate::state::workbench::{Pick, PickKind};
 use crate::state::Workspace;
 use crate::state::{AppState, DocPayload};
@@ -479,7 +479,7 @@ impl AppState {
             .and_then(|s| scanned_body(&s.path))
             .map(|(archive, _)| archive.to_path_buf());
         if let Some(archive) = archive {
-            self.load_file(crate::state::rpf9_scan::body_path(
+            self.load_file(crate::state::rpf::rpf9_scan::body_path(
                 &archive,
                 offset,
                 View::Drawable,

@@ -14,13 +14,13 @@ use crate::state::document::DocumentId;
 use crate::state::extract_job::ExtractItem;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::jobs::{JobKind, Outcome, Then};
-use crate::state::rpf::Rpf9Session;
-use crate::state::rpf_archive_open::tree_verbs::plan_job::{
+use crate::state::rpf::rpf_archive_open::tree_verbs::plan_job::{
     plan_save_with, save_tracked, Tick, Unplanned, SAVE_OPTIMAL_CAP,
 };
-use crate::state::rpf_archive_open::tree_verbs::{
+use crate::state::rpf::rpf_archive_open::tree_verbs::{
     as_read_said, patched_said, with_kept, Replaced, Saved, Writes,
 };
+use crate::state::rpf::Rpf9Session;
 use crate::state::{AppState, DocPayload, Document, RpfNodeBacking};
 
 /// How a save into a copy of a document's archive ended: the document, the new file, and how it
@@ -60,7 +60,7 @@ pub(crate) type CopyPlan =
 /// The archive a document at `path` was read out of and the body's offset there; `None` for a
 /// document of a file of its own.
 fn archive_origin(path: &Path) -> Option<(PathBuf, u64)> {
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(path)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(path)?;
     (archive != path).then(|| (archive.to_path_buf(), offset))
 }
 
@@ -68,7 +68,7 @@ impl AppState {
     /// Where the body at `path` sits in the archive its open tree's row reads, which a Save as…
     /// made the copy, and the row's path in the tree; `None` for a body no open tree's row holds.
     fn tree_row_place(&self, path: &Path) -> Option<(Rpf9Place, String)> {
-        let row = crate::state::rpf_archive_open::tree_open::row_of(self, path)?;
+        let row = crate::state::rpf::rpf_archive_open::tree_open::row_of(self, path)?;
         let DocPayload::Rpf(rpf) = &self.document(row.parent_doc_id)?.payload else {
             return None;
         };
@@ -87,7 +87,7 @@ impl AppState {
             .rpf9_place(*entry_index)?;
         // The row's path inside the file on disk: the tree's path is from its root, which may be a
         // folder holding the archive.
-        let shown = crate::state::rpf_archive_open::tree_open::shown(&self.gta6.rpf9, path);
+        let shown = crate::state::rpf::rpf_archive_open::tree_open::shown(&self.gta6.rpf9, path);
         let inner = (shown
             .as_deref()
             .and_then(|s| s.strip_prefix(&place.file).ok()))
@@ -201,7 +201,7 @@ impl AppState {
             .ok_or_else(|| refused().to_string())?;
         // The row's name as the tree shows it, where the document was opened from a tree's row.
         let name = (doc.path.as_deref())
-            .and_then(|p| crate::state::rpf_archive_open::tree_open::shown(&self.gta6.rpf9, p))
+            .and_then(|p| crate::state::rpf::rpf_archive_open::tree_open::shown(&self.gta6.rpf9, p))
             .and_then(|shown| Some(shown.file_name()?.to_string_lossy().into_owned()));
         Ok(Pending {
             id,
@@ -256,12 +256,14 @@ impl AppState {
         if let Some((place, inner)) = self.tree_row_place(path) {
             return Some((place.file, inner));
         }
-        let shown = crate::state::rpf_archive_open::tree_open::shown(&self.gta6.rpf9, path)?;
-        let (source, _) = crate::state::rpf9_scan::scanned_body(path)?;
+        let shown = crate::state::rpf::rpf_archive_open::tree_open::shown(&self.gta6.rpf9, path)?;
+        let (source, _) = crate::state::rpf::rpf9_scan::scanned_body(path)?;
         // A tree saved as a copy shows its rows under the copy, the file on disk its path starts with.
         let archive = match shown.starts_with(source) {
             true => source.to_path_buf(),
-            false => crate::state::rpf_archive_open::tree_open::copy_of(&self.gta6.rpf9, path)?,
+            false => {
+                crate::state::rpf::rpf_archive_open::tree_open::copy_of(&self.gta6.rpf9, path)?
+            }
         };
         let inner = shown.strip_prefix(&archive).ok()?;
         let inner = (inner.iter().map(|p| p.to_string_lossy()))
@@ -360,7 +362,7 @@ fn archive_body(
             let rpf9 = gta6.rpf9.clone();
             return Ok(Box::new(move || {
                 meta.ensure_text_current();
-                let keys = || crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok();
+                let keys = || crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok();
                 crate::state::gta6::bodies::gta6_meta_save::meta_bytes(&meta, keys)
             }));
         }
@@ -380,8 +382,9 @@ fn archive_item(
         // An edited text body is written in the encoding and line endings it was read with.
         DocPayload::Text(text)
             if doc.dirty
-                && (doc.path.as_deref())
-                    .is_some_and(|p| crate::state::rpf9_scan::opened_as_text(&gta6.rpf9, p)) =>
+                && (doc.path.as_deref()).is_some_and(|p| {
+                    crate::state::rpf::rpf9_scan::opened_as_text(&gta6.rpf9, p)
+                }) =>
         {
             return Ok(ExtractItem::bytes(name, text.encode()));
         }
@@ -436,7 +439,8 @@ fn replaced(
 ) -> Result<(Replaced, Rpf9ArchiveWriter), String> {
     let mut file = File::open(archive).map_err(|e| format!("{}: {e}", archive.display()))?;
     let wanted = BTreeSet::from([offset]);
-    let mut found = crate::state::rpf_archive_open::tree_verbs::chains(&mut file, &wanted, keys)?;
+    let mut found =
+        crate::state::rpf::rpf_archive_open::tree_verbs::chains(&mut file, &wanted, keys)?;
     drop(file);
     let at = found.remove(&offset).unwrap_or_default();
     let mut writer = Rpf9ArchiveWriter::new();

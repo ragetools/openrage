@@ -25,11 +25,11 @@ pub(in crate::state) fn edited(
     if !document.dirty {
         return None;
     }
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(document.path.as_deref()?)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(document.path.as_deref()?)?;
     let (archive, grid) = (archive.to_path_buf(), grid.clone());
     let install = gta6.install.clone();
     let write: Arc<Write> = Arc::new(move || {
-        let stored = crate::state::rpf9_scan::extracted_body(&install, &archive, offset)?;
+        let stored = crate::state::rpf::rpf9_scan::extracted_body(&install, &archive, offset)?;
         if OtherBody::of(&stored, stored.len() as u64) == Some(OtherBody::HeightGrid) {
             let mut body = Gta6HeightGrid::from_bytes(&stored).map_err(|e| e.to_string())?;
             body.set_height_map(&grid).map_err(|e| e.to_string())?;

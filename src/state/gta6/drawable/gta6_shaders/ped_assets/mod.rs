@@ -13,7 +13,7 @@ use or_io::gta6::ped_assets::{self, PedAssetList, PedTextures};
 use or_io::gta6::ped_catalogue::{self, PedCatalogue};
 use or_renderer::gta6::ped::Worn;
 
-use crate::state::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
+use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
 /// The largest body read.
 const BODY_LIMIT: u64 = 64 << 20;

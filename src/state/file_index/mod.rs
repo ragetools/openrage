@@ -774,7 +774,7 @@ fn gta6_provider(
             if path.is_dir() {
                 folders.push(path);
             } else if ends_rpf(&entry.file_name().to_string_lossy()) && is_rpf9(&path) {
-                return super::rpf_archive_open::gta6_crypto(rpf9, &path);
+                return super::rpf::rpf_archive_open::gta6_crypto(rpf9, &path);
             }
         }
     }
@@ -968,13 +968,14 @@ mod tests {
         const ARCHIVES: usize = 8;
         let build_root = std::env::var_os("OPENRAGE_GTA6_BUILD").map(PathBuf::from);
         let rpf9 = crate::state::rpf::Rpf9Session::default();
-        let (Some(build_root), Ok(keys)) =
-            (build_root, crate::state::rpf9_scan::rpf9_table::keys(&rpf9))
-        else {
+        let (Some(build_root), Ok(keys)) = (
+            build_root,
+            crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9),
+        ) else {
             or_test_support::skip_install(WHAT, "set OPENRAGE_GTA6_BUILD and OPENRAGE_GTA6_KEYS");
             return;
         };
-        let names = crate::state::rpf9_scan::rpf9_table::resolver();
+        let names = crate::state::rpf::rpf9_scan::rpf9_table::resolver();
         let provider: Arc<dyn RpfCryptoProvider> = Arc::new(Gta6Context {
             keys,
             names: Arc::clone(&names),

@@ -16,7 +16,7 @@ pub(crate) fn wheel_parts(
     read: &dyn Fn(&str) -> Option<Resource>,
 ) -> Vec<Part> {
     let skeleton = (doc.path.as_deref())
-        .and_then(|path| crate::state::rpf9_scan::scanned_skeleton(rpf9, path).ok());
+        .and_then(|path| crate::state::rpf::rpf9_scan::scanned_skeleton(rpf9, path).ok());
     let Some(skeleton) = skeleton else {
         return Vec::new();
     };
@@ -117,7 +117,8 @@ fn fragment_bone_name(
     doc: &crate::state::Document,
     hash: u32,
 ) -> Option<String> {
-    let skeleton = crate::state::rpf9_scan::scanned_skeleton(rpf9, doc.path.as_deref()?).ok()?;
+    let skeleton =
+        crate::state::rpf::rpf9_scan::scanned_skeleton(rpf9, doc.path.as_deref()?).ok()?;
     let bone = skeleton.bones.iter().find(|bone| bone.hash == hash)?;
     Some(bone.name.to_ascii_lowercase())
 }
@@ -145,8 +146,9 @@ pub(crate) fn wheels(
     wheels: &[Wheel],
     read: &dyn Fn(&str) -> Option<Resource>,
 ) -> Vec<MeshUpload> {
-    let skeleton = (doc.path.as_deref())
-        .and_then(|path| crate::state::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path).ok());
+    let skeleton = (doc.path.as_deref()).and_then(|path| {
+        crate::state::rpf::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path).ok()
+    });
     let Some(skeleton) = skeleton else {
         return Vec::new();
     };

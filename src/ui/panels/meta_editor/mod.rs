@@ -138,7 +138,7 @@ fn draw_visual_view(ui: &mut egui::Ui, state: &mut AppState, doc_id: crate::stat
     // A scanned GTA VI metadata body saves its edits as a copy, so its form edits as any other's.
     let read_only = doc
         .read_only
-        .filter(|why| *why != crate::state::rpf9_scan::READ_ONLY_BODY);
+        .filter(|why| *why != crate::state::rpf::rpf9_scan::READ_ONLY_BODY);
     let revision = doc.history.at();
     let DocPayload::Meta(meta) = &mut doc.payload else {
         return;

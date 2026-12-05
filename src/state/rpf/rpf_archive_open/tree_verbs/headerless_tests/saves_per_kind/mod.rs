@@ -23,8 +23,8 @@ use super::super::tests::reading_with;
 use super::super::{plan_tree, tree_edits, Edit, Writes};
 use crate::state::document::{DocumentId, RpfNodeId};
 use crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary;
-use crate::state::rpf_node::RpfNodeBacking;
-use crate::state::rpf_session::{RpfDocument, RpfEditSession};
+use crate::state::rpf::rpf_node::RpfNodeBacking;
+use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
 use crate::state::{AppState, DocPayload, Document, ToastType};
 use edits::{
     edit_bound, edit_cell, edit_expression, edit_filter, edit_key, edit_map, edit_material,
@@ -435,7 +435,7 @@ struct Walked {
 impl Walked {
     /// The archive `disk` opened and walked until `until`, as [`walk`] walks it with `heads`.
     fn open(disk: &Path, until: Instant, heads: bool) -> Option<Self> {
-        let crypto = crate::state::rpf_archive_open::gta6_session::crypto();
+        let crypto = crate::state::rpf::rpf_archive_open::gta6_session::crypto();
         let tree = (RpfArchive::open_with(disk, crypto).map_err(|e| e.to_string()))
             .and_then(RpfDocument::new)
             .ok()?;
@@ -632,7 +632,7 @@ fn attempt(
     if !waited(&mut state, AppState::poll_load_result, loaded) {
         return None;
     }
-    let row_of = crate::state::rpf_archive_open::tree_open::row_of;
+    let row_of = crate::state::rpf::rpf_archive_open::tree_open::row_of;
     let doc = (state.documents.iter()).find(|d| {
         d.path
             .as_deref()
@@ -822,7 +822,8 @@ fn every_kind_the_app_edits_saved_through_its_tree_row_of_the_build_plans_patche
     let began = Instant::now();
     let build = (std::env::var_os(BUILD_ENV).map(PathBuf::from)).filter(|p| p.is_dir());
     let rpf9 = crate::state::rpf::Rpf9Session::default();
-    let keys = (build.as_ref()).and_then(|_| crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok());
+    let keys =
+        (build.as_ref()).and_then(|_| crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok());
     let (Some(build), Some(keys)) = (build, keys) else {
         or_test_support::skip_install(WHAT, format_args!("set OPENRAGE_GTA6_KEYS and {BUILD_ENV}"));
         return;

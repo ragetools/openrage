@@ -16,7 +16,7 @@ use or_world_gta6::index::MapRow;
 use super::stream::World;
 use super::Viewer;
 use crate::state::prefs::Game;
-use crate::state::rpf9_scan::{body_path, View};
+use crate::state::rpf::rpf9_scan::{body_path, View};
 use crate::state::world_session::gta6::Gta6Session;
 use crate::state::world_session::{
     ray_through, DocumentWorldEdit, Picking, WorldKey, WorldSession,

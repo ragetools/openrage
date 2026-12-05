@@ -61,7 +61,7 @@ fn the_cells_across_a_gta_vi_cell_s_borders_are_found_in_its_scan_as_a_job_and_o
 
     let finds: Vec<_> = (rows(&state, doc).into_iter())
         .filter_map(|r| match r {
-            crate::state::rpf9_scan::Row::Body(find) => Some(*find),
+            crate::state::rpf::rpf9_scan::Row::Body(find) => Some(*find),
             _ => None,
         })
         .collect();

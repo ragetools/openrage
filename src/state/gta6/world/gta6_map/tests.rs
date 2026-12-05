@@ -4,7 +4,7 @@ use or_io::gta6::map::{Aabb, InstanceList};
 
 use super::*;
 use crate::state::document::MetaDocument;
-use crate::state::rpf9_scan::body_path;
+use crate::state::rpf::rpf9_scan::body_path;
 use crate::state::tests::support::rpf9::{rpf9_head, scanned, written, zlib};
 use crate::state::workbench::{Pick, PickKind};
 

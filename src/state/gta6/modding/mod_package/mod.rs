@@ -14,8 +14,8 @@ use or_project::install::gta6::package::{Conflict, Installed, ModFile, ModPackag
 use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, RpfNodeId};
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf_node::{ArchiveSource, RpfNodeBacking};
-use crate::state::rpf_session::RpfEditSession;
+use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
+use crate::state::rpf::rpf_session::RpfEditSession;
 use crate::state::{AppState, DocPayload};
 
 /// The manifest a package folder holds.

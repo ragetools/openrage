@@ -12,14 +12,14 @@ use or_io::container::RpfArchive;
 use or_io::gta6::hash::name_hash64;
 
 use super::*;
-use crate::state::rpf_archive_open::tree_verbs::tests::{rbm_section, synthetic_keys};
-use crate::state::rpf_session::RpfDocument;
+use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{rbm_section, synthetic_keys};
+use crate::state::rpf::rpf_session::RpfDocument;
 use crate::state::Document;
 
 const DOC: DocumentId = crate::state::DocumentId(9_400);
 const FIRST: &str = "a/model.ydr";
 
-use crate::state::rpf_archive_open::gta6_session;
+use crate::state::rpf::rpf_archive_open::gta6_session;
 
 /// A headerless resource's entry, which opens by a scan of its body and so needs no key to read.
 fn resource(name: &str) -> (String, Rpf9NewBody) {
@@ -121,14 +121,14 @@ fn rows_of_a_real_archive_opened_from_the_tree_are_named_by_their_rows() {
     let rpf9 = crate::state::rpf::Rpf9Session::default();
     let keys = build
         .as_ref()
-        .and_then(|_| crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok());
+        .and_then(|_| crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok());
     let (Some(build), Some(keys)) = (build, keys) else {
         let why = format_args!("set OPENRAGE_GTA6_KEYS and {BUILD_ENV}");
         or_test_support::skip_install(WHAT, why);
         return;
     };
     let _serial = crate::ui::theme::serial();
-    let names = crate::state::rpf9_scan::rpf9_table::resolver();
+    let names = crate::state::rpf::rpf9_scan::rpf9_table::resolver();
     let _reading = gta6_session::hold(Gta6Context { keys, names });
     let mut archives: Vec<(u64, PathBuf)> = (std::fs::read_dir(&build).into_iter().flatten())
         .flatten()

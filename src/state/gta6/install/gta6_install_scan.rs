@@ -11,7 +11,7 @@ use or_job::{Cancel, Progress};
 
 use super::InstallSession;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{
+use crate::state::rpf::rpf9_scan::{
     body_path, opens_as_bytes, Ended, Row, RowKind, Rpf9ScanDocument, View,
 };
 use crate::state::AppState;

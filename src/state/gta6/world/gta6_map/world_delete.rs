@@ -26,7 +26,7 @@ use or_world_gta6::edit::entities::{
 use super::entity::{extents_said, length_said, side, Side};
 use crate::state::edit_history::EditDirection;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::scanned_body;
+use crate::state::rpf::rpf9_scan::scanned_body;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// A body a removal may renumber: the path its document opens under, and its sections where a document holds it.
@@ -200,7 +200,7 @@ impl AppState {
         let not_read = || tr!("The scanned map's metadata did not read.").to_string();
         let document = self.document(doc).ok_or_else(not_read)?;
         // A scanned body saves its edits as a copy, so its map edits as its form does.
-        let read_only = crate::state::rpf9_scan::READ_ONLY_BODY;
+        let read_only = crate::state::rpf::rpf9_scan::READ_ONLY_BODY;
         if let Some(why) = (document.read_only).filter(|why| *why != read_only) {
             return Err(crate::i18n::tr(why).to_string());
         }

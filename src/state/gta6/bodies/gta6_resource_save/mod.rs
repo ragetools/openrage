@@ -119,7 +119,7 @@ impl AppState {
         let id = doc;
         let xml = (path.extension()).is_some_and(|e| e.eq_ignore_ascii_case("xml"));
         let over_archive = (self.document(id).and_then(|d| d.path.as_deref()))
-            .and_then(crate::state::rpf9_scan::scanned_body)
+            .and_then(crate::state::rpf::rpf9_scan::scanned_body)
             .is_some_and(|(archive, _)| crate::state::reload_open_file::same_file(path, archive));
         // An XML export holds no checksum, and a save over the archive is refused below.
         if !xml && !over_archive {
@@ -133,7 +133,7 @@ impl AppState {
             }
         }
         let doc = self.document(doc)?;
-        let (archive, offset) = crate::state::rpf9_scan::scanned_body(doc.path.as_deref()?)?;
+        let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(doc.path.as_deref()?)?;
         let archive = archive.to_path_buf();
         let name = path.file_name()?.to_string_lossy().into_owned();
         let gxt2 = (path.extension()).is_some_and(|e| e.eq_ignore_ascii_case("gxt2"));
@@ -141,7 +141,7 @@ impl AppState {
         let edited_text = doc.dirty
             && matches!(doc.payload, crate::state::DocPayload::Text(_))
             && (doc.path.as_deref())
-                .is_some_and(|p| crate::state::rpf9_scan::opened_as_text(&self.gta6.rpf9, p));
+                .is_some_and(|p| crate::state::rpf::rpf9_scan::opened_as_text(&self.gta6.rpf9, p));
         let item = match &doc.payload {
             crate::state::DocPayload::Meta(meta) if xml => {
                 // A GTA VI form's name comments are display-only; the file is the comment-free XML.
@@ -244,7 +244,7 @@ impl AppState {
     fn loose_resource_file(&self, doc: DocumentId) -> Option<PathBuf> {
         let path = self.document(doc)?.path.clone()?;
         // A body read out of an archive is never saved into it: only a file of its own is.
-        let (file, 0) = crate::state::rpf9_scan::scanned_body(&path)? else {
+        let (file, 0) = crate::state::rpf::rpf9_scan::scanned_body(&path)? else {
             return None;
         };
         (file == path.as_path()).then_some(path)
