@@ -136,7 +136,7 @@ fn a_cut_row_leaves_only_once_its_paste_has_landed() {
         !names_under(&state, tree, a_row).contains(&"moved.txt".to_string()),
         "the landed paste took the row out of a.rpf"
     );
-    assert!(!state.rows_to_paste(), "a cut pastes once");
+    assert!(!state.has_rows_to_paste(), "a cut pastes once");
 
     state.copy_rows(tree, &[loose], true).expect("the cut");
     state.paste_rows(tree, c_row).expect("the paste");
@@ -235,7 +235,7 @@ fn a_cut_pasted_into_the_folder_its_rows_sit_in_stays_held_and_says_nothing_move
     state.copy_rows(tree, &[moved], true).expect("the cut");
     state.paste_rows(tree, a_row).expect("the paste runs");
     assert!(
-        state.rows_to_paste(),
+        state.has_rows_to_paste(),
         "a cut that moved nothing left the clipboard"
     );
     let said: Vec<_> = state.toasts.iter().map(|t| t.message.clone()).collect();

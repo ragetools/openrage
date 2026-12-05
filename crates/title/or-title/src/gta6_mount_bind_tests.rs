@@ -64,7 +64,7 @@ fn a_set_carries_its_conditions_and_whether_it_changes_the_map() {
         ),
         typed_set("plain", &[], "<flags>Default</flags>"),
     ]);
-    assert!(pack.sets[0].map_change());
+    assert!(pack.sets[0].changes_map());
     assert_eq!(
         pack.sets[0].conditions,
         Some(ExecutionConditions {
@@ -72,7 +72,7 @@ fn a_set_carries_its_conditions_and_whether_it_changes_the_map() {
             generic_conditions: "$made=up".to_string(),
         })
     );
-    assert!(!pack.sets[1].map_change());
+    assert!(!pack.sets[1].changes_map());
     assert_eq!(pack.sets[1].conditions, None);
 }
 

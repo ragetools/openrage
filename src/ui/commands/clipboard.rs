@@ -34,7 +34,7 @@ fn can_cut(state: &AppState, target: &Target) -> Result<(), &'static str> {
 
 fn can_paste(state: &AppState, target: &Target) -> Result<(), &'static str> {
     match target {
-        Target::Rows { .. } if state.rows_to_paste() => Ok(()),
+        Target::Rows { .. } if state.has_rows_to_paste() => Ok(()),
         Target::Rows { .. } => Err(crate::i18n::tr(NOTHING_TO_PASTE)),
         Target::Records(_) if !state.records_to_paste() => Err(tr!("Copy records first")),
         Target::Records(doc) if state.records_selected.of(*doc).is_none() => {

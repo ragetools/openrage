@@ -166,8 +166,9 @@ impl ViewportRenderer {
         let passes = self.deferred.frame.as_ref().map(|frame| &frame.passes);
         let of_a_world = self.world.is_fed() && self.env.day.is_some();
         (
-            of_a_world && passes.is_some_and(|passes| passes.meters()),
-            of_a_world && passes.is_some_and(|passes| passes.meters() && passes.composites()),
+            of_a_world && passes.is_some_and(|passes| passes.can_meter_exposure()),
+            of_a_world
+                && passes.is_some_and(|passes| passes.can_meter_exposure() && passes.composites()),
         )
     }
 

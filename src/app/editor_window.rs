@@ -146,7 +146,7 @@ impl App {
             self.handle_plugin_shortcut(event, typing);
             return;
         };
-        if commands::spec(action).is_some_and(|spec| spec.panel_key()) {
+        if commands::spec(action).is_some_and(|spec| spec.reads_panel_keys()) {
             return;
         }
         let Some(editor) = self.editor.as_mut() else {

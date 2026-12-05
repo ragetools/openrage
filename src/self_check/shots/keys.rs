@@ -37,7 +37,7 @@ fn command_for(
         PhysicalKey::Code,
     );
     shortcuts::action_for_press(&logical, physical, mods_of(held), typing, &state.prefs)
-        .filter(|action| !commands::spec(*action).is_some_and(|spec| spec.panel_key()))
+        .filter(|action| !commands::spec(*action).is_some_and(|spec| spec.reads_panel_keys()))
 }
 
 /// What winit reports held for a script's modifiers; the script's `ctrl` is the platform's primary modifier.

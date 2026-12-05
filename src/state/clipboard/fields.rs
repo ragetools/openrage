@@ -178,7 +178,7 @@ impl AppState {
     }
 
     /// Whether a field's value is held for a paste.
-    pub fn field_to_paste(&self) -> bool {
+    pub fn has_field_to_paste(&self) -> bool {
         matches!(self.held(), Some(Held::Field(_)))
     }
 }

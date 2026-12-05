@@ -250,7 +250,7 @@ impl AppState {
     }
 
     /// Whether Paste has files for a folder: rows copied here, or files Explorer copied since.
-    pub fn rows_to_paste(&self) -> bool {
+    pub fn has_rows_to_paste(&self) -> bool {
         matches!(self.held(), Some(Held::Rows(_))) || clipboard::holds_files_from_elsewhere()
     }
 

@@ -18,7 +18,7 @@ pub(super) fn field_menu(
         }
         if ui
             .add_enabled(
-                state.field_to_paste(),
+                state.has_field_to_paste(),
                 egui::Button::new(format!("Paste into {name}")),
             )
             .on_disabled_hover_text("Copy a field first")

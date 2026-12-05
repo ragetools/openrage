@@ -195,7 +195,7 @@ pub struct RegisteredSet {
 
 impl RegisteredSet {
     /// Whether the set states that it changes the map.
-    pub fn map_change(&self) -> bool {
+    pub fn changes_map(&self) -> bool {
         (self.flags.iter()).any(|flag| flag.eq_ignore_ascii_case("MapChange"))
     }
 }
