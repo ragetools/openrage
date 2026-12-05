@@ -50,7 +50,7 @@ preferences and come back on the next run; the groups chosen and the camera's pl
 
 ## Which maps it loads
 
-The viewer mounts the install by what its archives state (`crates/title/or-title/src/gta6_mount.rs`).
+The viewer mounts the install by what its archives state (`crates/title/or-title/src/gta6_mount/mod.rs`).
 How it finds a file depends on whether a key snapshot is at hand: `gtavi_magic.dat` in the
 configuration folder, or the file `OPENRAGE_GTA6_KEYS` names.
 

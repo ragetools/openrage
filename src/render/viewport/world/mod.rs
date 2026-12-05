@@ -6,28 +6,17 @@ use or_renderer::ShadingMode;
 
 use super::RenderBridge;
 
-#[path = "world_budget.rs"]
 mod budget;
-#[path = "world_gta5_shaded.rs"]
 mod gta5_shaded;
-#[path = "world_gta6.rs"]
 mod gta6;
-#[path = "world_gta6_cast.rs"]
 mod gta6_cast;
-#[path = "world_host.rs"]
 mod host;
-#[path = "world_kept.rs"]
 mod kept;
-#[path = "world_layout.rs"]
 mod layout;
-#[path = "world_plain.rs"]
 mod plain;
-#[path = "world_ready.rs"]
 mod ready;
 #[cfg(test)]
-#[path = "world_shown_tests.rs"]
 mod shown_tests;
-#[path = "world_textures.rs"]
 mod textures;
 
 use budget::Budgets;

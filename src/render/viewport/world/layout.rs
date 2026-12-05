@@ -11,7 +11,6 @@ use rayon::prelude::*;
 
 use crate::state::gta6_world::worldview::stream::{Chunk, Instance};
 
-#[path = "world_occlusion.rs"]
 mod occlusion;
 
 use occlusion::Occlusion;

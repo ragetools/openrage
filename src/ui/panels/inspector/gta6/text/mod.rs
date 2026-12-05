@@ -8,10 +8,8 @@ use crate::state::gta6_audio_links::{pool_names, Linked};
 
 use super::*;
 
-#[path = "audio_slots.rs"]
 mod slots;
 
-#[path = "text_entries.rs"]
 mod entries;
 
 /// The audio game data row of the capability table: read-only, its items listed by class.

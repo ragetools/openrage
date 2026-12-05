@@ -16,7 +16,6 @@ use crate::state::capabilities::FormatCapabilities;
 use crate::state::gta6_save::{has_rows, key_name, member_count, summary, written_key};
 pub(crate) use crate::state::gta6_save::{Gta6SaveDocument, SaveEdit};
 
-#[path = "save_players.rs"]
 mod players;
 
 /// The members of one object or array the outline draws before it counts the rest.

@@ -19,9 +19,7 @@ use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, SelectionKey,
 use crate::ui::panel_state::PanelState;
 use crate::ui::timeline::{self, TimelineSource, TimelineState};
 
-#[path = "play_keys.rs"]
 mod keys;
-#[path = "play_pose.rs"]
 mod posing;
 
 /// The timeline's height in the inspector.
