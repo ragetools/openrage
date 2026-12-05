@@ -104,7 +104,7 @@ impl Loading {
 }
 
 fn read_scene(row: &Row, keys: &GtaViKeys) -> Result<SceneFile, String> {
-    let bytes = catalogue::read_scene(row, keys)?;
+    let bytes = catalogue::read_scene(row, keys).map_err(|e| e.to_string())?;
     cutscene::read(&bytes).map_err(|e| format!("{}: {e}", row.name))
 }
 
@@ -114,7 +114,7 @@ fn read_source(
     keys: &GtaViKeys,
     names: &NameResolver,
 ) -> Result<ClipSource, String> {
-    let bodies = catalogue::read_clips(row, dictionary, keys, names)?;
+    let bodies = catalogue::read_clips(row, dictionary, keys, names).map_err(|e| e.to_string())?;
     let read =
         |bytes: &[u8]| or_io::gta6::anim::read(bytes).map_err(|e| format!("{}: {e}", bodies.name));
     Ok(ClipSource {

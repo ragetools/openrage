@@ -359,7 +359,9 @@ pub fn render_drawable_shaded(
             ..Default::default()
         }));
     }
-    let (drawn, left_out) = renderer.prepare_deferred(device, queue, pack, &surfaces)?;
+    let (drawn, left_out) = renderer
+        .prepare_deferred(device, queue, pack, &surfaces)
+        .map_err(|e| e.to_string())?;
     let mut camera = OrbitCamera::default();
     camera.frame_sphere((min + max) * 0.5, (max - min).length() * 0.5);
     camera.yaw = 0.6;

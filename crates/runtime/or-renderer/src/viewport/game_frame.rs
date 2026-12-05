@@ -15,7 +15,7 @@ impl ViewportRenderer {
             crate::game_shaders::mesh::Surface,
             crate::game_shaders::mesh::Material,
         )],
-    ) -> Result<(usize, Vec<(String, String)>), String> {
+    ) -> Result<(usize, Vec<(String, String)>), crate::game_shaders::screen::ScreenError> {
         use crate::game_shaders::deferred::{
             hdr_target, ldr_target, DepthViews, FramePasses, GBuffer, Inputs, ReflectionTarget,
             HDR_FORMAT,
@@ -44,8 +44,7 @@ impl ViewportRenderer {
                     reflection: reflection.view(),
                     ldr: &ldr,
                 },
-            )
-            .map_err(|e| e.to_string())?;
+            )?;
             let mut passes = passes;
             passes.set_sky_textures(self.env.sky_textures.clone());
             self.deferred.frame = Some(DeferredFrame {

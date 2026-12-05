@@ -125,7 +125,7 @@ fn list(root: &Path, options: &Options) -> Result<(), String> {
 
 /// The scene `row` holds, read and typed.
 fn scene(row: &Row, keys: &GtaViKeys) -> Result<SceneFile, String> {
-    let bytes = catalogue::read_scene(row, keys)?;
+    let bytes = catalogue::read_scene(row, keys).map_err(|e| e.to_string())?;
     cutscene::read(&bytes).map_err(|e| format!("{}: {e}", row.name))
 }
 

@@ -222,7 +222,9 @@ fn of_a_drawable(
         vectors: case.named.clone(),
         ..Drawn::default()
     };
-    renderer.prepare_deferred(on.0, on.1, pack, &[(case.surface.clone(), material)])?;
+    renderer
+        .prepare_deferred(on.0, on.1, pack, &[(case.surface.clone(), material)])
+        .map_err(|e| e.to_string())?;
     renderer.set_shadows(false);
     Ok(lit(on, &renderer, camera))
 }
@@ -235,7 +237,9 @@ fn of_a_world(
 ) -> Result<Vec<u8>, String> {
     let format = wgpu::TextureFormat::Rgba8UnormSrgb;
     let mut renderer = ViewportRenderer::new(device, queue, format, SIDE, SIDE);
-    renderer.prepare_deferred(device, queue, pack, &[])?;
+    renderer
+        .prepare_deferred(device, queue, pack, &[])
+        .map_err(|e| e.to_string())?;
     renderer.set_world_pack(device, Some(Arc::clone(pack)));
     renderer.set_shadows(false);
     let sizes = Sizes {

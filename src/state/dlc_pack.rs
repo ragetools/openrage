@@ -150,13 +150,7 @@ impl AppState {
             return;
         }
         // ⚠ No name, as the command has none until `--name` gives it one.
-        let spec = match or_title::dlc::dlc_pack_of_folder(&folder, "") {
-            Ok(spec) => spec,
-            Err(why) => {
-                self.show_error_toast(why);
-                return;
-            }
-        };
+        let spec = or_title::dlc::dlc_pack_of_folder(&folder, "");
         let mut asked = PackQuestion {
             folder,
             spec,
