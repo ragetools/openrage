@@ -51,7 +51,7 @@ pub use build::{
     BuildOptions, BuildStep, Built, Cleaned, Cook, Cooked, Loss, Memory, MetadataCount, Observe,
     Reloaded, Reproducible, Unchanged, Verification,
 };
-pub use built::{built_files, BuiltFiles, Folder};
+pub use built::{built_files, BuiltError, BuiltFiles, Folder};
 pub use container::{Container, ContainerError, Module, ModuleKind, Output, OutputKind, Target};
 pub use content::{ContentError, PlanInputs};
 pub use contribution::{

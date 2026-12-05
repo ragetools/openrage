@@ -194,6 +194,35 @@ fn a_pack_the_reader_refuses_brings_the_question_back_with_the_reason_and_makes_
 }
 
 #[test]
+fn a_package_that_does_not_open_says_what_to_do_and_puts_the_readers_words_after_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let broken = dir.path().join("broken.oiv");
+    std::fs::write(&broken, b"these bytes are no zip").unwrap();
+    let mut state = a_state();
+
+    state.handle_os_drop(vec![broken.clone()], DropTarget::Nowhere);
+    let into = dir.path().join("projects");
+    std::fs::create_dir_all(&into).unwrap();
+    state.answer_reopen(placed_in(&state, &into));
+    until(&mut state, "the refusal", finished);
+
+    let Some(Question::Reopen { error, .. }) = asked_about(&state).cloned() else {
+        panic!("the question comes back: {:?}", state.workbench.asking);
+    };
+    let why = error.expect("the reason is on it");
+    let (sentence, details) = why.split_once('\n').expect("a sentence, then the details");
+    assert!(
+        sentence.starts_with("broken.oiv is not a complete OIV package")
+            && sentence.contains("Pick the file the pack was built as"),
+        "{sentence}"
+    );
+    assert!(
+        details.starts_with(&broken.display().to_string()),
+        "{details}"
+    );
+}
+
+#[test]
 fn a_folder_that_holds_something_is_refused_in_the_question_before_a_worker_starts() {
     let dir = tempfile::tempdir().unwrap();
     let oiv = a_built_pack(dir.path(), OutputKind::OivPackage);

@@ -87,7 +87,7 @@ fn acceptance_to(
     let [built] = positional.as_slice() else {
         return Err(Usage("expected one <built folder>".into()));
     };
-    let counted = kinds_in(Path::new(built)).map_err(Run)?;
+    let counted = kinds_in(Path::new(built)).map_err(|e| Run(e.to_string()))?;
     let kinds: BTreeSet<String> = counted.keys().cloned().collect();
     let mut text = format!(
         "{built}: {} file(s) of {} kind(s)\n",

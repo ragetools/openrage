@@ -16,7 +16,7 @@ use std::path::Path;
 use serde_json::{Map, Value};
 
 use crate::build::files_under;
-use crate::built::{unpack, BuiltKind};
+use crate::built::{unpack, BuiltError, BuiltKind};
 use crate::container::{OutputKind, Target};
 use crate::dlc::PACK;
 use crate::oiv::EXTENSION;
@@ -357,7 +357,7 @@ pub fn knows(kind: &str) -> bool {
 }
 
 /// How many files of each kind the build at `built` holds, a resource folder or a pack; a pack's archive and its package are each one file more.
-pub fn kinds_in(built: &Path) -> Result<BTreeMap<String, usize>, String> {
+pub fn kinds_in(built: &Path) -> Result<BTreeMap<String, usize>, BuiltError> {
     let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
     let mut count = |path: &str| {
         if let Some(kind) = kind_of(path) {
@@ -378,15 +378,16 @@ pub fn kinds_in(built: &Path) -> Result<BTreeMap<String, usize>, String> {
             count(PACK);
         }
     } else if built.join(MANIFEST).is_file() {
-        for path in files_under(built) {
+        let listed = files_under(built).map_err(|source| BuiltError::Io {
+            path: built.to_path_buf(),
+            source,
+        })?;
+        for path in listed {
             count(&path);
         }
     } else {
         // ⚠ A project's folder and the folder it builds into hold files too, and their kinds are not what a build wrote.
-        return Err(format!(
-            "{} is not a folder a build wrote: it holds no {MANIFEST}, no {PACK} and no .{EXTENSION} package",
-            built.display()
-        ));
+        return Err(BuiltError::NotBuilt(built.to_path_buf()));
     }
     Ok(kinds)
 }

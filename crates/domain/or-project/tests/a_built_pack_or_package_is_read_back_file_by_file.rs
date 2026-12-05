@@ -6,7 +6,9 @@ use or_project::built::unpack;
 #[test]
 fn something_that_is_no_built_pack_is_refused_with_a_sentence() {
     let dir = tempfile::tempdir().unwrap();
-    let nothing = unpack(dir.path(), &mut |_, _, _| Ok(())).unwrap_err();
+    let nothing = unpack(dir.path(), &mut |_, _, _| Ok(()))
+        .unwrap_err()
+        .to_string();
     assert!(
         nothing.contains("dlc.rpf") && nothing.contains(".oiv"),
         "{nothing}"

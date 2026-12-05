@@ -12373,6 +12373,9 @@ msgstr "{files} 已就绪，可供选择器使用"
 msgid "{file} changed since: take back the changes made after this one first"
 msgstr "{file} 在此之后已被更改：先撤回此项之后所做的更改"
 
+msgid "{file} could not be read, so nothing was made. Check that the file is still there."
+msgstr "无法读取 {file}，因此未创建任何内容。请检查该文件是否仍在原处。"
+
 msgid "{file} does not read"
 msgstr "{file} 无法读取"
 
@@ -12393,6 +12396,12 @@ msgstr "{file} 是 GTA VI 归档，从不原地写入：请单独打开它，“
 
 msgid "{file} is a patched copy: each changed body is written in its entry's place, chunk by chunk, and its table is byte-identical, so the table's signature still matches and no check read in the game's code rejects it; the game has not been run with it."
 msgstr "{file} 是修补副本：每个更改的主体都逐块写在其条目的位置，其表逐字节相同，因此表的签名仍然匹配，游戏代码中读到的任何检查都不会拒绝它；尚未用它运行过游戏。"
+
+msgid "{file} is not a complete OIV package, so nothing was made. Pick the file the pack was built as, or get it again."
+msgstr "{file} 不是完整的 OIV 安装包，因此未创建任何内容。请选择该包构建时的文件，或重新获取它。"
+
+msgid "{file} is not a singleplayer DLC archive OpenRage can read, so nothing was made. Pick the file the pack was built as, or get it again."
+msgstr "{file} 不是 OpenRage 能读取的单人 DLC 归档，因此未创建任何内容。请选择该包构建时的文件，或重新获取它。"
 
 msgid "{file}\nClick: draw the garment with this texture"
 msgstr "{file}\n单击：用此纹理绘制该服装"

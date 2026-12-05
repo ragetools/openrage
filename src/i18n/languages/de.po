@@ -12373,6 +12373,9 @@ msgstr "{files} bereit für die Auswahldialoge"
 msgid "{file} changed since: take back the changes made after this one first"
 msgstr "{file} wurde seitdem geändert: zuerst die nach diesem vorgenommenen Änderungen zurücknehmen"
 
+msgid "{file} could not be read, so nothing was made. Check that the file is still there."
+msgstr "{file} konnte nicht gelesen werden, daher wurde nichts erstellt. Prüfe, ob die Datei noch vorhanden ist."
+
 msgid "{file} does not read"
 msgstr "{file} lässt sich nicht lesen"
 
@@ -12393,6 +12396,12 @@ msgstr "{file} ist ein GTA-VI-Archiv, das nie an seiner Stelle geschrieben wird:
 
 msgid "{file} is a patched copy: each changed body is written in its entry's place, chunk by chunk, and its table is byte-identical, so the table's signature still matches and no check read in the game's code rejects it; the game has not been run with it."
 msgstr "{file} ist eine gepatchte Kopie: Jeder geänderte Inhalt wird an der Stelle seines Eintrags geschrieben, Chunk für Chunk, und ihre Tabelle ist byte-gleich, daher passt die Signatur der Tabelle weiterhin und keine im Code des Spiels gelesene Prüfung lehnt sie ab; das Spiel wurde damit nicht ausgeführt."
+
+msgid "{file} is not a complete OIV package, so nothing was made. Pick the file the pack was built as, or get it again."
+msgstr "{file} ist kein vollständiges OIV-Paket, daher wurde nichts erstellt. Wähle die Datei, als die das Pack gebaut wurde, oder besorge sie erneut."
+
+msgid "{file} is not a singleplayer DLC archive OpenRage can read, so nothing was made. Pick the file the pack was built as, or get it again."
+msgstr "{file} ist kein Einzelspieler-DLC-Archiv, das OpenRage lesen kann, daher wurde nichts erstellt. Wähle die Datei, als die das Pack gebaut wurde, oder besorge sie erneut."
 
 msgid "{file}\nClick: draw the garment with this texture"
 msgstr "{file}\nKlicken: Das Kleidungsstück mit dieser Textur zeichnen"

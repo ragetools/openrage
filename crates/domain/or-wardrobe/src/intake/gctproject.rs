@@ -87,7 +87,7 @@ pub fn reopen_watched(
             .read_to_end(&mut body)
             .map_err(|e| Error::Refused(format!("{name} does not read: {e}")))?;
         door.take(&path, true, body)
-            .map_err(|why| door.refusal(why))?;
+            .map_err(|why| door.refusal(Error::Refused(why)))?;
     }
     door.finish(into, OutputKind::FivemResource, options)
 }

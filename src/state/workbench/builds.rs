@@ -626,7 +626,7 @@ fn pack_checks(
                 Err(why) => vec![Check {
                     name: "build".to_string(),
                     passed: false,
-                    detail: why,
+                    detail: why.to_string(),
                 }],
             };
             found.push((module.id.clone(), checks));

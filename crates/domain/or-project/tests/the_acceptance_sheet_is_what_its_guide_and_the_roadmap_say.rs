@@ -238,7 +238,7 @@ fn a_build_that_wrote_a_map_and_a_type_file_is_told_their_lines_and_that_nobody_
 #[test]
 fn a_folder_no_build_wrote_is_refused() {
     let dir = tempfile::tempdir().unwrap();
-    let why = |path: &Path| kinds_in(path).expect_err("it is no build");
+    let why = |path: &Path| kinds_in(path).expect_err("it is no build").to_string();
     let empty = why(dir.path());
     assert!(
         empty.contains("is not a folder"),
@@ -270,8 +270,8 @@ fn a_folder_no_build_wrote_is_refused() {
         assert!(said.contains("is not a folder"), "{said}");
     }
     assert_eq!(
-        kinds_in(&project.join("build/or_harbour")),
-        Ok(BTreeMap::from([
+        kinds_in(&project.join("build/or_harbour")).ok(),
+        Some(BTreeMap::from([
             ("lua".to_string(), 1),
             ("ymap".to_string(), 1)
         ]))
