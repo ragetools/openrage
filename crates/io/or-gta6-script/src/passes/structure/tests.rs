@@ -991,6 +991,62 @@ fn code_behind_a_way_out_of_a_body_that_one_other_body_jumps_to_is_that_body() {
 }
 
 #[test]
+fn code_a_body_of_its_switch_also_jumps_to_is_the_first_body_that_is_the_jump() {
+    const L: Label = Label::Block(7);
+    let switch = |cases: Vec<Case>| Stmt::Switch {
+        value: int(p(0)),
+        cases,
+    };
+    // `switch (p0) { case 2: goto L; case 3: if (p1) goto L; s3; break; } s9; return; L: s2; return;`
+    let body = vec![
+        switch(vec![
+            case(&[Some(2)], vec![Stmt::Goto(L)]),
+            case(
+                &[Some(3)],
+                vec![
+                    when(p(1), vec![Stmt::Goto(L)], Vec::new()),
+                    s(3),
+                    Stmt::Break,
+                ],
+            ),
+        ]),
+        s(9),
+        returns(),
+        Stmt::Label(L),
+        s(2),
+        returns(),
+    ];
+    let before = cfg::lower_body(body.clone()).expect("the body lowers");
+    let mut named = named_in(&body);
+    let mut out = body;
+    assert!(cases::bodies(&mut out, &mut named));
+    tidy(&mut out, &mut named);
+    let after = cfg::lower_body(out.clone()).expect("the result lowers");
+    if let Err(why) = same_flow(&before, &after) {
+        panic!("the flow changed: {why}\n{out:#?}");
+    }
+    // The jump in the other body is then the jump C# writes to a case.
+    assert_eq!(
+        out,
+        [
+            switch(vec![
+                case(&[Some(2)], vec![Stmt::Label(L), s(2), returns()]),
+                case(
+                    &[Some(3)],
+                    vec![
+                        when(p(1), vec![Stmt::Goto(L)], Vec::new()),
+                        s(3),
+                        Stmt::Break
+                    ]
+                ),
+            ]),
+            s(9),
+            returns(),
+        ]
+    );
+}
+
+#[test]
 fn code_only_the_bodies_of_cases_jump_to_is_the_first_of_those_bodies() {
     const L: Label = Label::Block(7);
     let switch = |cases: Vec<Case>| Stmt::Switch {
@@ -1085,9 +1141,10 @@ fn code_only_the_bodies_of_cases_jump_to_is_the_first_of_those_bodies() {
             returns(),
         ]
     );
-    // Code another jump reaches, code that runs on, and code with a `break` of the loop around stay.
+    // Code a jump outside the switch reaches, code that runs on, and code with a `break` of the loop around stay.
     let other = vec![
-        jumps(vec![s(3), Stmt::Goto(L)]),
+        when(p(1), vec![Stmt::Goto(L)], Vec::new()),
+        jumps(vec![s(3), Stmt::Break]),
         s(9),
         returns(),
         Stmt::Label(L),
@@ -1245,4 +1302,36 @@ fn untangled(blocks: Vec<Block>) -> Vec<Stmt> {
 
 fn gotos(body: &[Stmt]) -> usize {
     tree::counts(body).gotos
+}
+
+#[test]
+fn code_under_a_run_of_labels_moves_only_where_one_goto_names_the_run() {
+    // `if (p1) goto M; switch (p0) { case 2: goto L; case 3: return; } s9; return; L: M: s3; return;`:
+    // once the run is one label two `goto`s name it, so its code stays where it is.
+    const L: Label = Label::At(0x40);
+    const M: Label = Label::Block(8);
+    let body = vec![
+        when(p(1), vec![Stmt::Goto(M)], Vec::new()),
+        Stmt::Switch {
+            value: int(p(0)),
+            cases: vec![
+                case(&[Some(2)], vec![Stmt::Goto(L)]),
+                case(&[Some(3)], vec![returns()]),
+            ],
+        },
+        s(9),
+        returns(),
+        Stmt::Label(L),
+        Stmt::Label(M),
+        s(3),
+        returns(),
+    ];
+    let before = cfg::lower_body(body.clone()).expect("the body lowers");
+    let mut named = named_in(&body);
+    let mut out = body;
+    rejoined(&mut out, &mut named, false, false);
+    let after = cfg::lower_body(out.clone()).expect("the result lowers");
+    if let Err(why) = same_flow(&before, &after) {
+        panic!("the flow changed: {why}\n{out:#?}");
+    }
 }

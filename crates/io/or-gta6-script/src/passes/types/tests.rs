@@ -1615,6 +1615,41 @@ fn a_local_given_a_type_the_runtime_makes_of_a_handle_is_a_system_type() {
 }
 
 #[test]
+fn a_parameter_a_type_is_asked_whether_it_takes_is_a_system_type() {
+    let member = |path: &str, args: Vec<Expr>| Expr::Call {
+        callee: Callee::Builtin {
+            path: path.to_owned(),
+            ty: 5,
+            method: 10,
+        },
+        args,
+        returns: Some(1),
+    };
+    let taken = |path: &str| {
+        let mut f = function(vec![
+            set(0, member("System.Type.GetTypeFromHandle", vec![int(7)])),
+            used(vec![member(path, vec![local(0), param(1)])]),
+        ]);
+        let names = Names::default();
+        let options = Options::baseline()
+            .with(Pass::Kinds)
+            .with(Pass::Signs)
+            .with(Pass::Runtime);
+        run_in(
+            &mut f,
+            &Context::new(&names, Project::empty(), options),
+            &mut Stats::default(),
+        );
+        kind_of(&f, Var::Param(1))
+    };
+
+    assert_eq!(taken("System.Type.IsAssignableFrom"), object("System.Type"));
+    assert_eq!(taken("System.Type.IsSubclassOf"), object("System.Type"));
+    // `IsInstanceOfType` is handed any object.
+    assert_eq!(taken("System.Type.IsInstanceOfType"), Kind::Unknown);
+}
+
+#[test]
 fn an_element_kept_from_an_array_of_ints_to_be_stored_back_is_an_int() {
     let get = |index: Expr| intrinsic("array_get_i32", vec![param(0), index], 1);
     let put = |index: Expr, value: Expr| {
@@ -1638,4 +1673,50 @@ fn an_element_kept_from_an_array_of_ints_to_be_stored_back_is_an_int() {
     assert_eq!(kind_of(&f, Var::Param(0)), Kind::Array(Box::new(Kind::I32)));
     assert_eq!(kind_of(&f, Var::Local(0)), Kind::I32);
     assert_eq!(kind_of(&f, Var::Local(1)), Kind::F32);
+}
+
+#[test]
+fn a_parameter_its_own_signature_states_a_truth_stays_one_where_it_is_handed_on_to_an_int() {
+    let typed = |own: Kind| {
+        // The callee at 0x100 takes an `int`; the function's own signature states `own` of p1.
+        let mut project = signed(0x100, vec![Kind::I32], Kind::Unknown);
+        let params = [Kind::Unknown, own, Kind::Unknown, Kind::Unknown];
+        let signature = Signature {
+            params: params
+                .into_iter()
+                .map(|kind| Param { kind, cells: 1 })
+                .collect(),
+            returns: 0,
+            result: Kind::Unknown,
+        };
+        project
+            .signatures
+            .insert(FunctionKey::new(0x1122_3344, 0), signature);
+        let f = typed_in(vec![used(vec![param(1)])], &project);
+        kind_of(&f, Var::Param(1))
+    };
+
+    assert_eq!(typed(Kind::Bool), Kind::Bool);
+    // A kind no truth widens into is what the evidence says.
+    assert_eq!(typed(Kind::Unknown), Kind::I32);
+}
+
+#[test]
+fn a_local_given_only_truths_and_handed_on_as_an_int_is_a_truth() {
+    let project = signed(0x100, vec![Kind::I32], Kind::Unknown);
+    let compared = at(Kind::I32, BinOp::Lt, param(0), int(3));
+    let typed = |value: Expr| {
+        let f = typed_in(
+            vec![set(0, int(0)), set(0, value), used(vec![local(0)])],
+            &project,
+        );
+        kind_of(&f, Var::Local(0))
+    };
+
+    assert_eq!(typed(compared), Kind::Bool);
+    // A number among the values keeps the integer.
+    assert_eq!(
+        typed(at(Kind::I32, BinOp::Add, param(0), int(3))),
+        Kind::I32
+    );
 }

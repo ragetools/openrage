@@ -863,6 +863,7 @@ fn explains_what_the_calls_hand_a_parameter_cell() {
             eprintln!("EXPLAIN: {line}");
         }
     }
+    explain_globals(&project);
 }
 
 #[test]
@@ -907,6 +908,23 @@ fn explains_what_the_calls_hand_a_parameter_cell_once_the_fields_are_settled() {
         eprintln!("EXPLAIN: signature {held:?}");
         for line in explain(&project, FunctionKey::new(program, at), cell) {
             eprintln!("EXPLAIN: {line}");
+        }
+    }
+    explain_globals(&project);
+}
+
+/// Says each global the project holds an object or an array of, and each likely kind of a cell.
+fn explain_globals(project: &Project) {
+    for (program, info) in &project.programs {
+        for (offset, kind) in &info.globals {
+            if matches!(kind, Kind::Object(_) | Kind::Array(_)) {
+                eprintln!("EXPLAIN: global {program:08X}:{offset:X} {kind:?}");
+            }
+        }
+    }
+    for (key, cells) in &project.likely {
+        for (cell, likely) in cells {
+            eprintln!("EXPLAIN: likely {key:?} {cell} {:?}", likely.kind);
         }
     }
 }
@@ -2483,6 +2501,64 @@ fn likely(project: &Project, at: u32, cell: u32) -> Option<Kind> {
 }
 
 #[test]
+fn a_cell_half_the_callers_hand_objects_is_likely_of_their_type_where_its_code_reads_that_layout() {
+    // `func_092E13` of scriptbase: a thousand callers hand it an object of one type, six hundred
+    // a field the layouts leave a reference of no type, and it reads that type's fields.
+    let reads = |reads: &[&str]| {
+        let uses: Vec<String> = (reads.iter())
+            .map(|read| format!("Native.DEMO.USE({read});"))
+            .collect();
+        format!("{} return;", uses.concat())
+    };
+    let calls = |at: u32| {
+        format!(
+            "func_{at:06X}({}); func_{at:06X}(Native.DEMO.GET(0)); return;",
+            new(0xC1)
+        )
+    };
+    let functions = [
+        // A byte of the field at 0x10, and the reference at 0x18.
+        function(
+            "void",
+            0x10,
+            1,
+            &reads(&["load_u8(p0, 0x10)", "load_u64(p0, 0x18)"]),
+        ),
+        // Past the bytes of an object of C1.
+        function("void", 0x20, 1, &reads(&["load_u64(p0, 0x28)"])),
+        // Four bytes from the middle of the reference at 0x18.
+        function("void", 0x30, 1, &reads(&["load_i32(p0, 0x1C)"])),
+        // Nothing read through it.
+        takes(0x40, 1),
+        function("void", 0x100, 0, &calls(0x10)),
+        function("void", 0x110, 0, &calls(0x20)),
+        function("void", 0x120, 0, &calls(0x30)),
+        function("void", 0x130, 0, &calls(0x40)),
+    ];
+    let mut project = parts(&functions);
+    classes(&mut project, &[(0xC1, None)]);
+    if let Some(facts) = project.types.get_mut(&invented(0xC1)) {
+        facts.byte_size = 0x18;
+    }
+    field(&mut project, 0xC1, 0x18, 0xC1);
+    project
+        .fields
+        .entry(invented(0xC1))
+        .or_default()
+        .push(FieldFacts {
+            offset: 0x10,
+            bytes: 4,
+            kind: Kind::I32,
+        });
+    let project = solved(&mut project);
+    assert_eq!(param(project, 0x10, 0), Kind::Pointer);
+    assert_eq!(likely(project, 0x10, 0), Some(object(0xC1)));
+    assert_eq!(likely(project, 0x20, 0), None);
+    assert_eq!(likely(project, 0x30, 0), None);
+    assert_eq!(likely(project, 0x40, 0), None);
+}
+
+#[test]
 fn a_cell_most_callers_hand_objects_and_one_hands_anything_is_likely_of_their_nearest_type() {
     let functions = [
         takes(0x10, 1),
@@ -2802,6 +2878,100 @@ fn a_global_every_store_of_which_is_an_object_of_one_line_or_one_runtime_type_is
     let project = build(true);
     assert_eq!(held(&project, 0x10), Some(Kind::Pointer));
     assert_eq!(held(&project, 0x40), Some(Kind::Pointer));
+}
+
+#[test]
+fn a_global_of_a_program_others_import_every_store_of_which_is_an_object_is_of_it() {
+    // `Global_470` of `gamemodes.story000`, made the first time it is asked for.
+    let global = |offset: u32| format!("Vm.Globals(0x00000001U)[0x{offset:X}]");
+    let made = |offset: u32| format!("local_0 = {}; {} = local_0;", new(0xC2), global(offset));
+    let stores = format!(
+        "{} {} {} {} return;",
+        made(0x10),
+        made(0x20),
+        made(0x30),
+        made(0x40)
+    );
+    let functions = [function("void", 0x100, 0, &stores)];
+    let build = |imported: bool| {
+        let mut project = parts(&functions);
+        classes(&mut project, &[(0xC2, None)]);
+        let info = project.programs.entry(1).or_default();
+        info.program = 1;
+        let cell = |offset: u32, bytes: u32| FieldFacts {
+            offset,
+            bytes,
+            kind: Kind::Unknown,
+        };
+        // 0x20 is accessed at two widths, so has no cell; a value of two cells at 0x28 takes 0x30 in.
+        info.global_cells = vec![cell(0x10, 8), cell(0x28, 16), cell(0x30, 8), cell(0x40, 8)];
+        info.globals.insert(0x40, Kind::I64);
+        if imported {
+            let importer = project.programs.entry(2).or_default();
+            importer.program = 2;
+            importer.imports.push(crate::project::ImportInfo {
+                program: 1,
+                first: 0,
+                end: 0,
+            });
+        }
+        settle(&mut project);
+        by_calls(&mut project);
+        project
+    };
+    let held = |project: &Project, offset: u32| project.programs[&1].globals.get(&offset).cloned();
+    let mut project = build(true);
+    for _ in 0..2 {
+        assert_eq!(held(&project, 0x10), Some(object(0xC2)));
+        assert_eq!(held(&project, 0x20), None);
+        assert_eq!(held(&project, 0x30), None);
+        assert_eq!(held(&project, 0x40), Some(Kind::I64));
+        // A typing again takes back what the one before gave, and gives it again.
+        by_calls(&mut project);
+    }
+    // A program no other imports keeps the map, and a cell it does not name holds no reference.
+    let project = build(false);
+    assert_eq!(held(&project, 0x10), None);
+}
+
+#[test]
+fn a_store_of_a_function_that_never_runs_says_nothing_of_its_global() {
+    // `Global_1C0` of `native`: `func_01F346` stores its parameter there, and nothing calls it.
+    let global = "Vm.Globals(0x00000001U)[0x10]";
+    let only = "Vm.Globals(0x00000001U)[0x18]";
+    let functions = [
+        function(
+            "void",
+            0x100,
+            0,
+            &format!("{global} = {}; return;", new(0xC2)),
+        ),
+        function("void", 0x110, 1, &format!("{global} = p0; return;")),
+        // A global only code that never runs stores is of what that code stores.
+        function(
+            "void",
+            0x120,
+            0,
+            &format!("{only} = {}; return;", new(0xC2)),
+        ),
+    ];
+    let build = |reached: Vec<u32>| {
+        let mut project = parts(&functions);
+        classes(&mut project, &[(0xC2, None)]);
+        let info = project.programs.entry(1).or_default();
+        info.program = 1;
+        info.globals.insert(0x10, Kind::Pointer);
+        info.globals.insert(0x18, Kind::Pointer);
+        project.outside.closed = vec![1];
+        project.outside.reached.insert(1, reached);
+        settle(&mut project);
+        by_calls(&mut project);
+        let held = |offset: u32| project.programs[&1].globals.get(&offset).cloned();
+        (held(0x10), held(0x18))
+    };
+    assert_eq!(build(vec![0x100]), (Some(object(0xC2)), Some(object(0xC2))));
+    // Something outside the program may call it.
+    assert_eq!(build(vec![0x100, 0x110]).0, Some(Kind::Pointer));
 }
 
 #[test]
