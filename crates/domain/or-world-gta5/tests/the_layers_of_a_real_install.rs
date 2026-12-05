@@ -221,7 +221,7 @@ fn the_layers_of_a_real_install_at_three_places() {
             let Some(bytes) = own.source().open(map.archive, &map.logical) else {
                 continue;
             };
-            let Some(root) = or_world_gta5::world_index::parse(&bytes) else {
+            let Ok(root) = or_world_gta5::world_index::parse(&bytes) else {
                 continue;
             };
             let Some(data) = MapData::new(&root) else {

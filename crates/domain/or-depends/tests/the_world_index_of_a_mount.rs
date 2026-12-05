@@ -15,7 +15,7 @@ use or_title::MountedGame;
 use or_world_gta5::world_index::{
     refresh, Archive, Kept, KeptError, KeptState, Stamp, RULES, VERSION,
 };
-use or_world_gta5::{MountedWorld, Via, WorldIndex, WorldSource};
+use or_world_gta5::{DependencyReason, MountedWorld, WorldIndex, WorldSource};
 use world_fixture::{
     bound_bytes, cube, hash, held_to_its_mount, manifest_bytes, map_bytes, mount, mount_all,
     types_bytes, write_archive, Counting, MapSpec, Span,
@@ -217,7 +217,7 @@ fn a_point_answers_the_bounds_something_carries_whose_box_holds_it() {
     let (_scratch, root) = install();
     let game = mount(&root);
     let index = built(&game, &root);
-    let at = |point: Vec3| -> BTreeMap<String, Vec<(u32, Via)>> {
+    let at = |point: Vec3| -> BTreeMap<String, Vec<(u32, DependencyReason)>> {
         (index.bounds_at(point).iter())
             .map(|found| {
                 let carriers = found.carriers.iter().map(|c| (c.name, c.via));
@@ -225,12 +225,12 @@ fn a_point_answers_the_bounds_something_carries_whose_box_holds_it() {
             })
             .collect()
     };
-    let stem = |inside| Via::MapStemConvention {
+    let stem = |inside| DependencyReason::MapStemConvention {
         inside_streaming_box: Some(inside),
     };
 
     let north = at(centre(cube([110.0, 110.0, 0.0], 30.0)));
-    let expected: BTreeMap<String, Vec<(u32, Via)>> = [
+    let expected: BTreeMap<String, Vec<(u32, DependencyReason)>> = [
         ("m_north_0".to_string(), vec![(hash("m_north"), stem(true))]),
         (
             "hi@m_north_0".to_string(),
@@ -241,8 +241,8 @@ fn a_point_answers_the_bounds_something_carries_whose_box_holds_it() {
     assert_eq!(north, expected);
 
     let group = at(centre(cube([1010.0, 10.0, 0.0], 30.0)));
-    let by_group = vec![(hash("m_group"), Via::ManifestMapDataGroup)];
-    let expected: BTreeMap<String, Vec<(u32, Via)>> = [
+    let by_group = vec![(hash("m_group"), DependencyReason::ManifestMapDataGroup)];
+    let expected: BTreeMap<String, Vec<(u32, DependencyReason)>> = [
         ("m_group_0".to_string(), by_group.clone()),
         ("hi@m_group_0".to_string(), by_group),
     ]
@@ -335,7 +335,7 @@ fn an_interiors_bound_whose_box_is_about_the_interior_is_answered_at_no_position
     // It is carried, and named where the map that places its interior streams.
     let carried = index.bounds_of_map(hash("m_far"));
     let by_interior: Vec<&str> = (carried.iter())
-        .filter(|c| matches!(c.via, Via::ManifestInterior))
+        .filter(|c| matches!(c.via, DependencyReason::ManifestInterior))
         .filter_map(|c| Some(c.bound?.name.as_str()))
         .collect();
     assert_eq!(by_interior, ["int_far_col"]);

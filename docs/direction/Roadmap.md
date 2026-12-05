@@ -1811,7 +1811,7 @@ stem and the manifest agree on 2,501 of 2,501 Legacy `.ybn` (2,066 of 2,066 on E
 installs by a scratch probe at `94ff4041`. A map no group names takes the `.ybn` its stem names,
 by the owner's choice of 2026-10-02
 ([Project_Context.md](Project_Context.md#a-map-no-imap-group-names-takes-its-static-bounds-by-filename-2026-10-02)),
-as `MapStemConvention` edges, which `Via::is_stated` refuses, each carrying whether the bound's
+as `MapStemConvention` edges, which `DependencyReason::is_stated` refuses, each carrying whether the bound's
 header box lies inside the map's `streamingExtents`; one outside is reported and flagged, and a
 group map ignores its stem (`a_non_group_maps_static_bounds_resolve_by_filename_stem`).
 `openrage-cli depends of <map>.ymap` labels each such edge a convention with that verdict, and
@@ -11219,7 +11219,7 @@ surface as it is, and GTA V's index on the core's kept file
 - **Split.** The box type is the core's `aabb`; the placement convention is the adapter's
   `transform` and the scale, the corners and `Pose` stay the core's; a collider of shapes with its
   queries is the core's and the reading of a bound into shapes the adapter's, behind the trait
-  `OfBound`; `Via` and `ArchetypeAssetIndex` left the resolver for the adapter's
+  `OfBound`; `Via` (now `DependencyReason`) and `ArchetypeAssetIndex` left the resolver for the adapter's
   `archetype_assets`. ⚠ A moved file changed in its imports and its visibility alone; what else
   changed is the splits above, `area_of` moved into the adapter's catalogue, and one test of the
   script forms that reads a sample map of `or-maps`, which is now

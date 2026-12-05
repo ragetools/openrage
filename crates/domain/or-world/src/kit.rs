@@ -24,7 +24,7 @@ use crate::contract::{
     WorldInstall, WorldSpec, WorldTitle,
 };
 use crate::driver::{Driver, Selected, Streamed};
-use crate::find::{Asked, FindAnswer, FindAsk, FindGroup, Found, Group};
+use crate::find::{FindAnswer, FindAsk, FindGroup, FindHit, FindQuery, Group};
 use crate::kept::{self, Verdict};
 use crate::layers::{LayerAsk, LayerId, LayersAnswer};
 use crate::model::{
@@ -1443,7 +1443,12 @@ fn layers(fixture: &Fixture, scratch: &Path) -> Held {
 const FIND_ALL: usize = 1 << 20;
 
 /// What `what` finds in `opened`, from `near`, each group cut at `most`.
-fn found(opened: &Opened, what: Asked, near: Vec3, most: usize) -> Result<FindAnswer, WorldError> {
+fn found(
+    opened: &Opened,
+    what: FindQuery,
+    near: Vec3,
+    most: usize,
+) -> Result<FindAnswer, WorldError> {
     let ask = FindAsk {
         what,
         near: Some(near),
@@ -1474,11 +1479,11 @@ fn find_whole(answer: &FindAnswer, most: usize, stated: &[Group]) -> Held {
         }
         for row in &held.rows {
             let of_group = match row.found {
-                Found::Place(_) => group == Group::Places,
-                Found::Model { .. } => group == Group::Models,
-                Found::Placed { .. } => group == Group::Placed,
-                Found::Map { .. } => group == Group::Maps,
-                Found::Own { .. } => matches!(group, Group::Own(_)),
+                FindHit::Place(_) => group == Group::Places,
+                FindHit::Model { .. } => group == Group::Models,
+                FindHit::Placed { .. } => group == Group::Placed,
+                FindHit::Map { .. } => group == Group::Maps,
+                FindHit::Own { .. } => matches!(group, Group::Own(_)),
             };
             if !of_group || row.look.is_some_and(|look| !look.sound()) {
                 return Err(format!(
@@ -1511,7 +1516,7 @@ fn find(fixture: &Fixture, scratch: &Path) -> Held {
     let opened = open(fixture, scratch)?;
     let (caps, extras) = (opened.install.caps(), opened.install.extras());
     let near = fixture.scene.ground.at;
-    let typed = |text: &str, most| found(&opened, Asked::Typed(text.to_owned()), near, most);
+    let typed = |text: &str, most| found(&opened, FindQuery::Typed(text.to_owned()), near, most);
     let Some(at) = &fixture.find else {
         if caps.has(Capability::Find) || typed("a", 1).is_ok() || !extras.finds.is_empty() {
             return Err("a find is stated or answered, and the fixture states none".into());
@@ -1551,7 +1556,7 @@ fn find(fixture: &Fixture, scratch: &Path) -> Held {
         .first()
         .map(|held| (held.group, &held.rows[..]));
     let looked = match first {
-        Some((Group::Places, [row])) if matches!(row.found, Found::Place(_)) => row.look,
+        Some((Group::Places, [row])) if matches!(row.found, FindHit::Place(_)) => row.look,
         _ => None,
     };
     if looked.is_none_or(|look| look.at.distance(near) > 1e-3) {
@@ -1573,8 +1578,7 @@ fn find(fixture: &Fixture, scratch: &Path) -> Held {
     }
 
     let maps = asked("a map's name typed", &at.map_text, FIND_ALL)?;
-    let is_map =
-        |row: &crate::find::FindRow| matches!(row.found, Found::Map { hash, .. } if hash == at.map);
+    let is_map = |row: &crate::find::FindRow| matches!(row.found, FindHit::Map { hash, .. } if hash == at.map);
     if !(maps.group(Group::Maps)).is_some_and(|held| held.rows.iter().any(is_map)) {
         return Err(format!(
             "`{}` lists the map {:#x}, and the answer holds {maps:?}",
@@ -1591,7 +1595,7 @@ fn find(fixture: &Fixture, scratch: &Path) -> Held {
         .group(Group::Models)
         .map_or(&[][..], |held| &held.rows);
     let count = rows.iter().find_map(|row| match row.found {
-        Found::Model { hash, placed, .. } if hash == at.model => Some(placed),
+        FindHit::Model { hash, placed, .. } if hash == at.model => Some(placed),
         _ => None,
     });
     let Some(count) = count else {
@@ -1613,7 +1617,7 @@ fn find(fixture: &Fixture, scratch: &Path) -> Held {
     let by_hash = hashed
         .group(Group::Models)
         .map_or(&[][..], |held| &held.rows);
-    if !matches!(by_hash, [row] if matches!(row.found, Found::Model { hash, .. } if hash == at.model))
+    if !matches!(by_hash, [row] if matches!(row.found, FindHit::Model { hash, .. } if hash == at.model))
     {
         return Err(format!(
             "the hash {:#x} is the model's, and typed it finds {hashed:?}",
@@ -1624,7 +1628,7 @@ fn find(fixture: &Fixture, scratch: &Path) -> Held {
     let of_model = |most| {
         let answer = said(
             "the placements of a model",
-            found(&opened, Asked::PlacedOf(at.model), near, most),
+            found(&opened, FindQuery::PlacedOf(at.model), near, most),
         )?;
         find_whole(&answer, most, &stated)?;
         Ok::<_, String>(answer)
@@ -1650,7 +1654,7 @@ fn find(fixture: &Fixture, scratch: &Path) -> Held {
     }
     let (mut addresses, mut nodes, mut last) = (HashSet::new(), HashSet::new(), 0.0f32);
     for row in &placements.rows {
-        let Found::Placed { model, address, .. } = &row.found else {
+        let FindHit::Placed { model, address, .. } = &row.found else {
             continue;
         };
         if *model != at.model {

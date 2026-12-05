@@ -9,7 +9,8 @@
 use glam::Vec3;
 use or_world::contract::WorldError;
 use or_world::find::{
-    place_row, Asked, FindAnswer, FindAsk, FindGroup, FindKind, FindRow, Found, Group, Look,
+    place_row, FindAnswer, FindAsk, FindGroup, FindHit, FindKind, FindQuery, FindRow, FindView,
+    Group,
 };
 use or_world::place::{read_pasted, Pasted};
 use or_world::sentence;
@@ -72,7 +73,7 @@ pub fn find(
     ask: &FindAsk,
 ) -> Result<FindAnswer, WorldError> {
     let mut answer = FindAnswer::default();
-    let Asked::Typed(text) = &ask.what else {
+    let FindQuery::Typed(text) = &ask.what else {
         // The index holds no row of what a map places.
         return Ok(answer);
     };
@@ -109,17 +110,17 @@ pub fn find(
             [sum[0] + point[0] / count, sum[1] + point[1] / count]
         });
         let height = top_at(index, middle[0], middle[1]).unwrap_or(0.0);
-        let look = Look {
+        let look = FindView {
             at: Vec3::new(middle[0], middle[1], height),
             back: back(place.area.max(0.0).sqrt()),
         };
         let name = named.unwrap_or_else(|| unnamed(place.name));
         let row = FindRow {
-            found: Found::Own {
+            found: FindHit::Own {
                 name: name.clone(),
                 detail: format!("0x{:08X}", place.name),
             },
-            look: Some(look).filter(Look::sound),
+            look: Some(look).filter(FindView::sound),
         };
         places.push((rank, name, row));
     }
@@ -136,20 +137,20 @@ pub fn find(
         };
         let (low, high) = map.boxes().entities;
         let boxed = low.is_finite() && high.is_finite() && low.cmple(high).all();
-        let look = boxed.then(|| Look {
+        let look = boxed.then(|| FindView {
             at: (low + high) * 0.5,
             back: back(low.distance(high)),
         });
         let name = named.unwrap_or_else(|| unnamed(map.name));
         let archive = index.archives.get(map.archive as usize);
         let row = FindRow {
-            found: Found::Map {
+            found: FindHit::Map {
                 hash: u64::from(map.name),
                 name: name.clone(),
                 file: archive.map_or_else(String::new, |path| path.display().to_string()),
                 span: boxed.then_some((low, high)),
             },
-            look: look.filter(Look::sound),
+            look: look.filter(FindView::sound),
         };
         maps.push((rank, name, row));
     }
@@ -230,7 +231,7 @@ mod tests {
 
     fn typed(text: &str, most: usize) -> FindAnswer {
         let ask = FindAsk {
-            what: Asked::Typed(text.to_owned()),
+            what: FindQuery::Typed(text.to_owned()),
             near: None,
             most,
         };
@@ -240,7 +241,7 @@ mod tests {
     fn names(answer: &FindAnswer, group: Group) -> Vec<String> {
         let rows = answer.group(group).map_or(&[][..], |held| &held.rows);
         let name = |row: &FindRow| match &row.found {
-            Found::Map { name, .. } | Found::Own { name, .. } => name.clone(),
+            FindHit::Map { name, .. } | FindHit::Own { name, .. } => name.clone(),
             other => format!("{other:?}"),
         };
         rows.iter().map(name).collect()
@@ -252,7 +253,7 @@ mod tests {
         let found = typed("DOCK", 8);
         assert_eq!(names(&found, Group::Maps), ["po_docks_02"]);
         let row = &found.group(Group::Maps).expect("a map").rows[0];
-        let Found::Map {
+        let FindHit::Map {
             hash, file, span, ..
         } = &row.found
         else {
@@ -315,7 +316,7 @@ mod tests {
         assert_eq!(flat.look.map(|look| look.at.z), Some(40.0));
         assert_eq!(typed("-9000, -9000", 8).groups[0].rows[0].look, None);
         let ask = FindAsk {
-            what: Asked::PlacedOf(7),
+            what: FindQuery::PlacedOf(7),
             near: None,
             most: 8,
         };
@@ -324,7 +325,7 @@ mod tests {
             Some(0)
         );
         let refused = FindAsk {
-            what: Asked::Typed("vector3(1e39, 0, 0)".to_owned()),
+            what: FindQuery::Typed("vector3(1e39, 0, 0)".to_owned()),
             ..ask
         };
         assert!(matches!(

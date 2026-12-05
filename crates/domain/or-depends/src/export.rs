@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use or_title::MountedGame;
 
 use crate::resolve::{DependencySet, Edge, Found};
-use or_world_gta5::Via;
+use or_world_gta5::DependencyReason;
 
 /// The file an export writes beside the copies, one line per edge.
 pub const MANIFEST: &str = "manifest.txt";
@@ -121,33 +121,43 @@ pub fn export(
 }
 
 /// Why an edge's file is in a set, in the words the manifest gives.
-pub fn reason_of(via: Via) -> &'static str {
+pub fn reason_of(via: DependencyReason) -> &'static str {
     match via {
-        Via::ArchetypeAsset => "the model, which holds its own skeleton where it has one",
-        Via::ArchetypeTextureDictionary => "the textures the archetype names",
-        Via::ArchetypeDrawableDictionary => "the drawable dictionary holding the model",
-        Via::ArchetypePhysicsDictionary => "the collision",
-        Via::ArchetypeClipDictionary => "the clips that animate the model",
-        Via::DeclaringTypeFile => "the type file declaring the archetype",
-        Via::TextureDictionaryParent => "a dictionary the textures fall through to",
-        Via::ManifestHdTexture => "the high-detail textures a manifest binds to the asset",
-        Via::HighDetailCompanion => "the high-detail companion, by filename convention",
-        Via::ManifestMapDataGroup => "a static bound the manifest names for the map",
-        Via::MapStemConvention { .. } => "a static bound named for the map, by filename convention",
-        Via::ManifestInterior => "a bound the manifest names for the interior",
+        DependencyReason::ArchetypeAsset => {
+            "the model, which holds its own skeleton where it has one"
+        }
+        DependencyReason::ArchetypeTextureDictionary => "the textures the archetype names",
+        DependencyReason::ArchetypeDrawableDictionary => {
+            "the drawable dictionary holding the model"
+        }
+        DependencyReason::ArchetypePhysicsDictionary => "the collision",
+        DependencyReason::ArchetypeClipDictionary => "the clips that animate the model",
+        DependencyReason::DeclaringTypeFile => "the type file declaring the archetype",
+        DependencyReason::TextureDictionaryParent => "a dictionary the textures fall through to",
+        DependencyReason::ManifestHdTexture => {
+            "the high-detail textures a manifest binds to the asset"
+        }
+        DependencyReason::HighDetailCompanion => {
+            "the high-detail companion, by filename convention"
+        }
+        DependencyReason::ManifestMapDataGroup => "a static bound the manifest names for the map",
+        DependencyReason::MapStemConvention { .. } => {
+            "a static bound named for the map, by filename convention"
+        }
+        DependencyReason::ManifestInterior => "a bound the manifest names for the interior",
     }
 }
 
 /// Where a convention bound sits against its map's streaming box, in the words `depends of` prints; `None` for any other edge.
-pub fn verdict(via: Via) -> Option<&'static str> {
+pub fn verdict(via: DependencyReason) -> Option<&'static str> {
     match via {
-        Via::MapStemConvention {
+        DependencyReason::MapStemConvention {
             inside_streaming_box: Some(true),
         } => Some("inside the map's streaming box"),
-        Via::MapStemConvention {
+        DependencyReason::MapStemConvention {
             inside_streaming_box: Some(false),
         } => Some("OUTSIDE the map's streaming box"),
-        Via::MapStemConvention {
+        DependencyReason::MapStemConvention {
             inside_streaming_box: None,
         } => Some("not cross-checked, a body did not read"),
         _ => None,

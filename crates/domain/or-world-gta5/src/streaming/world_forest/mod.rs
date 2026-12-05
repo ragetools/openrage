@@ -19,7 +19,7 @@ use glam::{Affine3A, Vec3};
 use or_world::streaming::{Children, Crossing, Forest, Level, MapBox, NodeId, NodeState, View};
 
 use crate::world_index::{tree, Map, WorldIndex, WorldSource};
-use read::{Placed, ReadMap, What};
+use read::{DrawnBy, Placed, ReadMap};
 
 /// The bit of a forest key that says it names an interior's entities, not a map's.
 const INTERIOR: u64 = 1 << 63;
@@ -77,10 +77,12 @@ pub fn request_of<'a>(index: &'a WorldIndex, map: &Map) -> Request<'a> {
 }
 
 /// Why a file gave the forest nothing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Unread {
     #[error("the archive that lists it gave no file")]
     Absent,
+    #[error("the file does not read as metadata: {0}")]
+    Unparsed(String),
     #[error("it does not read as a map")]
     NotAMap,
     #[error("one of its entities did not read, so a place among them names no one")]
@@ -126,15 +128,15 @@ pub enum Model {
 /// What draws the archetype named `archetype`; `None` where its archetype names no asset.
 pub fn model_of(index: &WorldIndex, archetype: u32) -> Option<Model> {
     match read::what_of(index, archetype, false) {
-        What::Model(files) => Some(Model::Files(files)),
-        What::Box(why) => Some(Model::Box(why)),
-        What::Interior | What::Nothing => None,
+        DrawnBy::Model(files) => Some(Model::Files(files)),
+        DrawnBy::Box(why) => Some(Model::Box(why)),
+        DrawnBy::Interior | DrawnBy::Nothing => None,
     }
 }
 
 /// Why a map is in the forest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Why {
+pub enum ForestReason {
     /// The view is within the box it streams by, and what asks for it holds.
     Own,
     /// It is the parent of this map, which is wanted.
@@ -145,7 +147,7 @@ pub enum Why {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Wanted<'a> {
     pub map: &'a Map,
-    pub why: Why,
+    pub why: ForestReason,
 }
 
 /// An interior whose entities a view brought in or could not.
@@ -316,7 +318,11 @@ impl<'a> WorldForest<'a> {
     }
 
     /// The maps `view` wants under `state`, by their place in the index, each with why and how far its entities stand from the eye: those whose box the view is within and that something asks for, and their parents.
-    fn wanted(&self, view: &View, state: &WorldState) -> BTreeMap<u32, (&'a Map, Why, f32)> {
+    fn wanted(
+        &self,
+        view: &View,
+        state: &WorldState,
+    ) -> BTreeMap<u32, (&'a Map, ForestReason, f32)> {
         let index = self.index;
         let groups = index.state_groups();
         // ⚠ A box is grown along each axis and the tree asks by a circle: the circle about the
@@ -334,7 +340,7 @@ impl<'a> WorldForest<'a> {
             if let Some(at) = index.place_of_map(map.hash).filter(|_| map.read && asked) {
                 let (min, max) = boxes.entities;
                 let away = view.eye.distance(view.eye.clamp(min, max));
-                wanted.insert(at, (map, Why::Own, away));
+                wanted.insert(at, (map, ForestReason::Own, away));
             }
         }
         let own: Vec<(&Map, f32)> = (wanted.values())
@@ -347,7 +353,7 @@ impl<'a> WorldForest<'a> {
                 .and_then(|parent| Some((index.place_of_map(parent.hash)?, parent)))
                 .filter(|(at, _)| !wanted.contains_key(at))
             {
-                wanted.insert(at, (parent, Why::ParentOf(child.hash), away));
+                wanted.insert(at, (parent, ForestReason::ParentOf(child.hash), away));
                 child = parent;
             }
         }
@@ -396,7 +402,7 @@ impl<'a> WorldForest<'a> {
         let mut now = BTreeSet::new();
         for (map, why, _) in wanted.into_values() {
             if let Some(refused) = self.refused.get(&map.hash) {
-                out.unread.push((map, *refused));
+                out.unread.push((map, refused.clone()));
                 continue;
             }
             let Some(held) = self.held.get(&map.hash) else {
@@ -459,7 +465,7 @@ impl<'a> WorldForest<'a> {
                 out.interiors.push(at);
                 continue;
             }
-            let read = match self.refused_interiors.get(&at.archetype).copied() {
+            let read = match self.refused_interiors.get(&at.archetype).cloned() {
                 Some(refused) => Err(refused),
                 None if at.entity >= MOST_KEYED => Err(Unread::NotKeyed),
                 None => read::interior(
@@ -471,7 +477,7 @@ impl<'a> WorldForest<'a> {
                 )
                 .inspect_err(|refused| {
                     tracing::warn!(archetype = at.archetype, why = %refused, "an interior gave the forest nothing");
-                    self.refused_interiors.insert(at.archetype, *refused);
+                    self.refused_interiors.insert(at.archetype, refused.clone());
                 }),
             };
             match read {
@@ -514,9 +520,9 @@ impl<'a> WorldForest<'a> {
         // A box waits for nothing, and an interior's instance has no model of its own.
         let state = |id: NodeId| match placed(id) {
             Some(placed) => match placed.what_at(hour) {
-                What::Model(_) => ready(placed.archetype),
-                What::Box(_) => NodeState::Ready,
-                What::Interior | What::Nothing => NodeState::Absent,
+                DrawnBy::Model(_) => ready(placed.archetype),
+                DrawnBy::Box(_) => NodeState::Ready,
+                DrawnBy::Interior | DrawnBy::Nothing => NodeState::Absent,
             },
             None => NodeState::Absent,
         };
@@ -532,9 +538,9 @@ impl<'a> WorldForest<'a> {
                 continue;
             };
             let model = match placed.what_at(hour) {
-                What::Model(files) => Model::Files(files),
-                What::Box(why) => Model::Box(why),
-                What::Interior | What::Nothing => continue,
+                DrawnBy::Model(files) => Model::Files(files),
+                DrawnBy::Box(why) => Model::Box(why),
+                DrawnBy::Interior | DrawnBy::Nothing => continue,
             };
             let within = interiors.get(&id.0).map(|(at, _)| *at);
             out.instances.push(Instance {

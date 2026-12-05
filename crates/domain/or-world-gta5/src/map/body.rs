@@ -9,7 +9,7 @@
 use std::any::Any;
 use std::sync::Arc;
 
-use crate::world_forest::read::{self, Placed, ReadMap, What};
+use crate::world_forest::read::{self, DrawnBy, Placed, ReadMap};
 use crate::world_forest::{self, NoModel, Unread};
 use crate::world_index::{self, Map};
 use crate::MapData;
@@ -86,7 +86,7 @@ fn grass_drawn(world: &world_index::WorldIndex, beside: &mut Beside) -> Vec<f32>
     let stated = beside.grass.len();
     let draws = |list: &crate::grass::GrassList| {
         let what = read::what_of(world, list.archetype, false);
-        matches!(what, What::Model(_)) && list.archetype != 0
+        matches!(what, DrawnBy::Model(_)) && list.archetype != 0
     };
     beside.grass.retain(draws);
     beside.lists += (stated - beside.grass.len()) as u32;
@@ -146,11 +146,11 @@ impl Body {
 }
 
 /// What draws an entity that is `what`, named `archetype`.
-fn draws_of(what: &What, archetype: u32) -> Draws {
+fn draws_of(what: &DrawnBy, archetype: u32) -> Draws {
     match what {
-        What::Model(_) => Draws::Model(AssetKey(u64::from(archetype))),
-        What::Box(_) => Draws::StandIn,
-        What::Interior | What::Nothing => Draws::Nothing,
+        DrawnBy::Model(_) => Draws::Model(AssetKey(u64::from(archetype))),
+        DrawnBy::Box(_) => Draws::StandIn,
+        DrawnBy::Interior | DrawnBy::Nothing => Draws::Nothing,
     }
 }
 
@@ -204,10 +204,10 @@ impl MapBody for Body {
                 continue;
             };
             let (model, boxed) = match placed.what {
-                What::Model(_) => (AssetKey(u64::from(placed.archetype)), 0),
-                What::Box(NoModel::Unnamed) => (BOX, BOXED_UNNAMED),
-                What::Box(NoModel::Undeclared) => (BOX, BOXED_UNDECLARED),
-                What::Interior | What::Nothing => continue,
+                DrawnBy::Model(_) => (AssetKey(u64::from(placed.archetype)), 0),
+                DrawnBy::Box(NoModel::Unnamed) => (BOX, BOXED_UNNAMED),
+                DrawnBy::Box(NoModel::Undeclared) => (BOX, BOXED_UNDECLARED),
+                DrawnBy::Interior | DrawnBy::Nothing => continue,
             };
             let m = &placed.to_world.matrix3;
             let t = placed.to_world.translation;
@@ -361,7 +361,8 @@ impl Gta5World {
         bytes: &[u8],
     ) -> Result<Arc<dyn MapBody>, WorldError> {
         let (_, of) = map_of(index, map)?;
-        let root = world_index::parse(bytes).ok_or_else(|| unread(&of.logical, Unread::NotAMap))?;
+        let root = world_index::parse(bytes)
+            .map_err(|e| unread(&of.logical, Unread::Unparsed(e.to_string())))?;
         self.body_of(index, map, &root)
     }
 
@@ -376,7 +377,8 @@ impl Gta5World {
     ) -> Result<(OwnMap, Arc<dyn MapBody>), WorldError> {
         let linked = linked(index)?;
         let refused = |why: Unread| unread(source, why);
-        let root = world_index::parse(bytes).ok_or_else(|| refused(Unread::NotAMap))?;
+        let root =
+            world_index::parse(bytes).map_err(|e| refused(Unread::Unparsed(e.to_string())))?;
         let data = MapData::new(&root).ok_or_else(|| refused(Unread::NotAMap))?;
         let of = Map {
             name: source.to_owned(),
@@ -455,7 +457,7 @@ impl Gta5World {
     /// The file of `map` as its value tree, read from the archive that lists it.
     fn tree_of(&self, map: &Map) -> Result<or_io::meta::MetaInstance, Unread> {
         let bytes = (self.source.open(map.archive, &map.logical)).ok_or(Unread::Absent)?;
-        world_index::parse(&bytes).ok_or(Unread::NotAMap)
+        world_index::parse(&bytes).map_err(|e| Unread::Unparsed(e.to_string()))
     }
 }
 
@@ -477,7 +479,7 @@ mod tests {
             archetype: 0,
             guid: 1,
             to_world: glam::Affine3A::IDENTITY,
-            what: What::Nothing,
+            what: DrawnBy::Nothing,
             hours: or_world::model::EVERY_HOUR,
             drawn: GRASS_DRAWN,
         };

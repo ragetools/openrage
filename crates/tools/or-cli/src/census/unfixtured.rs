@@ -394,7 +394,7 @@ fn census_file(census: &mut Census, logical: &str, data: &[u8]) {
             }
             Err(_) => census.files_refused += 1,
         },
-        "ydr" | "ydd" | "yft" => match crate::target_of(&path, data) {
+        "ydr" | "ydd" | "yft" => match or_io::gta5::formats::target_of_path(&path, data) {
             Generation::Gen9 => census_at::<Gen9>(census, logical, &ext, data),
             _ => census_at::<Gen8>(census, logical, &ext, data),
         },

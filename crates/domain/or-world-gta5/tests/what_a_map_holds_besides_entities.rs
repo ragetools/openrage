@@ -161,7 +161,7 @@ struct Grass {
 
 impl Grass {
     fn fold(&mut self, path: &str, bytes: &[u8]) {
-        let Some(root) = or_world_gta5::world_index::parse(bytes) else {
+        let Ok(root) = or_world_gta5::world_index::parse(bytes) else {
             return;
         };
         let Some(data) = or_world_gta5::MapData::new(&root) else {

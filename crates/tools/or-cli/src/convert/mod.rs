@@ -10,18 +10,12 @@ use tracing::error;
 use or_io::audio_world_sectors::{AudSector, AudioWorldSectors};
 use or_io::cache_loader::CacheFile;
 use or_io::container::resource::ResourceType;
-use or_io::decl::{Gen8, Gen9};
 use or_io::distant_lights::DistantLights;
 use or_io::gta5::data::water::CWaterData;
 use or_io::gta5::data::world_dat::WorldDat;
-use or_io::gta5::drawable::DrawableTarget;
 use or_io::gta5::pose_db::PoseMatcherDatabase;
 use or_io::gta5::text::Gxt2;
-use or_io::gta5::{
-    CNavMesh, CPathRegion, CVehicleRecording, CharacterCloth, CrClipDictionary,
-    CrExpressionsDictionary, CrFrameFilterDictionary, File, FwWaypointRecordingRoute, GtaDrawable,
-    GtaFragType, PgDictionary, PhBoundAny, PtxFxList,
-};
+use or_io::gta5::File;
 use or_io::height_map::HeightMap;
 use or_io::mrf::MvNetworkDef;
 use or_io::nav_precalc::NavPrecalc;
@@ -29,11 +23,6 @@ use or_io::social_club_metadata::SocialClubMetadata;
 use or_io::water_map::WaterMap;
 use or_io::world_blanket::WorldBlanket;
 use or_io::Generation;
-
-use crate::format_summary::{
-    animation_count, bound_header, effect_names, entries_of, fragment_bones, has_models,
-};
-use crate::texture::Listing;
 
 mod batch;
 mod info;
@@ -217,6 +206,72 @@ pub(super) fn resave_dat_table(subject: Subject, data: &[u8]) -> Result<Vec<u8>,
     .map_err(|e| e.to_string())
 }
 
+/// `input` of `subject`, read and saved back in OpenRage's canonical form, at the target its own RSC7 version names.
+pub(super) fn resave(subject: Subject, input: &[u8]) -> Result<Vec<u8>, String> {
+    let ext = match subject {
+        unread @ Subject::Resource(ResourceType::Ypm) => return Err(no_reader(unread)),
+        // ⚠ `.ysc` reads and has no writer, deliberately: nothing here can
+        // author bytecode, so a writer would only echo what the reader just
+        // read. See `or_io::gta5::script`.
+        readonly @ (Subject::Fxc | Subject::Resource(ResourceType::Ysc)) => {
+            return Err(no_writer(readonly))
+        }
+        Subject::Resource(resource) => resource.extension(),
+        Subject::Gxt2 => Gxt2::EXTENSION,
+        Subject::Ypdb => {
+            return PoseMatcherDatabase::from_bytes(input)
+                .map_err(|e| format!("Failed to parse YPDB: {e}"))?
+                .to_bytes()
+                .map_err(|e| format!("Failed to write YPDB: {e}"))
+        }
+        Subject::HeightMap => {
+            return HeightMap::from_bytes(input)
+                .and_then(|map| map.to_bytes())
+                .map_err(|e| e.to_string())
+        }
+        Subject::DistantLights => {
+            return DistantLights::from_bytes(input)
+                .and_then(|lights| lights.to_bytes())
+                .map_err(|e| e.to_string())
+        }
+        Subject::WaterMap => {
+            return WaterMap::from_bytes(input)
+                .and_then(|map| map.to_bytes())
+                .map_err(|e| e.to_string())
+        }
+        Subject::WaterData => {
+            return CWaterData::open(input)
+                .and_then(|water| water.save())
+                .map_err(|e| e.to_string())
+        }
+        Subject::WorldBlanket => {
+            return WorldBlanket::from_bytes(input)
+                .and_then(|blanket| blanket.to_bytes())
+                .map_err(|e| e.to_string())
+        }
+        Subject::NavPrecalc => {
+            return NavPrecalc::from_bytes(input)
+                .and_then(|precalc| precalc.to_bytes())
+                .map_err(|e| e.to_string())
+        }
+        Subject::Mrf => {
+            return MvNetworkDef::from_bytes(input)
+                .and_then(|network| network.to_bytes())
+                .map_err(|e| e.to_string())
+        }
+        Subject::CacheFile | Subject::SocialClubMetadata | Subject::AudioWorldSectors => {
+            return resave_dat_table(subject, input)
+        }
+    };
+    let label = subject.label();
+    let asset =
+        or_io::from_bytes_as(input, ext).map_err(|e| format!("Failed to parse {label}: {e}"))?;
+    tracing::info!(ext, edition = asset.target().edition_label(), "Parsed");
+    asset
+        .to_bytes()
+        .map_err(|e| format!("Failed to write {label}: {e}"))
+}
+
 fn cmd_convert(input: &Path, output: &Path) -> Result<(), String> {
     let t_total = Instant::now();
 
@@ -240,75 +295,9 @@ fn cmd_convert(input: &Path, output: &Path) -> Result<(), String> {
     let t_read_file = t0.elapsed();
     println!("Input size: {} bytes", input_data.len());
 
-    let enhanced = resource_type.target(&input_data).is_gen9();
-    let output_data = match resource_type {
-        Subject::Resource(ResourceType::Ytd) => convert_ytd(input, &input_data)?,
-        Subject::Resource(ResourceType::Ydr) if enhanced => convert_ydr::<Gen9>(&input_data)?,
-        Subject::Resource(ResourceType::Ydr) => convert_ydr::<Gen8>(&input_data)?,
-        Subject::Resource(ResourceType::Ydd) if enhanced => convert_ydd::<Gen9>(&input_data)?,
-        Subject::Resource(ResourceType::Ydd) => convert_ydd::<Gen8>(&input_data)?,
-        Subject::Resource(ResourceType::Yft) if enhanced => convert_yft::<Gen9>(&input_data)?,
-        Subject::Resource(ResourceType::Yft) => convert_yft::<Gen8>(&input_data)?,
-        Subject::Resource(ResourceType::Ypt) if enhanced => convert_ypt::<Gen9>(&input_data)?,
-        Subject::Resource(ResourceType::Ypt) => convert_ypt::<Gen8>(&input_data)?,
-        Subject::Resource(ResourceType::Ybn) => convert_ybn(&input_data)?,
-        Subject::Resource(ResourceType::Yld) => convert_yld(&input_data)?,
-        Subject::Resource(ResourceType::Ycd) => convert_ycd(&input_data)?,
-        Subject::Resource(ResourceType::Yed) => convert_yed(&input_data)?,
-        Subject::Resource(ResourceType::Yfd) => convert_yfd(&input_data)?,
-        Subject::Resource(ResourceType::Ybd) => convert_ybd(&input_data)?,
-        Subject::Resource(ResourceType::Ynd) => CPathRegion::from_bytes(&input_data)
-            .map_err(|e| format!("Failed to parse YND: {}", e))?
-            .to_bytes()
-            .map_err(|e| format!("Failed to write YND: {}", e))?,
-        Subject::Resource(ResourceType::Ynv) => CNavMesh::from_bytes(&input_data)
-            .map_err(|e| format!("Failed to parse YNV: {}", e))?
-            .to_bytes()
-            .map_err(|e| format!("Failed to write YNV: {}", e))?,
-        Subject::Resource(ResourceType::Yvr) => CVehicleRecording::from_bytes(&input_data)
-            .map_err(|e| format!("Failed to parse YVR: {}", e))?
-            .to_bytes()
-            .map_err(|e| format!("Failed to write YVR: {}", e))?,
-        Subject::Resource(ResourceType::Ywr) => FwWaypointRecordingRoute::from_bytes(&input_data)
-            .map_err(|e| format!("Failed to parse YWR: {}", e))?
-            .to_bytes()
-            .map_err(|e| format!("Failed to write YWR: {}", e))?,
-        unread @ Subject::Resource(ResourceType::Ypm) => {
-            return Err(no_reader(unread));
-        }
-        Subject::Gxt2 => convert_gxt2(input, &input_data)?,
-        Subject::Ypdb => convert_ypdb(input, &input_data)?,
-        Subject::HeightMap => HeightMap::from_bytes(&input_data)
-            .and_then(|map| map.to_bytes())
-            .map_err(|e| e.to_string())?,
-        Subject::DistantLights => DistantLights::from_bytes(&input_data)
-            .and_then(|lights| lights.to_bytes())
-            .map_err(|e| e.to_string())?,
-        Subject::WaterMap => WaterMap::from_bytes(&input_data)
-            .and_then(|map| map.to_bytes())
-            .map_err(|e| e.to_string())?,
-        Subject::WaterData => CWaterData::open(&input_data)
-            .and_then(|water| water.save())
-            .map_err(|e| e.to_string())?,
-        Subject::WorldBlanket => WorldBlanket::from_bytes(&input_data)
-            .and_then(|blanket| blanket.to_bytes())
-            .map_err(|e| e.to_string())?,
-        Subject::NavPrecalc => NavPrecalc::from_bytes(&input_data)
-            .and_then(|precalc| precalc.to_bytes())
-            .map_err(|e| e.to_string())?,
-        Subject::Mrf => MvNetworkDef::from_bytes(&input_data)
-            .and_then(|network| network.to_bytes())
-            .map_err(|e| e.to_string())?,
-        Subject::CacheFile | Subject::SocialClubMetadata | Subject::AudioWorldSectors => {
-            resave_dat_table(resource_type, &input_data)?
-        }
-        // ⚠ `.ysc` reads and has no writer, deliberately: nothing here can
-        // author bytecode, so a writer would only echo what the reader just
-        // read. See `or_io::gta5::script`.
-        readonly @ (Subject::Fxc | Subject::Resource(ResourceType::Ysc)) => {
-            return Err(no_writer(readonly))
-        }
-    };
+    let t0 = Instant::now();
+    let output_data = resave(resource_type, &input_data)?;
+    let t_resave = t0.elapsed();
 
     println!("Output size: {} bytes", output_data.len());
 
@@ -332,6 +321,7 @@ fn cmd_convert(input: &Path, output: &Path) -> Result<(), String> {
     println!();
     println!("Timing:");
     print_step_timing("read file", t_read_file);
+    print_step_timing("resave", t_resave);
     print_step_timing("write file", t_write_file);
     print_step_timing("verify", t_verify);
     print_step_timing("total", t_total.elapsed());
@@ -342,286 +332,9 @@ fn cmd_convert(input: &Path, output: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn convert_ytd(path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
-    let t0 = Instant::now();
-    let dict =
-        Listing::from_bytes(path, data).map_err(|e| format!("Failed to parse YTD: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        texture_count = dict.textures().len(),
-        "Parsed texture dictionary"
-    );
-
-    let t_write = Instant::now();
-    let output = dict
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YTD: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_ydr<T: DrawableTarget>(data: &[u8]) -> Result<Vec<u8>, String>
-where
-    GtaDrawable<T>: File,
-{
-    let t0 = Instant::now();
-    let drawable =
-        GtaDrawable::<T>::from_bytes(data).map_err(|e| format!("Failed to parse YDR: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(name = %drawable.name, has_geometry = has_models(&drawable), "Parsed drawable");
-
-    let t_write = Instant::now();
-    let output = drawable
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YDR: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_ydd<T: DrawableTarget>(data: &[u8]) -> Result<Vec<u8>, String>
-where
-    PgDictionary<GtaDrawable<T>>: File,
-{
-    let t0 = Instant::now();
-    let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(data)
-        .map_err(|e| format!("Failed to parse YDD: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        drawable_count = dict.entries.len(),
-        with_geometry = entries_of(&dict).filter(|(_, d)| has_models(d)).count(),
-        "Parsed drawable dictionary"
-    );
-
-    let t_write = Instant::now();
-    let output = dict
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YDD: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_yft<T: DrawableTarget>(data: &[u8]) -> Result<Vec<u8>, String>
-where
-    GtaFragType<T>: File,
-{
-    let t0 = Instant::now();
-    let frag =
-        GtaFragType::<T>::from_bytes(data).map_err(|e| format!("Failed to parse YFT: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        name = %frag.tune_name,
-        drawables = frag.drawables().len(),
-        bones = fragment_bones(&frag),
-        physics_children = frag.child_count(),
-        "Parsed fragment"
-    );
-
-    let t_write = Instant::now();
-    let output = frag
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YFT: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_ybn(data: &[u8]) -> Result<Vec<u8>, String> {
-    let t0 = Instant::now();
-    let bound = PhBoundAny::from_bytes(data).map_err(|e| format!("Failed to parse YBN: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        bound_type = ?bound_header(&bound).r#type,
-        "Parsed physics bound"
-    );
-
-    let t_write = Instant::now();
-    let output = bound
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YBN: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_yld(data: &[u8]) -> Result<Vec<u8>, String> {
-    let t0 = Instant::now();
-    let dict = PgDictionary::<CharacterCloth>::from_bytes(data)
-        .map_err(|e| format!("Failed to parse YLD: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(cloth_count = dict.entries.len(), "Parsed cloth dictionary");
-
-    let t_write = Instant::now();
-    let output = dict
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YLD: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_yed(data: &[u8]) -> Result<Vec<u8>, String> {
-    let t0 = Instant::now();
-    let dict = CrExpressionsDictionary::from_bytes(data)
-        .map_err(|e| format!("Failed to parse YED: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        expression_count = dict.entries.len(),
-        "Parsed expression dictionary"
-    );
-
-    let t_write = Instant::now();
-    let output = dict
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YED: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_yfd(data: &[u8]) -> Result<Vec<u8>, String> {
-    let t0 = Instant::now();
-    let dict = CrFrameFilterDictionary::from_bytes(data)
-        .map_err(|e| format!("Failed to parse YFD: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        filter_count = dict.entries.len(),
-        "Parsed frame filter dictionary"
-    );
-
-    let t_write = Instant::now();
-    let output = dict
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YFD: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_ybd(data: &[u8]) -> Result<Vec<u8>, String> {
-    let dict = PgDictionary::<PhBoundAny>::from_bytes(data)
-        .map_err(|e| format!("Failed to parse YBD: {e}"))?;
-    println!("  {} bounds", dict.entries.len());
-    dict.to_bytes()
-        .map_err(|e| format!("Failed to write YBD: {e}"))
-}
-
-fn convert_ypdb(_path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
-    let t0 = Instant::now();
-    let db = PoseMatcherDatabase::from_bytes(data)
-        .map_err(|e| format!("Failed to parse YPDB: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        sample_count = db.samples.len(),
-        "Parsed pose matcher database"
-    );
-
-    let t_write = Instant::now();
-    let output = db
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YPDB: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_ycd(data: &[u8]) -> Result<Vec<u8>, String> {
-    let t0 = Instant::now();
-    let dict =
-        CrClipDictionary::from_bytes(data).map_err(|e| format!("Failed to parse YCD: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        clip_count = or_anim::clip::clips(&dict).count(),
-        animation_count = animation_count(&dict),
-        "Parsed clip dictionary"
-    );
-
-    let t_write = Instant::now();
-    let output = dict
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YCD: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_ypt<T: DrawableTarget>(data: &[u8]) -> Result<Vec<u8>, String>
-where
-    PtxFxList<T>: File,
-{
-    let t0 = Instant::now();
-    let list =
-        PtxFxList::<T>::from_bytes(data).map_err(|e| format!("Failed to parse YPT: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(
-        effect_count = effect_names(&list).len(),
-        has_texture_dictionary = list.texture_dict.is_some(),
-        has_drawable_dictionary = list.model_dict.is_some(),
-        "Parsed particle effects"
-    );
-
-    let t_write = Instant::now();
-    let output = list
-        .to_bytes()
-        .map_err(|e| format!("Failed to write YPT: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
-fn convert_gxt2(_path: &Path, data: &[u8]) -> Result<Vec<u8>, String> {
-    // GXT2 is a plain binary blob (not RSC7), so there's no decompress step.
-    let t0 = Instant::now();
-    let table = Gxt2::from_bytes(data).map_err(|e| format!("Failed to parse GXT2: {}", e))?;
-    let t_parse = t0.elapsed();
-
-    tracing::info!(entry_count = table.len(), "Parsed global text table");
-
-    let t_write = Instant::now();
-    let output = table
-        .to_bytes()
-        .map_err(|e| format!("Failed to write GXT2: {}", e))?;
-    let t_write = t_write.elapsed();
-
-    print_convert_timing(Duration::ZERO, t_parse, t_write);
-    Ok(output)
-}
-
 fn print_step_timing(label: &str, duration: Duration) {
     let ms = duration.as_secs_f64() * 1000.0;
     println!("  {:<14} {:>8.1}ms", label, ms);
-}
-
-fn print_convert_timing(decompress: Duration, parse: Duration, write: Duration) {
-    println!("  Step timing:");
-    print_step_timing("  decompress", decompress);
-    print_step_timing("  parse", parse);
-    print_step_timing("  serialize", write);
-    print_step_timing("  subtotal", decompress + parse + write);
 }
 
 fn take_json_flag(args: &[String]) -> (bool, Vec<&String>) {
@@ -790,6 +503,9 @@ pub fn run(args: &[String]) -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use or_io::decl::Gen9;
+    use or_io::gta5::{CVehicleRecording, FwWaypointRecordingRoute, GtaDrawable, GtaFragType};
+    use or_io::gta5::{PgDictionary, PtxFxList};
 
     #[test]
     fn a_vehicle_and_a_waypoint_recording_report_convert_and_verify() {
@@ -835,6 +551,36 @@ mod tests {
             let out = dir.path().join(format!("b.{ext}"));
             cmd_convert(&path, &out).expect("convert round-trips");
             assert_eq!(fs::read(&out).expect("converted"), bytes, "{ext}");
+        }
+    }
+
+    /// A resave keeps the layout the file's own RSC7 version names, Legacy or Enhanced.
+    #[test]
+    fn a_resave_keeps_each_target_s_layout() {
+        use or_io::decl::Gen8;
+        use or_io::gta5::gen8::GrcTexture;
+        use or_io::gta5::gen9::GrcTextureG9;
+        for (ext, bytes) in [
+            ("ydr", GtaDrawable::<Gen8>::default().to_bytes()),
+            ("ydr", GtaDrawable::<Gen9>::default().to_bytes()),
+            (
+                "ydd",
+                PgDictionary::<GtaDrawable<Gen8>>::default().to_bytes(),
+            ),
+            (
+                "ydd",
+                PgDictionary::<GtaDrawable<Gen9>>::default().to_bytes(),
+            ),
+            ("yft", GtaFragType::<Gen8>::default().to_bytes()),
+            ("yft", GtaFragType::<Gen9>::default().to_bytes()),
+            ("ypt", PtxFxList::<Gen8>::default().to_bytes()),
+            ("ypt", PtxFxList::<Gen9>::default().to_bytes()),
+            ("ytd", PgDictionary::<GrcTexture>::default().to_bytes()),
+            ("ytd", PgDictionary::<GrcTextureG9>::default().to_bytes()),
+        ] {
+            let bytes = bytes.expect("saves");
+            let subject = Subject::from_extension(Path::new(&format!("a.{ext}"))).expect("known");
+            assert_eq!(resave(subject, &bytes).as_deref(), Ok(&bytes[..]), "{ext}");
         }
     }
 

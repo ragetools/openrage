@@ -18,7 +18,9 @@ use or_io::meta::instance::value::HashedString;
 use or_io::meta::{MetaInstance, Value};
 use or_title::vfs::{build_mounted_game, DlcCutoff};
 use or_title::{GtaInstall, MountedGame};
-use or_world_gta5::{ArchetypeAssetIndex, Catalogue, InstallTables, Kind, ModelContents, Via};
+use or_world_gta5::{
+    ArchetypeAssetIndex, Catalogue, DependencyReason, InstallTables, Kind, ModelContents,
+};
 
 fn hash(name: &str) -> u32 {
     or_io::string_hash(name.as_bytes())
@@ -178,7 +180,7 @@ fn a_model_body_settles_its_collision_and_its_dictionary_entries() {
 
     let tables = InstallTables::default();
     let resolver = Resolver::new(&catalogue, &index, &tables).reading(&contents);
-    let edge = |archetype: &str, via: Via| {
+    let edge = |archetype: &str, via: DependencyReason| {
         let set = resolver.of_archetype(hash(archetype)).expect("declared");
         set.edges
             .into_iter()
@@ -186,7 +188,7 @@ fn a_model_body_settles_its_collision_and_its_dictionary_entries() {
             .expect("the edge")
     };
 
-    let solid = edge("prop_solid", Via::ArchetypePhysicsDictionary);
+    let solid = edge("prop_solid", DependencyReason::ArchetypePhysicsDictionary);
     assert_eq!(solid.name, hash("model_types"));
     assert!(
         matches!(&solid.found, Found::Entry(p) if p.ends_with("prop_solid.ydr")),
@@ -194,17 +196,17 @@ fn a_model_body_settles_its_collision_and_its_dictionary_entries() {
         solid.found
     );
     assert_eq!(
-        edge("prop_hollow", Via::ArchetypePhysicsDictionary).found,
+        edge("prop_hollow", DependencyReason::ArchetypePhysicsDictionary).found,
         Found::Missing,
         "a model with no bound of its own leaves the collision unresolved"
     );
 
     assert!(matches!(
-        &edge("prop_in", Via::ArchetypeAsset).found,
+        &edge("prop_in", DependencyReason::ArchetypeAsset).found,
         Found::Entry(p) if p.ends_with("pack.ydd")
     ));
     assert_eq!(
-        edge("prop_gone", Via::ArchetypeAsset).found,
+        edge("prop_gone", DependencyReason::ArchetypeAsset).found,
         Found::Missing,
         "a `.ydd` that does not hold the entry does not resolve it"
     );
@@ -249,7 +251,7 @@ fn an_archetype_whose_asset_is_only_a_bound_resolves_to_that_bound() {
     let physics = set
         .edges
         .iter()
-        .find(|e| e.via == Via::ArchetypePhysicsDictionary)
+        .find(|e| e.via == DependencyReason::ArchetypePhysicsDictionary)
         .expect("the edge");
     assert_eq!(physics.name, hash("names_no_file"));
     assert!(
@@ -318,7 +320,10 @@ fn a_maps_static_bounds_resolve_through_its_manifest_group() {
         stated.iter().map(|b| hash(b)).collect::<Vec<_>>(),
         "every bound the group states, in its order"
     );
-    assert!(set.edges.iter().all(|e| e.via == Via::ManifestMapDataGroup));
+    assert!(set
+        .edges
+        .iter()
+        .all(|e| e.via == DependencyReason::ManifestMapDataGroup));
     assert_eq!(set.resolved(), 2);
     assert!(
         !set.edges[2].is_resolved(),
@@ -407,7 +412,7 @@ fn a_non_group_maps_static_bounds_resolve_by_filename_stem() {
     assert_eq!(unread.resolved(), stem.len());
     assert!(unread.edges.iter().all(|e| !e.via.is_stated()
         && e.via
-            == Via::MapStemConvention {
+            == DependencyReason::MapStemConvention {
                 inside_streaming_box: None
             }));
 
@@ -428,7 +433,7 @@ fn a_non_group_maps_static_bounds_resolve_by_filename_stem() {
     ] {
         assert_eq!(
             verdict(bound),
-            Via::MapStemConvention {
+            DependencyReason::MapStemConvention {
                 inside_streaming_box: Some(inside)
             },
             "{bound}"
@@ -445,7 +450,7 @@ fn a_non_group_maps_static_bounds_resolve_by_filename_stem() {
             .iter()
             .map(|e| (e.via, e.name))
             .collect::<Vec<_>>(),
-        vec![(Via::ManifestMapDataGroup, hash("m_group_0"))],
+        vec![(DependencyReason::ManifestMapDataGroup, hash("m_group_0"))],
         "a group map's bounds are the manifest's, not its stem's"
     );
 }
@@ -496,7 +501,9 @@ fn an_interior_archetypes_bounds_resolve_through_the_manifest() {
         "every bound the manifest states for the interior, in its order: {:#?}",
         set.edges
     );
-    assert!(bounds.iter().all(|e| e.via == Via::ManifestInterior));
+    assert!(bounds
+        .iter()
+        .all(|e| e.via == DependencyReason::ManifestInterior));
     assert_eq!(bounds.iter().filter(|e| e.is_resolved()).count(), 2);
     assert!(
         !bounds[2].is_resolved(),
@@ -565,10 +572,10 @@ fn an_export_writes_the_whole_set_with_a_manifest() {
         );
     }
     for via in [
-        Via::ArchetypeAsset,
-        Via::ArchetypeTextureDictionary,
-        Via::ArchetypePhysicsDictionary,
-        Via::DeclaringTypeFile,
+        DependencyReason::ArchetypeAsset,
+        DependencyReason::ArchetypeTextureDictionary,
+        DependencyReason::ArchetypePhysicsDictionary,
+        DependencyReason::DeclaringTypeFile,
     ] {
         assert!(
             manifest.contains(&format!("\t{via:?}\t")),
@@ -712,7 +719,7 @@ fn a_real_install_resolves_what_its_type_files_declare() {
 
     // Every archetype comes from a type file the mount just read, so this
     // route resolving anything less than all of it is a catalogue defect.
-    let declaring = census.coverage_via(Via::DeclaringTypeFile);
+    let declaring = census.coverage_via(DependencyReason::DeclaringTypeFile);
     assert_eq!(
         declaring.unresolved(),
         0,

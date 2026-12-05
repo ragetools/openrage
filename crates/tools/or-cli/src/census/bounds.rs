@@ -685,7 +685,7 @@ fn survey(
 
 fn harvest(census: &mut Census, ext: &str, logical: &str, data: &[u8]) -> bool {
     let path = PathBuf::from(logical);
-    match crate::target_of(&path, data) {
+    match or_io::gta5::formats::target_of_path(&path, data) {
         Generation::Gen9 => harvest_at::<Gen9>(census, ext, logical, data),
         _ => harvest_at::<Gen8>(census, ext, logical, data),
     }

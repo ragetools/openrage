@@ -19,7 +19,7 @@ use or_io::decl::File as _;
 use or_io::gta5::PhBoundAny;
 use or_world::collision::{BoundCollider, CollisionError, CollisionSet, GroundProbe, Hit};
 
-use crate::archetype_assets::Via;
+use crate::archetype_assets::DependencyReason;
 use crate::collision::bound_collider;
 use crate::world_index::{Bound, BoundAt, Carrier, WorldIndex, WorldSource};
 
@@ -137,7 +137,8 @@ impl<'a> WorldCollision<'a> {
         let by_box = index.bounds_near_column(x, y, radius);
         let boxless = index.boxless_bounds_near_column(x, y, radius);
         let of_an_interior = |found: &BoundAt<'_>| {
-            let interior = |carrier: &Carrier| matches!(carrier.via, Via::ManifestInterior);
+            let interior =
+                |carrier: &Carrier| matches!(carrier.via, DependencyReason::ManifestInterior);
             found.carriers.iter().all(interior)
         };
         // ⚠ Neither list holds a file an interior alone carries: the box such a file states is

@@ -851,7 +851,7 @@ pub fn held_to_its_mount(mount: &dyn Fn() -> MountedGame, root: &Path, file: &Pa
     for map in index.maps() {
         for carried in index.bounds_of_map(map.hash) {
             // An interior's bound states its box about the interior, which is no position.
-            if carried.via == crate::Via::ManifestInterior {
+            if carried.via == crate::DependencyReason::ManifestInterior {
                 continue;
             }
             let Some(bound) = carried.bound else { continue };

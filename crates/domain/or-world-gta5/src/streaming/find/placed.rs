@@ -214,7 +214,7 @@ pub fn placements_of(
                 let bytes = (source.open(map.archive, &map.logical)).ok_or(Unread::NoFile)?;
                 maps_read += 1;
                 bytes_read += bytes.len() as u64;
-                let root = parse(&bytes).ok_or(Unread::NotAMap)?;
+                let root = parse(&bytes).map_err(|_| Unread::NotAMap)?;
                 let data = MapData::new(&root).ok_or(Unread::NotAMap)?;
                 Ok(stood_in(&data, model))
             });
@@ -257,7 +257,7 @@ pub fn place_maps(
 ) -> usize {
     let mut unread = 0;
     for map in world.maps().iter().filter(|map| map.read) {
-        let root = (source.open(map.archive, &map.logical)).and_then(|bytes| parse(&bytes));
+        let root = (source.open(map.archive, &map.logical)).and_then(|bytes| parse(&bytes).ok());
         match root.as_ref().and_then(MapData::new) {
             Some(data) => index.add(&data),
             None => unread += 1,

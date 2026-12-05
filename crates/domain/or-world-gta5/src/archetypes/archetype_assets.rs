@@ -6,9 +6,9 @@ use crate::{AssetType, MapTypes};
 
 /// Why an edge is in a dependency set, so a caller exporting an asset can
 /// tell which dependencies a file states and which this crate infers
-/// ([`Via::is_stated`]).
+/// ([`DependencyReason::is_stated`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Via {
+pub enum DependencyReason {
     /// `assetName`, with `assetType` saying which family.
     ArchetypeAsset,
     ArchetypeTextureDictionary,
@@ -35,12 +35,12 @@ pub enum Via {
     ManifestInterior,
 }
 
-impl Via {
+impl DependencyReason {
     /// Whether a file states this edge, as against this crate inferring it.
     pub fn is_stated(&self) -> bool {
         !matches!(
             self,
-            Via::HighDetailCompanion | Via::MapStemConvention { .. }
+            DependencyReason::HighDetailCompanion | DependencyReason::MapStemConvention { .. }
         )
     }
 }

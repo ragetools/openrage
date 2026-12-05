@@ -16,8 +16,8 @@ use glam::{Quat, Vec3};
 use or_world::streaming::{NodeState, View, FADE};
 use or_world_gta5::state::{flags as group_flags, Gate, NOT_BY_DEFAULT};
 use or_world_gta5::world_forest::{
-    interior_key, map_box, model_of, request_of, streams_in, Model, ModelFiles, NoModel, Request,
-    Selected, Unread, Why, PRESTREAM,
+    interior_key, map_box, model_of, request_of, streams_in, ForestReason, Model, ModelFiles,
+    NoModel, Request, Selected, Unread, PRESTREAM,
 };
 use or_world_gta5::world_index::{refresh, KeptState};
 use or_world_gta5::{MountedWorld, WorldForest, WorldIndex, WorldSource};
@@ -124,12 +124,12 @@ fn a_parent_in_the_parent_map_swaps_with_its_children_as_one_in_their_own_file_d
     let lod_map = index.map(hash("m_lod")).expect("the map is indexed");
     assert_eq!(request_of(&index, lod_map), Request::Script);
     let streamed = forest.stream(&at(240.0, 0.0, 0.0), &noon());
-    let why: Vec<(&str, Why)> = (streamed.wanted.iter())
+    let why: Vec<(&str, ForestReason)> = (streamed.wanted.iter())
         .map(|w| (w.map.name.as_str(), w.why))
         .collect();
-    assert!(why.contains(&("m_hd", Why::Own)), "{why:?}");
+    assert!(why.contains(&("m_hd", ForestReason::Own)), "{why:?}");
     assert!(
-        why.contains(&("m_lod", Why::ParentOf(hash("m_hd")))),
+        why.contains(&("m_lod", ForestReason::ParentOf(hash("m_hd")))),
         "{why:?}"
     );
     assert_eq!(why.len(), 2);
@@ -1001,10 +1001,13 @@ fn a_file_that_gives_the_forest_nothing_is_said_with_why_and_opened_once() {
         ..arch("v_holed", 0.0)
     };
     let alley = map_around(cube([-50.0; 3], 100.0), vec![ent("hd_b", [0.0, 20.0, 0.0])]);
+    // A map file cut short past its header.
+    let (bad_logical, mut bad) = map_file("m_bad", &alley);
+    bad.truncate(64);
     let files = vec![
         map_file("m_yard", &yard),
         map_file("m_alley", &alley),
-        ("levels/m_bad.ymap".to_string(), b"no map at all".to_vec()),
+        (bad_logical, bad.clone()),
         family_types(),
         types_file("holed", &[holed]),
     ];
@@ -1021,6 +1024,7 @@ fn a_file_that_gives_the_forest_nothing_is_said_with_why_and_opened_once() {
     let counting = Counting::new(&hiding);
     let mut forest = WorldForest::new(&index, &counting, ROOMY);
     let opened = || counting.counts().1.iter().sum::<u32>();
+    let cut_short = or_world_gta5::world_index::parse(&bad).expect_err("the file is cut short");
 
     let view = at(0.0, 0.0, 0.0);
     for _ in 0..3 {
@@ -1031,16 +1035,19 @@ fn a_file_that_gives_the_forest_nothing_is_said_with_why_and_opened_once() {
         assert_eq!(wanted, ["m_yard"]);
         assert!(streamed.waiting.is_empty());
         let mut unread: Vec<(&str, Unread)> = (streamed.unread.iter())
-            .map(|(map, why)| (map.name.as_str(), *why))
+            .map(|(map, why)| (map.name.as_str(), why.clone()))
             .collect();
         unread.sort_by_key(|(name, _)| *name);
         assert_eq!(
             unread,
-            [("m_alley", Unread::Absent), ("m_bad", Unread::NotAMap)]
+            [
+                ("m_alley", Unread::Absent),
+                ("m_bad", Unread::Unparsed(cut_short.to_string()))
+            ]
         );
         assert!(streamed.interiors.is_empty());
         let interiors: Vec<(u32, u32, Unread)> = (streamed.interiors_unread.iter())
-            .map(|(at, why)| (at.entity, at.archetype, *why))
+            .map(|(at, why)| (at.entity, at.archetype, why.clone()))
             .collect();
         assert_eq!(
             interiors,
@@ -1056,6 +1063,10 @@ fn a_file_that_gives_the_forest_nothing_is_said_with_why_and_opened_once() {
         assert_eq!(opened(), 5);
     }
     assert_eq!(Unread::NotAMap.to_string(), "it does not read as a map");
+    assert_eq!(
+        Unread::Unparsed(cut_short.to_string()).to_string(),
+        format!("the file does not read as metadata: {cut_short}")
+    );
     // The child stands alone by its own distance, the instance of an archetype no type file
     // declares stands as a box, and the instance of one that is no interior draws nothing.
     let selected = forest.select(&view, &all_ready);
@@ -1107,7 +1118,7 @@ fn a_map_one_of_whose_entities_did_not_read_is_refused_for_no_link_into_it_holds
     let view = at(70.0, 0.0, 0.0);
     let streamed = forest.stream(&view, &noon());
     let unread: Vec<(&str, Unread)> = (streamed.unread.iter())
-        .map(|(map, why)| (map.name.as_str(), *why))
+        .map(|(map, why)| (map.name.as_str(), why.clone()))
         .collect();
     assert_eq!(unread, [("m_holed", Unread::EntityUnread)]);
     let wanted: Vec<&str> = (streamed.wanted.iter())

@@ -6,7 +6,7 @@ use or_world_gta5::AssetType;
 
 use crate::resolve::{DependencySet, Found};
 use or_world_gta5::catalogue::{Catalogue, Kind};
-use or_world_gta5::Via;
+use or_world_gta5::DependencyReason;
 
 /// A count and what it was out of.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -41,7 +41,7 @@ pub struct Census {
     pub answered: u64,
     /// Every edge of every set.
     pub edges: Coverage,
-    pub by_via: BTreeMap<Via, Coverage>,
+    pub by_via: BTreeMap<DependencyReason, Coverage>,
     pub by_kind: BTreeMap<Kind, Coverage>,
     /// Sets in which every edge resolved.
     pub complete: u64,
@@ -60,10 +60,10 @@ pub struct Census {
     /// everywhere is a dependency the install does not hold, a name under a
     /// different extension is this crate looking in the wrong family, and a
     /// total cannot tell the two apart.
-    pub missing_found_as: BTreeMap<(Via, Kind), u64>,
+    pub missing_found_as: BTreeMap<(DependencyReason, Kind), u64>,
     /// Unresolved edges whose name is nowhere in the install under any
     /// family.
-    pub missing_entirely: BTreeMap<Via, u64>,
+    pub missing_entirely: BTreeMap<DependencyReason, u64>,
     pub physics: PhysicsRivals,
 }
 
@@ -185,14 +185,14 @@ impl Census {
         if let Some(physics) = set
             .edges
             .iter()
-            .find(|e| e.via == Via::ArchetypePhysicsDictionary)
+            .find(|e| e.via == DependencyReason::ArchetypePhysicsDictionary)
         {
             let asset_edge = set.asset_edge();
             let asset = asset_edge.map(|e| e.name);
             let txd = set
                 .edges
                 .iter()
-                .find(|e| e.via == Via::ArchetypeTextureDictionary)
+                .find(|e| e.via == DependencyReason::ArchetypeTextureDictionary)
                 .map(|e| e.name);
             let own_bound = asset_edge.is_some_and(|a| {
                 a.kind == Kind::Bounds && a.name != physics.name && a.found == physics.found
@@ -240,7 +240,7 @@ impl Census {
         self.by_kind.get(&kind).copied().unwrap_or_default()
     }
 
-    pub fn coverage_via(&self, via: Via) -> Coverage {
+    pub fn coverage_via(&self, via: DependencyReason) -> Coverage {
         self.by_via.get(&via).copied().unwrap_or_default()
     }
 

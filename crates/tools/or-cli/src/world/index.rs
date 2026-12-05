@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use glam::Vec3;
 use or_title::MountedGame;
 use or_world_gta5::world_index::{refresh, KeptState, Report};
-use or_world_gta5::{MountedWorld, Via, WorldIndex};
+use or_world_gta5::{DependencyReason, MountedWorld, WorldIndex};
 use serde_json::json;
 
 use crate::world::flag_value;
@@ -302,11 +302,11 @@ fn named(index: &WorldIndex, hash: u32) -> String {
 }
 
 /// Why a bound is said to be carried, in words.
-fn via_in_words(via: Via) -> &'static str {
+fn via_in_words(via: DependencyReason) -> &'static str {
     match via {
-        Via::ManifestMapDataGroup => "a manifest's map group",
-        Via::ManifestInterior => "a manifest's interior",
-        Via::MapStemConvention {
+        DependencyReason::ManifestMapDataGroup => "a manifest's map group",
+        DependencyReason::ManifestInterior => "a manifest's interior",
+        DependencyReason::MapStemConvention {
             inside_streaming_box: Some(false),
         } => "its filename, and it lies outside that map's streaming extents",
         _ => "its filename",

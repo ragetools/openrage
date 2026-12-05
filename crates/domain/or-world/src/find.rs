@@ -38,7 +38,7 @@ pub struct FindKind {
 
 /// What is asked.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Asked {
+pub enum FindQuery {
     /// What a person typed: a place, a hash or a part of a name.
     Typed(String),
     /// The placements of the model of this hash, as a row of [`Group::Models`] states it.
@@ -48,7 +48,7 @@ pub enum Asked {
 /// One question.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FindAsk {
-    pub what: Asked,
+    pub what: FindQuery,
     /// Where the view stands, in metres: placements are listed nearest it first.
     pub near: Option<Vec3>,
     /// The most rows of each group.
@@ -57,13 +57,13 @@ pub struct FindAsk {
 
 /// Where to look at what a row found.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Look {
+pub struct FindView {
     pub at: Vec3,
     /// How far to stand back from it, in metres.
     pub back: f32,
 }
 
-impl Look {
+impl FindView {
     /// Whether it is a place a camera can be put before: finite, and stood back from.
     pub fn sound(&self) -> bool {
         self.at.is_finite() && self.back.is_finite() && self.back > 0.0
@@ -85,7 +85,7 @@ pub fn seen_from(radius: f32) -> f32 {
 
 /// What a row found.
 #[derive(Debug, Clone, PartialEq)]
-pub enum Found {
+pub enum FindHit {
     /// The place typed, as it was typed.
     Place(PastedPlace),
     Model {
@@ -120,9 +120,9 @@ pub enum Found {
 /// One row of an answer.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FindRow {
-    pub found: Found,
+    pub found: FindHit,
     /// `None` for what has no place.
-    pub look: Option<Look>,
+    pub look: Option<FindView>,
 }
 
 /// The rows of one group.
@@ -175,13 +175,13 @@ impl FindAnswer {
 
 /// The row of the place `place`, looked at where it states a height or `ground` gives one.
 pub fn place_row(place: &PastedPlace, ground: Option<f32>) -> FindRow {
-    let look = place.z.or(ground).map(|z| Look {
+    let look = place.z.or(ground).map(|z| FindView {
         at: Vec3::new(place.x, place.y, z),
         back: PLACE_BACK,
     });
     FindRow {
-        found: Found::Place(*place),
-        look: look.filter(Look::sound),
+        found: FindHit::Place(*place),
+        look: look.filter(FindView::sound),
     }
 }
 
@@ -191,7 +191,7 @@ mod tests {
 
     fn row(name: &str) -> FindRow {
         FindRow {
-            found: Found::Own {
+            found: FindHit::Own {
                 name: name.to_owned(),
                 detail: String::new(),
             },

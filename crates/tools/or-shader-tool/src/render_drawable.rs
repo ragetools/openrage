@@ -25,7 +25,7 @@ pub use or_renderer::game_shaders::drawable::{first_levels, surfaces_of, Texture
 pub fn dictionary_textures(bytes: &[u8]) -> Result<Textures, String> {
     let enhanced = Rsc7::peek(bytes)
         .ok()
-        .and_then(|seal| ResourceType::from_extension("ytd")?.generation_of_version(seal.version()))
+        .and_then(|seal| ResourceType::Ytd.generation_of_version(seal.version()))
         .is_some_and(|generation| generation.is_gen9());
     let refuse = |e: or_io::Error| format!("the texture dictionary: {e}");
     if enhanced {
@@ -59,7 +59,7 @@ pub fn wheel_surfaces(bytes: &[u8], beside: &Textures) -> Vec<(Surface, Material
     };
     let enhanced = Rsc7::peek(bytes)
         .ok()
-        .and_then(|seal| ResourceType::from_extension("yft")?.generation_of_version(seal.version()))
+        .and_then(|seal| ResourceType::Yft.generation_of_version(seal.version()))
         .is_some_and(|generation| generation.is_gen9());
     let wheels = if enhanced {
         GtaFragType::<Gen9>::from_bytes(bytes)

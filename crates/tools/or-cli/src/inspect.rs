@@ -7,16 +7,18 @@ use std::process::ExitCode;
 use tracing::{error, warn};
 
 use or_io::codec::anim::ChannelWalk;
-use or_io::codec::texture::TextureSource as _;
-use or_io::container::paging::{read_pointer, read_u16_raw as read_u16, FIXED_VIRTUAL_BASE};
-use or_io::container::resource::{ResourceEnvelope, Rsc7, Rsc7Seal};
+use or_io::codec::texture::TextureSource;
+use or_io::container::paging::FIXED_VIRTUAL_BASE;
+use or_io::container::resource::{ResourceEnvelope, Rsc7};
 use or_io::decl::{Gen8, Gen9, Raw, View};
+use or_io::desc::{FieldRepr, Record, ScalarValue, Value};
 use or_io::gta5::drawable::DrawableTarget;
 use or_io::gta5::shaders::fxc::FxcArchive;
 use or_io::gta5::{
     CharacterCloth, CrClipDictionary, CrSkeletonData, File, GtaDrawable, GtaFragType, PgDictionary,
     PhBound, PhBoundAny, PhBoundComposite, PtxFxList, RmcDrawable,
 };
+use or_io::Generation;
 
 pub(crate) use crate::format_summary::bound_header;
 use crate::format_summary::{
@@ -119,7 +121,7 @@ const STATS: [(&str, Stats); 8] = [
 ];
 
 fn ypt_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
-    if crate::target_of(path, data).is_gen9() {
+    if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
         let list = PtxFxList::<Gen9>::from_bytes(data).map_err(|e| e.to_string())?;
         for t in (list.texture_dict.iter()).flat_map(|d| d.entries.iter().flatten()) {
             totals.texture(t.pixel_format(), t.width, t.height);
@@ -209,17 +211,19 @@ fn ytd_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String
 
 fn ydr_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
     let failed = |e: or_io::Error| e.to_string();
-    Ok(if crate::target_of(path, data).is_gen9() {
-        ydr_rows(
-            &GtaDrawable::<Gen9>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    } else {
-        ydr_rows(
-            &GtaDrawable::<Gen8>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    })
+    Ok(
+        if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
+            ydr_rows(
+                &GtaDrawable::<Gen9>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        } else {
+            ydr_rows(
+                &GtaDrawable::<Gen8>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        },
+    )
 }
 
 fn ydr_rows<T: DrawableTarget>(drawable: &GtaDrawable<T>, totals: &mut Totals) -> Vec<String> {
@@ -247,17 +251,19 @@ fn ydr_rows<T: DrawableTarget>(drawable: &GtaDrawable<T>, totals: &mut Totals) -
 
 fn ydd_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
     let failed = |e: or_io::Error| e.to_string();
-    Ok(if crate::target_of(path, data).is_gen9() {
-        ydd_rows(
-            &PgDictionary::<GtaDrawable<Gen9>>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    } else {
-        ydd_rows(
-            &PgDictionary::<GtaDrawable<Gen8>>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    })
+    Ok(
+        if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
+            ydd_rows(
+                &PgDictionary::<GtaDrawable<Gen9>>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        } else {
+            ydd_rows(
+                &PgDictionary::<GtaDrawable<Gen8>>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        },
+    )
 }
 
 fn ydd_rows<T: DrawableTarget>(
@@ -292,17 +298,19 @@ fn ydd_rows<T: DrawableTarget>(
 
 fn yft_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
     let failed = |e: or_io::Error| e.to_string();
-    Ok(if crate::target_of(path, data).is_gen9() {
-        yft_rows(
-            &GtaFragType::<Gen9>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    } else {
-        yft_rows(
-            &GtaFragType::<Gen8>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    })
+    Ok(
+        if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
+            yft_rows(
+                &GtaFragType::<Gen9>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        } else {
+            yft_rows(
+                &GtaFragType::<Gen8>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        },
+    )
 }
 
 fn yft_rows<T: DrawableTarget>(frag: &GtaFragType<T>, totals: &mut Totals) -> Vec<String> {
@@ -582,7 +590,7 @@ fn cmd_textures(path: &Path) -> Result<(), String> {
 
     if has_ext(path, "ypt") {
         let failed = |e: or_io::Error| format!("Failed to parse YPT: {}", e);
-        let found = if crate::target_of(path, &data).is_gen9() {
+        let found = if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
             PtxFxList::<Gen9>::from_bytes(&data)
                 .map_err(failed)?
                 .texture_dict
@@ -698,7 +706,7 @@ fn cmd_drawables(path: &Path) -> Result<(), String> {
 
     println!("\n=== ALL DRAWABLES IN {} ===\n", path.display());
 
-    let listed = if crate::target_of(path, &data).is_gen9() {
+    let listed = if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
         drawables_at::<Gen9>(path, &data)?
     } else {
         drawables_at::<Gen8>(path, &data)?
@@ -859,7 +867,7 @@ fn cmd_bounds(path: &Path) -> Result<(), String> {
 
     println!("\n=== BOUNDS IN {} ===\n", path.display());
 
-    if crate::target_of(path, &data).is_gen9() {
+    if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
         print_bounds_at::<Gen9>(path, &data)?;
     } else {
         print_bounds_at::<Gen8>(path, &data)?;
@@ -996,7 +1004,7 @@ fn read_skeleton(path: &Path, data: &[u8]) -> Result<Option<Box<CrSkeletonData>>
     let ext = (path.extension().and_then(|e| e.to_str()))
         .unwrap_or_default()
         .to_ascii_lowercase();
-    if crate::target_of(path, data).is_gen9() {
+    if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
         skeleton_at::<Gen9>(&ext, data)
     } else {
         skeleton_at::<Gen8>(&ext, data)
@@ -1680,20 +1688,29 @@ fn cmd_pointers(path: &Path) -> Result<(), String> {
         println!("│  {label}: {value}");
     }
 
-    if has_ext(path, "ypt") {
-        cmd_pointers_ypt(&data, &seal)?;
+    let gen9 = or_io::gta5::formats::target_of_path(path, &data).is_gen9();
+    if has_ext(path, "ypt") && gen9 {
+        cmd_pointers_ypt::<Gen9>(&data)?;
+    } else if has_ext(path, "ypt") {
+        cmd_pointers_ypt::<Gen8>(&data)?;
     } else if has_ext(path, "ytd") {
         cmd_pointers_ytd(path, &data)?;
+    } else if has_ext(path, "ydr") && gen9 {
+        cmd_pointers_ydr::<Gen9>(&data)?;
     } else if has_ext(path, "ydr") {
-        cmd_pointers_ydr(&data)?;
+        cmd_pointers_ydr::<Gen8>(&data)?;
+    } else if has_ext(path, "ydd") && gen9 {
+        cmd_pointers_ydd::<Gen9>(path, &data)?;
     } else if has_ext(path, "ydd") {
-        cmd_pointers_ydd(&data)?;
+        cmd_pointers_ydd::<Gen8>(path, &data)?;
+    } else if has_ext(path, "yft") && gen9 {
+        cmd_pointers_yft::<Gen9>(path, &data)?;
     } else if has_ext(path, "yft") {
-        cmd_pointers_yft(&data)?;
+        cmd_pointers_yft::<Gen8>(path, &data)?;
     } else if has_ext(path, "ybn") {
         cmd_pointers_ybn(&data)?;
     } else if has_ext(path, "yld") {
-        cmd_pointers_yld(&data)?;
+        cmd_pointers_yld(path, &data)?;
     } else {
         return Err(
             "Unsupported file type. Use .ypt, .ytd, .ydr, .ydd, .yft, .ybn or .yld files."
@@ -1705,9 +1722,12 @@ fn cmd_pointers(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_pointers_ypt(data: &[u8], _seal: &Rsc7Seal) -> Result<(), String> {
-    let list =
-        PtxFxList::<Gen8>::from_bytes(data).map_err(|e| format!("Failed to parse: {}", e))?;
+fn cmd_pointers_ypt<T: DrawableTarget>(data: &[u8]) -> Result<(), String>
+where
+    PtxFxList<T>: File,
+    T::Texture: TextureSource,
+{
+    let list = PtxFxList::<T>::from_bytes(data).map_err(|e| format!("Failed to parse: {}", e))?;
     let effects: Vec<_> = (list.effect_rule_dict.iter())
         .flat_map(|d| d.entries.iter().flatten())
         .collect();
@@ -1734,12 +1754,13 @@ fn cmd_pointers_ypt(data: &[u8], _seal: &Rsc7Seal) -> Result<(), String> {
             .filter_map(|(h, t)| Some((h, t.as_deref()?)))
             .take(5)
         {
+            let (width, height) = tex.stored_size();
             println!(
                 "│    - {} ({:#X}): {}x{} {:?}",
-                tex.name,
+                T::texture_name(tex),
                 hash,
-                tex.width,
-                tex.height,
+                width,
+                height,
                 tex.pixel_format()
             );
         }
@@ -1808,25 +1829,22 @@ fn cmd_pointers_ypt(data: &[u8], _seal: &Rsc7Seal) -> Result<(), String> {
 }
 
 fn cmd_pointers_ytd(path: &Path, data: &[u8]) -> Result<(), String> {
-    let resource = Rsc7::open(data).map_err(|e| format!("Failed to decompress: {}", e))?;
-    let decompressed = &resource.data;
+    let (pages, _) = crate::pages(data)?;
+    println!("│  Decompressed: {} bytes", pages.bytes().len());
 
-    println!("│  Decompressed: {} bytes", decompressed.len());
-
-    let entries_ptr = read_pointer(decompressed, 0x30).unwrap_or(0);
-    let entries_count = read_u16(decompressed, 0x38).unwrap_or(0);
-    let codes_ptr = read_pointer(decompressed, 0x20).unwrap_or(0);
-    let codes_count = read_u16(decompressed, 0x28).unwrap_or(0);
-
+    let (_, tree) = declared_tree(path, data)?;
+    let root = root_record(&tree)?;
     println!("│  Dictionary header:");
-    println!(
-        "│    Codes ptr: {:#018X} (count: {})",
-        codes_ptr, codes_count
-    );
-    println!(
-        "│    Entries ptr: {:#018X} (count: {})",
-        entries_ptr, entries_count
-    );
+    for name in ["codes", "entries"] {
+        let at = root
+            .plan()
+            .field(name)
+            .and_then(|f| root.child_at(f.offset));
+        println!(
+            "│    {name}: {}",
+            at.map_or_else(|| "null".to_string(), shown)
+        );
+    }
 
     let dict =
         Listing::from_bytes(path, data).map_err(|e| format!("Failed to parse textures: {}", e))?;
@@ -1856,9 +1874,12 @@ fn cmd_pointers_ytd(path: &Path, data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_pointers_ydr(data: &[u8]) -> Result<(), String> {
+fn cmd_pointers_ydr<T: DrawableTarget>(data: &[u8]) -> Result<(), String>
+where
+    GtaDrawable<T>: File,
+{
     let drawable =
-        GtaDrawable::<Gen8>::from_bytes(data).map_err(|e| format!("Failed to parse: {}", e))?;
+        GtaDrawable::<T>::from_bytes(data).map_err(|e| format!("Failed to parse: {}", e))?;
 
     println!("│  Name: \"{}\"", drawable.name);
     println!("│  Geometry: {}", has_models(&drawable));
@@ -1882,16 +1903,52 @@ fn cmd_pointers_ydr(data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-/// A dictionary header's vft and parent words, printed as the diagnostic states them.
-fn print_dictionary_words(pages: &[u8]) {
-    let vft = read_pointer(pages, 0x00).unwrap_or(0);
-    if vft != 0 {
+/// A dictionary's vft and parent, as its declaration reads them.
+fn print_dictionary_words(root: &Record) {
+    if let Some(vft) = root.int("base.vft").filter(|vft| *vft != 0) {
         println!("│  Dictionary VFT: {:#X}", vft);
     }
-    match read_pointer(pages, 0x10).unwrap_or(0) {
+    match address_at(root, "parent") {
         0 => println!("│  Parent dictionary: (none)"),
         p => println!("│  Parent dictionary: {:#X}", p),
     }
+}
+
+/// The address a pointer holds; 0 for a null one or a value that is no pointer.
+fn address(value: &Value) -> u64 {
+    match value {
+        Value::Ptr { source, .. }
+        | Value::UndescribedPtr(source)
+        | Value::Alias(source)
+        | Value::NotAnAddress(source) => *source,
+        _ => 0,
+    }
+}
+
+/// The address each slot of the pointer table `path` of `root` holds.
+fn slot_addresses(root: &Record, path: &str) -> Vec<u64> {
+    let table = root
+        .plan()
+        .field(path)
+        .and_then(|f| root.child_at(f.offset));
+    match table {
+        Some(Value::Ptr {
+            target: Some(target),
+            ..
+        }) => match &**target {
+            Value::Array { elements, .. } => elements.iter().map(address).collect(),
+            _ => Vec::new(),
+        },
+        _ => Vec::new(),
+    }
+}
+
+/// The address the pointer field `path` of `root` holds; 0 where it is null or the declaration has no such field.
+fn address_at(root: &Record, path: &str) -> u64 {
+    root.plan()
+        .field(path)
+        .and_then(|f| root.child_at(f.offset))
+        .map_or(0, address)
 }
 
 /// Where a viewed record sits, as the file addresses it.
@@ -1899,20 +1956,21 @@ fn address_of<R: or_io::decl::Record>(view: &View<'_, R>) -> u64 {
     FIXED_VIRTUAL_BASE + View::offset(view) as u64
 }
 
-fn cmd_pointers_ydd(data: &[u8]) -> Result<(), String> {
-    let dict = PgDictionary::<GtaDrawable>::from_bytes(data)
+fn cmd_pointers_ydd<T: DrawableTarget>(path: &Path, data: &[u8]) -> Result<(), String>
+where
+    PgDictionary<GtaDrawable<T>>: File,
+{
+    let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(data)
         .map_err(|e| format!("Failed to parse: {}", e))?;
-    let (pages, virtual_size) = crate::pages(data)?;
-    let image = or_io::desc::Image::new(pages.bytes(), virtual_size);
-    let e = |e: or_io::decl::Error| format!("Failed to parse: {e}");
-    let view = View::<Raw<PgDictionary<GtaDrawable>>>::at_offset(image, 0).map_err(e)?;
-    let entries = view.entries().map_err(e)?;
+    let (_, tree) = declared_tree(path, data)?;
+    let root = root_record(&tree)?;
+    let slots = slot_addresses(root, "entries");
 
     println!("│  Drawables: {}", entries_of(&dict).count());
-    print_dictionary_words(pages.bytes());
+    print_dictionary_words(root);
 
     for (i, (hash, d)) in dict.codes.iter().zip(&dict.entries).enumerate() {
-        let at = entries.follow(i).map_err(e)?.map_or(0, |v| address_of(&v));
+        let at = slots.get(i).copied().unwrap_or(0);
         let Some(d) = d else { continue };
         println!("│    {:#010X} \"{}\" @ {:#X}", hash, d.name, at);
         println!(
@@ -1933,18 +1991,13 @@ fn cmd_pointers_ydd(data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_pointers_yft(data: &[u8]) -> Result<(), String> {
-    let frag =
-        GtaFragType::<Gen8>::from_bytes(data).map_err(|e| format!("Failed to parse: {}", e))?;
-    let (pages, virtual_size) = crate::pages(data)?;
-    let image = or_io::desc::Image::new(pages.bytes(), virtual_size);
-    let e = |e: or_io::decl::Error| format!("Failed to parse: {e}");
-    let common = View::<Raw<GtaFragType>>::at_offset(image, 0)
-        .map_err(e)?
-        .base()
-        .common_drawable()
-        .map_err(e)?
-        .map(|v| address_of(&v));
+fn cmd_pointers_yft<T: DrawableTarget>(path: &Path, data: &[u8]) -> Result<(), String>
+where
+    GtaFragType<T>: File,
+{
+    let frag = GtaFragType::<T>::from_bytes(data).map_err(|e| format!("Failed to parse: {}", e))?;
+    let (_, tree) = declared_tree(path, data)?;
+    let common = address_at(root_record(&tree)?, "base.common_drawable");
 
     println!("│  Name: \"{}\"", frag.tune_name);
     println!("│  Drawables: {}", frag.drawables().len());
@@ -1965,7 +2018,7 @@ fn cmd_pointers_yft(data: &[u8]) -> Result<(), String> {
         println!(
             "│  Common drawable: \"{}\" @ {:#X} geometry={}",
             d.name,
-            common.unwrap_or(0),
+            common,
             has_models(d)
         );
     }
@@ -1973,7 +2026,7 @@ fn cmd_pointers_yft(data: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
-fn cmd_pointers_yld(data: &[u8]) -> Result<(), String> {
+fn cmd_pointers_yld(path: &Path, data: &[u8]) -> Result<(), String> {
     let dict = PgDictionary::<CharacterCloth>::from_bytes(data)
         .map_err(|e| format!("Failed to parse: {}", e))?;
     let (pages, virtual_size) = crate::pages(data)?;
@@ -1983,7 +2036,8 @@ fn cmd_pointers_yld(data: &[u8]) -> Result<(), String> {
     let entries = view.entries().map_err(e)?;
 
     println!("│  Cloth entries: {}", dict.entries.len());
-    print_dictionary_words(pages.bytes());
+    let (_, tree) = declared_tree(path, data)?;
+    print_dictionary_words(root_record(&tree)?);
 
     for (i, hash) in dict.codes.iter().enumerate() {
         let Some(cloth) = entries.follow(i).map_err(e)? else {
@@ -2287,521 +2341,96 @@ fn cmd_layout(path: &Path) -> Result<(), String> {
         println!("Header {label}: {value}");
     }
 
-    if has_ext(path, "ytd") {
-        cmd_layout_ytd(virtual_data)?;
-    } else if has_ext(path, "ypt") {
-        cmd_layout_ypt(virtual_data)?;
-    } else if has_ext(path, "ydr") {
-        cmd_layout_ydr(virtual_data)?;
-    } else if has_ext(path, "ydd") {
-        cmd_layout_ydd(virtual_data)?;
-    } else if has_ext(path, "yft") {
-        cmd_layout_yft(virtual_data)?;
-    } else if has_ext(path, "ybn") {
-        cmd_layout_ybn(virtual_data)?;
-    } else if has_ext(path, "yld") {
-        cmd_layout_yld(virtual_data)?;
+    for line in layout_lines(path, &data)? {
+        println!("{line}");
     }
 
     Ok(())
 }
 
-fn cmd_layout_yld(virtual_data: &[u8]) -> Result<(), String> {
-    if virtual_data.len() < 0x40 {
-        return Err("Virtual data too small for dictionary header".to_string());
-    }
-
-    println!("\n--- Cloth Dictionary Header (0x00-0x3F) ---");
-    let vft = u64::from_le_bytes(virtual_data[0x00..0x08].try_into().unwrap());
-    let first_node = u64::from_le_bytes(virtual_data[0x08..0x10].try_into().unwrap());
-    let parent = u64::from_le_bytes(virtual_data[0x10..0x18].try_into().unwrap());
-    let ref_count = u32::from_le_bytes(virtual_data[0x18..0x1C].try_into().unwrap());
-    let codes_ptr = u64::from_le_bytes(virtual_data[0x20..0x28].try_into().unwrap());
-    let codes_count = u16::from_le_bytes(virtual_data[0x28..0x2A].try_into().unwrap());
-    let entries_ptr = u64::from_le_bytes(virtual_data[0x30..0x38].try_into().unwrap());
-    let entries_count = u16::from_le_bytes(virtual_data[0x38..0x3A].try_into().unwrap());
-
-    println!("  vft:           {:#018X}", vft);
-    println!("  first_node:    {:#018X}", first_node);
-    println!("  parent:        {:#018X}", parent);
-    println!("  ref_count:     {}", ref_count);
-    println!(
-        "  codes:         ptr={:#018X} count={}",
-        codes_ptr, codes_count
-    );
-    println!(
-        "  entries:       ptr={:#018X} count={}",
-        entries_ptr, entries_count
-    );
-
-    let base = FIXED_VIRTUAL_BASE;
-    let to_offset = |addr: u64| -> Option<usize> {
-        if addr < base {
-            return None;
-        }
-        let off = (addr - base) as usize;
-        (off < virtual_data.len()).then_some(off)
-    };
-
-    let Some(entries_off) = to_offset(entries_ptr) else {
-        println!("  (entry table pointer is out of range)");
-        return Ok(());
-    };
-
-    println!("\n--- characterCloth entries ---");
-    let mut addrs: Vec<u64> = Vec::new();
-    for i in 0..entries_count as usize {
-        let at = entries_off + i * 8;
-        if at + 8 > virtual_data.len() {
-            break;
-        }
-        let addr = u64::from_le_bytes(virtual_data[at..at + 8].try_into().unwrap());
-        addrs.push(addr);
-        let hash = to_offset(codes_ptr)
-            .and_then(|c| virtual_data.get(c + i * 4..c + i * 4 + 4))
-            .map(|b| u32::from_le_bytes(b.try_into().unwrap()));
-        match hash {
-            Some(h) => println!("  [{i}] {h:#010X} -> {addr:#018X}"),
-            None => println!("  [{i}] (hash unavailable) -> {addr:#018X}"),
-        }
-    }
-
-    let mut sorted = addrs.clone();
-    sorted.sort_unstable();
-    let stride = sorted.windows(2).map(|w| w[1] - w[0]).min();
-    if let Some(stride) = stride {
-        println!(
-            "  minimum gap between adjacent entries: {stride:#X} \
-             (characterCloth is 0xD0)"
-        );
-    }
-
-    Ok(())
+/// The tree `data` reads as at the layout its own RSC7 version names, and that target.
+fn declared_tree(path: &Path, data: &[u8]) -> Result<(Generation, Value), String> {
+    let ext = path.extension().and_then(OsStr::to_str).unwrap_or_default();
+    let format = or_io::gta5::formats::format(ext)
+        .ok_or_else(|| format!("no declared format has the extension .{ext}"))?;
+    let seal = Rsc7::peek(data).map_err(|e| format!("Failed to parse RSC7 header: {e}"))?;
+    let target = format
+        .target_of_version(seal.version())
+        .map_err(|e| e.to_string())?;
+    let (pages, virtual_size) = crate::pages(data)?;
+    let tree = format
+        .read(target, or_io::desc::Image::new(pages.bytes(), virtual_size))
+        .map_err(|e| e.to_string())?;
+    Ok((target, tree))
 }
 
-fn cmd_layout_ydd(virtual_data: &[u8]) -> Result<(), String> {
-    if virtual_data.len() < 0x40 {
-        return Err("Virtual data too small for dictionary header".to_string());
+fn root_record(tree: &Value) -> Result<&Record, String> {
+    match tree {
+        Value::Struct(root) => Ok(root),
+        _ => Err("the file's root is no record".to_string()),
     }
+}
 
-    println!("\n--- Drawable Dictionary Header (0x00-0x3F) ---");
-    let vft = u64::from_le_bytes(virtual_data[0x00..0x08].try_into().unwrap());
-    let first_node = u64::from_le_bytes(virtual_data[0x08..0x10].try_into().unwrap());
-    let parent = u64::from_le_bytes(virtual_data[0x10..0x18].try_into().unwrap());
-    let ref_count = u32::from_le_bytes(virtual_data[0x18..0x1C].try_into().unwrap());
-    let codes_ptr = u64::from_le_bytes(virtual_data[0x20..0x28].try_into().unwrap());
-    let codes_count = u16::from_le_bytes(virtual_data[0x28..0x2A].try_into().unwrap());
-    let codes_capacity = u16::from_le_bytes(virtual_data[0x2A..0x2C].try_into().unwrap());
-    let entries_ptr = u64::from_le_bytes(virtual_data[0x30..0x38].try_into().unwrap());
-    let entries_count = u16::from_le_bytes(virtual_data[0x38..0x3A].try_into().unwrap());
-    let entries_capacity = u16::from_le_bytes(virtual_data[0x3A..0x3C].try_into().unwrap());
-
-    println!("  vft:           {:#018X}", vft);
-    println!("  first_node:    {:#018X}", first_node);
-    println!("  parent:        {:#018X}", parent);
-    println!("  ref_count:     {}", ref_count);
-    println!(
-        "  codes:         ptr={:#018X} count={} capacity={}",
-        codes_ptr, codes_count, codes_capacity
-    );
-    println!(
-        "  entries:       ptr={:#018X} count={} capacity={}",
-        entries_ptr, entries_count, entries_capacity
-    );
-
-    let base = FIXED_VIRTUAL_BASE;
-    let to_offset = |addr: u64| -> Option<usize> {
-        if addr < base {
-            return None;
-        }
-        let off = (addr - base) as usize;
-        (off < virtual_data.len()).then_some(off)
-    };
-
-    let Some(table_off) = to_offset(entries_ptr) else {
-        println!("\n  (entry table pointer is not in the virtual heap)");
-        return Ok(());
-    };
-
-    let mut addrs = Vec::new();
-    for i in 0..entries_count as usize {
-        let at = table_off + i * 8;
-        if at + 8 > virtual_data.len() {
-            break;
-        }
-        addrs.push(u64::from_le_bytes(
-            virtual_data[at..at + 8].try_into().unwrap(),
-        ));
+/// What a value is, in a few words: a scalar's value, a pointer's address and what it reaches.
+fn shown(value: &Value) -> String {
+    match value {
+        Value::Scalar(ScalarValue::Int(i)) => i.to_string(),
+        Value::Scalar(ScalarValue::F32(f)) => f.to_string(),
+        Value::Scalar(ScalarValue::F64(f)) => f.to_string(),
+        Value::Scalar(ScalarValue::Bool(b)) => b.to_string(),
+        Value::Enum { enum_name, value } => format!("{enum_name} {value}"),
+        Value::Struct(record) => record.type_name().to_string(),
+        Value::Records(run) => format!("{} x {}", run.len(), run.type_name()),
+        Value::Array { elements, .. } => format!(
+            "{} element(s){}",
+            elements.len(),
+            elements
+                .first()
+                .map_or(String::new(), |e| format!(" of {}", shown(e)))
+        ),
+        Value::Blob { codec, .. } => format!("a {codec} blob"),
+        Value::Bytes(bytes) | Value::Opaque(bytes) => format!("{} bytes", bytes.len()),
+        Value::Ptr { source, target } => match target {
+            Some(target) => format!("{source:#X} -> {}", shown(target)),
+            None => format!("{source:#X}"),
+        },
+        Value::Alias(at) => format!("{at:#X}, held by an earlier pointer"),
+        Value::Member { field, .. } => format!("-> its own {field}"),
+        Value::UndescribedPtr(at) | Value::NotAnAddress(at) => format!("{at:#X}"),
     }
+}
 
-    println!("\n--- Entries ---");
-    let hashes_off = to_offset(codes_ptr);
-    for (i, addr) in addrs.iter().enumerate() {
-        let hash = hashes_off.and_then(|h| {
-            let at = h + i * 4;
-            (at + 4 <= virtual_data.len())
-                .then(|| u32::from_le_bytes(virtual_data[at..at + 4].try_into().unwrap()))
-        });
-        match hash {
-            Some(h) => println!("  [{i:3}] {h:#010X} -> {addr:#018X}"),
-            None => println!("  [{i:3}] (no hash)  -> {addr:#018X}"),
-        }
-    }
-
-    if addrs.len() > 1 {
-        let mut sorted = addrs.clone();
-        sorted.sort_unstable();
-        let strides: Vec<u64> = sorted.windows(2).map(|w| w[1] - w[0]).collect();
-        let min = strides.iter().copied().min().unwrap_or(0);
-        println!("\n--- Entry stride ---");
-        println!("  minimum gap: {min:#X} ({min} bytes)");
-        println!(
-            "  implies:     {}",
-            match min {
-                0xD0 => "gtaDrawable (0xD0) — lights, tint and bound present",
-                0xB0 => "rmcDrawable (0xB0) — bare drawable",
-                _ => "inconclusive (entries are not adjacent in this file)",
+/// Each field of the root of `data`, at its offset in the layout its RSC7 version names, with its value.
+fn layout_lines(path: &Path, data: &[u8]) -> Result<Vec<String>, String> {
+    let (target, tree) = declared_tree(path, data)?;
+    let root = root_record(&tree)?;
+    let mut lines = vec![format!(
+        "\n--- {} at the {} layout ---",
+        root.type_name(),
+        target.edition_label()
+    )];
+    for field in root.plan().fields() {
+        let value = match &field.repr {
+            FieldRepr::Inline { type_name } | FieldRepr::InlineArray { type_name, .. } => {
+                type_name.clone()
             }
-        );
-    }
-
-    Ok(())
-}
-
-fn cmd_layout_ytd(virtual_data: &[u8]) -> Result<(), String> {
-    if virtual_data.len() < 0x40 {
-        return Err("Virtual data too small for dictionary header".to_string());
-    }
-
-    println!("\n--- Dictionary Header (0x00-0x3F) ---");
-
-    let vft = u64::from_le_bytes(virtual_data[0x00..0x08].try_into().unwrap());
-    let first_node = u64::from_le_bytes(virtual_data[0x08..0x10].try_into().unwrap());
-    let parent = u64::from_le_bytes(virtual_data[0x10..0x18].try_into().unwrap());
-    let entry_count = u16::from_le_bytes(virtual_data[0x18..0x1A].try_into().unwrap());
-
-    let codes_ptr = u64::from_le_bytes(virtual_data[0x20..0x28].try_into().unwrap());
-    let codes_count = u16::from_le_bytes(virtual_data[0x28..0x2A].try_into().unwrap());
-    let codes_capacity = u16::from_le_bytes(virtual_data[0x2A..0x2C].try_into().unwrap());
-
-    let entries_ptr = u64::from_le_bytes(virtual_data[0x30..0x38].try_into().unwrap());
-    let entries_count = u16::from_le_bytes(virtual_data[0x38..0x3A].try_into().unwrap());
-    let entries_capacity = u16::from_le_bytes(virtual_data[0x3A..0x3C].try_into().unwrap());
-
-    println!("  vft:           {:#018X}", vft);
-    println!("  first_node:    {:#018X}", first_node);
-    println!("  parent:        {:#018X}", parent);
-    println!("  entry_count:   {}", entry_count);
-    println!(
-        "  codes.data:    {:#018X} (offset: {:#X})",
-        codes_ptr,
-        codes_ptr.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  codes.count:   {} (capacity: {})",
-        codes_count, codes_capacity
-    );
-    println!(
-        "  entries.data:  {:#018X} (offset: {:#X})",
-        entries_ptr,
-        entries_ptr.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  entries.count: {} (capacity: {})",
-        entries_count, entries_capacity
-    );
-
-    let mut regions: Vec<(usize, usize, &str)> = vec![(0x00, 0x40, "pgDictionary header")];
-
-    if entries_ptr >= FIXED_VIRTUAL_BASE && entries_count > 0 {
-        let entries_offset = (entries_ptr - FIXED_VIRTUAL_BASE) as usize;
-        for i in 0..entries_count as usize {
-            let ptr_offset = entries_offset + i * 8;
-            if ptr_offset + 8 <= virtual_data.len() {
-                let tex_ptr = u64::from_le_bytes(
-                    virtual_data[ptr_offset..ptr_offset + 8].try_into().unwrap(),
-                );
-                let tex_offset = (tex_ptr - FIXED_VIRTUAL_BASE) as usize;
-                if tex_offset + 0x90 <= virtual_data.len() {
-                    regions.push((tex_offset, tex_offset + 0x90, "grcTexturePC"));
-                }
-            }
-        }
-
-        let entries_size = entries_count as usize * 8;
-        regions.push((
-            entries_offset,
-            entries_offset + entries_size,
-            "entries array",
-        ));
-    }
-
-    if codes_ptr >= FIXED_VIRTUAL_BASE && codes_count > 0 {
-        let codes_offset = (codes_ptr - FIXED_VIRTUAL_BASE) as usize;
-        let codes_size = codes_count as usize * 4;
-        regions.push((codes_offset, codes_offset + codes_size, "codes array"));
-    }
-
-    regions.sort_by_key(|r| r.0);
-
-    println!("\n  Offset Range         Size      Description");
-    println!("  -------------------- --------- ------------------");
-    let mut last_end = 0usize;
-    for (start, end, desc) in &regions {
-        if *start > last_end {
-            let gap = start - last_end;
-            println!(
-                "  {:#06X} - {:#06X}      {:>5}     [GAP/PADDING]",
-                last_end, start, gap
-            );
-        }
-        println!(
-            "  {:#06X} - {:#06X}      {:>5}     {}",
-            start,
-            end,
-            end - start,
-            desc
-        );
-        last_end = *end;
-    }
-
-    if last_end < virtual_data.len() {
-        println!(
-            "  {:#06X} - {:#06X}      {:>5}     [TRAILING PADDING]",
-            last_end,
-            virtual_data.len(),
-            virtual_data.len() - last_end
-        );
-    }
-
-    println!();
-    Ok(())
-}
-
-fn cmd_layout_ypt(virtual_data: &[u8]) -> Result<(), String> {
-    if virtual_data.len() < 0x60 {
-        return Err("Virtual data too small for ptxFxList header".to_string());
-    }
-
-    println!("\n--- ptxFxList Header (0x00-0x60) ---");
-
-    let vft = read_pointer(virtual_data, 0x00).unwrap_or(0);
-    let texture_dict = read_pointer(virtual_data, 0x20).unwrap_or(0);
-    let model_dict = read_pointer(virtual_data, 0x30).unwrap_or(0);
-    let particle_dict = read_pointer(virtual_data, 0x40).unwrap_or(0);
-    let emitter_dict = read_pointer(virtual_data, 0x48).unwrap_or(0);
-    let effect_dict = read_pointer(virtual_data, 0x50).unwrap_or(0);
-
-    println!("  VFT:            {:#018X}", vft);
-    println!(
-        "  TextureDict:    {:#018X} (offset: {:#X})",
-        texture_dict,
-        texture_dict.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  ModelDict:      {:#018X} (offset: {:#X})",
-        model_dict,
-        model_dict.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  ParticleDict:   {:#018X} (offset: {:#X})",
-        particle_dict,
-        particle_dict.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  EmitterDict:    {:#018X} (offset: {:#X})",
-        emitter_dict,
-        emitter_dict.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  EffectDict:     {:#018X} (offset: {:#X})",
-        effect_dict,
-        effect_dict.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-
-    println!();
-    Ok(())
-}
-
-fn cmd_layout_yft(virtual_data: &[u8]) -> Result<(), String> {
-    if virtual_data.len() < 0x130 {
-        return Err("Virtual data too small for gtaFragType header".to_string());
-    }
-
-    println!("\n--- gtaFragType Header (0x00-0x130) ---");
-
-    let vft = read_pointer(virtual_data, 0x00).unwrap_or(0);
-    let common = read_pointer(virtual_data, 0x30).unwrap_or(0);
-    let extras = read_pointer(virtual_data, 0x38).unwrap_or(0);
-    let name = read_pointer(virtual_data, 0x58).unwrap_or(0);
-    let shared_matrix = read_pointer(virtual_data, 0xA8).unwrap_or(0);
-    let glass = read_pointer(virtual_data, 0xE0).unwrap_or(0);
-    let physics = read_pointer(virtual_data, 0xF0).unwrap_or(0);
-    let lights = read_pointer(virtual_data, 0x110).unwrap_or(0);
-    let lights_count = read_u16(virtual_data, 0x118).unwrap_or(0);
-
-    let sphere = &virtual_data[0x20..0x30];
-    let cx = f32::from_le_bytes(sphere[0..4].try_into().unwrap());
-    let cy = f32::from_le_bytes(sphere[4..8].try_into().unwrap());
-    let cz = f32::from_le_bytes(sphere[8..12].try_into().unwrap());
-    let cr = f32::from_le_bytes(sphere[12..16].try_into().unwrap());
-
-    println!("  VFT:               {:#018X}", vft);
-    println!(
-        "  BoundingSphere:    ({:.4}, {:.4}, {:.4}), r={:.4}",
-        cx, cy, cz, cr
-    );
-    println!(
-        "  CommonDrawable:    {:#018X} (offset: {:#X})",
-        common,
-        common.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  ExtraDrawables:    {:#018X} (offset: {:#X})",
-        extras,
-        extras.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  TuneName:          {:#018X} (offset: {:#X})",
-        name,
-        name.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  SharedMatrixSet:   {:#018X} (offset: {:#X})",
-        shared_matrix,
-        shared_matrix.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  GlassWindows:      {:#018X} (offset: {:#X})",
-        glass,
-        glass.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  PhysicsLodGroup:   {:#018X} (offset: {:#X})",
-        physics,
-        physics.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  Lights:            {:#018X} (count: {})",
-        lights, lights_count
-    );
-
-    println!();
-    Ok(())
-}
-
-fn cmd_layout_ydr(virtual_data: &[u8]) -> Result<(), String> {
-    if virtual_data.len() < 0xD0 {
-        return Err("Virtual data too small for gtaDrawable header".to_string());
-    }
-
-    println!("\n--- gtaDrawable Header (0x00-0xD0) ---");
-
-    let vft = read_pointer(virtual_data, 0x00).unwrap_or(0);
-    let shader_group = read_pointer(virtual_data, 0x10).unwrap_or(0);
-    let skeleton = read_pointer(virtual_data, 0x18).unwrap_or(0);
-
-    println!("  VFT:            {:#018X}", vft);
-    println!(
-        "  ShaderGroup:    {:#018X} (offset: {:#X})",
-        shader_group,
-        shader_group.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-    println!(
-        "  Skeleton:       {:#018X} (offset: {:#X})",
-        skeleton,
-        skeleton.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-
-    let bounds_center = &virtual_data[0x20..0x30];
-    let cx = f32::from_le_bytes(bounds_center[0..4].try_into().unwrap());
-    let cy = f32::from_le_bytes(bounds_center[4..8].try_into().unwrap());
-    let cz = f32::from_le_bytes(bounds_center[8..12].try_into().unwrap());
-    let cr = f32::from_le_bytes(bounds_center[12..16].try_into().unwrap());
-    println!(
-        "  BoundsCenter:   ({:.4}, {:.4}, {:.4}), r={:.4}",
-        cx, cy, cz, cr
-    );
-
-    for i in 0..4u64 {
-        let lod_ptr = read_pointer(virtual_data, (0x50 + i * 0x10) as usize).unwrap_or(0);
-        let lod_count = read_u16(virtual_data, (0x58 + i * 0x10) as usize).unwrap_or(0);
-        let label = match i {
-            0 => "High",
-            1 => "Medium",
-            2 => "Low",
-            _ => "VeryLow",
+            FieldRepr::Ptr(_)
+            | FieldRepr::AtArray(_)
+            | FieldRepr::PtrSlots { .. }
+            | FieldRepr::Trailing { .. } => root
+                .child_at(field.offset)
+                .map_or_else(|| "null".to_string(), shown),
+            _ => root
+                .value(&field.path)
+                .as_ref()
+                .map_or_else(String::new, shown),
         };
-        if lod_ptr != 0 || lod_count != 0 {
-            println!(
-                "  LOD {} ptr:   {:#018X} (count: {})",
-                label, lod_ptr, lod_count
-            );
-        }
+        lines.push(format!(
+            "  {:#06X}  {:<40} {value}",
+            field.offset, field.path
+        ));
     }
-
-    let lights_ptr = read_pointer(virtual_data, 0xB0).unwrap_or(0);
-    let lights_count = read_u16(virtual_data, 0xB8).unwrap_or(0);
-    let bound_ptr = read_pointer(virtual_data, 0xC8).unwrap_or(0);
-
-    println!(
-        "  Lights:         {:#018X} (count: {})",
-        lights_ptr, lights_count
-    );
-    println!(
-        "  Bound:          {:#018X} (offset: {:#X})",
-        bound_ptr,
-        bound_ptr.saturating_sub(FIXED_VIRTUAL_BASE)
-    );
-
-    println!();
-    Ok(())
-}
-
-fn cmd_layout_ybn(virtual_data: &[u8]) -> Result<(), String> {
-    if virtual_data.len() < 0x70 {
-        return Err("Virtual data too small for phBound header".to_string());
-    }
-
-    println!("\n--- phBound Header (0x00-0x70) ---");
-
-    let vft = read_pointer(virtual_data, 0x00).unwrap_or(0);
-    let bound_type = virtual_data[0x10];
-    let radius = f32::from_le_bytes(virtual_data[0x18..0x1C].try_into().unwrap());
-
-    println!("  VFT:            {:#018X}", vft);
-    println!("  Type:           {} ({:#04X})", bound_type, bound_type);
-    println!("  Radius:         {:.4}", radius);
-
-    let bb_max = &virtual_data[0x20..0x30];
-    let bb_min = &virtual_data[0x30..0x40];
-    let max_x = f32::from_le_bytes(bb_max[0..4].try_into().unwrap());
-    let max_y = f32::from_le_bytes(bb_max[4..8].try_into().unwrap());
-    let max_z = f32::from_le_bytes(bb_max[8..12].try_into().unwrap());
-    let min_x = f32::from_le_bytes(bb_min[0..4].try_into().unwrap());
-    let min_y = f32::from_le_bytes(bb_min[4..8].try_into().unwrap());
-    let min_z = f32::from_le_bytes(bb_min[8..12].try_into().unwrap());
-
-    println!(
-        "  BBox max:       ({:.4}, {:.4}, {:.4})",
-        max_x, max_y, max_z
-    );
-    println!(
-        "  BBox min:       ({:.4}, {:.4}, {:.4})",
-        min_x, min_y, min_z
-    );
-
-    if bound_type == 10 && virtual_data.len() >= 0xB0 {
-        let bounds_ptr = read_pointer(virtual_data, 0x70).unwrap_or(0);
-        let num_bounds = read_u16(virtual_data, 0x98).unwrap_or(0);
-        println!(
-            "  Bounds ptr:     {:#018X} (count: {})",
-            bounds_ptr, num_bounds
-        );
-    }
-
-    println!();
-    Ok(())
+    Ok(lines)
 }
 
 fn cmd_fxc(path: &Path) -> Result<(), String> {
@@ -3025,6 +2654,71 @@ pub fn run(args: &[String]) -> ExitCode {
 mod tests {
     use super::*;
     use or_io::container::resource::{Authoring, Compression, ResourceType};
+
+    /// ⚠ An Enhanced file laid out at the Legacy declaration reads as nonsense, so each target's own is used.
+    #[test]
+    fn a_layout_reads_each_target_at_its_own_declaration() {
+        let format = or_io::gta5::formats::format("ydr").expect("declared");
+        for (target, bytes) in [
+            (Generation::Gen8, GtaDrawable::<Gen8>::default().to_bytes()),
+            (Generation::Gen9, GtaDrawable::<Gen9>::default().to_bytes()),
+        ] {
+            let bytes = bytes.expect("saves");
+            let lines = layout_lines(Path::new("a.ydr"), &bytes).expect("laid out");
+            let root = format.root_name(target).expect("a root");
+            let heading = format!("\n--- {root} at the {} layout ---", target.edition_label());
+            assert_eq!(lines[0], heading);
+            assert!(lines.len() > 10, "{lines:?}");
+        }
+    }
+
+    /// The addresses `inspect pointers` takes from the declared tree are the ones a view of the bytes follows.
+    #[test]
+    fn a_pointer_address_from_the_declaration_is_the_one_a_view_follows() {
+        let dict = PgDictionary::<GtaDrawable> {
+            codes: vec![1, 2],
+            entries: vec![Some(Box::default()), Some(Box::default())],
+            ..Default::default()
+        };
+        let bytes = dict.to_bytes().expect("saves");
+        let (_, tree) = declared_tree(Path::new("a.ydd"), &bytes).expect("reads");
+        let (pages, virtual_size) = crate::pages(&bytes).expect("pages");
+        let image = or_io::desc::Image::new(pages.bytes(), virtual_size);
+        let view = View::<Raw<PgDictionary<GtaDrawable>>>::at_offset(image, 0).expect("viewed");
+        let entries = view.entries().expect("entries");
+        let viewed: Vec<u64> = (0..2)
+            .map(|i| {
+                entries
+                    .follow(i)
+                    .expect("follows")
+                    .map_or(0, |v| address_of(&v))
+            })
+            .collect();
+        assert!(viewed.iter().all(|at| *at != 0), "{viewed:?}");
+        let root = root_record(&tree).expect("a record");
+        assert_eq!(slot_addresses(root, "entries"), viewed);
+
+        let frag = GtaFragType::<Gen8> {
+            base: or_io::gta5::FragType {
+                common_drawable: Some(Box::default()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let bytes = frag.to_bytes().expect("saves");
+        let (_, tree) = declared_tree(Path::new("a.yft"), &bytes).expect("reads");
+        let (pages, virtual_size) = crate::pages(&bytes).expect("pages");
+        let image = or_io::desc::Image::new(pages.bytes(), virtual_size);
+        let common = View::<Raw<GtaFragType>>::at_offset(image, 0)
+            .expect("viewed")
+            .base()
+            .common_drawable()
+            .expect("follows")
+            .map(|v| address_of(&v));
+        assert!(common.is_some());
+        let root = root_record(&tree).expect("a record");
+        assert_eq!(Some(address_at(root, "base.common_drawable")), common);
+    }
 
     #[test]
     fn diff_exits_non_zero_when_the_payloads_differ() {

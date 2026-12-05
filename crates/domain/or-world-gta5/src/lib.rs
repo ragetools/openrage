@@ -51,7 +51,7 @@ pub use named::{entity_of_address, model_search, Addressed, EDIT_LABELS};
 pub use textures::{NoTexture, EMBEDDED};
 pub use title::{Gta5Title, ENHANCED, LEGACY, LEVEL, MODE, MULTIPLAYER, STORY, TITLE};
 
-pub use archetype_assets::{ArchetypeAssetIndex, ArchetypeAssets, Via};
+pub use archetype_assets::{ArchetypeAssetIndex, ArchetypeAssets, DependencyReason};
 pub use catalogue::{Catalogue, Kind, Located};
 pub use contents::ModelContents;
 pub use model_catalogue::ModelCatalogue;

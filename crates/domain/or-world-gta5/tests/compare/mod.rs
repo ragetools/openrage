@@ -69,8 +69,8 @@ pub fn by_the_forest(
     let mut seen = Seen::default();
     for wanted in &streamed.wanted {
         let why = match wanted.why {
-            or_world_gta5::world_forest::Why::Own => None,
-            or_world_gta5::world_forest::Why::ParentOf(child) => Some(child),
+            or_world_gta5::world_forest::ForestReason::Own => None,
+            or_world_gta5::world_forest::ForestReason::ParentOf(child) => Some(child),
         };
         seen.wanted.insert(wanted.map.hash, why);
     }
