@@ -66,7 +66,6 @@ pub(crate) use gta6::textures::{
     gta6_texture_naming, gta6_textures,
 };
 pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};
-pub(crate) use gta6::world::{gta6_map, gta6_map_edit, gta6_world, gta6_world_edit};
 pub mod install_journal;
 mod install_lifecycle;
 pub mod jobs;

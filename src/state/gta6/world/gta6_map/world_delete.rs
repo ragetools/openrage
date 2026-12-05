@@ -211,7 +211,10 @@ impl AppState {
         let mut revisions = vec![(path.clone(), meta.revision())];
         let name = match map::from_sections(&sections.virtual_section, &sections.physical) {
             Ok(MapBody::Data(m)) => {
-                crate::state::gta6_world_edit::held_at_its_place(&picked, m.entities.get(place))?;
+                crate::state::gta6::world::gta6_world_edit::held_at_its_place(
+                    &picked,
+                    m.entities.get(place),
+                )?;
                 m.name
             }
             Ok(MapBody::Types(_)) => return Err(not_read()),

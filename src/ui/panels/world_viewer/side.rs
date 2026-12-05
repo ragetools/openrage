@@ -10,7 +10,7 @@ use super::prefs::{LOD_SCALES, SPEEDS};
 use super::selection::{selection_done, selection_drawn, Edits, SelectionTyped};
 use super::{offered, Capture, Pose};
 use crate::render::RenderBridge;
-use crate::state::gta6_world::worldview::{self as gta6_worldview, Viewer};
+use crate::state::gta6::world::gta6_world::worldview::{self as gta6_worldview, Viewer};
 use crate::state::world_session::Picking;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;

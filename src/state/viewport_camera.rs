@@ -62,7 +62,7 @@ impl AppState {
         if self.active_workspace == crate::state::Workspace::World {
             self.cameras.world = match self.world.session() {
                 Some(session) => session.camera().as_orbit(),
-                None => super::gta6_world::worldview::viewer(&self.gta6.world)
+                None => super::gta6::world::gta6_world::worldview::viewer(&self.gta6.world)
                     .camera
                     .as_orbit(),
             };

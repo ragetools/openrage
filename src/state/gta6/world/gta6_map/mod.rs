@@ -330,7 +330,7 @@ impl AppState {
         }
         let edited = match (&*body, tree) {
             (MapBody::Data(read), Some(tree)) => Some(Arc::new(MapBody::Data(
-                crate::state::gta6_map_edit::synced(read, tree),
+                crate::state::gta6::world::gta6_map_edit::synced(read, tree),
             ))),
             _ => None,
         };
@@ -495,10 +495,12 @@ impl AppState {
             .iter()
             .filter_map(ArchetypeSearch::job))
         .chain(self.models_in_place_job())
-        .chain(crate::state::gta6_world::fill::job(&self.gta6.world))
+        .chain(crate::state::gta6::world::gta6_world::fill::job(
+            &self.gta6.world,
+        ))
         .chain(entity::job(&self.gta6.world))
         .chain((self.workbench.maps.gta6.world_removal.as_ref()).and_then(WorldRemoval::job))
-        .chain(crate::state::gta6_world::worldview::viewer(&self.gta6.world).job())
+        .chain(crate::state::gta6::world::gta6_world::worldview::viewer(&self.gta6.world).job())
     }
 
     /// Ask every search to stop; each says it stopped once its worker sees the stop.
@@ -508,7 +510,7 @@ impl AppState {
             .iter()
             .for_each(|s| s.cancel.set());
         self.stop_models_in_place();
-        crate::state::gta6_world::fill::stop(&self.gta6.world);
+        crate::state::gta6::world::gta6_world::fill::stop(&self.gta6.world);
         entity::stop(&self.gta6.world);
         if let Some(removal) = &self.workbench.maps.gta6.world_removal {
             removal.stop();
@@ -559,12 +561,15 @@ impl AppState {
             self.jobs.record(JobKind::ArchetypeSearch, outcome, said);
         }
         // ponytail: a fill of the world is listed as an archetype search, whose Stop stops it; a kind of its own if the two are ever told apart in the list.
-        if let Some((outcome, said)) = crate::state::gta6_world::fill::ended(&self.gta6.world) {
+        if let Some((outcome, said)) =
+            crate::state::gta6::world::gta6_world::fill::ended(&self.gta6.world)
+        {
             self.jobs.record(JobKind::ArchetypeSearch, outcome, said);
         }
         self.poll_entity_edit();
         self.poll_world_removal();
-        let indexed = crate::state::gta6_world::worldview::viewer(&self.gta6.world).ended();
+        let indexed =
+            crate::state::gta6::world::gta6_world::worldview::viewer(&self.gta6.world).ended();
         if let Some((outcome, said)) = indexed {
             self.jobs.record(JobKind::WorldIndex, outcome, said);
         }
@@ -795,7 +800,12 @@ fn types_at(
     match map::links::from_sections(virtual_section, physical) {
         Ok((MapBody::Types(t), read)) => {
             links::keep_read_interiors(world, archive, &read);
-            crate::state::gta6_world::keep_searched_types(world, &t, virtual_section, physical);
+            crate::state::gta6::world::gta6_world::keep_searched_types(
+                world,
+                &t,
+                virtual_section,
+                physical,
+            );
             t.archetypes
         }
         _ => Vec::new(),

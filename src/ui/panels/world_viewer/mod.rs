@@ -25,7 +25,7 @@ mod side;
 mod water;
 
 use crate::render::RenderBridge;
-use crate::state::gta6_world::worldview::{self as gta6_worldview, Viewer};
+use crate::state::gta6::world::gta6_world::worldview::{self as gta6_worldview, Viewer};
 use crate::state::world_session::ray_through;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;

@@ -639,8 +639,9 @@ fn headerless(
         return Err(tr!("This body starts with four zero bytes but has no 0DRP at 0x10, so what it is and which reader fits it are not known.").to_string());
     }
     let (virtual_section, physical) = resource.sections(bytes);
-    let map = crate::state::gta6_map::keep(&gta6.world, path, virtual_section, physical);
-    crate::state::gta6_world::keep(gta6, path, virtual_section, physical);
+    let map =
+        crate::state::gta6::world::gta6_map::keep(&gta6.world, path, virtual_section, physical);
+    crate::state::gta6::world::gta6_world::keep(gta6, path, virtual_section, physical);
     let why = |e: String| {
         tr!(
             "GTA VI's RBM reader does not read this body's two sections: {e}",

@@ -25,7 +25,7 @@ use or_world_gta6::index::MapRow;
 use super::pick::{cube, pixel_of, ASPECT};
 use super::stream::World;
 use super::Viewer;
-use crate::state::gta6_map::opened_map;
+use crate::state::gta6::world::gta6_map::opened_map;
 use crate::state::prefs::Game;
 use crate::state::rpf9_scan::{body_path, View as BodyView};
 use crate::state::rpf_archive_open::tree_verbs::tests::{archive_of, synthetic_keys};

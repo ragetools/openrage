@@ -21,9 +21,11 @@ use super::{
     DocumentWorldEdit, LaidTree, Picking, Reason, Standing, Unread, Waiting, WorldFeed, WorldKey,
     WorldSession,
 };
-use crate::state::gta6_world::worldview::stream::pick::{restated, Found, Kind, PickError, Tinted};
-use crate::state::gta6_world::worldview::stream::{Laid, LaidBody, Rows, World};
-use crate::state::gta6_world::worldview::{viewer, Viewer};
+use crate::state::gta6::world::gta6_world::worldview::stream::pick::{
+    restated, Found, Kind, PickError, Tinted,
+};
+use crate::state::gta6::world::gta6_world::worldview::stream::{Laid, LaidBody, Rows, World};
+use crate::state::gta6::world::gta6_world::worldview::{viewer, Viewer};
 use crate::state::rpf9_scan::{body_path, View};
 
 /// What a click came to: what it met, nothing, or why what it met has no name.
@@ -302,8 +304,8 @@ impl DocumentWorldEdit for Gta6Session {
     // ⚠ By what the click's own thread read of the map: nothing is read here, which is asked every frame.
     fn picked_takes_edits(&self) -> Result<(), or_world::sentence::Sentence> {
         match self.kind {
-            Some(Kind::Listed) => Err(crate::state::gta6_world_edit::NO_RECORD),
-            Some(Kind::Interior) => Err(crate::state::gta6_world_edit::OF_AN_INTERIOR),
+            Some(Kind::Listed) => Err(crate::state::gta6::world::gta6_world_edit::NO_RECORD),
+            Some(Kind::Interior) => Err(crate::state::gta6::world::gta6_world_edit::OF_AN_INTERIOR),
             Some(Kind::Entity) | None => Ok(()),
         }
     }

@@ -8,7 +8,7 @@ use or_world_gta6::index::ModelRef;
 use super::budget::{evicted, remember, Budgets, Idle, WorldCost};
 use super::gta6::{bucket_of, Gta6WorldGpu, Lod, Material, Mesh, Slot};
 use super::textures;
-use crate::state::gta6_world::worldview::{Bucket, CpuMaterial, CpuModel};
+use crate::state::gta6::world::gta6_world::worldview::{Bucket, CpuMaterial, CpuModel};
 
 /// The most bytes of meshes a frame moves out of a page left with holes, and the most meshes it tries to.
 const MOVED_A_FRAME: u64 = 16 << 20;

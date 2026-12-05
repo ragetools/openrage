@@ -3,7 +3,7 @@
 //! the map's archive, from every map of it.
 //!
 //! ⚠ Thin by design, as the other panels of the screen are: what is drawn is what
-//! `state::gta6_world` keeps of the bodies read.
+//! `state::gta6::world::gta6_world` keeps of the bodies read.
 //!
 //! ⚠ A fill's entities are drawn from grids, by the cells in view: far off a cell is one square
 //! that says how many stand in it, and no frame walks every entity.
@@ -14,7 +14,7 @@ use or_io::gta6::map::world::{Grid, PlacementRow};
 use or_io::gta6::map::LOD_LEVELS;
 
 use crate::render::map_overlay::level_colour;
-use crate::state::gta6_world::{self, Area, Light};
+use crate::state::gta6::world::gta6_world::{self, Area, Light};
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
 use crate::ui::theme;

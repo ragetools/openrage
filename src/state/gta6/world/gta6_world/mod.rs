@@ -15,7 +15,7 @@ use or_io::gta6::map::lights::{self, LightEffect, LightOwner, MapLights, Pose};
 use or_io::gta6::map::world::{Grid, PlacementIndex, PlacementRow, WorldKind};
 use or_io::gta6::map::{self, MapBody, MapData, MapTypes};
 
-use crate::state::gta6_map::ScannedMap;
+use crate::state::gta6::world::gta6_map::ScannedMap;
 
 /// A light as the plan draws it: where it stands on the ground plane, its colour and its range.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -245,7 +245,8 @@ pub(in crate::state) fn keep(
     };
     match kind {
         WorldKind::MapData | WorldKind::MapTypes => {
-            let body = crate::state::gta6_map::opened_map(&gta6.world, path).and_then(Result::ok);
+            let body = crate::state::gta6::world::gta6_map::opened_map(&gta6.world, path)
+                .and_then(Result::ok);
             let found = lights::from_sections(virtual_section, physical).ok();
             let mut world = world(&gta6.world);
             match (body.as_deref(), &found) {
