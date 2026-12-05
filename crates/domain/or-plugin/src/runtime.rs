@@ -406,280 +406,157 @@ impl Runtime {
 
         let mut linker = wasmi::Linker::<State<'_, G>>::new(&engine);
 
+        // Registers one host function: the closure answers `(Status, Option<String>)`, which is
+        // noted and returned as the status alone.
+        macro_rules! host_fn {
+            ($linker:expr, $name:literal, |$caller:ident $(, $arg:ident)*| $body:expr) => {{
+                $linker
+                    .func_wrap(
+                        HOST_MODULE,
+                        $name,
+                        |mut $caller: wasmi::Caller<'_, State<'_, G>> $(, $arg: i32)*| -> i32 {
+                            let (status, why) = $body;
+                            $caller.data_mut().note($name, status, why);
+                            status.code()
+                        },
+                    )
+                    .map_err(|e| HostError::Guest(e.to_string()))?;
+            }};
+        }
+
         // ⚠ Only the functions the grants buy are defined, so an ungranted
         // capability is an unresolved import rather than a runtime check.
         for host_fn in HOST_FUNCTIONS.iter().filter(|f| grants.has(f.needs)) {
             match host_fn.name {
-                "root_type" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "root_type",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             out_ptr: i32,
-                             out_cap: i32,
-                             out_len_ptr: i32|
-                             -> i32 {
-                                let (status, why) =
-                                    root_type(&mut caller, out_ptr, out_cap, out_len_ptr);
-                                caller.data_mut().note("root_type", status, why);
-                                status.code()
-                            },
+                "root_type" => host_fn!(
+                    linker,
+                    "root_type",
+                    |caller, out_ptr, out_cap, out_len_ptr| {
+                        root_type(&mut caller, out_ptr, out_cap, out_len_ptr)
+                    }
+                ),
+                "field_count" => host_fn!(
+                    linker,
+                    "field_count",
+                    |caller, type_ptr, type_len, out_ptr| {
+                        field_count(&mut caller, type_ptr, type_len, out_ptr)
+                    }
+                ),
+                "field_name" => host_fn!(
+                    linker,
+                    "field_name",
+                    |caller, type_ptr, type_len, index, out_ptr, out_cap, out_len_ptr| {
+                        field_name(
+                            &mut caller,
+                            type_ptr,
+                            type_len,
+                            index,
+                            out_ptr,
+                            out_cap,
+                            out_len_ptr,
                         )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "field_count" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "field_count",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             type_ptr: i32,
-                             type_len: i32,
-                             out_ptr: i32|
-                             -> i32 {
-                                let (status, why) =
-                                    field_count(&mut caller, type_ptr, type_len, out_ptr);
-                                caller.data_mut().note("field_count", status, why);
-                                status.code()
-                            },
+                    }
+                ),
+                "type_size" => host_fn!(
+                    linker,
+                    "type_size",
+                    |caller, type_ptr, type_len, out_ptr| {
+                        type_size(&mut caller, type_ptr, type_len, out_ptr)
+                    }
+                ),
+                "field_value" => host_fn!(
+                    linker,
+                    "field_value",
+                    |caller,
+                     type_ptr,
+                     type_len,
+                     at,
+                     name_ptr,
+                     name_len,
+                     out_ptr,
+                     out_cap,
+                     out_len_ptr| {
+                        field_value(
+                            &mut caller,
+                            (type_ptr, type_len),
+                            at,
+                            (name_ptr, name_len),
+                            (out_ptr, out_cap, out_len_ptr),
                         )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "field_name" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "field_name",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             type_ptr: i32,
-                             type_len: i32,
-                             index: i32,
-                             out_ptr: i32,
-                             out_cap: i32,
-                             out_len_ptr: i32|
-                             -> i32 {
-                                let (status, why) = field_name(
-                                    &mut caller,
-                                    type_ptr,
-                                    type_len,
-                                    index,
-                                    out_ptr,
-                                    out_cap,
-                                    out_len_ptr,
-                                );
-                                caller.data_mut().note("field_name", status, why);
-                                status.code()
-                            },
+                    }
+                ),
+                "follow" => host_fn!(
+                    linker,
+                    "follow",
+                    |caller, type_ptr, type_len, at, name_ptr, name_len, out_ptr| {
+                        about_a_field(
+                            &mut caller,
+                            (type_ptr, type_len),
+                            at,
+                            (name_ptr, name_len),
+                            out_ptr,
+                            host::follow,
                         )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "type_size" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "type_size",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             type_ptr: i32,
-                             type_len: i32,
-                             out_ptr: i32|
-                             -> i32 {
-                                let (status, why) =
-                                    type_size(&mut caller, type_ptr, type_len, out_ptr);
-                                caller.data_mut().note("type_size", status, why);
-                                status.code()
-                            },
+                    }
+                ),
+                "element_count" => host_fn!(
+                    linker,
+                    "element_count",
+                    |caller, type_ptr, type_len, at, name_ptr, name_len, out_ptr| {
+                        about_a_field(
+                            &mut caller,
+                            (type_ptr, type_len),
+                            at,
+                            (name_ptr, name_len),
+                            out_ptr,
+                            host::element_count,
                         )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "field_value" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "field_value",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             type_ptr: i32,
-                             type_len: i32,
-                             at: i32,
-                             name_ptr: i32,
-                             name_len: i32,
-                             out_ptr: i32,
-                             out_cap: i32,
-                             out_len_ptr: i32|
-                             -> i32 {
-                                let (status, why) = field_value(
-                                    &mut caller,
-                                    (type_ptr, type_len),
-                                    at,
-                                    (name_ptr, name_len),
-                                    (out_ptr, out_cap, out_len_ptr),
-                                );
-                                caller.data_mut().note("field_value", status, why);
-                                status.code()
-                            },
+                    }
+                ),
+                "patch_field" => host_fn!(
+                    linker,
+                    "patch_field",
+                    |caller, type_ptr, type_len, at, name_ptr, name_len, value_ptr, value_len| {
+                        patch_field(
+                            &mut caller,
+                            (type_ptr, type_len),
+                            at,
+                            (name_ptr, name_len),
+                            (value_ptr, value_len),
                         )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "follow" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "follow",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             type_ptr: i32,
-                             type_len: i32,
-                             at: i32,
-                             name_ptr: i32,
-                             name_len: i32,
-                             out_ptr: i32|
-                             -> i32 {
-                                let (status, why) = about_a_field(
-                                    &mut caller,
-                                    (type_ptr, type_len),
-                                    at,
-                                    (name_ptr, name_len),
-                                    out_ptr,
-                                    host::follow,
-                                );
-                                caller.data_mut().note("follow", status, why);
-                                status.code()
-                            },
+                    }
+                ),
+                "file_size" => host_fn!(linker, "file_size", |caller, out_ptr| {
+                    file_size(&mut caller, out_ptr)
+                }),
+                "read_file" => host_fn!(linker, "read_file", |caller, offset, out_ptr, len| {
+                    read_file(&mut caller, offset, out_ptr, len)
+                }),
+                "write_file" => host_fn!(
+                    linker,
+                    "write_file",
+                    |caller, bytes_ptr, bytes_len, why_ptr, why_cap, why_len_ptr| {
+                        write_file(
+                            &mut caller,
+                            (bytes_ptr, bytes_len),
+                            (why_ptr, why_cap, why_len_ptr),
                         )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "element_count" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "element_count",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             type_ptr: i32,
-                             type_len: i32,
-                             at: i32,
-                             name_ptr: i32,
-                             name_len: i32,
-                             out_ptr: i32|
-                             -> i32 {
-                                let (status, why) = about_a_field(
-                                    &mut caller,
-                                    (type_ptr, type_len),
-                                    at,
-                                    (name_ptr, name_len),
-                                    out_ptr,
-                                    host::element_count,
-                                );
-                                caller.data_mut().note("element_count", status, why);
-                                status.code()
-                            },
+                    }
+                ),
+                "write_files" => host_fn!(
+                    linker,
+                    "write_files",
+                    |caller, set_ptr, set_len, why_ptr, why_cap, why_len_ptr| {
+                        write_files(
+                            &mut caller,
+                            (set_ptr, set_len),
+                            (why_ptr, why_cap, why_len_ptr),
                         )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "patch_field" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "patch_field",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             type_ptr: i32,
-                             type_len: i32,
-                             at: i32,
-                             name_ptr: i32,
-                             name_len: i32,
-                             value_ptr: i32,
-                             value_len: i32|
-                             -> i32 {
-                                let (status, why) = patch_field(
-                                    &mut caller,
-                                    (type_ptr, type_len),
-                                    at,
-                                    (name_ptr, name_len),
-                                    (value_ptr, value_len),
-                                );
-                                caller.data_mut().note("patch_field", status, why);
-                                status.code()
-                            },
-                        )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "file_size" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "file_size",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>, out_ptr: i32| -> i32 {
-                                let (status, why) = file_size(&mut caller, out_ptr);
-                                caller.data_mut().note("file_size", status, why);
-                                status.code()
-                            },
-                        )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "read_file" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "read_file",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             offset: i32,
-                             out_ptr: i32,
-                             len: i32|
-                             -> i32 {
-                                let (status, why) = read_file(&mut caller, offset, out_ptr, len);
-                                caller.data_mut().note("read_file", status, why);
-                                status.code()
-                            },
-                        )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "write_file" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "write_file",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             bytes_ptr: i32,
-                             bytes_len: i32,
-                             why_ptr: i32,
-                             why_cap: i32,
-                             why_len_ptr: i32|
-                             -> i32 {
-                                let (status, why) = write_file(
-                                    &mut caller,
-                                    (bytes_ptr, bytes_len),
-                                    (why_ptr, why_cap, why_len_ptr),
-                                );
-                                caller.data_mut().note("write_file", status, why);
-                                status.code()
-                            },
-                        )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
-                "write_files" => {
-                    linker
-                        .func_wrap(
-                            HOST_MODULE,
-                            "write_files",
-                            |mut caller: wasmi::Caller<'_, State<'_, G>>,
-                             set_ptr: i32,
-                             set_len: i32,
-                             why_ptr: i32,
-                             why_cap: i32,
-                             why_len_ptr: i32|
-                             -> i32 {
-                                let (status, why) = write_files(
-                                    &mut caller,
-                                    (set_ptr, set_len),
-                                    (why_ptr, why_cap, why_len_ptr),
-                                );
-                                caller.data_mut().note("write_files", status, why);
-                                status.code()
-                            },
-                        )
-                        .map_err(|e| HostError::Guest(e.to_string()))?;
-                }
+                    }
+                ),
                 other => {
                     // Unreachable while `HOST_FUNCTIONS` and this match agree, and
-                    // `every_registered_function_belongs_to_a_capability` is what
+                    // `a_host_function_returns_a_status_and_never_an_answer` is what
                     // keeps them agreeing.
                     return Err(HostError::Guest(format!(
                         "`{other}` is declared in HOST_FUNCTIONS and has no implementation"
@@ -1388,23 +1265,28 @@ pub mod not_yet {
 mod tests {
     use super::*;
 
-    /// Every closure registered with `func_wrap` ends in `status.code()`, so no
-    /// return value carries both an answer and a refusal.
+    /// Every function of `HOST_FUNCTIONS` is registered by `host_fn!`, whose closure ends in
+    /// `status.code()`, so no return value carries both an answer and a refusal.
     #[test]
     fn a_host_function_returns_a_status_and_never_an_answer() {
         let source = include_str!("runtime.rs");
-        let returns = source
-            .lines()
-            .filter(|line| line.trim() == "status.code()")
-            .count();
+        let host = source.split("#[cfg(test)]").next().unwrap_or(source);
+        let registered = host.matches("=> host_fn!(").count();
         assert_eq!(
-            returns,
+            registered,
             HOST_FUNCTIONS.len(),
-            "there are {} host functions and {returns} lines returning a status; a \
-             function answering with anything else is putting data in the slot a \
-             refusal uses",
+            "there are {} host functions and {registered} registered by `host_fn!`; a \
+             function registered any other way may put data in the slot a refusal uses",
             HOST_FUNCTIONS.len()
         );
+        for host_fn in HOST_FUNCTIONS {
+            let arm = format!("\"{}\" => host_fn!(", host_fn.name);
+            assert!(
+                host.contains(&arm),
+                "`{}` is declared in HOST_FUNCTIONS and no arm of `run` registers it",
+                host_fn.name
+            );
+        }
     }
 
     /// A rebuild moves everything after an allocation that grew, and a guest must
