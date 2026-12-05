@@ -485,18 +485,15 @@ pub(crate) mod rows {
             payload: &DocPayload,
             _selection: Option<SelectionKey>,
         ) -> TextureListing {
+            let id = |name: &str| SelectionKey::YtdTexture(texture_selection_key(name));
             let textures: Vec<DocumentTexture> = match payload {
                 DocPayload::Resource(or_io::Asset::TextureDict(dict)) => (dict.entries.iter())
                     .flatten()
-                    .map(|t| {
-                        row::<Gen8>(t, SelectionKey::YtdTexture(texture_selection_key(&t.name)))
-                    })
+                    .map(|t| row::<Gen8>(t, id(&t.name)))
                     .collect(),
                 DocPayload::Resource(or_io::Asset::TextureDictGen9(dict)) => (dict.entries.iter())
                     .flatten()
-                    .map(|t| {
-                        row::<Gen9>(t, SelectionKey::YtdTexture(texture_selection_key(&t.name)))
-                    })
+                    .map(|t| row::<Gen9>(t, id(&t.name)))
                     .collect(),
                 _ => return TextureListing::Nothing(NO_DICTIONARY),
             };
