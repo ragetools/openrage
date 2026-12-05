@@ -24,7 +24,7 @@ pub(crate) fn restate_story_meta(file0: &Path, bytes: &[u8]) -> Result<(), Strin
     }
     let write = |e: std::io::Error| tr!("Write '{path}': {e}", e = e, path = meta_path.display());
     let meta = std::fs::read(&meta_path).map_err(write)?;
-    let restated = or_io::gta6::save_codec::story_meta(&meta, bytes)
+    let restated = or_io::gta6::save::codec::story_meta(&meta, bytes)
         .map_err(|e| tr!("The save's file 1 is not restated: {e}", e = e))?;
     atomic_write_with_backup(&meta_path, &restated).map_err(write)
 }

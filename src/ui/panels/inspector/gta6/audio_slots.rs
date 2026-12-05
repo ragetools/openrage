@@ -4,7 +4,7 @@
 use std::ops::Range;
 
 use egui_extras::{Column, TableBuilder};
-use or_io::gta6::audio_links::{SlotRole, SlotValue, TableField, TableItem, TableValue};
+use or_io::gta6::audio::links::{SlotRole, SlotValue, TableField, TableItem, TableValue};
 
 use super::super::super::{grid, row};
 use crate::ui::theme;

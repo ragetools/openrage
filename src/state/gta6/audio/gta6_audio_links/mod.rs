@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Content};
-use or_io::gta6::audio_data::{AudioData, AudioDataKind};
-use or_io::gta6::audio_links::{config_names, BankLink, WaveIndex};
+use or_io::gta6::audio::data::{AudioData, AudioDataKind};
+use or_io::gta6::audio::links::{config_names, BankLink, WaveIndex};
 use or_job::{Cancel, Progress};
 
 use super::AudioSession;

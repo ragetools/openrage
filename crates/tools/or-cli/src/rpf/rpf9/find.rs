@@ -8,10 +8,9 @@ use std::process::ExitCode;
 use or_io::container::rpf::gta6_kinds::entry_kinds;
 pub(super) use or_io::container::rpf::gta6_query::{matches, parse_kind, Kind, Query};
 use or_io::container::rpf::{Gta6Mount, GtaViKeys, NameResolver};
+use or_title::install::gta6_files;
 
-use super::{
-    build_archives, load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH,
-};
+use super::{load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH};
 
 /// One matching entry: the archive file, the nested archives walked to reach it, the entry's name
 /// and its real size where the row states one.
@@ -129,7 +128,7 @@ pub(super) fn cmd_find(
     let archives = if root.is_file() {
         vec![root.to_path_buf()]
     } else {
-        build_archives(root)
+        gta6_files::mounted(root)
     };
     if archives.is_empty() {
         return Err(format!("no .rpf under {}", root.display()));

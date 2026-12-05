@@ -694,6 +694,7 @@ mod tests {
     use super::fixture::{self, Body};
     use super::*;
     use or_io::gta6::hash::name_hash64;
+    use or_title::install::gta6_files;
 
     /// Bytes no DEFLATE level shrinks much.
     fn noise(len: usize) -> Vec<u8> {
@@ -844,7 +845,7 @@ mod tests {
         // ⚠ The smallest root archives of the build hold no such row: every row of the smallest is
         // content-ciphered and the next holds only rows with no chunk table. Their root tables are
         // read in size order, which is cheap, and the first archive holding one is taken.
-        let mut archives: Vec<(u64, PathBuf)> = crate::rpf::rpf9::build_archives(&build)
+        let mut archives: Vec<(u64, PathBuf)> = gta6_files::mounted(&build)
             .into_iter()
             .filter(|p| p.parent() == Some(build.as_path()))
             .filter_map(|p| Some((std::fs::metadata(&p).ok()?.len(), p)))

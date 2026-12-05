@@ -56,7 +56,7 @@ use or_io::container::rpf::{
     Rpf9Role, Rpf9Sections, Rpf9Signature, GTA6_SNAPSHOT_ENV,
 };
 use or_io::gta6::anim::{read_expressions, write_edited_expressions, EXPRESSIONS_SIGNATURE};
-use or_io::gta6::audio_data::{stamped, AudioData};
+use or_io::gta6::audio::data::{stamped, AudioData};
 use or_io::gta6::headerless::{
     cut_edges, read_bound, read_dictionary, read_dictionary_model, read_drawable,
     read_drawable_with_bound, read_navmesh, read_particle_effects, write_bound_vertices,

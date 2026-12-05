@@ -403,6 +403,7 @@ mod tests {
     use or_io::container::rpf::gta6_patch::plan_patch_with;
     use or_io::container::rpf::{write_patched_copy, BodyPatch};
     use or_io::gta6::hash::name_hash64;
+    use or_title::install::gta6_files;
 
     /// Bytes no DEFLATE level shrinks much.
     fn noise(len: usize) -> Vec<u8> {
@@ -511,7 +512,7 @@ mod tests {
         };
         let exe = env(or_io::container::rpf::GTA6_EXE_ENV);
         let keys = crate::gta6::keys::load(Some(&snapshot), exe.as_deref()).expect("the keys open");
-        let mut archives: Vec<(u64, PathBuf)> = crate::rpf::rpf9::build_archives(&build)
+        let mut archives: Vec<(u64, PathBuf)> = gta6_files::mounted(&build)
             .into_iter()
             .filter(|p| p.parent() == Some(build.as_path()))
             .filter_map(|p| Some((std::fs::metadata(&p).ok()?.len(), p)))

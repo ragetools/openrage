@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use or_io::gta6::save_story;
+use or_io::gta6::save::story;
 
 use super::*;
 use crate::state::save_destination::restate_story_meta;
@@ -57,12 +57,12 @@ fn players_story() -> Vec<u8> {
         \"$0x872289a1\":{\"$content\":\"int_array\",\"$data\":[5]},\
         \"$0x4b621302\":{\"$content\":\"int_array\",\"$data\":[1]}}]}}}";
     story(&[
-        (save_story::INVENTORY_BLOCK, inventory),
-        (save_story::UNLOCKS_BLOCK, unlocks),
-        (save_story::CHARACTERS_BLOCK, characters),
-        (save_story::PHYSIQUE_BLOCK, physique),
-        (save_story::COMPLETION_BLOCK, completion),
-        (save_story::DISCOVERIES_BLOCK, discoveries),
+        (story::INVENTORY_BLOCK, inventory),
+        (story::UNLOCKS_BLOCK, unlocks),
+        (story::CHARACTERS_BLOCK, characters),
+        (story::PHYSIQUE_BLOCK, physique),
+        (story::COMPLETION_BLOCK, completion),
+        (story::DISCOVERIES_BLOCK, discoveries),
     ])
 }
 
@@ -236,7 +236,7 @@ fn record(payload: &[u8]) -> Vec<u8> {
 
 #[test]
 fn file_1_is_restated_for_a_file_0_written_beside_it_and_left_alone_anywhere_else() {
-    use or_io::gta6::save_codec::{meta_checksum, META};
+    use or_io::gta6::save::codec::{meta_checksum, META};
     let dir = tempfile::tempdir().expect("a folder");
     let (file0, file1) = (dir.path().join("0"), dir.path().join("1"));
     let mut meta = vec![0u8; META + 4];
@@ -302,11 +302,11 @@ fn a_console_story_save_opens_as_its_story_and_writes_back_a_file_its_cipher_ope
         SaveCipher::from_exe(&std::fs::read(exe).expect("the executable")).expect("a cipher");
     let again = StorySave::open(&written, &cipher).expect("the tag holds");
     let block = (again.jsav.blocks())
-        .find(|block| block.hash == save_story::UNLOCKS_BLOCK)
+        .find(|block| block.hash == story::UNLOCKS_BLOCK)
         .expect("the unlocks");
-    let state = [save_story::LOCKED, save_story::UNLOCKED][usize::from(!frozen)];
+    let state = [story::LOCKED, story::UNLOCKED][usize::from(!frozen)];
     assert_eq!(
-        save_story::unlock_state(block, save_story::BUCKME_FROZEN),
+        story::unlock_state(block, story::BUCKME_FROZEN),
         Ok(Some(i64::from(state)))
     );
     assert_eq!(again.header().slot, slot);

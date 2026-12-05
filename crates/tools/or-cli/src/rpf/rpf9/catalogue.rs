@@ -18,10 +18,9 @@ use or_io::gta6::map::{self, Archetype, MapBody};
 use or_io::gta6::names::Vocabulary;
 use or_io::gta6::ped_catalogue::{self, PedCatalogue, SetKit};
 use or_io::meta::binary::hash_index::default_hash_index;
+use or_title::install::gta6_files;
 
-use super::{
-    build_archives, load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH,
-};
+use super::{load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH};
 
 /// The most a body inflates to before it is passed over, counted as unread.
 const MOST_BODY: u64 = 64 << 20;
@@ -138,7 +137,7 @@ fn catalogue(
     let archives = if root.is_file() {
         vec![root.to_path_buf()]
     } else {
-        build_archives(root)
+        gta6_files::mounted(root)
     };
     if archives.is_empty() {
         return Err(format!("no .rpf under {}", root.display()));

@@ -27,7 +27,7 @@ use or_io::container::rpf::{
     read_rpf9_body, write_rpf9_resource, Gta6Entry, Gta6Mount, Gta6NestedRow, GtaViKeys,
     Rpf9ArchiveWriter, Rpf9Piece, Rpf9Plan, Rpf9Sections, GTA6_SNAPSHOT_ENV,
 };
-use or_io::gta6::audio_data::stamped;
+use or_io::gta6::audio::data::stamped;
 use or_io::gta6::mission_tables::Body as MissionBody;
 use or_io::gta6::other_bodies::OtherBody;
 use or_test_support::skip_install;

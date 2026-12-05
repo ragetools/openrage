@@ -10,8 +10,8 @@ use std::io::Write;
 use or_io::container::rpf::{
     read_rpf9_body, Rpf9BodyKind, Rpf9Content, Rpf9Scan, Rpf9ScanFind, Rpf9ZlibRun,
 };
-use or_io::gta6::audio_data::{AudioData, AudioDataKind};
-use or_io::gta6::audio_radio::{
+use or_io::gta6::audio::data::{AudioData, AudioDataKind};
+use or_io::gta6::audio::radio::{
     station_lists, stations, streamed_sounds, track_texts, Station, StationList, StreamedSound,
     TrackText,
 };

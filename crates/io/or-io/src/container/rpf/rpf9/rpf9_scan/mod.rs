@@ -2822,7 +2822,7 @@ fn classify(head: &[u8], inflated: u64) -> Rpf9Content {
     if head.starts_with(b"RBF0") {
         return Rpf9Content::Rbf;
     }
-    if crate::gta6::audio_data::stamped(head) {
+    if crate::gta6::audio::data::stamped(head) {
         return Rpf9Content::AudioData;
     }
     if let Some(body) = crate::gta6::other_bodies::OtherBody::of(head, inflated) {

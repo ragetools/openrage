@@ -306,7 +306,7 @@ fn a_nested_archive_extracted_from_its_row_opens_as_the_mount_does() {
     let keys = GtaViKeys::from_file(&snapshot).expect("the key snapshot parses");
 
     let mut found: Option<(PathBuf, u32, usize)> = None;
-    'outer: for path in build_archives(&build) {
+    'outer: for path in gta6_files::mounted(&build) {
         let mut file = File::open(&path).expect("open the archive");
         let Ok(mount) = Gta6Mount::open_root(&mut file, &keys) else {
             continue;

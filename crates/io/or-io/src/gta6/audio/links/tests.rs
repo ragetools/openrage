@@ -1,5 +1,5 @@
 use super::*;
-use crate::gta6::audio_data::STAMP;
+use crate::gta6::audio::data::STAMP;
 use crate::gta6::hash::name_hash32;
 
 /// A body of `kind` whose items (key, bytes) lie back to back after the stamp, with the field

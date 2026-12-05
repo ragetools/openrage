@@ -504,13 +504,13 @@ their fields: a name says the role a field was measured to play, and nothing the
 | `gta6::map` and its `map_grow`, `map_links`, `map_lights`, `map_lanes` and `map_world` files | map placement and archetypes typed from a body's own class table, entities added and removed, level-of-detail and interior links, lights placed in the world, the lane graph joined, and the census, index and grid over many bodies |
 | `gta6::map::index_types`, `gta6::map::lights_lod` and `gta6::map::lights_index` | three readers of a body by member hash that the World screen's index and lights are built from, each member checked against the body's own class table: the group a script-managed map is switched with, a time archetype's hours and an archetype's load flags; a map's level-of-detail lights, distant lights and reflection probes; and one `LightRow` for each light an archetype holds. `lights_lod::tests::model`, a map body made up by hand, is built outside a test under the `made-up` feature |
 | `gta6::text`, `gta6::text_language` | a text table read and written; the language a table has by the order a change set registers its archive |
-| `gta6::audio_data`, `audio_tables`, `audio_links`, `audio_radio`, `gta6::dialogue` | audio game data and the items a table lays out, what they link to, the radio's stations joined to their streams, and dialogue lines joined to their audio and their subtitles |
+| `gta6::audio::data`, `audio::links`, `audio::radio`, `gta6::dialogue` | audio game data and the items a table lays out, what they link to, the radio's stations joined to their streams, and dialogue lines joined to their audio and their subtitles |
 | `gta6::ui_tree` | an RBF0 document as a strict element tree |
 | `gta6::ped_catalogue` | a ped catalogue's asset kits and set kits, typed from the value tree by member name |
 | `gta6::mission_tables`, `gta6::script_bodies` | a script body's mission state tables, found by its block table; the script archives' opaque bodies, stated and never read |
 | `gta6::save` | the three save containers: a story save as an owned value, a record read, a packed copy refused |
-| `gta6::save_codec`, `gta6::save_crypto`, `gta6::save_stats` | a console story save's file `0` opened and saved through its cipher, LZ4 and tag, and file `1` restated; its stats read by key |
-| `gta6::save_story` | a story save's player blocks read and edited: items and cash by place, unlocks, character flags, physique, completed content, discoveries |
+| `gta6::save::codec`, `gta6::save::crypto`, `gta6::save::stats` | a console story save's file `0` opened and saved through its cipher, LZ4 and tag, and file `1` restated; its stats read by key |
+| `gta6::save::story` | a story save's player blocks read and edited: items and cash by place, unlocks, character flags, physique, completed content, discoveries |
 | `gta6::other_bodies` | the bodies a scan names by their head |
 
 ⚠ `gta6::save` was written from a description of the layout with no save at hand, so its tests hold

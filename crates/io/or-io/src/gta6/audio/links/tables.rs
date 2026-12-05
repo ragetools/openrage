@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
-use crate::gta6::audio_data::{AudioData, AudioDataKind};
+use crate::gta6::audio::data::{AudioData, AudioDataKind};
 
 /// One line per class: schema word, class byte, byte +1 (`-` for a kind keyed by its class alone),
 /// the length rule and its numbers, then each slot as `region:offset:role`.
@@ -530,7 +530,7 @@ mod tests {
     /// A body of `kind` whose data block is the stamp and `item`, with the fields of each table
     /// at the item offsets given.
     fn body(kind: AudioDataKind, schema: u32, item: &[u8], tables: [&[usize]; 4]) -> AudioData {
-        let mut data = crate::gta6::audio_data::STAMP.to_le_bytes().to_vec();
+        let mut data = crate::gta6::audio::data::STAMP.to_le_bytes().to_vec();
         data.extend_from_slice(item);
         let listed = |at: &[usize]| at.iter().map(|a| (a + 4 + 8) as u32).collect::<Vec<u32>>();
         AudioData {
