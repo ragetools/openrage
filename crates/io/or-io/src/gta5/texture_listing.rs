@@ -6,7 +6,7 @@ use super::formats::target_of_path;
 use super::gen8::GrcTexture;
 use super::gen9::GrcTextureG9;
 use super::{File as _, PgDictionary};
-use crate::codec::texture::{decode_level, save_png, TextureSource};
+use crate::codec::texture::{decode_level, encode_png, TextureSource};
 use crate::error::Error;
 
 /// A `.ytd` at the layout its RSC7 version names.
@@ -26,11 +26,12 @@ pub struct Listed<'a> {
 }
 
 impl Listing {
-    pub fn read(path: &Path) -> Result<Self, String> {
-        let data =
-            std::fs::read(path).map_err(|e| format!("failed to read {}: {e}", path.display()))?;
+    pub fn read(path: &Path) -> Result<Self, Error> {
+        let data = std::fs::read(path).map_err(|source| Error::FileReadFailed {
+            path: path.to_path_buf(),
+            source,
+        })?;
         Self::from_bytes(path, &data)
-            .map_err(|e| format!("failed to parse {}: {e}", path.display()))
     }
 
     pub fn from_bytes(path: &Path, data: &[u8]) -> Result<Self, Error> {
@@ -81,22 +82,29 @@ impl Listing {
 }
 
 /// The first level of each texture of the dictionary `bytes`, called `name`, as a PNG in `out_dir`: what `texture export` writes with no option, for a caller that holds the bytes. Returns the bytes it wrote; a texture that does not decode is left out, as the command leaves it.
-pub fn export_pngs(name: &str, bytes: &[u8], out_dir: &Path) -> Result<u64, String> {
-    let listing = Listing::from_bytes(Path::new(name), bytes)
-        .map_err(|e| format!("failed to parse {name}: {e}"))?;
-    std::fs::create_dir_all(out_dir)
-        .map_err(|e| format!("failed to create {}: {e}", out_dir.display()))?;
+pub fn export_pngs(name: &str, bytes: &[u8], out_dir: &Path) -> Result<u64, Error> {
+    let listing = Listing::from_bytes(Path::new(name), bytes)?;
+    std::fs::create_dir_all(out_dir).map_err(|source| Error::FileWriteFailed {
+        path: out_dir.to_path_buf(),
+        source,
+    })?;
     let mut written = 0;
     for texture in listing.textures() {
         let Ok(image) = decode_level(texture.pixels, 0) else {
             continue;
         };
         let path = out_dir.join(format!("{}.png", sanitize(texture.name)));
-        save_png(&path, &image).map_err(|e| format!("{}: {e}", path.display()))?;
+        std::fs::write(&path, encode_png(&image)?).map_err(|source| Error::FileWriteFailed {
+            path: path.clone(),
+            source,
+        })?;
         written += std::fs::metadata(&path).map_or(0, |m| m.len());
     }
     if written == 0 {
-        return Err(format!("{name} holds no texture that decodes"));
+        return Err(Error::Invalid {
+            what: name.to_string(),
+            why: "it holds no texture that decodes".into(),
+        });
     }
     Ok(written)
 }

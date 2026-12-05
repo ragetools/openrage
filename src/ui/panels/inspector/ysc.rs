@@ -53,6 +53,7 @@ fn draw_natives_download(ui: &mut egui::Ui) {
                     // A panic is an outcome too, or the spinner never ends.
                     let outcome =
                         std::panic::catch_unwind(|| or_title::natives::download_natives(&dir))
+                            .map(|fetched| fetched.map_err(|e| e.to_string()))
                             .unwrap_or_else(|panic| {
                                 Err(panic
                                     .downcast_ref::<&str>()

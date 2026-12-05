@@ -169,7 +169,7 @@ fn cmd_export(args: &[String]) -> Result<(), String> {
         _ => return Err("usage: texture export <file.ytd> <outdir> [options]".into()),
     };
 
-    let listing = Listing::read(&input)?;
+    let listing = Listing::read(&input).map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&out_dir)
         .map_err(|e| format!("failed to create {}: {e}", out_dir.display()))?;
 
@@ -381,7 +381,7 @@ fn cmd_info(args: &[String]) -> Result<(), String> {
         _ => return Err("usage: texture info <file.ytd>".into()),
     };
 
-    let listing = Listing::read(&path)?;
+    let listing = Listing::read(&path).map_err(|e| e.to_string())?;
     let textures = listing.textures();
     println!("{}: {} texture(s)\n", path.display(), textures.len());
     println!(

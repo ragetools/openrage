@@ -11,7 +11,7 @@ pub(crate) mod tree;
 mod write;
 pub(crate) mod xml;
 
-pub use folder::{create_dlc_pack, dlc_pack_of_folder, dlc_refusals};
+pub use folder::{create_dlc_pack, dlc_pack_of_folder, dlc_refusals, DlcCreateError};
 pub use mode::{ArchiveSwitch, ChangeSetsInMode, MapMode};
 pub use model::{
     ContentChangeSet, ContentChangeSetDef, ContentChangeSetGroup, ContentDef, ContentXml,

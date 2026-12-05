@@ -51,6 +51,7 @@ impl Batch {
             }
             Batch::Pictures => {
                 or_io::gta5::texture_listing::export_pngs(name, bytes, &folder.join(&stem))
+                    .map_err(|e| e.to_string())
             }
         }
     }

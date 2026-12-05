@@ -30,6 +30,15 @@ pub fn dlc_refusals(spec: &DlcPackSpec, encryption: RpfEncryption) -> Vec<String
     refused
 }
 
+/// Why `create_dlc_pack` built no pack.
+#[derive(Debug, thiserror::Error)]
+pub enum DlcCreateError {
+    #[error("{}", ONLY_OPEN)]
+    OnlyOpen,
+    #[error(transparent)]
+    Build(#[from] or_io::Error),
+}
+
 /// Build `spec` as `<out_root>/<name>/dlc.rpf`, as `dlc create` does, telling `go_on` the bytes written; a `false` stops it.
 ///
 /// ⚠ The app's Create DLC pack… builds through this too, so a folder packs
@@ -39,12 +48,12 @@ pub fn create_dlc_pack(
     out_root: &Path,
     encryption: RpfEncryption,
     go_on: &mut dyn FnMut(u64) -> bool,
-) -> Result<(PathBuf, PackDocuments), String> {
+) -> Result<(PathBuf, PackDocuments), DlcCreateError> {
     // ⚠ Encrypting needs keys this command does not take, so anything but
     // `open` is refused here rather than written wrong. A pack in a `mods`
     // folder does not need encryption.
     if encryption != RpfEncryption::Open {
-        return Err(ONLY_OPEN.into());
+        return Err(DlcCreateError::OnlyOpen);
     }
     let out = out_root.join(&spec.name).join("dlc.rpf");
     let docs = build_pack_with(
@@ -53,8 +62,7 @@ pub fn create_dlc_pack(
         encryption,
         Arc::new(NoOpCryptoProvider::new()),
         go_on,
-    )
-    .map_err(|e| e.to_string())?;
+    )?;
     Ok((out, docs))
 }
 

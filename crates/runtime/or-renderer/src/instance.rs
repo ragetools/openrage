@@ -283,16 +283,17 @@ fn software_or_not_asked(software: bool, kind: wgpu::DeviceType, name: &str) -> 
 ///
 /// # Errors
 /// Where the machine has none, or the software one was asked for and what it offers is no CPU's.
-pub fn headless_adapter(instance: &wgpu::Instance) -> Result<wgpu::Adapter, String> {
+pub fn headless_adapter(instance: &wgpu::Instance) -> Result<wgpu::Adapter, crate::RenderError> {
     let software = software_asked();
     let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
         power_preference: wgpu::PowerPreference::HighPerformance,
         compatible_surface: None,
         force_fallback_adapter: software,
     }))
-    .map_err(|e| format!("no GPU adapter without a surface: {e}"))?;
+    .map_err(|e| crate::RenderError::AdapterNotFound(format!("none without a surface: {e}")))?;
     let info = adapter.get_info();
-    software_or_not_asked(software, info.device_type, &info.name)?;
+    software_or_not_asked(software, info.device_type, &info.name)
+        .map_err(crate::RenderError::AdapterNotFound)?;
     Ok(adapter)
 }
 

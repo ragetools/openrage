@@ -220,7 +220,7 @@ fn download_natives_command() -> ExitCode {
             );
             printed(&out, ExitCode::SUCCESS)
         }
-        Err(e) => failed(&e),
+        Err(e) => failed(&e.to_string()),
     }
 }
 
@@ -242,7 +242,7 @@ fn load_lists(named: Vec<PathBuf>) -> Result<NativeDbSet, String> {
     };
     if paths.is_empty() {
         return match config_root() {
-            Some(root) => downloaded_natives(&natives_dir(&root)),
+            Some(root) => downloaded_natives(&natives_dir(&root)).map_err(|e| e.to_string()),
             None => Ok(NativeDbSet::default()),
         };
     }

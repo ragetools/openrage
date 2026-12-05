@@ -161,7 +161,8 @@ fn cmd_create(args: &[String]) -> Result<(), String> {
     spec.content_type = content_type;
     spec.order = order;
     spec.minor_order = minor_order;
-    let (out, docs) = create_dlc_pack(&spec, &out_root, encryption, &mut |_| true)?;
+    let (out, docs) =
+        create_dlc_pack(&spec, &out_root, encryption, &mut |_| true).map_err(|e| e.to_string())?;
 
     println!("wrote {}", out.display());
     println!(
