@@ -9,7 +9,9 @@ use std::path::{Path, PathBuf};
 use or_io::container::rpf::gta6_patch::read_row_by_chunks;
 use or_io::container::rpf::{decode_masked, is_masked, Gta6Mount, GtaViKeys};
 use or_io::test_fixtures::rpf9_fixture::{self as fixture, Body};
-use or_project::gta6_mod::{install, installed, plan_install, uninstall_all, ModFile, ModPackage};
+use or_project::install::gta6::package::{
+    install, installed, plan_install, uninstall_all, ModFile, ModPackage,
+};
 
 /// Bytes no DEFLATE level shrinks much.
 fn noise(len: usize) -> Vec<u8> {

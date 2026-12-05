@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use or_io::container::rpf::{GtaViKeys, NameResolver};
-use or_project::gta6_mod::archive_diff::{diff_archives, Change, Size, Summary};
+use or_project::install::gta6::package::archive_diff::{diff_archives, Change, Size, Summary};
 
 use crate::rpf::rpf9::load_resolver;
 

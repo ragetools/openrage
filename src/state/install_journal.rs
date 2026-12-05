@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
-use or_project::install_journal::{InstallJournal, JournalStep, StepId, JOURNAL_DIR};
+use or_project::install::journal::{InstallJournal, JournalStep, StepId, JOURNAL_DIR};
 use or_title::OVERLAY_DIR;
 
 use super::{AppState, GateOutcome};

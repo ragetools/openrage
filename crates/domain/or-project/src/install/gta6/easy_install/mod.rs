@@ -6,7 +6,7 @@
 //! archives and no device tree.
 //!
 //! Shares the transactional `.openrage/` patching, backup/restore, and verification engine in
-//! [`crate::gta6_mod_engine`] with [`crate::gta6_mod`] (`mod.json` packages).
+//! [`super::engine`] with [`super::package`] (`mod.json` packages).
 
 use std::collections::{BTreeMap, HashSet};
 use std::fs::File;
@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 use or_io::container::rpf::gta6_archive::NameResolver;
 use or_io::container::rpf::gta6_mount::Gta6Mount;
 use or_io::container::rpf::gta6_patch::{
-    plan_patch_with, BodyPatch, PatchPlan, PatchRefusal, PatchReport, OPTIMAL_CAP,
+    plan_patch_with, BodyPatch, PatchPlan, PatchReport, OPTIMAL_CAP,
 };
 use or_io::container::rpf::rpf9_toc::GtaViKeys;
 use or_io::error::{Error, Result};
@@ -23,11 +23,11 @@ use quick_xml::escape::{partial_escape, resolve_predefined_entity};
 use quick_xml::events::{BytesRef, Event};
 use quick_xml::Reader;
 
-use crate::gta6_mod::{InstallReport, ModError};
-use crate::gta6_mod_engine::{
+use crate::install::gta6::engine::{
     self as engine, archive_key, beside, kept_path, Kept, OriginalSource, PlannedWrite,
     PreparedCommit, State, STATE_DIR, STATE_FORMAT,
 };
+use crate::install::gta6::package::{InstallReport, ModError};
 
 /// The folder under a build root that a build's mods live in, as Lenny's Mod Loader's `lml` does.
 pub const MODS_FOLDER: &str = "mods";
@@ -308,13 +308,13 @@ struct PlannedArchive {
     source: OriginalSource,
     source_path: PathBuf,
     applied: String,
-    rows: Vec<(ResolvedEntry, std::result::Result<PatchPlan, PatchRefusal>)>,
+    rows: Vec<(ResolvedEntry, PatchPlan)>,
 }
 
 /// Apply the enabled mods of `mods` to the build at `build_root`: every row of every mod is planned
 /// against its archive before any archive is written, a row two mods name is taken by the later
 /// mod, and in-place applies run through the transactional `.openrage/` backup, journal, and
-/// verification store shared with [`crate::gta6_mod`]. Legacy `<archive>.orp` sidecars are read as
+/// verification store shared with [`super::package`]. Legacy `<archive>.orp` sidecars are read as
 /// pristine originals and migrated into `.openrage/originals/`. The mods folder is the state: a mod
 /// taken out of it and re-applied takes its rows out of the build again.
 ///
@@ -388,6 +388,7 @@ pub fn apply(
     let mut conflicts = Vec::new();
     let mut unchanged_lines = Vec::new();
     let mut planned_archives: Vec<PlannedArchive> = Vec::new();
+    let mut failures: Vec<String> = Vec::new();
 
     for (
         key,
@@ -489,9 +490,13 @@ pub fn apply(
 
         let mut planned_rows = Vec::with_capacity(resolved.len());
         for entry in resolved {
-            let plan =
-                plan_patch_with(&mut file, keys, &entry.patch, OPTIMAL_CAP, &mut |_, _| true);
-            planned_rows.push((entry, plan));
+            match plan_patch_with(&mut file, keys, &entry.patch, OPTIMAL_CAP, &mut |_, _| true) {
+                Ok(plan) => planned_rows.push((entry, plan)),
+                Err(refusal) => failures.push(format!(
+                    "{}: {} does not fit in place: {refusal}",
+                    entry.label, entry.game_path
+                )),
+            }
         }
         planned_archives.push(PlannedArchive {
             key,
@@ -505,18 +510,6 @@ pub fn apply(
     }
 
     lines.extend(conflicts);
-    let failures: Vec<String> = planned_archives
-        .iter()
-        .flat_map(|archive| archive.rows.iter())
-        .filter_map(|(row, plan)| {
-            plan.as_ref().err().map(|refusal| {
-                format!(
-                    "{}: {} does not fit in place: {refusal}",
-                    row.label, row.game_path
-                )
-            })
-        })
-        .collect();
     if !failures.is_empty() {
         lines.extend(failures);
         lines.push(
@@ -692,19 +685,11 @@ pub fn apply(
 }
 
 fn unpack_plans(
-    rows: Vec<(ResolvedEntry, std::result::Result<PatchPlan, PatchRefusal>)>,
+    rows: Vec<(ResolvedEntry, PatchPlan)>,
 ) -> (Vec<PatchPlan>, Vec<(BodyPatch, String)>) {
-    let mut plans = Vec::with_capacity(rows.len());
-    let mut patches = Vec::with_capacity(rows.len());
-    for (entry, plan) in rows {
-        match plan {
-            Ok(plan) => plans.push(plan),
-            // Every refusal was answered above, so this arm is reached only when every row fitted.
-            Err(refusal) => unreachable!("a refused row was answered: {refusal}"),
-        }
-        patches.push((entry.patch, entry.game_path));
-    }
-    (plans, patches)
+    rows.into_iter()
+        .map(|(entry, plan)| (plan, (entry.patch, entry.game_path)))
+        .unzip()
 }
 
 /// Restore every archive an in-place apply or package install kept an original of under
@@ -881,5 +866,4 @@ fn mod_err(error: ModError) -> Error {
 }
 
 #[cfg(test)]
-#[path = "gta6_mods_tests.rs"]
 mod tests;

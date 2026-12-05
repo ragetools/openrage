@@ -7,7 +7,7 @@ use std::path::Path;
 use crate::rpf9_fixture::{self as fixture, Body};
 use or_io::container::rpf::NameResolver;
 use or_io::gta6::hash::name_hash64;
-use or_project::gta6_mod::{install as install_mods, ModFile};
+use or_project::install::gta6::package::{install as install_mods, ModFile};
 
 const NAMES: [&str; 4] = [
     "data/body.bin",

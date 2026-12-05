@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use or_io::container::rpf::RpfVersion;
 use or_job::{Cancel, Progress};
-use or_project::gta6_mod::{Conflict, Installed, ModFile, ModPackage};
+use or_project::install::gta6::package::{Conflict, Installed, ModFile, ModPackage};
 
 use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, RpfNodeId};
@@ -67,7 +67,7 @@ pub(crate) struct Gta6Mods {
     pub(crate) question: Option<super::mod_package_install::Apply>,
     pub(super) running: Option<Arc<Running>>,
     /// The rows the installed packages changed, as the last comparison with the kept originals found them.
-    pub(crate) changes: Option<or_project::gta6_mod::changes::Changes>,
+    pub(crate) changes: Option<or_project::install::gta6::package::changes::Changes>,
 }
 
 impl crate::state::panel_state::PanelState for Gta6Mods {
@@ -87,7 +87,7 @@ pub(super) enum Ended {
         restored: usize,
     },
     /// The archives the installed packages changed were compared with their kept originals.
-    Compared(or_project::gta6_mod::changes::Changes),
+    Compared(or_project::install::gta6::package::changes::Changes),
     /// The job was stopped.
     Stopped,
     /// The job was refused, saying why.

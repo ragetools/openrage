@@ -18,7 +18,9 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use or_project::gta6_mods::{apply, list_mods, revert, ApplyReport, ApplyTarget, MODS_FOLDER};
+use or_project::install::gta6::easy_install::{
+    apply, list_mods, revert, ApplyReport, ApplyTarget, MODS_FOLDER,
+};
 
 const USAGE: &str = "\
 usage:

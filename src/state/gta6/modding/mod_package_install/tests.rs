@@ -1,4 +1,4 @@
-use or_project::gta6_mod::ModFile;
+use or_project::install::gta6::package::ModFile;
 
 use super::*;
 use crate::state::prefs::Game;

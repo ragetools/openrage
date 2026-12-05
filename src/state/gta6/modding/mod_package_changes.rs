@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use or_project::gta6_mod::changes::Changes as Gta6ModChanges;
+use or_project::install::gta6::package::changes::Changes as Gta6ModChanges;
 
 use super::mod_package::{Ended, Gta6Mods, Running};
 use crate::state::jobs::{JobKind, Outcome, Then};
@@ -52,7 +52,7 @@ impl AppState {
         std::thread::spawn(move || {
             let compared = rpf9_table::keys(&rpf9).and_then(|keys| {
                 let resolver = rpf9_table::resolver();
-                or_project::gta6_mod::changes::changes(
+                or_project::install::gta6::package::changes::changes(
                     &install,
                     &keys,
                     &resolver,

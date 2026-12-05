@@ -10,7 +10,7 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use or_project::gta6::{build, conflicts, revert, Gta6Project, GTA6_MANIFEST, STRUCTURAL};
+use or_project::install::gta6::{build, conflicts, revert, Gta6Project, GTA6_MANIFEST, STRUCTURAL};
 
 const USAGE: &str = "\
 usage:

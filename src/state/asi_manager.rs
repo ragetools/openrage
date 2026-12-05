@@ -1,7 +1,7 @@
 //! The Mods panel's ASI plugins enabled, disabled, installed and removed, each a step of the
 //! install journal that History undoes.
 
-use or_project::asi::{self, AsiError};
+use or_project::install::asi::{self, AsiError};
 use or_title::OVERLAY_DIR;
 
 use super::{AppState, GateOutcome};

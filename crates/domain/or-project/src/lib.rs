@@ -4,7 +4,8 @@
 //! (Builds on screen); [`container`] reads and writes those two keys, [`contribution`] is what a
 //! module hands an output, [`plan`] merges those into what an output will write, [`diff`] says what
 //! it changed since the last build, and [`build`] writes it. The editor and `openrage-cli project`
-//! share all of it.
+//! share all of it. [`install`] is the crate's other half: modding a game install in place, with
+//! no project.
 //!
 //! ⚠ **A build never says a pack loads in game.** It says that every file it wrote equals what
 //! the plan named and reloads through the readers that exist for it, which is all that can be
@@ -12,7 +13,6 @@
 
 pub mod acceptance;
 pub mod adopt;
-pub mod asi;
 pub mod build;
 pub mod built;
 pub mod check;
@@ -22,11 +22,7 @@ pub mod contribution;
 pub mod diff;
 mod dlc;
 pub mod extension;
-pub mod gta6;
-pub mod gta6_mod;
-mod gta6_mod_engine;
-pub mod gta6_mods;
-pub mod install_journal;
+pub mod install;
 mod left_out;
 pub mod links;
 pub mod lock;

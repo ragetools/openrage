@@ -37,7 +37,7 @@ pub struct ModManager {
     /// The active install's journal, read when the History panel or a step asks.
     pub history: Option<InstallHistory>,
     /// The active install's ASI loader, Script Hook V and plugins.
-    pub asi: Option<or_project::asi::AsiReport>,
+    pub asi: Option<or_project::install::asi::AsiReport>,
 }
 
 /// ⚠ Each install's order is read on its own: a value `serde` cannot parse fails the whole
@@ -79,7 +79,7 @@ impl AppState {
         mods::arrange(&mut found, saved);
         self.bg.mod_manager.resolution = mods::resolve(&found);
         self.bg.mod_manager.mods = found;
-        self.bg.mod_manager.asi = Some(or_project::asi::scan(&root));
+        self.bg.mod_manager.asi = Some(or_project::install::asi::scan(&root));
         self.bg.mod_manager.root = Some(root);
     }
 

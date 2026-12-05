@@ -13,8 +13,8 @@
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use or_project::asi::{self, HookFit, LoaderKind};
-use or_project::install_journal::{InstallJournal, StepId};
+use or_project::install::asi::{self, HookFit, LoaderKind};
+use or_project::install::journal::{InstallJournal, StepId};
 
 /// The install and the other words of a command line, `--json` said or not.
 struct Line {

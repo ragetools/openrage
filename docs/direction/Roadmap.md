@@ -11322,7 +11322,7 @@ copies whose tables stay byte for byte, the only form of changed archive the gam
 accept. Since a console game cannot be hooked at runtime from the editor, OpenRage itself is the
 loader: applying the folder writes the archives the game reads.
 
-**Where it stands.** Built, in `crates/domain/or-project/src/gta6_mods.rs` and the
+**Where it stands.** Built, in `crates/domain/or-project/src/install/gta6/easy_install/mod.rs` and the
 `openrage-cli mod` verb. The manifest is read and written (unknown elements of another dialect
 skipped whole; a `GamePath` naming no archive, a `FilePath` leaving its mod folder, a nested
 archive as a row, and a manifest with no replacement refused); the mods of a folder are listed by

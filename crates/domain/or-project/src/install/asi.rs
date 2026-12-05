@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use or_title::game::registry;
 
-use crate::install_journal::{InstallJournal, JournalError, StepId};
+use crate::install::journal::{InstallJournal, JournalError, StepId};
 
 /// Where a disabled plugin is kept, under the install's `.openrage/`.
 pub const DISABLED_DIR: &str = "disabled-asi";
@@ -221,7 +221,7 @@ pub fn install(
     let incoming = journal
         .install()
         .join(".openrage")
-        .join(crate::install_journal::JOURNAL_DIR)
+        .join(crate::install::journal::JOURNAL_DIR)
         .join(format!("incoming-{name}"));
     std::fs::copy(source, &incoming).map_err(io_at(source))?;
     let stepped = if on.exists() {

@@ -16,6 +16,10 @@ use or_io::gta6::hash::name_hash64;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+pub mod easy_install;
+pub(crate) mod engine;
+pub mod package;
+
 /// The `format` a GTA VI project file states.
 pub const GTA6_FORMAT: &str = "openrage-gta6-project";
 /// The `format` of the manifest a build writes.

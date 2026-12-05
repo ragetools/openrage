@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 use or_job::{Cancel, Progress};
-use or_project::install_journal::InstallJournal;
+use or_project::install::journal::InstallJournal;
 use or_title::{record_file, BaseRecord, RefreshPlan, StaleCopy};
 
 use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};

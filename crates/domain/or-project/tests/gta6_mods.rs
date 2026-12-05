@@ -14,7 +14,7 @@ use std::io::Read;
 use std::path::{Path, PathBuf};
 
 use or_io::container::rpf::{Gta6Mount, GtaViKeys, NameResolver};
-use or_project::gta6_mods::{
+use or_project::install::gta6::easy_install::{
     apply, list_mods, revert, write_manifest, ApplyTarget, ModManifest, Replacement, MANIFEST_FILE,
     MODS_FOLDER,
 };

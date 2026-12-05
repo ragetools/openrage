@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use or_project::gta6_mod::changes::{changes, Change, Changes};
-use or_project::gta6_mod::{installed, ModPackage};
+use or_project::install::gta6::package::changes::{changes, Change, Changes};
+use or_project::install::gta6::package::{installed, ModPackage};
 
 const READS_ONLY: &str = "Nothing is written: each archive in place is compared with the original \
 the mod installer kept.";

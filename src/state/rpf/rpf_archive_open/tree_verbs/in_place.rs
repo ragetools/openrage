@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use or_io::container::rpf::{Gta6Mount, GtaViKeys};
-use or_project::install_journal::InstallJournal;
+use or_project::install::journal::InstallJournal;
 
 use super::plan_job::{self, Unplanned};
 use super::{adopt, lock, top_rpf9, tree_edits, tree_writer, write_plan, Edit};

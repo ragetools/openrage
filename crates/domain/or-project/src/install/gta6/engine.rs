@@ -1,8 +1,8 @@
 //! Shared GTA VI mod patching, row-resolution, verification, and transactional `.openrage/`
 //! backup/restore engine.
 //!
-//! Both GTA VI mod frontends — [`crate::gta6_mod`] (`mod.json` packages) and
-//! [`crate::gta6_mods`] (Lenny's Mod Loader `EasyInstall` `install.xml` folders) — lower into this
+//! Both GTA VI mod frontends — [`super::package`] (`mod.json` packages) and
+//! [`super::easy_install`] (Lenny's Mod Loader `EasyInstall` `install.xml` folders) — lower into this
 //! single engine so they share one archive patcher, one SHA-256 verification path, and one
 //! journaled `.openrage/` backup store and never collide on originals.
 
@@ -24,7 +24,7 @@ use or_io::gta6::hash::name_hash64;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-use crate::gta6_mod::{InstallReport, Installed, ModError};
+use crate::install::gta6::package::{InstallReport, Installed, ModError};
 
 /// The `format` the install's state file states.
 pub(crate) const STATE_FORMAT: &str = "openrage-gta6-mods";
