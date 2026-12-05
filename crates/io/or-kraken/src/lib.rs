@@ -95,4 +95,26 @@ mod tests {
         let got = decode(&stream, a.len() + b.len()).unwrap();
         assert_eq!((&got[..a.len()], &got[a.len()..]), (&a[..], &b[..]));
     }
+
+    #[test]
+    fn a_fill_quantum_is_a_quantum_of_its_byte_and_the_next_begins_after_it() {
+        // A quantum header of all ones in its size with the flag 1 is a fill: one byte, repeated.
+        let mut stream = vec![0x8C, 0x06, 0x07, 0xFF, 0xFF, 0x5A];
+        let stored = vec![9u8; 100];
+        stream.extend_from_slice(&[0xCC, 0x06]);
+        stream.extend_from_slice(&stored);
+        let got = decode(&stream, 0x40000 + stored.len()).unwrap();
+        assert!(got[..0x40000].iter().all(|&b| b == 0x5A));
+        assert_eq!(&got[0x40000..], &stored[..]);
+    }
+
+    #[test]
+    fn a_compressed_quantum_that_states_more_than_the_stream_holds_is_refused() {
+        // A size of 0x1000 compressed bytes, and three of them in the stream.
+        let stream = [0x8C, 0x06, 0x00, 0x10, 0x00, 1, 2, 3];
+        assert_eq!(
+            decode(&stream, 4096),
+            Err("the stream ends early".to_string())
+        );
+    }
 }

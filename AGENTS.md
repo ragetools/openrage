@@ -465,9 +465,9 @@ that belongs in the commit and the pull request.
 - `thiserror` for errors and `tracing` for logging, never `println!`.
   Handle errors explicitly; no `unwrap` in production code.
 - RAGE types, fields and enums take the GTA source's names (D15).
-- `ErrorMode` is `Lenient` or `Strict`. ⚠ A lenient dictionary read skips an
-  entry it cannot read and still returns `Ok`, so a read path with no
-  compiled fallback reads strict.
+- `or_io::meta`'s `ErrorMode` is `Lenient` or `Strict`. ⚠ A lenient metadata
+  read skips what it cannot parse and still returns `Ok`, so a check reads
+  strict.
 
 ## The app in brief
 

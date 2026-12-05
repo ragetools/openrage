@@ -2828,9 +2828,9 @@ values and the canonical writer.
 - System memory is addressed from `0x50000000` and graphics memory from
   `0x60000000` (`crates/io/or-io/src/constants.rs`). `Error`
   (`crates/io/or-io/src/error.rs`) is this machinery's error.
-- ⚠ `ErrorMode::Lenient`, the default, succeeds with less than the file holds:
-  a dictionary skips an entry it cannot read. A read path with no compiled
-  fallback reads `Strict`.
+- ⚠ `ErrorMode::Lenient`, the default of `or_io::meta`, succeeds with less
+  than the file holds: a metadata read records what it cannot decode as a gap
+  in `DecodeGaps` and still returns `Ok`, so a check reads `Strict`.
 
 ## The app
 

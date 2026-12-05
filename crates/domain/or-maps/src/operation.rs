@@ -739,167 +739,82 @@ pub enum Operation {
     },
 }
 
+/// Every variant of [`Operation`] beside the name serde gives it as `op`, which writes the accessors each variant answers alike.
+macro_rules! operation_accessors {
+    ($($variant:ident => $name:literal),* $(,)?) => {
+        impl Operation {
+            /// The name the JSON form states as `op`.
+            pub fn name(&self) -> &'static str {
+                match self {
+                    $(Self::$variant { .. } => $name,)*
+                }
+            }
+
+            /// The source it edits, as the pack names it.
+            pub fn source(&self) -> &str {
+                match self {
+                    $(Self::$variant { source, .. })|* => source,
+                }
+            }
+
+            /// The digest its source is to have when it is applied, when it states one: every inverse does.
+            pub fn expects(&self) -> Option<&str> {
+                match self {
+                    $(Self::$variant { expects, .. })|* => expects.as_deref(),
+                }
+            }
+
+            /// State the digest its source is to have, or that any state will do.
+            pub fn set_expects(&mut self, digest: Option<String>) {
+                match self {
+                    $(Self::$variant { expects, .. })|* => *expects = digest,
+                }
+            }
+        }
+
+        #[cfg(test)]
+        const OPERATION_NAMES: &[&str] = &[$($name),*];
+    };
+}
+
+operation_accessors! {
+    PlaceEntity => "place_entity",
+    AddEntity => "add_entity",
+    RemoveEntity => "remove_entity",
+    InsertEntity => "insert_entity",
+    RemoveEntities => "remove_entities",
+    InsertEntities => "insert_entities",
+    SetNumChildren => "set_num_children",
+    RenumberForRemoved => "renumber_for_removed",
+    RenumberForInserted => "renumber_for_inserted",
+    ReplaceEntity => "replace_entity",
+    GrowExtents => "grow_extents",
+    SetExtents => "set_extents",
+    AddArchetype => "add_archetype",
+    RemoveArchetype => "remove_archetype",
+    InsertArchetype => "insert_archetype",
+    ReplaceArchetype => "replace_archetype",
+    AddRoom => "add_room",
+    RemoveRoom => "remove_room",
+    SetRoom => "set_room",
+    AddPortal => "add_portal",
+    RemovePortal => "remove_portal",
+    SetPortal => "set_portal",
+    AttachEntity => "attach_entity",
+    DetachEntity => "detach_entity",
+    AddInteriorEntity => "add_interior_entity",
+    RemoveInteriorEntity => "remove_interior_entity",
+    InsertInteriorEntity => "insert_interior_entity",
+    AddEntitySet => "add_entity_set",
+    RemoveEntitySet => "remove_entity_set",
+    MoveEntityIntoSet => "move_entity_into_set",
+    MoveEntityOutOfSet => "move_entity_out_of_set",
+    AddTimeCycleModifier => "add_time_cycle_modifier",
+    RemoveTimeCycleModifier => "remove_time_cycle_modifier",
+    RewriteSource => "rewrite_source",
+}
+
 impl Operation {
-    /// The name the JSON form states as `op`.
-    pub fn name(&self) -> &'static str {
-        match self {
-            Self::PlaceEntity { .. } => "place_entity",
-            Self::AddEntity { .. } => "add_entity",
-            Self::RemoveEntity { .. } => "remove_entity",
-            Self::InsertEntity { .. } => "insert_entity",
-            Self::RemoveEntities { .. } => "remove_entities",
-            Self::InsertEntities { .. } => "insert_entities",
-            Self::SetNumChildren { .. } => "set_num_children",
-            Self::RenumberForRemoved { .. } => "renumber_for_removed",
-            Self::RenumberForInserted { .. } => "renumber_for_inserted",
-            Self::ReplaceEntity { .. } => "replace_entity",
-            Self::GrowExtents { .. } => "grow_extents",
-            Self::SetExtents { .. } => "set_extents",
-            Self::AddArchetype { .. } => "add_archetype",
-            Self::RemoveArchetype { .. } => "remove_archetype",
-            Self::InsertArchetype { .. } => "insert_archetype",
-            Self::ReplaceArchetype { .. } => "replace_archetype",
-            Self::AddRoom { .. } => "add_room",
-            Self::RemoveRoom { .. } => "remove_room",
-            Self::SetRoom { .. } => "set_room",
-            Self::AddPortal { .. } => "add_portal",
-            Self::RemovePortal { .. } => "remove_portal",
-            Self::SetPortal { .. } => "set_portal",
-            Self::AttachEntity { .. } => "attach_entity",
-            Self::DetachEntity { .. } => "detach_entity",
-            Self::AddInteriorEntity { .. } => "add_interior_entity",
-            Self::RemoveInteriorEntity { .. } => "remove_interior_entity",
-            Self::InsertInteriorEntity { .. } => "insert_interior_entity",
-            Self::AddEntitySet { .. } => "add_entity_set",
-            Self::RemoveEntitySet { .. } => "remove_entity_set",
-            Self::MoveEntityIntoSet { .. } => "move_entity_into_set",
-            Self::MoveEntityOutOfSet { .. } => "move_entity_out_of_set",
-            Self::AddTimeCycleModifier { .. } => "add_time_cycle_modifier",
-            Self::RemoveTimeCycleModifier { .. } => "remove_time_cycle_modifier",
-            Self::RewriteSource { .. } => "rewrite_source",
-        }
-    }
-
-    /// The source it edits, as the pack names it.
-    pub fn source(&self) -> &str {
-        match self {
-            Self::PlaceEntity { source, .. }
-            | Self::AddEntity { source, .. }
-            | Self::RemoveEntity { source, .. }
-            | Self::InsertEntity { source, .. }
-            | Self::RemoveEntities { source, .. }
-            | Self::InsertEntities { source, .. }
-            | Self::SetNumChildren { source, .. }
-            | Self::RenumberForRemoved { source, .. }
-            | Self::RenumberForInserted { source, .. }
-            | Self::ReplaceEntity { source, .. }
-            | Self::GrowExtents { source, .. }
-            | Self::SetExtents { source, .. }
-            | Self::AddArchetype { source, .. }
-            | Self::RemoveArchetype { source, .. }
-            | Self::InsertArchetype { source, .. }
-            | Self::ReplaceArchetype { source, .. }
-            | Self::AddRoom { source, .. }
-            | Self::RemoveRoom { source, .. }
-            | Self::SetRoom { source, .. }
-            | Self::AddPortal { source, .. }
-            | Self::RemovePortal { source, .. }
-            | Self::SetPortal { source, .. }
-            | Self::AttachEntity { source, .. }
-            | Self::DetachEntity { source, .. }
-            | Self::AddInteriorEntity { source, .. }
-            | Self::RemoveInteriorEntity { source, .. }
-            | Self::InsertInteriorEntity { source, .. }
-            | Self::AddEntitySet { source, .. }
-            | Self::RemoveEntitySet { source, .. }
-            | Self::MoveEntityIntoSet { source, .. }
-            | Self::MoveEntityOutOfSet { source, .. }
-            | Self::AddTimeCycleModifier { source, .. }
-            | Self::RemoveTimeCycleModifier { source, .. }
-            | Self::RewriteSource { source, .. } => source,
-        }
-    }
-
-    /// The digest its source is to have when it is applied, when it states one: every inverse does.
-    pub fn expects(&self) -> Option<&str> {
-        match self {
-            Self::PlaceEntity { expects, .. }
-            | Self::AddEntity { expects, .. }
-            | Self::RemoveEntity { expects, .. }
-            | Self::InsertEntity { expects, .. }
-            | Self::RemoveEntities { expects, .. }
-            | Self::InsertEntities { expects, .. }
-            | Self::SetNumChildren { expects, .. }
-            | Self::RenumberForRemoved { expects, .. }
-            | Self::RenumberForInserted { expects, .. }
-            | Self::ReplaceEntity { expects, .. }
-            | Self::GrowExtents { expects, .. }
-            | Self::SetExtents { expects, .. }
-            | Self::AddArchetype { expects, .. }
-            | Self::RemoveArchetype { expects, .. }
-            | Self::InsertArchetype { expects, .. }
-            | Self::ReplaceArchetype { expects, .. }
-            | Self::AddRoom { expects, .. }
-            | Self::RemoveRoom { expects, .. }
-            | Self::SetRoom { expects, .. }
-            | Self::AddPortal { expects, .. }
-            | Self::RemovePortal { expects, .. }
-            | Self::SetPortal { expects, .. }
-            | Self::AttachEntity { expects, .. }
-            | Self::DetachEntity { expects, .. }
-            | Self::AddInteriorEntity { expects, .. }
-            | Self::RemoveInteriorEntity { expects, .. }
-            | Self::InsertInteriorEntity { expects, .. }
-            | Self::AddEntitySet { expects, .. }
-            | Self::RemoveEntitySet { expects, .. }
-            | Self::MoveEntityIntoSet { expects, .. }
-            | Self::MoveEntityOutOfSet { expects, .. }
-            | Self::AddTimeCycleModifier { expects, .. }
-            | Self::RemoveTimeCycleModifier { expects, .. }
-            | Self::RewriteSource { expects, .. } => expects.as_deref(),
-        }
-    }
-
-    /// State the digest its source is to have, or that any state will do.
-    pub fn set_expects(&mut self, digest: Option<String>) {
-        match self {
-            Self::PlaceEntity { expects, .. }
-            | Self::AddEntity { expects, .. }
-            | Self::RemoveEntity { expects, .. }
-            | Self::InsertEntity { expects, .. }
-            | Self::RemoveEntities { expects, .. }
-            | Self::InsertEntities { expects, .. }
-            | Self::SetNumChildren { expects, .. }
-            | Self::RenumberForRemoved { expects, .. }
-            | Self::RenumberForInserted { expects, .. }
-            | Self::ReplaceEntity { expects, .. }
-            | Self::GrowExtents { expects, .. }
-            | Self::SetExtents { expects, .. }
-            | Self::AddArchetype { expects, .. }
-            | Self::RemoveArchetype { expects, .. }
-            | Self::InsertArchetype { expects, .. }
-            | Self::ReplaceArchetype { expects, .. }
-            | Self::AddRoom { expects, .. }
-            | Self::RemoveRoom { expects, .. }
-            | Self::SetRoom { expects, .. }
-            | Self::AddPortal { expects, .. }
-            | Self::RemovePortal { expects, .. }
-            | Self::SetPortal { expects, .. }
-            | Self::AttachEntity { expects, .. }
-            | Self::DetachEntity { expects, .. }
-            | Self::AddInteriorEntity { expects, .. }
-            | Self::RemoveInteriorEntity { expects, .. }
-            | Self::InsertInteriorEntity { expects, .. }
-            | Self::AddEntitySet { expects, .. }
-            | Self::RemoveEntitySet { expects, .. }
-            | Self::MoveEntityIntoSet { expects, .. }
-            | Self::MoveEntityOutOfSet { expects, .. }
-            | Self::AddTimeCycleModifier { expects, .. }
-            | Self::RemoveTimeCycleModifier { expects, .. }
-            | Self::RewriteSource { expects, .. } => *expects = digest,
-        }
-    }
-
     /// The names it states as text, which a file keeps the hash of alone: the archetype an entity is added of, the name and the asset of an archetype added, and the names of an entity set, a time cycle modifier and a room's time cycles; none of one spelled `hash_XXXXXXXX`.
     pub fn names(&self) -> Vec<&str> {
         let stated: Vec<&str> = match self {
@@ -2605,4 +2520,26 @@ pub fn inverses(applied: &[Applied]) -> Vec<Operation> {
     (applied.iter().rev())
         .map(|done| done.inverse.clone())
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_name_of_each_operation_is_the_op_its_json_states() {
+        // Serde names every variant it reads when it refuses a tag it does not know, in the order the enum declares them.
+        let refused = serde_json::from_str::<Operation>(r#"{"op":"no_such_operation"}"#)
+            .unwrap_err()
+            .to_string();
+        let listed = refused
+            .split_once("expected one of ")
+            .map(|(_, rest)| rest)
+            .unwrap_or_else(|| panic!("serde lists no variant: {refused}"));
+        let tags: Vec<&str> = listed
+            .split(", ")
+            .map(|tag| tag.split('`').nth(1).unwrap_or(tag))
+            .collect();
+        assert_eq!(tags, OPERATION_NAMES);
+    }
 }

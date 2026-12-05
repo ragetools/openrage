@@ -149,8 +149,7 @@ impl Rsc7Seal {
 /// reproduces one. Only the second can be byte-identical, and conflating
 /// them is how RBM's gate would quietly stop holding.
 pub struct Authoring<'a> {
-    pub file_type: Option<ResourceType>,
-    pub explicit_version: Option<u32>,
+    version: VersionSource,
     pub generation: Generation,
     /// The bucket layout the packer produced, when there is one.
     pub virtual_sizes: Option<&'a DatResourceSizeInfo>,
@@ -158,11 +157,17 @@ pub struct Authoring<'a> {
     pub compression: Compression,
 }
 
+/// Where an authored header's version comes from.
+enum VersionSource {
+    /// The version the resource type writes for the generation authored.
+    Of(ResourceType),
+    Explicit(u32),
+}
+
 impl<'a> Authoring<'a> {
     pub fn new(file_type: ResourceType, compression: Compression) -> Self {
         Self {
-            file_type: Some(file_type),
-            explicit_version: None,
+            version: VersionSource::Of(file_type),
             generation: Generation::Gen8,
             virtual_sizes: None,
             physical_sizes: None,
@@ -172,8 +177,7 @@ impl<'a> Authoring<'a> {
 
     pub fn for_version(version: u32, compression: Compression) -> Self {
         Self {
-            file_type: None,
-            explicit_version: Some(version),
+            version: VersionSource::Explicit(version),
             generation: Generation::Gen8,
             virtual_sizes: None,
             physical_sizes: None,
@@ -197,11 +201,10 @@ impl<'a> Authoring<'a> {
     }
 
     fn effective_version(&self) -> u32 {
-        if let Some(version) = self.explicit_version {
-            return version;
+        match self.version {
+            VersionSource::Of(file_type) => file_type.effective_version_for(self.generation),
+            VersionSource::Explicit(version) => version,
         }
-        self.file_type
-            .map_or(0, |ft| ft.effective_version_for(self.generation))
     }
 }
 

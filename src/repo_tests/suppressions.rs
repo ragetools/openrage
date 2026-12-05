@@ -29,8 +29,8 @@
 //! rule that manufactures furniture**, and the comment rule in `AGENTS.md`
 //! forbids exactly that: `// this draw function takes eight arguments` above
 //! `#[allow(clippy::too_many_arguments)]` says what the line below already
-//! says. Nineteen of those exist and not one of them hides anything — the
-//! function is in front of you.
+//! says. Not one of those hides anything — the function is in front of
+//! you.
 //!
 //! The family that has to argue is the one that **hides surface**: a lint
 //! reporting something *unused*, silenced, is a claim that the unused thing

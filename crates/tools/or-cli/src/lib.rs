@@ -1,3 +1,5 @@
+//! `openrage-cli`: convert, inspect, search and serve RAGE resources; `run` takes a command line and returns its exit code.
+
 use std::process::ExitCode;
 
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};

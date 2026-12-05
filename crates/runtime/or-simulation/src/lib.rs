@@ -1,3 +1,5 @@
+//! The particle simulation of RAGE particle effects: effect and emitter instances, their behaviours and collision.
+
 pub mod behaviour;
 pub mod behaviours;
 pub mod build;

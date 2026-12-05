@@ -299,4 +299,8 @@ fn shaded_stages_of_sampled_drawables_are_counted_by_outcome_and_reason() {
             assert!(!reason.trim().is_empty(), "a refusal carries no reason");
         }
     }
+    let panicked: usize = (tally.values())
+        .filter_map(|stages| stages.refused.get(PANICKED))
+        .sum();
+    assert_eq!(panicked, 0, "a stage's translation panicked");
 }

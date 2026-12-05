@@ -1,3 +1,5 @@
+//! The particle editor's model: the effect, emitter and particle rule hierarchy, with its keyframes and evolutions.
+
 pub mod behaviour;
 pub mod domain;
 mod evolution;

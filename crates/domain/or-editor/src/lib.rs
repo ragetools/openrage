@@ -1,3 +1,5 @@
+//! View models: what a panel shows of a file, from its description in `or_io::desc` and without knowing what read it.
+
 use or_io::desc::{
     Cursor, FieldRepr, Image, IntWidth, Kind, Pack, PackField, PackType, PackVariant, Plans,
     Pointee, Scalar, ScalarValue, TypePlan,
