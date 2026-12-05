@@ -196,7 +196,7 @@ pub struct Gta6MapState {
     /// The steps a removal of the World screen made as one, each by its document and its step there: one stepped back or forth takes the others with it.
     pub world_groups: Vec<Vec<(crate::state::DocumentId, u64)>>,
     /// Whether the GTA VI map document the World screen last changed still fits its place in its archive.
-    pub(crate) world_fits: crate::state::WorldFits,
+    pub(crate) world_fits: crate::state::gta6::world::gta6_world_fits::WorldFits,
 }
 
 /// The Map workspace's own state, reset with the project.

@@ -38,7 +38,6 @@ pub mod game_discovery;
 mod game_pack;
 pub mod gltf;
 pub(crate) mod gta6;
-pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};
 pub mod install_journal;
 mod install_lifecycle;
 pub mod jobs;
