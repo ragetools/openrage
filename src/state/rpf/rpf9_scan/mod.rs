@@ -106,7 +106,7 @@ pub struct Rpf9ScanDocument {
     progress: Progress,
     found: Arc<Mutex<Found>>,
     /// The read of an effect container the list opened, which stops when the archive closes.
-    effects: Mutex<Option<crate::state::gta6_effects::EffectsRead>>,
+    effects: Mutex<Option<crate::state::gta6::drawable::gta6_effects::EffectsRead>>,
     /// Which rows the list shows, and where it last jumped to.
     list: Mutex<ListFilter>,
     /// Where the scan is kept once it has read the whole archive; `None` for a nested archive's.
@@ -480,7 +480,7 @@ pub(in crate::state) fn read_body(
     offset: u64,
 ) -> Result<DocPayload, String> {
     // A body opened anew holds none of the edits a closed document of it kept, through either door.
-    crate::state::gta6_gltf_import::forget(&gta6.drawable, path);
+    crate::state::gta6::drawable::gta6_gltf_import::forget(&gta6.drawable, path);
     crate::state::gta6::textures::gta6_embedded_edit::forget(&gta6.textures, path);
     crate::state::gta6::modding::model_replace::forget(&gta6.modding, path);
     // A content-ciphered entry the archive explorer opened left a decrypt request here, keyed by
@@ -918,9 +918,11 @@ impl Rpf9ScanDocument {
         gta6: crate::state::gta6::session::Gta6Session,
         find: Rpf9ScanFind,
     ) {
-        *self.effects() = Some(crate::state::gta6_effects::EffectsRead::start(
-            gta6, &self.path, find, BODY_LIMIT,
-        ));
+        *self.effects() = Some(
+            crate::state::gta6::drawable::gta6_effects::EffectsRead::start(
+                gta6, &self.path, find, BODY_LIMIT,
+            ),
+        );
     }
 
     /// The effects read this archive's list started, while it runs, as the job list draws it.
@@ -937,14 +939,16 @@ impl Rpf9ScanDocument {
     /// How the effects read ended, once, and the read dropped.
     pub(in crate::state) fn effects_ended(
         &self,
-    ) -> Option<crate::state::gta6_effects::EffectsEnded> {
+    ) -> Option<crate::state::gta6::drawable::gta6_effects::EffectsEnded> {
         let mut read = self.effects();
         let ended = read.as_ref()?.ended()?;
         *read = None;
         Some(ended)
     }
 
-    fn effects(&self) -> MutexGuard<'_, Option<crate::state::gta6_effects::EffectsRead>> {
+    fn effects(
+        &self,
+    ) -> MutexGuard<'_, Option<crate::state::gta6::drawable::gta6_effects::EffectsRead>> {
         (self.effects.lock()).unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 }

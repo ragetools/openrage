@@ -15,7 +15,7 @@ use or_io::gta6::headerless::{Resource, Skeleton};
 use or_io::gta6::ped_assets::{self, drawable_word, PedAssetList, PedTextures};
 use or_io::gta6::ped_catalogue::{PedCatalogue, SetMember};
 
-use crate::state::gta6_shaders::ped_assets as index;
+use crate::state::gta6::drawable::gta6_shaders::ped_assets as index;
 use crate::state::{AppState, DocumentId, Gta6Model};
 use or_renderer::gta6::overrides::Part;
 

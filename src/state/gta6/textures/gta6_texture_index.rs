@@ -463,9 +463,9 @@ fn unheld_material_keys(
         .chain(beside)
         .flat_map(|drawable| &drawable.shaders);
     let keys = shaders.flat_map(|s| s.texture_keys.iter().flatten().copied());
-    let keys = keys.chain(crate::state::gta6_shaders::ped_assets::dressed_keys(
-        &state.gta6.drawable,
-    ));
+    let keys = keys.chain(
+        crate::state::gta6::drawable::gta6_shaders::ped_assets::dressed_keys(&state.gta6.drawable),
+    );
     keys.filter(|key| !held(*key)).collect()
 }
 
@@ -566,10 +566,11 @@ impl AppState {
                 .collect(),
             false => Vec::new(),
         };
-        missing.extend(crate::state::gta6_shaders::layer_index::tile_keys(
-            self, beside,
-        ));
-        missing.extend(crate::state::gta6_shaders::terrain_tile::texture_keys(self));
+        missing.extend(
+            crate::state::gta6::drawable::gta6_shaders::layer_index::tile_keys(self, beside),
+        );
+        missing
+            .extend(crate::state::gta6::drawable::gta6_shaders::terrain_tile::texture_keys(self));
         missing.extend(unheld_material_keys(self, doc, beside));
         if missing.is_empty() || !matches!(doc.payload, DocPayload::Gta6Drawable(_)) {
             return;

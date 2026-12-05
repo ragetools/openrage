@@ -7,7 +7,7 @@ use or_io::gta6::hash::name_hash32;
 use or_io::gta6::headerless::{read_drawable, read_skeleton};
 
 use super::*;
-use crate::state::gta6_edit::tests::drawable_body;
+use crate::state::gta6::drawable::gta6_edit::tests::drawable_body;
 use crate::state::tests::support::rpf9::settle;
 
 const V: u64 = 0x5000_0000;

@@ -16,7 +16,7 @@ use or_io::gta6::headerless::{
 use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
-use crate::state::gta6_edit::EditSections;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The most bytes an import reads of a body again.
@@ -77,7 +77,9 @@ impl Gta6Import {
             return None;
         };
         let selection = state.selection.selected(doc);
-        let Some(code) = crate::state::gta6_edit::drawable_code(resource, selection) else {
+        let Some(code) =
+            crate::state::gta6::drawable::gta6_edit::drawable_code(resource, selection)
+        else {
             return Some(Err(only_a_drawable()));
         };
         let path = document.path.as_deref();

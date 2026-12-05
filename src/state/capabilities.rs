@@ -175,7 +175,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         skeleton_sources: None,
         skeleton_data: None,
         // A scanned GTA VI dictionary's replaced textures, written over its body.
-        edited_sections: Some(super::gta6_edit::edited_save),
+        edited_sections: Some(super::gta6::drawable::gta6_edit::edited_save),
     },
     FormatCapabilities {
         kind: DocumentKind::Ydr,
@@ -524,7 +524,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         bounds: Some(crate::render::gta6_drawable::bounds),
         textures: Some(super::gta6::textures::gta6_textures::list),
         texture_at: Some(super::gta6::textures::gta6_textures::at),
-        texture_named: Some(super::gta6_head::texture_named),
+        texture_named: Some(super::gta6::drawable::gta6_head::texture_named),
         texture_for_selection: Some(super::gta6::textures::gta6_textures::selected),
         edited_sections: super::gta6::bodies::gta6_resource_save::DRAWABLE,
         ..FormatCapabilities::none(DocumentKind::Gta6Drawable)
@@ -615,7 +615,7 @@ static BUILTIN: &[FormatCapabilities] = &[
 ];
 
 use super::gta6::bodies::gta6_resource_save::held;
-use super::gta6_summaries::{gta6_anim_summary, gta6_drawable_summary};
+use super::gta6::drawable::gta6_summaries::{gta6_anim_summary, gta6_drawable_summary};
 use super::models::rows as model_list;
 use super::preview_scene::{mesh_sources, skeletons};
 use super::textures::rows::{at, list, named, selected};

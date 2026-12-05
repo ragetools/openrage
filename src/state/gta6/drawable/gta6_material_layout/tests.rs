@@ -6,7 +6,7 @@ use or_io::container::rpf::{read_rpf9_body, Rpf9Sections};
 use or_io::gta6::headerless::{read_drawable, Resource};
 
 use super::*;
-use crate::state::gta6_edit::tests::drawable_body;
+use crate::state::gta6::drawable::gta6_edit::tests::drawable_body;
 use crate::state::tests::support::rpf9::{row_at, rows, rpf9_head, scanned, settle, written, zlib};
 use crate::state::DocPayload;
 

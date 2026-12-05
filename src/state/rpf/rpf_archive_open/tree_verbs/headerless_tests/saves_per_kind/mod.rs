@@ -22,7 +22,7 @@ use or_io::gta6::mission_tables::Body;
 use super::super::tests::reading_with;
 use super::super::{plan_tree, tree_edits, Edit, Writes};
 use crate::state::document::{DocumentId, RpfNodeId};
-use crate::state::gta6_edit::is_scanned_dictionary;
+use crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary;
 use crate::state::rpf_node::RpfNodeBacking;
 use crate::state::rpf_session::{RpfDocument, RpfEditSession};
 use crate::state::{AppState, DocPayload, Document, ToastType};

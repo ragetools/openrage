@@ -6,7 +6,7 @@ use or_io::container::rpf::{read_rpf9_body, write_rpf9_resource, Rpf9Form, Rpf9S
 use or_io::gta6::headerless::{read_drawable, read_drawable_head};
 
 use super::*;
-use crate::state::gta6_edit::tests::drawable_body;
+use crate::state::gta6::drawable::gta6_edit::tests::drawable_body;
 use crate::state::tests::support::rpf9::settle;
 use crate::state::textures::Texture;
 
@@ -135,7 +135,12 @@ fn an_embedded_texture_is_replaced_drawn_undone_and_saved_into_its_own_tiles() {
     // The view draws the pixels the document holds.
     let drawn = |state: &AppState| {
         let payload = &state.document(doc).expect("open").payload;
-        match crate::state::gta6_head::texture_named(&state.gta6, payload, None, &name) {
+        match crate::state::gta6::drawable::gta6_head::texture_named(
+            &state.gta6,
+            payload,
+            None,
+            &name,
+        ) {
             Some(Texture::Owned(t)) => t.backing_store.clone(),
             _ => panic!("the embedded texture is drawn"),
         }
@@ -196,7 +201,13 @@ fn an_embedded_texture_is_replaced_drawn_undone_and_saved_into_its_own_tiles() {
     edit.expect("a GTA VI drawable").expect("unembedded");
     assert!(!embeds(&state, doc, &name));
     let payload = &state.document(doc).expect("open").payload;
-    assert!(crate::state::gta6_head::texture_named(&state.gta6, payload, None, &name).is_none());
+    assert!(crate::state::gta6::drawable::gta6_head::texture_named(
+        &state.gta6,
+        payload,
+        None,
+        &name
+    )
+    .is_none());
     let unembedded = saved(&mut state);
     let head = read_drawable_head(
         &unembedded.virtual_section,

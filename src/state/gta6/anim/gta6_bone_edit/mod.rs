@@ -15,8 +15,8 @@ use super::AnimSession;
 use crate::state::bone_numbers::BoneEdit;
 use crate::state::document::Document;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::gta6::session::Gta6Session;
-use crate::state::gta6_edit::EditSections;
 use crate::state::{AppState, Change, DocPayload, DocumentId, Swap};
 
 /// Which skeleton of a scanned body a step edits: its own, or a dictionary entry's by its code.

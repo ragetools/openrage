@@ -5,8 +5,9 @@ use super::*;
 use crate::state::{
     document_io, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face,
     gta6::audio::gta6_dialogue, gta6::audio::gta6_text, gta6::bodies::gta6_other_bodies,
-    gta6::bodies::gta6_resource, gta6::install::gta6_name_pool, gta6::particles::gta6_particles,
-    gta6_effect_facts, gta6_head, gta6_weapon_parts, ttpf_document,
+    gta6::bodies::gta6_resource, gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
+    gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool,
+    gta6::particles::gta6_particles, ttpf_document,
 };
 
 /// What `bytes`, the body `find` of `archive`, open as under `path`: its view's read, else its bytes.

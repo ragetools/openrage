@@ -365,7 +365,7 @@ fn tried(path: &Path, made: Vec<Deletion>) -> Result<(), String> {
         return Ok(());
     };
     let edit = move |_, s: &mut Rpf9Sections| write_deletions(s, &made, &[]);
-    crate::state::gta6_edit::written(archive, offset, &edit).map(drop)
+    crate::state::gta6::drawable::gta6_edit::written(archive, offset, &edit).map(drop)
 }
 
 /// `made` over the cell `sections` hold, in order, each where the cell holds the records it began

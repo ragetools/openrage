@@ -267,7 +267,9 @@ impl crate::state::AppState {
         };
         // A scanned dictionary's texture is replaced as its own tab replaces it, and saved as that tab saves.
         match held.read_only {
-            Some(_) if crate::state::gta6_edit::is_scanned_dictionary(held) => Ok(holder),
+            Some(_) if crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(held) => {
+                Ok(holder)
+            }
             Some(why) => Err(crate::i18n::tr(why)),
             None => Ok(holder),
         }

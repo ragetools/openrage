@@ -64,7 +64,7 @@ pub struct Export {
     /// `None` while it is worked out.
     pub made: Option<Result<Scene, String>>,
     /// A scanned GTA VI body's drawable, exported in place of `bytes`.
-    pub(super) gta6: Option<super::gta6_export::Gta6Export>,
+    pub(super) gta6: Option<super::gta6::drawable::gta6_export::Gta6Export>,
 }
 
 pub struct Import {
@@ -75,7 +75,7 @@ pub struct Import {
     pub(super) bytes: Arc<Vec<u8>>,
     /// `None` for a scanned GTA VI body, whose import is `gta6`.
     pub(super) handler: Option<PayloadHandler>,
-    pub(super) gta6: Option<super::gta6_gltf_import::Gta6Import>,
+    pub(super) gta6: Option<super::gta6::drawable::gta6_gltf_import::Gta6Import>,
     /// The document's edits when it was read, so an answer never lands over a later one.
     pub(super) edits: u64,
     pub choice: ImportChoice,
@@ -342,7 +342,7 @@ impl AppState {
             Err(why) => return self.show_error_toast(why),
         };
         let gta6 = match model {
-            Model::Document(doc) => super::gta6_export::Gta6Export::of(self, doc),
+            Model::Document(doc) => super::gta6::drawable::gta6_export::Gta6Export::of(self, doc),
             Model::Row(..) => None,
         };
         let bytes = match model {
@@ -382,7 +382,7 @@ impl AppState {
         if let Err(why) = self.gltf_import_into(Model::Document(doc)) {
             return self.show_error_toast(why);
         }
-        if let Some(gta6) = super::gta6_gltf_import::Gta6Import::of(self, doc) {
+        if let Some(gta6) = super::gta6::drawable::gta6_gltf_import::Gta6Import::of(self, doc) {
             return self.import_gta6_gltf(doc, mesh, gta6);
         }
         let bytes = match self.saved_bytes(doc) {
@@ -421,7 +421,7 @@ impl AppState {
         &mut self,
         doc: DocumentId,
         mesh: PathBuf,
-        gta6: Result<super::gta6_gltf_import::Gta6Import, String>,
+        gta6: Result<super::gta6::drawable::gta6_gltf_import::Gta6Import, String>,
     ) {
         let gta6 = match gta6 {
             Ok(gta6) => gta6,
@@ -496,7 +496,7 @@ impl AppState {
                     (asked.mesh.clone(), asked.choice.clone(), asked.handler);
                 let gta6 = asked.gta6.clone();
                 let fill = choice.fill_missing;
-                let fill = super::gta6_gltf_import::Choice {
+                let fill = super::gta6::drawable::gta6_gltf_import::Choice {
                     fill,
                     lower_lods: choice.lower_lods,
                 };

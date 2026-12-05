@@ -50,7 +50,7 @@ impl Gta6PhotoContext {
             let table: std::collections::HashMap<String, Vec<String>> =
                 serde_json::from_str(&text).map_err(|e| wrong(e.to_string()))?;
             println!("{} weapons with the parts their records fit", table.len());
-            crate::state::gta6_weapon_parts::state_parts(table);
+            crate::state::gta6::drawable::gta6_weapon_parts::state_parts(table);
         }
         if let Some(file) = args.wheels.as_deref() {
             let wrong = |e: String| format!("{}: {e}", file.display());
@@ -211,7 +211,11 @@ pub(super) fn photograph(
         // A part's layers come from the build's layered materials, which a worker reads once: a
         // picture drawn before it ends shows every part with no material.
         let until = Instant::now() + FIRST_SETTLE;
-        while crate::state::gta6_shaders::layer_index::under(&state.gta6.drawable, &root).is_none()
+        while crate::state::gta6::drawable::gta6_shaders::layer_index::under(
+            &state.gta6.drawable,
+            &root,
+        )
+        .is_none()
             && Instant::now() < until
         {
             std::thread::sleep(Duration::from_millis(50));
@@ -316,7 +320,13 @@ pub(super) fn photograph(
                     let read = |name: &str| {
                         let model = models.get(name)?;
                         let file = std::fs::File::open(&model.archive).ok()?;
-                        Some(crate::state::gta6_weapon_parts::read_part(&file, model.offset)?.1)
+                        Some(
+                            crate::state::gta6::drawable::gta6_weapon_parts::read_part(
+                                &file,
+                                model.offset,
+                            )?
+                            .1,
+                        )
                     };
                     crate::render::gta6_drawable::wheel_parts(&state.gta6.rpf9, doc, wheels, &read)
                 });
@@ -591,7 +601,7 @@ fn photograph_kits(
     options: &Options,
     tally: &mut Tally,
 ) -> Result<(), String> {
-    use crate::state::gta6_shaders::ped_assets as index;
+    use crate::state::gta6::drawable::gta6_shaders::ped_assets as index;
     use or_io::gta6::ped_assets::drawable_word;
     let models: std::collections::HashMap<u64, _> =
         (models.iter().map(|m| (drawable_word(&m.name), m))).collect();
@@ -871,7 +881,7 @@ pub(super) fn dress(
         let read = |name: &str| {
             let model = models.get(name)?;
             let file = std::fs::File::open(&model.archive).ok()?;
-            Some(crate::state::gta6_weapon_parts::read_part(&file, model.offset)?.1)
+            Some(crate::state::gta6::drawable::gta6_weapon_parts::read_part(&file, model.offset)?.1)
         };
         uploads.extend(crate::render::gta6_drawable::wheels(
             state, doc, wheels, &read,

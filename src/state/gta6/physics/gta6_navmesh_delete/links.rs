@@ -12,7 +12,7 @@ use super::super::PhysicsSession;
 use crate::state::document::{DocPayload, Document};
 use crate::state::edit_history::Swap;
 use crate::state::extract_job::ExtractItem;
-use crate::state::gta6_edit::{self, EditSections};
+use crate::state::gta6::drawable::gta6_edit::{self, EditSections};
 use crate::state::{gta6::physics::gta6_navmesh, rpf9_scan};
 
 /// Per cell an edit was made in, each neighbouring body it renumbered, as it opened.

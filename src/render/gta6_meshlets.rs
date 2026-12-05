@@ -11,8 +11,8 @@ use or_renderer::gta6::overrides::{Gta6DrawOverrides, Part};
 use or_renderer::gta6::terrain::TerrainCache;
 
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name};
-use crate::state::gta6_shaders::layer_index as gta6_layer_index;
-use crate::state::{gta6_shaders, AppState, DocPayload};
+use crate::state::gta6::drawable::gta6_shaders::layer_index as gta6_layer_index;
+use crate::state::{gta6::drawable::gta6_shaders, AppState, DocPayload};
 
 /// What decodes the first level of the texture of `key`, found as [`super::gta6_maps::stored`]
 /// finds it.
@@ -151,12 +151,14 @@ pub(crate) fn meshlets(
                 layered: &|| gta6_layer_index::worn_as(state, name, true),
                 lost: session.lost(),
                 unmade: &unmade,
-                ped: &|| crate::state::gta6_shaders::ped_assets::worn(state, name),
-                tile: &|| crate::state::gta6_shaders::terrain_tile::worn(state),
+                ped: &|| crate::state::gta6::drawable::gta6_shaders::ped_assets::worn(state, name),
+                tile: &|| crate::state::gta6::drawable::gta6_shaders::terrain_tile::worn(state),
                 game_texture: &|name| {
-                    crate::state::gta6_shaders::global_textures::worn(state, name)
+                    crate::state::gta6::drawable::gta6_shaders::global_textures::worn(state, name)
                 },
-                skin_tones: &|| crate::state::gta6_shaders::ped_assets::skin_tones::worn(state),
+                skin_tones: &|| {
+                    crate::state::gta6::drawable::gta6_shaders::ped_assets::skin_tones::worn(state)
+                },
             };
             let made = meshlets_of(
                 drawable,

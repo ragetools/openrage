@@ -13,7 +13,7 @@ use or_io::gta6::hash::name_hash32;
 
 use crate::state::document::Document;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
-use crate::state::gta6_edit::EditSections;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, Change, DocPayload, DocumentId};
 
 /// The expression set row's `edited_sections` once an id is edited: its body read again on the

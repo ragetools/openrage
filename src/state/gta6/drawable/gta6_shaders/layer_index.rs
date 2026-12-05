@@ -370,7 +370,10 @@ pub(crate) fn worn_as(
     };
     // A ped's part wears the material its kit names, which no weapon definition states.
     let kit = || {
-        let worn = crate::state::gta6_shaders::ped_assets::dressed(&state.gta6.drawable, name)?;
+        let worn = crate::state::gta6::drawable::gta6_shaders::ped_assets::dressed(
+            &state.gta6.drawable,
+            name,
+        )?;
         index.layered.materials.get(&worn.layered)
     };
     let material = index.material_of(name).or_else(kit)?.clone();

@@ -6,7 +6,7 @@ use or_io::gta6::hash::name_hash32;
 use or_io::gta6::headerless::{shader_layout_holds, Parameter, ParameterValue, Shader};
 
 use crate::state::edit_history::Change;
-use crate::state::gta6_edit::shader_mut;
+use crate::state::gta6::drawable::gta6_edit::shader_mut;
 use crate::state::{AppState, DocumentId};
 
 /// What an edit of a GTA VI material's layout sets.

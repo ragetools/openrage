@@ -21,8 +21,8 @@ use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::gta6::session::Gta6Session;
-use crate::state::gta6_edit::EditSections;
 use crate::state::texture_edit::TextureEdit;
 use crate::state::{AppState, DocPayload, DocumentId};
 
@@ -103,7 +103,7 @@ fn shown(
         Some(Held::Removed) => return None,
         None => {}
     }
-    let head = crate::state::gta6_head::head_of(&gta6.drawable, path)?;
+    let head = crate::state::gta6::drawable::gta6_head::head_of(&gta6.drawable, path)?;
     let found = ((*head).as_ref().ok()?.textures.iter())
         .flatten()
         .find(|t| t.key == key)?;
@@ -114,7 +114,7 @@ fn shown(
 
 /// The keys the document shows embedded in the body at `path`.
 fn shown_keys(gta6: &crate::state::gta6::session::Gta6Session, path: &Path) -> BTreeSet<u64> {
-    let head = crate::state::gta6_head::head_of(&gta6.drawable, path);
+    let head = crate::state::gta6::drawable::gta6_head::head_of(&gta6.drawable, path);
     let read = (head.iter()).flat_map(|h| (**h).as_ref().ok().map(|h| &h.textures));
     let mut keys: BTreeSet<u64> = read.flatten().flatten().map(|t| t.key).collect();
     for (key, held) in edits(&gta6.textures).get(path).into_iter().flatten() {
@@ -143,7 +143,7 @@ fn is_shown(gta6: &crate::state::gta6::session::Gta6Session, path: &Path, key: u
         Some(Held::Removed) => return false,
         None => {}
     }
-    crate::state::gta6_head::head_of(&gta6.drawable, path).is_some_and(|head| {
+    crate::state::gta6::drawable::gta6_head::head_of(&gta6.drawable, path).is_some_and(|head| {
         (*head)
             .as_ref()
             .is_ok_and(|h| h.textures.iter().flatten().any(|t| t.key == key))
@@ -194,7 +194,7 @@ fn reshaped(
         && (target, mips) == (own, read.levels)
     {
         let mut texture = crate::state::ttpf_document::grc(name.to_string(), read.clone())?;
-        crate::state::gta6_edit::replaced(&mut texture, image, format, options)?;
+        crate::state::gta6::drawable::gta6_edit::replaced(&mut texture, image, format, options)?;
         let pixels = texture.backing_store;
         return Ok(Texture { pixels, ..read });
     }
@@ -460,7 +460,7 @@ fn write_held(
             }
             None => {
                 let model = planned(*key, texture)?;
-                let word = (crate::state::gta6_edit::named_word(gta6, *key))
+                let word = (crate::state::gta6::drawable::gta6_edit::named_word(gta6, *key))
                     .or_else(|| key_word(&sections.virtual_section, *key))
                     .ok_or_else(|| {
                         tr!(

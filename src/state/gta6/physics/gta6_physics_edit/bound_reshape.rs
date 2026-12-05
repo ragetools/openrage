@@ -440,7 +440,7 @@ fn tried(
         return Ok(());
     };
     let edit = move |_, s: &mut Rpf9Sections| write_made(s, holder, &made, &last);
-    crate::state::gta6_edit::written(archive, offset, &edit).map(drop)
+    crate::state::gta6::drawable::gta6_edit::written(archive, offset, &edit).map(drop)
 }
 
 /// Where the changes a body of counts `now` holds not yet begin: the first that began from them,

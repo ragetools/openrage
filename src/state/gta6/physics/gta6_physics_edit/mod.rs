@@ -15,7 +15,7 @@ use or_io::gta6::headerless::{
 use crate::state::document::Document;
 use crate::state::edit_history::Change;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
-use crate::state::gta6_edit::EditSections;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// What an edit of a GTA VI bound sets.
@@ -508,7 +508,7 @@ pub(in crate::state) fn edited_save(
     document: &Document,
     gta6: &crate::state::gta6::session::Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
-    let save = crate::state::gta6_edit::edited_save(document, gta6)?;
+    let save = crate::state::gta6::drawable::gta6_edit::edited_save(document, gta6)?;
     let DocPayload::Gta6Drawable(resource) = &document.payload else {
         return Some(save);
     };

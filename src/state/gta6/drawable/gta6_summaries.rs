@@ -10,7 +10,9 @@ pub(in crate::state) fn gta6_drawable_summary(payload: &DocPayload, sel: Selecti
         return String::new();
     };
     let chosen = crate::state::gta6::bodies::gta6_resource::drawable_of(resource, Some(sel));
-    if let Some(said) = chosen.and_then(|d| crate::state::gta6_selected::summary(&d.name, sel)) {
+    if let Some(said) =
+        chosen.and_then(|d| crate::state::gta6::drawable::gta6_selected::summary(&d.name, sel))
+    {
         return said;
     }
     if let Some(said) = crate::ui::panels::hierarchy::gta6_filters::summary(resource, sel) {

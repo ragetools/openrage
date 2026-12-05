@@ -26,8 +26,8 @@ mod copies;
 
 use crate::state::document::Document;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::gta6::session::Gta6Session;
-use crate::state::gta6_edit::EditSections;
 use crate::state::DocPayload;
 
 /// The Ypt row's `edited_sections` where `document` is a scanned GTA VI list holding an edit: its

@@ -234,7 +234,12 @@ pub(crate) fn parts_drawn(
         return Some(parts);
     }
     (state.preview_scene.assemble_parts)
-        .then(|| crate::state::gta6_weapon_parts::of(&state.gta6.drawable, doc.path.as_deref()?))
+        .then(|| {
+            crate::state::gta6::drawable::gta6_weapon_parts::of(
+                &state.gta6.drawable,
+                doc.path.as_deref()?,
+            )
+        })
         .flatten()
 }
 

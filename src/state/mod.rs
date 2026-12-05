@@ -38,12 +38,6 @@ pub mod game_discovery;
 mod game_pack;
 pub mod gltf;
 pub(crate) mod gta6;
-pub(crate) use gta6::drawable::{
-    gta6_constant_types, gta6_edit, gta6_effect_facts, gta6_effects, gta6_export, gta6_fragment,
-    gta6_fragment_records, gta6_gltf_import, gta6_head, gta6_material_declared,
-    gta6_material_layout, gta6_morph, gta6_selected, gta6_shaders, gta6_summaries,
-    gta6_weapon_parts,
-};
 pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};
 pub mod install_journal;
 mod install_lifecycle;
@@ -690,7 +684,7 @@ impl AppState {
         // A dictionary opens on its first entry: the viewport draws an entry only while it is selected.
         let first_entry = selection_lookup::ydd_first_entry_hash(&doc.payload);
         self.documents.push(doc);
-        gta6_head::trim(&self.gta6.drawable, &self.documents);
+        gta6::drawable::gta6_head::trim(&self.gta6.drawable, &self.documents);
         self.remember_where_the_front_document_is_seen(id);
         self.active_document = Some(id);
         self.hide_start_page();

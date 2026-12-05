@@ -436,7 +436,7 @@ impl RenderBridge {
         doc: crate::state::DocumentId,
         hashes: &[u32],
     ) {
-        use crate::state::gta6_shaders;
+        use crate::state::gta6::drawable::gta6_shaders;
         // The install's folder where one is set, else the folder above the drawable's own archive.
         let install = || {
             let set = crate::state::gta6::install::gta_vi::install(&state.prefs)
@@ -569,7 +569,7 @@ impl RenderBridge {
             drawn,
             drawn + left_out.len(),
         );
-        let by_cycles = crate::state::gta6_shaders::timecycle::timecycle(state)
+        let by_cycles = crate::state::gta6::drawable::gta6_shaders::timecycle::timecycle(state)
             .is_some_and(|tables| super::gta6_day::lights(&tables, state.drivers.weather.state));
         let said = crate::render::gta6_shaded::said_of_own(said, self.gta6.own.as_ref(), by_cycles);
         let said = crate::render::gta6_trace::said(&self.gta6.trace, said);
