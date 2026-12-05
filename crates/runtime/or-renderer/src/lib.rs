@@ -1,3 +1,5 @@
+//! The wgpu viewport: models, particle effects and the GTA V and GTA VI worlds, drawn with the game's own shaders.
+
 // wgpu's auto-trait chain (`BindGroupLayout: Send`) is deeper than the default 128 on this nightly.
 #![recursion_limit = "256"]
 #![allow(

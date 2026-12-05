@@ -5,11 +5,15 @@ The `openrage` package: the desktop editor, and the entry point of the `openrage
 | Path | Holds |
 |---|---|
 | `src/main.rs` | the editor's entry: the window, or `--self-check` and `--photo` with none |
-| `src/cli_main.rs` | the `openrage-cli` entry, which is all of `or_cli::run` |
+| `src/cli_main.rs` | the `openrage-cli` entry: the user's mined names read, then `or_cli::run` |
 | `src/app/` | the event loop on winit, and the egui and wgpu integration |
 | `src/state/` | `AppState` and what the editor does, split by concern: documents, formats, projects, plugins |
 | `src/ui/` | panels, docks, workspaces and widgets |
 | `src/render/` | the bridge from a document to what `or-renderer` draws |
+| `src/audio/` | an `.awc` document: its streams played, exported to WAV and replaced from WAV |
+| `src/video/` | a `.bik` or `.bk2` preview, decoded through `or-media` |
+| `src/photo/` | `--photo`, which `openrage-cli photo` starts: a picture of every model or garment, drawn with no window |
+| `src/diagnostics/` | the in-memory log the Log panel shows, and the report a panic leaves |
 | `src/i18n/` | the interface languages, as `.po` catalogs |
 | `src/platform/` | what differs per operating system, such as file associations |
 | `src/self_check/mod.rs` | every panel drawn through real frames with no window |

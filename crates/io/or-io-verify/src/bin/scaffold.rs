@@ -80,8 +80,6 @@ impl Plan {
 const MODULES: &str = "crates/io/or-io/src/gta5/mod.rs";
 const FORMATS: &str = "crates/io/or-io/src/gta5/formats.rs";
 const ASSET: &str = "crates/io/or-io/src/asset.rs";
-/// Read for the file type the extension names, never written.
-const FILE_TYPES: &str = "crates/io/or-io/src/container/resource/versions_registry.rs";
 /// Each census suite, its macro and its test's name with `{}` for the extension;
 /// `every_declared_format_is_censused` holds each to `FORMATS`, in its order.
 const CENSUSES: [(&str, &str, &str); 2] = [
@@ -99,14 +97,7 @@ const CENSUSES: [(&str, &str, &str); 2] = [
 
 /// Every file the scaffold reads or edits in place.
 #[cfg(test)]
-const EDITED: [&str; 6] = [
-    MODULES,
-    FORMATS,
-    ASSET,
-    FILE_TYPES,
-    CENSUSES[0].0,
-    CENSUSES[1].0,
-];
+const EDITED: [&str; 5] = [MODULES, FORMATS, ASSET, CENSUSES[0].0, CENSUSES[1].0];
 
 /// Every file written or edited, relative to `tree`; nothing is written unless every one can be.
 fn scaffold(tree: &Path, plan: &Plan) -> Result<Vec<PathBuf>, String> {
@@ -144,10 +135,7 @@ fn scaffold(tree: &Path, plan: &Plan) -> Result<Vec<PathBuf>, String> {
             MODULES,
             with_sorted_line(&read(MODULES)?, "pub mod ", &format!("pub mod {m};"))?,
         ),
-        (
-            FORMATS,
-            plan.with_format(&read(FORMATS)?, &read(FILE_TYPES)?)?,
-        ),
+        (FORMATS, plan.with_format(&read(FORMATS)?)?),
         (ASSET, plan.with_asset(&read(ASSET)?)?),
     ];
     writes.extend(edits.map(|(rel, text)| (rel.to_string(), text)));
@@ -249,7 +237,7 @@ impl Plan {
     }
 
     /// `formats.rs` with the module imported and a `FORMATS` row for its one Gen8 root.
-    fn with_format(&self, text: &str, file_types: &str) -> Result<String, String> {
+    fn with_format(&self, text: &str) -> Result<String, String> {
         if text.contains(&format!("ext: \"{}\",", self.ext)) {
             return Err(format!("FORMATS already lists .{}", self.ext));
         }
@@ -266,21 +254,8 @@ impl Plan {
             + text[start..]
                 .find("\n];")
                 .ok_or_else(|| format!("FORMATS in {FORMATS} does not close"))?;
-        let named = {
-            let mut c = self.ext.chars();
-            c.next()
-                .map(|f| f.to_ascii_uppercase().to_string())
-                .unwrap_or_default()
-                + c.as_str()
-        };
-        let file_type = if file_types.contains(&format!("\n    {named},\n")) {
-            format!("Some(ResourceType::{named})")
-        } else {
-            "None".to_string()
-        };
         let row = self
             .fill(FORMAT_ROW_TEMPLATE)
-            .replace("__FILE_TYPE__", &file_type)
             .replace("__VERSION__", &self.version.to_string());
         text.insert_str(end, &row);
         Ok(text)
@@ -321,7 +296,6 @@ const FORMAT_ROW_TEMPLATE: &str = r#"
     Format {
         ext: "__EXT__",
         noun: "__NOUN__",
-        file_type: __FILE_TYPE__,
         codecs: None,
         roots: &[root_for::<crate::decl::Raw<__MODULE__::__ROOT__>>(
             Generation::Gen8,

@@ -1,3 +1,5 @@
+//! Skeletal animation for RAGE clips: forward kinematics, pose evaluation and CPU skinning.
+
 // Skinning order is `world * inverse_bind`; quat blends use PrepareSlerp hemisphere flip.
 pub mod binding;
 pub mod clip;
