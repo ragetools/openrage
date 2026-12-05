@@ -16,6 +16,7 @@ use or_interchange::file::fragment_drawables;
 use or_interchange::gltf::{self, Container};
 use or_interchange::{export_scene, replace_mesh, ExtractOptions, ImportOptions, LodSelection};
 use or_io::codec::mesh::{GrcFvfChannel, VertexReader};
+use or_io::container::resource::ResourceType;
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_io::decl::{Gen8, Gen9, Shared};
 use or_io::gta5::drawable::{each_defect, DrawableTarget, MeshDefect};
@@ -26,7 +27,12 @@ use or_title::install::crawl::{self, ControlFlow};
 use super::keys::resolve_crypto;
 use super::search::resolve_game_root;
 
-const DRAWABLE: [&str; 3] = ["ydr", "ydd", "yft"];
+const DRAWABLE: [ResourceType; 3] = [ResourceType::Ydr, ResourceType::Ydd, ResourceType::Yft];
+
+/// The drawable format an extension names, or `None` for one mesh interchange does not read.
+fn drawable_type(ext: &str) -> Option<ResourceType> {
+    ResourceType::from_extension(ext).filter(|r| DRAWABLE.contains(r))
+}
 
 pub fn run(args: &[String]) -> ExitCode {
     match args.first().map(String::as_str) {
@@ -235,7 +241,7 @@ fn export(args: &[String]) -> ExitCode {
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
-    if !DRAWABLE.contains(&ext.as_str()) {
+    if drawable_type(&ext).is_none() {
         eprintln!("Error: mesh export does not read '.{ext}'");
         return ExitCode::from(2);
     }
@@ -328,7 +334,7 @@ fn retuck(args: &[String]) -> ExitCode {
     };
     let (garment, output) = (PathBuf::from(garment), PathBuf::from(output));
     let bytes = match drawable_input(&garment) {
-        Ok((ext, bytes)) if ext == "ydd" => bytes,
+        Ok((ResourceType::Ydd, bytes)) => bytes,
         Ok(_) => {
             eprintln!("Error: mesh retuck reads .ydd, a ped component's dictionary");
             return ExitCode::from(2);
@@ -435,7 +441,7 @@ fn underwear(args: &[String]) -> ExitCode {
     };
     let (garment, output) = (PathBuf::from(garment), PathBuf::from(output));
     let bytes = match drawable_input(&garment) {
-        Ok((ext, bytes)) if ext == "ydd" => bytes,
+        Ok((ResourceType::Ydd, bytes)) => bytes,
         Ok(_) => {
             eprintln!("Error: mesh underwear reads .ydd, a ped component's dictionary");
             return ExitCode::from(2);
@@ -548,7 +554,7 @@ fn unskin(args: &[String]) -> ExitCode {
     };
     let (garment, output) = (PathBuf::from(garment), PathBuf::from(output));
     let bytes = match drawable_input(&garment) {
-        Ok((ext, bytes)) if ext == "ydd" => bytes,
+        Ok((ResourceType::Ydd, bytes)) => bytes,
         Ok(_) => {
             eprintln!("Error: mesh unskin reads .ydd, a ped component's dictionary");
             return ExitCode::from(2);
@@ -656,7 +662,7 @@ fn cutout(args: &[String]) -> ExitCode {
         PathBuf::from(output),
     );
     let read = |p: &PathBuf| match drawable_input(p) {
-        Ok((ext, bytes)) if ext == "ydd" => Ok(bytes),
+        Ok((ResourceType::Ydd, bytes)) => Ok(bytes),
         Ok(_) => {
             eprintln!("Error: mesh cutout reads .ydd, a ped component's dictionary");
             Err(ExitCode::from(2))
@@ -827,7 +833,7 @@ fn graft(args: &[String]) -> ExitCode {
         PathBuf::from(output),
     );
     let read = |path: &Path| match drawable_input(path) {
-        Ok((ext, bytes)) if ext == "ydd" => Ok(bytes),
+        Ok((ResourceType::Ydd, bytes)) => Ok(bytes),
         Ok(_) => {
             eprintln!("Error: mesh graft reads .ydd, a ped component's dictionary");
             Err(ExitCode::from(2))
@@ -944,7 +950,7 @@ fn graft(args: &[String]) -> ExitCode {
     }
 }
 
-fn drawable_input(path: &Path) -> std::result::Result<(String, Vec<u8>), ExitCode> {
+fn drawable_input(path: &Path) -> std::result::Result<(ResourceType, Vec<u8>), ExitCode> {
     let bytes = match std::fs::read(path) {
         Ok(bytes) => bytes,
         Err(e) => {
@@ -957,11 +963,11 @@ fn drawable_input(path: &Path) -> std::result::Result<(String, Vec<u8>), ExitCod
         .and_then(|e| e.to_str())
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
-    if !DRAWABLE.contains(&ext.as_str()) {
+    let Some(resource) = drawable_type(&ext) else {
         eprintln!("Error: mesh interchange does not read '.{ext}'");
         return Err(ExitCode::from(2));
-    }
-    Ok((ext, bytes))
+    };
+    Ok((resource, bytes))
 }
 
 /// What `mesh import` was asked for.
@@ -1094,14 +1100,14 @@ fn channels(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let input = PathBuf::from(input);
-    let (ext, bytes) = match drawable_input(&input) {
+    let (resource, bytes) = match drawable_input(&input) {
         Ok(pair) => pair,
         Err(code) => return code,
     };
 
     let described = match or_io::gta5::formats::target_of_path(&input, &bytes) {
-        Generation::Gen9 => channel_lines::<Gen9>(&ext, &bytes),
-        _ => channel_lines::<Gen8>(&ext, &bytes),
+        Generation::Gen9 => channel_lines::<Gen9>(resource, &bytes),
+        _ => channel_lines::<Gen8>(resource, &bytes),
     };
     match described {
         Ok(lines) => {
@@ -1116,7 +1122,7 @@ fn channels(args: &[String]) -> ExitCode {
 
 /// Each drawable's label, then its geometries' channel sets indented under it.
 fn channel_lines<T: DrawableTarget>(
-    ext: &str,
+    resource: ResourceType,
     bytes: &[u8],
 ) -> Result<Vec<String>, or_io::error::Error>
 where
@@ -1124,12 +1130,12 @@ where
     PgDictionary<GtaDrawable<T>>: File,
     GtaFragType<T>: File,
 {
-    let drawables: Vec<(String, RmcDrawable<T>)> = match ext {
-        "ydr" => vec![(
+    let drawables: Vec<(String, RmcDrawable<T>)> = match resource {
+        ResourceType::Ydr => vec![(
             "the drawable".to_string(),
             GtaDrawable::<T>::from_bytes(bytes)?.base,
         )],
-        "ydd" => PgDictionary::<GtaDrawable<T>>::from_bytes(bytes)?
+        ResourceType::Ydd => PgDictionary::<GtaDrawable<T>>::from_bytes(bytes)?
             .entries
             .into_iter()
             .enumerate()
@@ -1283,7 +1289,7 @@ impl Census {
     }
 
     /// Every drawable a file holds, read where the bytes say, for the candidate refusals.
-    fn coherence(&mut self, ext: &str, target: Generation, bytes: &[u8]) {
+    fn coherence(&mut self, resource: ResourceType, target: Generation, bytes: &[u8]) {
         use or_io::container::resource::{ResourceEnvelope, Rsc7};
         let Ok(opened) = Rsc7::open(bytes) else {
             return;
@@ -1291,26 +1297,31 @@ impl Census {
         let aligned = or_io::decl::Aligned::from_bytes(&opened.data);
         let image = or_io::desc::Image::new(aligned.bytes(), opened.virtual_size as usize);
         match target {
-            Generation::Gen9 => self.defects_in::<or_io::decl::Gen9>(ext, image),
-            _ => self.defects_in::<or_io::decl::Gen8>(ext, image),
+            Generation::Gen9 => self.defects_in::<or_io::decl::Gen9>(resource, image),
+            _ => self.defects_in::<or_io::decl::Gen8>(resource, image),
         }
     }
 
-    fn defects_in<T: DrawableTarget>(&mut self, ext: &str, image: or_io::desc::Image<'_>) {
+    fn defects_in<T: DrawableTarget>(
+        &mut self,
+        resource: ResourceType,
+        image: or_io::desc::Image<'_>,
+    ) {
         use or_io::decl::{Raw, View};
-        let drawables = match ext {
-            "ydr" => View::<Raw<GtaDrawable<T>>>::at_offset(image, 0).map(|d| vec![d.base()]),
-            "ydd" => {
-                View::<Raw<PgDictionary<GtaDrawable<T>>>>::at_offset(image, 0).and_then(|dict| {
+        let drawables = match resource {
+            ResourceType::Ydr => {
+                View::<Raw<GtaDrawable<T>>>::at_offset(image, 0).map(|d| vec![d.base()])
+            }
+            ResourceType::Ydd => View::<Raw<PgDictionary<GtaDrawable<T>>>>::at_offset(image, 0)
+                .and_then(|dict| {
                     let entries = dict.entries()?;
                     let mut out = Vec::new();
                     for i in 0..entries.len() {
                         out.extend(entries.follow(i)?.map(|d| d.base()));
                     }
                     Ok(out)
-                })
-            }
-            "yft" => or_io::gta5::fragment::drawables::<T>(image, 0),
+                }),
+            ResourceType::Yft => or_io::gta5::fragment::drawables::<T>(image, 0),
             _ => Ok(Vec::new()),
         };
         let examples = &mut self.defect_examples;
@@ -1591,22 +1602,22 @@ fn survey_directory(dir: &Path, limit: usize) -> Census {
         else {
             continue;
         };
-        if !DRAWABLE.contains(&ext.as_str()) {
+        let Some(resource) = drawable_type(&ext) else {
             continue;
-        }
+        };
         census.files += 1;
         let Ok(bytes) = std::fs::read(&path) else {
             continue;
         };
         if or_io::gta5::formats::target_of_path(&path, &bytes) == Generation::Gen9 {
-            if harvest_gen9(&mut census, &ext, &bytes) {
+            if harvest_gen9(&mut census, resource, &bytes) {
                 census.files_read += 1;
             } else {
                 census.refused += 1;
             }
             continue;
         }
-        if harvest(&mut census, &ext, &bytes) {
+        if harvest(&mut census, resource, &bytes) {
             census.files_read += 1;
         } else {
             census.refused += 1;
@@ -1638,9 +1649,9 @@ fn survey(
         else {
             return ControlFlow::Continue(());
         };
-        if !DRAWABLE.contains(&ext.as_str()) {
+        let Some(resource) = drawable_type(&ext) else {
             return ControlFlow::Continue(());
-        }
+        };
         census.files += 1;
         let Ok(bytes) = found.read() else {
             return ControlFlow::Continue(());
@@ -1649,7 +1660,7 @@ fn survey(
         if or_io::gta5::formats::target_of_path(&path, &bytes) == Generation::Gen9 {
             return ControlFlow::Continue(());
         }
-        if harvest(&mut census, &ext, &bytes) {
+        if harvest(&mut census, resource, &bytes) {
             census.files_read += 1;
         } else {
             census.refused += 1;
@@ -1663,23 +1674,23 @@ fn survey(
 ///
 /// ⚠ Nothing from this reaches the channel, winding or export-drop figures:
 /// those are Legacy facts, and a Gen8 walk must not report on a Gen9 file.
-fn harvest_gen9(census: &mut Census, ext: &str, bytes: &[u8]) -> bool {
-    let read = match ext {
-        "ydr" => match GtaDrawable::<Gen9>::from_bytes(bytes) {
+fn harvest_gen9(census: &mut Census, resource: ResourceType, bytes: &[u8]) -> bool {
+    let read = match resource {
+        ResourceType::Ydr => match GtaDrawable::<Gen9>::from_bytes(bytes) {
             Ok(_) => {
                 census.gen9_drawables += 1;
                 true
             }
             Err(_) => false,
         },
-        "ydd" => match PgDictionary::<GtaDrawable<Gen9>>::from_bytes(bytes) {
+        ResourceType::Ydd => match PgDictionary::<GtaDrawable<Gen9>>::from_bytes(bytes) {
             Ok(dict) => {
                 census.gen9_drawables += dict.entries.iter().flatten().count();
                 true
             }
             Err(_) => false,
         },
-        "yft" => match GtaFragType::<Gen9>::from_bytes(bytes) {
+        ResourceType::Yft => match GtaFragType::<Gen9>::from_bytes(bytes) {
             Ok(frag) => {
                 census.gen9_drawables += frag.drawables().len();
                 true
@@ -1689,7 +1700,7 @@ fn harvest_gen9(census: &mut Census, ext: &str, bytes: &[u8]) -> bool {
         _ => false,
     };
     if read {
-        census.coherence(ext, Generation::Gen9, bytes);
+        census.coherence(resource, Generation::Gen9, bytes);
     }
     read
 }
@@ -1700,16 +1711,16 @@ fn harvest_gen9(census: &mut Census, ext: &str, bytes: &[u8]) -> bool {
 /// [`Scene`](or_interchange::Scene) holds every position, normal, UV and
 /// weight of every LOD of every entry, and a `.ydd` of eleven ped components
 /// is tens of megabytes of that.
-fn harvest(census: &mut Census, ext: &str, bytes: &[u8]) -> bool {
-    let read = match ext {
-        "ydr" => match GtaDrawable::<Gen8>::from_bytes(bytes) {
+fn harvest(census: &mut Census, resource: ResourceType, bytes: &[u8]) -> bool {
+    let read = match resource {
+        ResourceType::Ydr => match GtaDrawable::<Gen8>::from_bytes(bytes) {
             Ok(drawable) => {
                 census.drawable(&drawable);
                 true
             }
             Err(_) => false,
         },
-        "ydd" => match PgDictionary::<GtaDrawable>::from_bytes(bytes) {
+        ResourceType::Ydd => match PgDictionary::<GtaDrawable>::from_bytes(bytes) {
             Ok(dict) => {
                 for entry in dict.entries.iter().flatten() {
                     census.drawable(entry);
@@ -1718,7 +1729,7 @@ fn harvest(census: &mut Census, ext: &str, bytes: &[u8]) -> bool {
             }
             Err(_) => false,
         },
-        "yft" => match GtaFragType::<Gen8>::from_bytes(bytes) {
+        ResourceType::Yft => match GtaFragType::<Gen8>::from_bytes(bytes) {
             Ok(frag) => {
                 for drawable in fragment_drawables(&frag) {
                     census.drawable(drawable);
@@ -1730,7 +1741,7 @@ fn harvest(census: &mut Census, ext: &str, bytes: &[u8]) -> bool {
         _ => false,
     };
     if read {
-        census.coherence(ext, Generation::Gen8, bytes);
+        census.coherence(resource, Generation::Gen8, bytes);
     }
     read
 }

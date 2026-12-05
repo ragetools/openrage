@@ -9,7 +9,7 @@ use tracing::{error, warn};
 use or_io::codec::anim::ChannelWalk;
 use or_io::codec::texture::TextureSource;
 use or_io::container::paging::FIXED_VIRTUAL_BASE;
-use or_io::container::resource::{ResourceEnvelope, Rsc7};
+use or_io::container::resource::{ResourceEnvelope, ResourceType, Rsc7};
 use or_io::decl::{Gen8, Gen9, Raw, View};
 use or_io::desc::{FieldRepr, Record, ScalarValue, Value};
 use or_io::gta5::drawable::DrawableTarget;
@@ -1004,15 +1004,20 @@ fn read_skeleton(path: &Path, data: &[u8]) -> Result<Option<Box<CrSkeletonData>>
     let ext = (path.extension().and_then(|e| e.to_str()))
         .unwrap_or_default()
         .to_ascii_lowercase();
+    let resource = ResourceType::from_extension(&ext)
+        .filter(|r| matches!(r, ResourceType::Yft | ResourceType::Ydr | ResourceType::Ydd))
+        .ok_or_else(|| {
+            format!("Cannot read a skeleton from a .{ext} — use a .yft, .ydr or .ydd")
+        })?;
     if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
-        skeleton_at::<Gen9>(&ext, data)
+        skeleton_at::<Gen9>(resource, data)
     } else {
-        skeleton_at::<Gen8>(&ext, data)
+        skeleton_at::<Gen8>(resource, data)
     }
 }
 
 fn skeleton_at<T: DrawableTarget>(
-    ext: &str,
+    resource: ResourceType,
     data: &[u8],
 ) -> Result<Option<Box<CrSkeletonData>>, String>
 where
@@ -1020,29 +1025,24 @@ where
     PgDictionary<GtaDrawable<T>>: File,
     GtaFragType<T>: File,
 {
-    Ok(match ext {
-        "yft" => GtaFragType::<T>::from_bytes(data)
+    Ok(match resource {
+        ResourceType::Yft => GtaFragType::<T>::from_bytes(data)
             .map_err(|e| format!("Failed to parse YFT: {e}"))?
             .base
             .common_drawable
             .and_then(|d| d.base.skeleton),
-        "ydr" => {
+        ResourceType::Ydr => {
             GtaDrawable::<T>::from_bytes(data)
                 .map_err(|e| format!("Failed to parse YDR: {e}"))?
                 .base
                 .skeleton
         }
-        "ydd" => PgDictionary::<GtaDrawable<T>>::from_bytes(data)
+        _ => PgDictionary::<GtaDrawable<T>>::from_bytes(data)
             .map_err(|e| format!("Failed to parse YDD: {e}"))?
             .entries
             .into_iter()
             .flatten()
             .find_map(|entry| entry.base.skeleton),
-        other => {
-            return Err(format!(
-                "Cannot read a skeleton from a .{other} — use a .yft, .ydr or .ydd"
-            ))
-        }
     })
 }
 
