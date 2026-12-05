@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 
 use crate::hash::literal_string_hash as lit;
 use crate::meta::binary::hash_index::default_hash_index;
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::binary::rbm::schema::RbmModel;
 use crate::meta::{MetaInstance, Value};
 
@@ -416,7 +416,7 @@ pub fn words_of<'a>(configs: impl IntoIterator<Item = &'a Config>) -> HashSet<u6
 impl WorldState {
     /// The selectors of the table-form document `bytes`.
     pub fn open(bytes: &[u8]) -> Result<Self, WorldStateError> {
-        Self::read(&table_form::model_of(bytes)?)
+        Self::read(&table::form::model_of(bytes)?)
     }
 
     /// The selectors of a table-form document's type table and blocks.
@@ -425,7 +425,7 @@ impl WorldState {
         if root != WORLD_STATE {
             return Err(WorldStateError::NotWorldState(root));
         }
-        let tree = table_form::decode(model)?;
+        let tree = table::form::decode(model)?;
         let Some(Value::Array(nodes)) = tree.get(&name(NODES)) else {
             return Err(WorldStateError::Broken("its nodes are not an array"));
         };
@@ -507,12 +507,12 @@ fn place_of(node: &MetaInstance, components: &[&MetaInstance]) -> Option<Place> 
 
 /// Each layer of the layer manifest `bytes`: the hash of its name, and whether the level loads it.
 pub fn layers_loaded(bytes: &[u8]) -> Result<Vec<(u32, bool)>, WorldStateError> {
-    let model = table_form::model_of(bytes)?;
+    let model = table::form::model_of(bytes)?;
     let root = (model.block(model.root_block_id as i32)).map_or(0, |b| b.data_type);
     if root != LAYER_MANIFEST {
         return Err(WorldStateError::NotLayerManifest(root));
     }
-    let tree = table_form::decode(&model)?;
+    let tree = table::form::decode(&model)?;
     let Some(Value::Array(layers)) = tree.get(&name(LAYERS)) else {
         return Err(WorldStateError::Broken("its layers are not an array"));
     };

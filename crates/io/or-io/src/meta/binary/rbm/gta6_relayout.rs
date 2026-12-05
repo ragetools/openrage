@@ -9,8 +9,8 @@
 use std::cmp::Reverse;
 
 use crate::meta::binary::layout::{ContainerLayout, RbmLayout};
-use crate::meta::binary::pso::table_form;
-use crate::meta::binary::pso::table_layout::{free_namespace, lay_out_headerless, Laid};
+use crate::meta::binary::pso::table;
+use crate::meta::binary::pso::table::layout::{free_namespace, lay_out_headerless, Laid};
 use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::Value;
 use crate::meta::instance::MetaInstance;
@@ -94,7 +94,7 @@ fn laid_anew(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u8>, Ve
     let model = &layout.model;
     let split = layout.virtual_page_size.min(layout.decompressed.len());
     let (v, p) = layout.decompressed.split_at(split);
-    let (_, mut held) = lay_out_headerless(model, &table_form::decode(model)?, None)?;
+    let (_, mut held) = lay_out_headerless(model, &table::form::decode(model)?, None)?;
     let described = described_namespaces(v)?;
     held.extend(
         (0..=u8::MAX)

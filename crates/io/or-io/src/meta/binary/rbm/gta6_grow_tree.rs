@@ -12,7 +12,7 @@
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 use crate::meta::binary::hash_index::default_hash_index;
 use crate::meta::binary::layout::{ContainerLayout, RbmLayout};
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::error::{MetaError, Result};
 use crate::meta::instance::value::Value;
 use crate::meta::instance::MetaInstance;
@@ -70,7 +70,7 @@ pub fn write_grown(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u
     };
     let anew = super::gta6_relayout::write(layout, instance)
         .map_err(|e| MetaError::Other(format!("{refused}; laid out anew: {e}")))?;
-    if *instance == table_form::decode(&layout.model)? {
+    if *instance == table::form::decode(&layout.model)? {
         let split = layout.virtual_page_size.min(layout.decompressed.len());
         let (v, p) = layout.decompressed.split_at(split);
         if anew.0 != v || anew.1 != p {
@@ -83,7 +83,7 @@ pub fn write_grown(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u
 /// [`write_grown`] by the resource rule alone, each array grown or shrunk where it lies.
 fn grown_in_place(layout: &RbmLayout, instance: &MetaInstance) -> Result<(Vec<u8>, Vec<u8>)> {
     let model = &layout.model;
-    let stored = table_form::decode(model)?;
+    let stored = table::form::decode(model)?;
     let root = model.root_block_id;
     let class = class_of(model, block_type(model, root)?)?;
     let mut ops = Vec::new();
@@ -311,7 +311,7 @@ fn added(
             )))
         }
         // A zeroed value is its type's null form: zero, a null pointer, an empty array.
-        ty => table_form::fixed_width(ty).map(Added::Zero).ok_or_else(|| {
+        ty => table::form::fixed_width(ty).map(Added::Zero).ok_or_else(|| {
             other(format!(
                 "an array of type {code:#04X} elements is not grown: its element's size does not follow from its type"
             ))

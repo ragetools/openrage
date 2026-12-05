@@ -6,7 +6,7 @@
 
 use crate::gta5::data::timecycle::{attr, tokens, Token};
 use crate::hash::literal_string_hash as lit;
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::binary::rbm::schema::RbmModel;
 use crate::meta::error::MetaError;
 
@@ -123,7 +123,7 @@ fn broken(why: impl Into<String>) -> WaterError {
 impl WaterData {
     /// The water the table-form document `bytes` holds.
     pub fn open(bytes: &[u8]) -> Result<Self, WaterError> {
-        Self::read(&table_form::model_of(bytes).map_err(WaterError::Model)?)
+        Self::read(&table::form::model_of(bytes).map_err(WaterError::Model)?)
     }
 
     /// The water of a table-form document's type table and blocks.

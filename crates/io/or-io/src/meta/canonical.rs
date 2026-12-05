@@ -379,7 +379,7 @@ fn converge_typed(
     let cycle = |instance: &MetaInstance, layout: &MetaLayout| -> Result<(String, Vec<u8>)> {
         if let ContainerLayout::Pso(p) = &layout.container {
             #[cfg(not(feature = "gta6"))]
-            use crate::meta::binary::pso::table_form::TableFormError;
+            use crate::meta::binary::pso::table::form::TableFormError;
             // ⚠ The table form's types are in no schema, so its XML comes back read without one
             // and is laid out by the document's own tables.
             if p.is_table_form() {

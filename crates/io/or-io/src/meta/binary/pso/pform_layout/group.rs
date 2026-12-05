@@ -16,7 +16,7 @@ use super::super::reader::{named_pair, GTA6_COUNT_FIRST_ARRAY, GTA6_GROUP_MAP};
 use super::super::schema::{
     element_stride, struct_subtype, PsoDataType, PsoStructEntry, PsoStructInfo,
 };
-use super::super::table_layout::DEPTH;
+use super::super::table::layout::DEPTH;
 use super::{refused, Placer};
 
 /// The control bytes of a group whose slots are all empty.

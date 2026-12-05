@@ -4,7 +4,7 @@ use std::process::ExitCode;
 
 use or_io::container::rpf::{GtaViKeys, GTA6_SNAPSHOT_ENV};
 use or_io::meta::binary::layout::ContainerLayout;
-use or_io::meta::binary::pso::table_strings::write_adding_strings;
+use or_io::meta::binary::pso::table::strings::write_adding_strings;
 use or_io::meta::binary::{parse_meta_binary_full, write_meta_binary};
 use or_io::meta::{BinaryFormat, DecodeGaps, ErrorMode, MetaInstance, Value};
 

@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use or_io::container::rpf::{GtaViKeys, Rpf9Sections};
-use or_io::meta::binary::pso::table_strings;
+use or_io::meta::binary::pso::table;
 use or_io::meta::binary::ContainerLayout;
 
 use crate::state::document::{meta_schema, DocPayload, MetaDocument};
@@ -41,9 +41,9 @@ pub(crate) fn meta_bytes(
             None => return meta.to_bytes(),
         }
     };
-    table_strings::write_adding_strings(layout, &instance, None).or_else(|first| {
+    table::strings::write_adding_strings(layout, &instance, None).or_else(|first| {
         match keys().filter(|k| k.has_string_keys()) {
-            Some(keys) => table_strings::write_adding_strings(layout, &instance, Some(&keys)),
+            Some(keys) => table::strings::write_adding_strings(layout, &instance, Some(&keys)),
             None => Err(first),
         }
         .map_err(|e| e.to_string())

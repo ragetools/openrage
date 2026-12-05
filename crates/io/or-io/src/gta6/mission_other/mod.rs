@@ -1,7 +1,7 @@
 //! The elements of a state's run that are not placed in the world: pairs of a key and a value
 //! structure, each read member by member by the declaration in the body's own type table.
 
-use crate::meta::binary::pso::table_form;
+use crate::meta::binary::pso::table;
 use crate::meta::binary::rbm::reader::{read_u32_le, read_u64_le};
 use crate::meta::binary::rbm::schema::{PsoType, RbmModel};
 use crate::meta::error::MetaError;
@@ -52,7 +52,7 @@ pub struct Declared(RbmModel);
 impl Declared {
     /// The declarations `bytes` state, refused where they are not a table-form document.
     pub fn open(bytes: &[u8]) -> Result<Self, OtherShapeError> {
-        table_form::model_of(bytes)
+        table::form::model_of(bytes)
             .map(Self)
             .map_err(OtherShapeError::Model)
     }
@@ -104,8 +104,9 @@ impl Declared {
                 }
                 .map_err(failed)?;
                 let value_at = at.saturating_add(value.offset as usize);
-                let value = table_form::read_struct_at(&self.0, k, value_at, value.referent_hash())
-                    .map_err(failed)?;
+                let value =
+                    table::form::read_struct_at(&self.0, k, value_at, value.referent_hash())
+                        .map_err(failed)?;
                 Ok(OtherElement {
                     at: placed.offset.saturating_add(at),
                     key,

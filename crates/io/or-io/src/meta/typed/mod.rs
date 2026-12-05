@@ -1459,7 +1459,7 @@ fn encode(
             Ok(ContainerLayout::Pso(pso.clone()))
         }
         Some(ContainerLayout::Pso(pso)) if pso.is_gta_vi() => {
-            Err(crate::meta::binary::pso::table_form::TableFormError::NoLayoutRules.into())
+            Err(crate::meta::binary::pso::table::form::TableFormError::NoLayoutRules.into())
         }
         Some(ContainerLayout::Pso(_)) => {
             pso_layout_for_instance(library, root).map(ContainerLayout::Pso)

@@ -14,17 +14,7 @@ pub mod sections;
 pub mod string_blob;
 #[cfg(feature = "gta6")]
 pub mod string_names;
-#[cfg(feature = "gta6")]
-mod table_canonical;
-pub mod table_form;
-#[cfg(test)]
-mod table_form_depth;
-#[cfg(feature = "gta6")]
-pub(crate) mod table_layout;
-#[cfg(feature = "gta6")]
-pub mod table_strings;
-#[cfg(feature = "gta6")]
-mod table_values;
+pub mod table;
 pub mod writer;
 
 /// Whether a save leaves this PSO body's trailing `CHKS` checksum carried as it was read rather
