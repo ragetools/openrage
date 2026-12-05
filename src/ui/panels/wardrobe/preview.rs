@@ -111,7 +111,7 @@ fn draw_scene(
     // ⚠ After the ped is posed: the wireframe is drawn from the vertices the pose wrote.
     bridge.refresh_lines(state);
 
-    let inputs = camera_inputs(ui, &response);
+    let inputs = camera_inputs(ui, response);
     bridge.push_inputs(inputs);
 
     match bridge.texture_id() {

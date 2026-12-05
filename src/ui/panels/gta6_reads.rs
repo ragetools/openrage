@@ -20,6 +20,9 @@ pub(crate) type Typed = (u64, Result<Arc<AnimSceneBody>, String>);
 /// A metadata document by its tree and text revisions, which name the form it writes.
 pub(crate) type FormKey = (DocumentId, u64, u64);
 
+/// The form `FormKey` names, `None` where that does not write.
+pub(crate) type KeptForm = (FormKey, Option<Arc<[u8]>>);
+
 /// A run of a state record of the form `FormKey` names: the record's key and its run.
 pub(crate) type RunKey = (FormKey, u32, Option<(usize, usize)>);
 
@@ -41,7 +44,7 @@ pub(crate) struct Gta6Reads {
     cuts: Mutex<BTreeMap<DocumentId, Cuts>>,
     typed: Mutex<BTreeMap<DocumentId, Typed>>,
     // ponytail: one form kept, so two edited outlines drawn by turns each encode every frame.
-    form: Mutex<Option<(FormKey, Option<Arc<[u8]>>)>>,
+    form: Mutex<Option<KeptForm>>,
     // ponytail: one run kept; two runs open at once decode by turns, as the form does.
     decoded: Mutex<Option<DecodedRun>>,
 }
@@ -62,7 +65,7 @@ impl Gta6Reads {
     }
 
     /// The edited metadata document last drawn and its current form, `None` where that does not write.
-    pub(crate) fn form(&self) -> MutexGuard<'_, Option<(FormKey, Option<Arc<[u8]>>)>> {
+    pub(crate) fn form(&self) -> MutexGuard<'_, Option<KeptForm>> {
         held(&self.form)
     }
 
