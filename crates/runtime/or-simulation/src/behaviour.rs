@@ -79,8 +79,7 @@ pub struct BehaviourParams<'a> {
     pub emitter_matrix: Mat4,
     pub effect_velocity: Vec3,
     pub emitter_velocity: Vec3,
-    pub gravity: f32,
-    pub wind_velocity: Vec3,
+    pub world: crate::manager::WorldHooks<'a>,
     pub random: &'a RandomTable,
     pub ptx_random_table: &'a PtxRandomTable,
     pub evo_list: Option<&'a EvolutionList>,
@@ -97,16 +96,8 @@ pub struct BehaviourParams<'a> {
     pub effect_spawner_trigger_ratio: f32,
     pub effect_rgba_rand_index: u8,
     pub effect_colour_tint_override: glam::Vec4,
-    pub collision_bvh: Option<&'a crate::collision::BvhCollider>,
-    pub river_field: Option<&'a (dyn crate::behaviours::RiverField + Send + Sync)>,
-    pub wind_field: Option<&'a (dyn crate::behaviours::WindField + Send + Sync)>,
-    pub wall_time_seconds: f32,
     pub real_dt: f32,
-    pub water_field: Option<&'a (dyn crate::behaviours::WaterField + Send + Sync)>,
-    pub water_z_camera: f32,
-    pub air_resistance: f32,
     pub lod_alpha_mult: f32,
-    pub sinks: crate::sinks::PtfxSinks<'a>,
 }
 
 impl<'a> BehaviourParams<'a> {
@@ -145,9 +136,9 @@ impl<'a> BehaviourParams<'a> {
 
     #[inline]
     pub fn water_z_at(&self, pos: glam::Vec3) -> f32 {
-        match self.water_field {
+        match self.world.water_field {
             Some(f) => f.water_z_at(pos),
-            None => self.water_z_camera,
+            None => self.world.water_z_camera,
         }
     }
 

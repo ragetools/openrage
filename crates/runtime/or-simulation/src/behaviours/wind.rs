@@ -38,14 +38,14 @@ impl BehaviourImpl for Wind {
         } else {
             self.data.low_lod_disturbance_mode
         };
-        let global_wind = match params.wind_field {
-            Some(field) => field.sample_local(buf.curr_pos[idx], params.wall_time_seconds),
-            None => params.wind_velocity,
+        let global_wind = match params.world.wind_field {
+            Some(field) => field.sample_local(buf.curr_pos[idx], params.world.wall_time_seconds),
+            None => params.world.wind_velocity,
         };
         let mut air_vel = global_wind;
         if disturbance_mode > 0 {
             let p = buf.curr_pos[idx];
-            let t = params.wall_time_seconds;
+            let t = params.world.wall_time_seconds;
             let s1 = (p.x * 0.20 + p.z * 0.13 + t * 1.7).sin();
             let c1 = (p.y * 0.17 + p.z * 0.11 + t * 1.3).cos();
             air_vel += glam::Vec3::new(s1, c1 * 0.5, s1 * c1 * 0.5) * global_wind.length() * 0.25;

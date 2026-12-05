@@ -72,8 +72,10 @@ fn make_params<'a>(
         emitter_matrix: Mat4::IDENTITY,
         effect_velocity: Vec3::ZERO,
         emitter_velocity: Vec3::ZERO,
-        gravity: 0.0,
-        wind_velocity: Vec3::ZERO,
+        world: or_simulation::manager::WorldHooks {
+            sinks,
+            ..or_simulation::manager::WorldHooks::default()
+        },
         random: rand,
         ptx_random_table: ptx,
         evo_list: None,
@@ -89,16 +91,8 @@ fn make_params<'a>(
         attractor_geometry: AttractorGeometry::default(),
         effect_colour_tint_override: Vec4::ONE,
         effect_rgba_rand_index: 0,
-        collision_bvh: None,
-        river_field: None,
-        wind_field: None,
-        wall_time_seconds: 0.0,
         real_dt: 1.0 / 60.0,
-        water_field: None,
-        water_z_camera: 0.0,
-        air_resistance: 1.0,
         lod_alpha_mult: 1.0,
-        sinks,
         effect_spawner_trigger_ratio: -1.0,
     }
 }

@@ -1,6 +1,6 @@
 use crate::behaviours::{
-    DecalPoolBatch, DecalPoolDecal, DecalPoolEmit, LiquidBatch, LiquidEmit, LiquidPool, RiverField,
-    WaterField, WindField,
+    DecalPoolBatch, DecalPoolDecal, DecalPoolEmit, LiquidBatch, LiquidEmit, LiquidPool, WaterField,
+    WindField,
 };
 use crate::collision::BvhCollider;
 use crate::effect_inst::EffectInst;
@@ -87,7 +87,6 @@ pub struct PtfxManager {
     snapshot_accum: f32,
     pub last_seek_replayed_steps: u32,
     pub collision_bvh: Option<Arc<BvhCollider>>,
-    pub river_field: Option<Arc<dyn RiverField + Send + Sync>>,
     pub water_field: Option<Arc<dyn WaterField + Send + Sync>>,
     pub wind_field: Option<Arc<dyn WindField + Send + Sync>>,
     pub wall_time_seconds: f32,
@@ -200,7 +199,6 @@ pub struct WorldHooks<'a> {
     pub gravity: f32,
     pub wind_velocity: Vec3,
     pub collision_bvh: Option<&'a crate::collision::BvhCollider>,
-    pub river_field: Option<&'a (dyn RiverField + Send + Sync)>,
     pub wind_field: Option<&'a (dyn crate::behaviours::WindField + Send + Sync)>,
     pub wall_time_seconds: f32,
     pub water_field: Option<&'a (dyn WaterField + Send + Sync)>,
@@ -208,6 +206,24 @@ pub struct WorldHooks<'a> {
     pub air_resistance: f32,
     pub lod_distance_override: Option<f32>,
     pub sinks: crate::sinks::PtfxSinks<'a>,
+}
+
+/// No world: still air, no collider, no field and no sink.
+impl Default for WorldHooks<'_> {
+    fn default() -> Self {
+        Self {
+            gravity: 0.0,
+            wind_velocity: Vec3::ZERO,
+            collision_bvh: None,
+            wind_field: None,
+            wall_time_seconds: 0.0,
+            water_field: None,
+            water_z_camera: 0.0,
+            air_resistance: 1.0,
+            lod_distance_override: None,
+            sinks: crate::sinks::PtfxSinks::none(),
+        }
+    }
 }
 
 // A manager's `WorldHooks`, borrowed field by field so `effect` and `spawned_effects` stay free
@@ -218,7 +234,6 @@ macro_rules! world_hooks {
             gravity: $m.env.gravity,
             wind_velocity: $m.env.wind_velocity,
             collision_bvh: $m.collision_bvh.as_deref(),
-            river_field: $m.river_field.as_deref(),
             water_field: $m.water_field.as_deref(),
             wind_field: $m.wind_field.as_deref(),
             wall_time_seconds: $m.wall_time_seconds,
@@ -256,7 +271,6 @@ impl PtfxManager {
             snapshot_accum: 0.0,
             last_seek_replayed_steps: 0,
             collision_bvh: None,
-            river_field: None,
             water_field: None,
             wind_field: None,
             wall_time_seconds: 0.0,
@@ -273,10 +287,6 @@ impl PtfxManager {
 
     pub fn set_collision_bvh(&mut self, bvh: Option<Arc<BvhCollider>>) {
         self.collision_bvh = bvh;
-    }
-
-    pub fn set_river_field(&mut self, field: Option<Arc<dyn RiverField + Send + Sync>>) {
-        self.river_field = field;
     }
 
     pub fn set_water_field(&mut self, field: Option<Arc<dyn WaterField + Send + Sync>>) {

@@ -66,7 +66,7 @@ impl BehaviourImpl for Dampening {
         let world_damp = damping_in_reference_space(self.data.reference_space, damp_v, params);
         let mut world_damp = world_damp;
         if self.data.enable_air_resistance {
-            world_damp *= params.air_resistance;
+            world_damp *= params.world.air_resistance;
         }
         let dt = params.dt * buf.playback_rate[idx];
         let scale = Vec3::new(
@@ -119,8 +119,7 @@ mod tests {
             emitter_matrix: glam::Mat4::IDENTITY,
             effect_velocity: Vec3::ZERO,
             emitter_velocity: Vec3::ZERO,
-            gravity: 0.0,
-            wind_velocity: Vec3::ZERO,
+            world: crate::manager::WorldHooks::default(),
             random: &random,
             ptx_random_table: &ptx_table,
             evo_list: None,
@@ -136,16 +135,8 @@ mod tests {
             attractor_geometry: crate::behaviour::AttractorGeometry::default(),
             effect_colour_tint_override: glam::Vec4::ONE,
             effect_rgba_rand_index: 0,
-            collision_bvh: None,
-            river_field: None,
-            wind_field: None,
-            wall_time_seconds: 0.0,
             real_dt: 0.0,
-            water_field: None,
-            water_z_camera: 0.0,
-            air_resistance: 1.0,
             lod_alpha_mult: 1.0,
-            sinks: crate::sinks::PtfxSinks::none(),
             effect_spawner_trigger_ratio: -1.0,
         };
         let damp = Vec3::new(-0.5, 1.0, -2.0);

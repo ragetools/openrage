@@ -225,40 +225,10 @@ impl EffectInst {
         gravity: f32,
         wind_velocity: Vec3,
     ) {
-        self.update_with_world(
-            dt,
-            random,
-            ptx_random_table,
-            gravity,
-            wind_velocity,
-            None,
-            None,
-        );
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn update_with_world(
-        &mut self,
-        dt: f32,
-        random: &RandomTable,
-        ptx_random_table: &PtxRandomTable,
-        gravity: f32,
-        wind_velocity: Vec3,
-        collision_bvh: Option<&crate::collision::BvhCollider>,
-        river_field: Option<&(dyn crate::behaviours::RiverField + Send + Sync)>,
-    ) {
         let hooks = WorldHooks {
             gravity,
             wind_velocity,
-            collision_bvh,
-            river_field,
-            water_field: None,
-            wind_field: None,
-            wall_time_seconds: 0.0,
-            water_z_camera: 0.0,
-            air_resistance: 1.0,
-            lod_distance_override: None,
-            sinks: crate::sinks::PtfxSinks::none(),
+            ..WorldHooks::default()
         };
         self.update_with_hooks(dt, random, ptx_random_table, &hooks);
     }
@@ -270,16 +240,6 @@ impl EffectInst {
         ptx_random_table: &PtxRandomTable,
         hooks: &WorldHooks<'_>,
     ) {
-        let gravity = hooks.gravity;
-        let wind_velocity = hooks.wind_velocity;
-        let collision_bvh = hooks.collision_bvh;
-        let river_field = hooks.river_field;
-        let water_field = hooks.water_field;
-        let wind_field = hooks.wind_field;
-        let wall_time_seconds = hooks.wall_time_seconds;
-        let water_z_camera = hooks.water_z_camera;
-        let air_resistance = hooks.air_resistance;
-        let lod_distance_override = hooks.lod_distance_override;
         self.prev_matrix = self.matrix;
         self.prev_time_ratio = self.time_ratio();
         let real_dt = dt;
@@ -328,7 +288,7 @@ impl EffectInst {
             let cam_dist = (self.camera_pos - self.matrix.w_axis.truncate()).length();
             let lod_min = self.rule.lod_evo_dist_min;
             let lod_max = self.rule.lod_evo_dist_max;
-            let lod_value = if let Some(v) = lod_distance_override {
+            let lod_value = if let Some(v) = hooks.lod_distance_override {
                 v.clamp(0.0, 1.0)
             } else if lod_max > lod_min {
                 (1.0 - ((cam_dist - lod_min) / (lod_max - lod_min)).clamp(0.0, 1.0)).clamp(0.0, 1.0)
@@ -355,7 +315,7 @@ impl EffectInst {
                     }
                 }
             }
-            let auto_lod_active = lod_max > lod_min || lod_distance_override.is_some();
+            let auto_lod_active = lod_max > lod_min || hooks.lod_distance_override.is_some();
             if auto_lod_active {
                 for (idx, evo) in list.evolutions.iter().enumerate() {
                     if idx >= self.evo_values.len() || idx >= tagged_slots.len() {
@@ -449,8 +409,7 @@ impl EffectInst {
             effect_matrix: self.matrix,
             prev_effect_matrix: self.prev_matrix,
             effect_velocity: velocity,
-            gravity,
-            wind_velocity,
+            world: *hooks,
             random,
             ptx_random_table,
             effect_rgba_rand_index: self.rgba_rand_index,
@@ -460,16 +419,8 @@ impl EffectInst {
             camera_pos: self.camera_pos,
             camera_basis: self.camera_basis,
             spawned_colour_tint: self.spawned_scalars.colour_tint,
-            collision_bvh,
-            river_field,
-            wind_field,
-            wall_time_seconds,
             real_dt,
-            water_field,
-            water_z_camera,
-            air_resistance,
             lod_alpha_mult: self.lod_alpha_mult,
-            sinks: hooks.sinks,
         };
         crate::parallel::tick_emitters(&mut self.emitters, dt, template);
     }
@@ -501,7 +452,7 @@ mod tests {
         let random = RandomTable::default();
         let ptx = PtxRandomTable::default();
         eff.set_camera_pos(Vec3::new(10.0, 20.0, 30.0));
-        eff.update_with_world(0.016, &random, &ptx, 0.0, Vec3::ZERO, None, None);
+        eff.update(0.016, &random, &ptx, 0.0, Vec3::ZERO);
         let t = eff.matrix.w_axis.truncate();
         assert!(
             t.length() < 1e-5,
@@ -510,7 +461,7 @@ mod tests {
         );
 
         eff.set_camera_pos(Vec3::new(-5.0, 0.0, 7.0));
-        eff.update_with_world(0.016, &random, &ptx, 0.0, Vec3::ZERO, None, None);
+        eff.update(0.016, &random, &ptx, 0.0, Vec3::ZERO);
         let t = eff.matrix.w_axis.truncate();
         assert!(
             t.length() < 1e-5,
@@ -529,7 +480,7 @@ mod tests {
         let random = RandomTable::default();
         let ptx = PtxRandomTable::default();
         for _ in 0..3 {
-            eff.update_with_world(1.1, &random, &ptx, 0.0, Vec3::ZERO, None, None);
+            eff.update(1.1, &random, &ptx, 0.0, Vec3::ZERO);
         }
         assert_eq!(eff.curr_loop, 3, "should have wrapped 3 times");
         assert!(eff.is_finished, "finite-loop effect must mark finished");

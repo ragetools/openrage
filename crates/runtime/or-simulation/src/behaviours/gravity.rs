@@ -31,6 +31,6 @@ impl BehaviourImpl for Gravity {
             self.data.direction.z,
         );
         let dt = params.dt * buf.playback_rate[idx];
-        buf.curr_vel[idx] += dir * (self.data.strength * params.gravity * dt);
+        buf.curr_vel[idx] += dir * (self.data.strength * params.world.gravity * dt);
     }
 }
