@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use or_io::gta6::anim::{AnimAt, AnimResource};
 
-use crate::state::gta6_modding::anim_replace::AnimReplacing;
+use crate::state::gta6::modding::anim_replace::AnimReplacing;
 
 use super::*;
 

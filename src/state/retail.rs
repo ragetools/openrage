@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use super::gta6_modding::mod_package::inside;
+use super::gta6::modding::mod_package::inside;
 use super::prefs::{Game, Prefs};
 use super::{
     retail_pending_message, save_prefs, AppState, EditMode, GateOutcome, PendingRetailEdit,
@@ -182,7 +182,7 @@ impl AppState {
                 }
             }
             PathClass::PackagesOnly => RetailGuard::Refused(
-                crate::state::gta6_modding::mod_package::in_game_folder(path),
+                crate::state::gta6::modding::mod_package::in_game_folder(path),
             ),
         }
     }

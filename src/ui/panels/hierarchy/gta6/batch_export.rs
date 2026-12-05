@@ -1,7 +1,7 @@
 //! A GTA VI archive's rows exported as files people open, offered among Extract's other forms.
 
 use crate::platform::file_dialogs;
-use crate::state::gta6_modding::batch_export::Gta6ExportChoice;
+use crate::state::gta6::modding::batch_export::Gta6ExportChoice;
 use crate::state::{AppState, DocumentId, RpfNodeId};
 
 /// "As files people open…" and its DDS form where `nodes` of `doc` are of a GTA VI archive: whether

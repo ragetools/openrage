@@ -258,7 +258,7 @@ impl AppState {
         .chain(super::gta6_dialogue::job(&self.gta6.audio))
         .chain(self.awc_opus_job())
         .chain(super::gta6_install_scan::job(&self.gta6.install))
-        .chain(super::gta6_modding::text_search::job(&self.gta6.modding))
+        .chain(super::gta6::modding::text_search::job(&self.gta6.modding))
         .chain(super::ttpf_document::calibration::job(&self.gta6.ttpf))
         .chain(super::rpf_archive_open::tree_verbs::plan_job::jobs(
             &self.gta6.rpf9,
@@ -400,7 +400,7 @@ impl AppState {
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_gta6_text_search`.
             JobKind::TextSearch => {
-                super::gta6_modding::text_search::stop(&self.gta6.modding);
+                super::gta6::modding::text_search::stop(&self.gta6.modding);
                 false
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_mod_packages`.

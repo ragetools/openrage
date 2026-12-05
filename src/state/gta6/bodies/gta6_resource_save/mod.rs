@@ -52,7 +52,7 @@ pub(in crate::state) fn held(
 /// textures edited in place, then its geometry replaced from glTF, then one geometry at a time.
 #[cfg(not(test))]
 pub(in crate::state) const DRAWABLE: Option<EditedSectionsFn> =
-    Some(crate::state::gta6_modding::model_replace::edited_save);
+    Some(crate::state::gta6::modding::model_replace::edited_save);
 #[cfg(test)]
 pub(in crate::state) const DRAWABLE: Option<EditedSectionsFn> = Some(tests::held);
 

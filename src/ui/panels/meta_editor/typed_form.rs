@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use egui_phosphor::regular as ph;
 use or_io::meta::{EnumDef, Field, FieldType, MetaInstance, Value};
 
-use crate::state::gta6_modding::typed_forms::{self, Description, Found, Row};
+use crate::state::gta6::modding::typed_forms::{self, Description, Found, Row};
 use crate::state::presets::MetaStep;
 use crate::ui::theme;
 

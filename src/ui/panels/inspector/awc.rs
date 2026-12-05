@@ -240,7 +240,7 @@ fn replace(
         return Ok(None);
     };
     let asks = (state.awc_file(doc_id))
-        .is_ok_and(|file| crate::state::gta6_modding::audio_replace::asks_markers(file, stream));
+        .is_ok_and(|file| crate::state::gta6::modding::audio_replace::asks_markers(file, stream));
     if asks {
         ctx.data_mut(|d| d.insert_temp(markers_asked(doc_id), (stream, path)));
         return Ok(None);

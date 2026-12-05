@@ -122,7 +122,7 @@ pub struct Dependencies {
     /// Held while an index read mounts, kept across every install and every drop.
     turn: Arc<Mutex<()>>,
     /// The reference index of a GTA VI install, which no GTA V install or replaced file drops.
-    pub(crate) gta6: super::gta6_modding::references::Gta6Refs,
+    pub(crate) gta6: super::gta6::modding::references::Gta6Refs,
 }
 
 impl Dependencies {
