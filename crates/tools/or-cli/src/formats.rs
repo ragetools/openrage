@@ -14,6 +14,7 @@ use std::sync::Arc;
 
 use or_io::awc::AwcKey;
 use or_io::container::rpf::crypto::RpfCryptoProvider;
+use or_io::gta5::data::world_dat::WorldDat;
 use or_io::gta5::formats::Format;
 use or_io::meta::binary::Container;
 use or_io::meta::SchemaLibrary;
@@ -448,53 +449,43 @@ fn parsed<T, E: std::fmt::Display>(outcome: Result<T, E>) -> Result<(), String> 
 
 /// The binary world `.dat` reader `leaf` names, and whether it parsed `bytes`.
 fn world_dat(leaf: &str, bytes: &[u8]) -> Option<(&'static str, Result<(), String>)> {
-    let name = leaf.to_ascii_lowercase();
-    let read = if name.starts_with("heightmap") {
-        (
+    let read = match WorldDat::of_name(leaf)? {
+        WorldDat::HeightMap => (
             "HeightMap",
             parsed(or_io::height_map::HeightMap::from_bytes(bytes)),
-        )
-    } else if name.starts_with("distantlights") {
-        (
+        ),
+        WorldDat::DistantLights => (
             "DistantLights",
             parsed(or_io::distant_lights::DistantLights::from_bytes(bytes)),
-        )
-    } else if name.starts_with("waterheight") {
-        (
+        ),
+        WorldDat::WaterMap => (
             "WaterMap",
             parsed(or_io::water_map::WaterMap::from_bytes(bytes)),
-        )
-    } else if name.starts_with("worldblanket") {
-        (
+        ),
+        WorldDat::WorldBlanket => (
             "WorldBlanket",
             parsed(or_io::world_blanket::WorldBlanket::from_bytes(bytes)),
-        )
-    } else if name.starts_with("navprecalc") {
-        (
+        ),
+        WorldDat::NavPrecalc => (
             "NavPrecalc",
             parsed(or_io::nav_precalc::NavPrecalc::from_bytes(bytes)),
-        )
-    } else if name.ends_with("_cache_y.dat") {
-        (
+        ),
+        WorldDat::CacheFile => (
             "CacheFile",
             parsed(or_io::cache_loader::CacheFile::from_bytes(bytes)),
-        )
-    } else if name == "metadata.dat" {
-        (
+        ),
+        WorldDat::SocialClubMetadata => (
             "SocialClubMetadata",
             parsed(or_io::social_club_metadata::SocialClubMetadata::from_bytes(
                 bytes,
             )),
-        )
-    } else if name == "audioworldsectorsinfo.dat" {
-        (
+        ),
+        WorldDat::AudioWorldSectors => (
             "AudioWorldSectors",
             parsed(or_io::audio_world_sectors::AudioWorldSectors::from_bytes(
                 bytes,
             )),
-        )
-    } else {
-        return None;
+        ),
     };
     Some(read)
 }

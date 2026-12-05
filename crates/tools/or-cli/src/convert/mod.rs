@@ -13,6 +13,7 @@ use or_io::container::resource::ResourceType;
 use or_io::decl::{Gen8, Gen9};
 use or_io::distant_lights::DistantLights;
 use or_io::gta5::data::water::CWaterData;
+use or_io::gta5::data::world_dat::WorldDat;
 use or_io::gta5::drawable::DrawableTarget;
 use or_io::gta5::pose_db::PoseMatcherDatabase;
 use or_io::gta5::text::Gxt2;
@@ -63,31 +64,17 @@ pub(super) enum Subject {
 impl Subject {
     pub(super) fn from_extension(path: &Path) -> Option<Self> {
         let name = path.file_name()?.to_str()?.to_ascii_lowercase();
-        if name.ends_with(".dat") {
-            if name.starts_with("heightmap") {
-                return Some(Self::HeightMap);
-            }
-            if name.starts_with("distantlights") {
-                return Some(Self::DistantLights);
-            }
-            if name.starts_with("waterheight") {
-                return Some(Self::WaterMap);
-            }
-            if name.starts_with("worldblanket") {
-                return Some(Self::WorldBlanket);
-            }
-            if name.starts_with("navprecalc") {
-                return Some(Self::NavPrecalc);
-            }
-            if name.ends_with("_cache_y.dat") {
-                return Some(Self::CacheFile);
-            }
-            if name == "metadata.dat" {
-                return Some(Self::SocialClubMetadata);
-            }
-            if name == "audioworldsectorsinfo.dat" {
-                return Some(Self::AudioWorldSectors);
-            }
+        if let Some(dat) = WorldDat::of_name(&name) {
+            return Some(match dat {
+                WorldDat::HeightMap => Self::HeightMap,
+                WorldDat::DistantLights => Self::DistantLights,
+                WorldDat::WaterMap => Self::WaterMap,
+                WorldDat::WorldBlanket => Self::WorldBlanket,
+                WorldDat::NavPrecalc => Self::NavPrecalc,
+                WorldDat::CacheFile => Self::CacheFile,
+                WorldDat::SocialClubMetadata => Self::SocialClubMetadata,
+                WorldDat::AudioWorldSectors => Self::AudioWorldSectors,
+            });
         }
         if or_io::gta5::data::water::is_water_file(&name) {
             return Some(Self::WaterData);

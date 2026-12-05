@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use super::{meta, meta_schema, DatTable};
+use super::{meta, meta_schema};
 use crate::state::format_handlers as formats;
 
 /// Which file format a document was loaded from.
@@ -376,20 +376,15 @@ fn is_platform_metadata(ext: &str) -> bool {
 
 /// The kind a binary world `.dat` opens as, by its file name: the game names each one.
 fn world_dat_kind(path: &Path) -> Option<DocumentKind> {
-    let name = path.file_name()?.to_str()?.to_ascii_lowercase();
-    if name.starts_with("heightmap") {
-        Some(DocumentKind::HeightMap)
-    } else if name.starts_with("distantlights") {
-        Some(DocumentKind::DistantLights)
-    } else if name.starts_with("waterheight") {
-        Some(DocumentKind::WaterMap)
-    } else if name.starts_with("worldblanket") {
-        Some(DocumentKind::WorldBlanket)
-    } else if name.starts_with("navprecalc") {
-        Some(DocumentKind::NavPrecalc)
-    } else if DatTable::names(&name) {
-        Some(DocumentKind::DatTable)
-    } else {
-        None
-    }
+    use or_io::gta5::data::world_dat::WorldDat;
+    Some(match WorldDat::of_name(path.file_name()?.to_str()?)? {
+        WorldDat::HeightMap => DocumentKind::HeightMap,
+        WorldDat::DistantLights => DocumentKind::DistantLights,
+        WorldDat::WaterMap => DocumentKind::WaterMap,
+        WorldDat::WorldBlanket => DocumentKind::WorldBlanket,
+        WorldDat::NavPrecalc => DocumentKind::NavPrecalc,
+        WorldDat::CacheFile | WorldDat::SocialClubMetadata | WorldDat::AudioWorldSectors => {
+            DocumentKind::DatTable
+        }
+    })
 }
