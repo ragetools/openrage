@@ -133,7 +133,7 @@ pub(in crate::state) fn stop(modding: &super::ModdingSession) {
 
 /// The languages a change set registers, as the dialogue index read them; none where it has not.
 fn registered_languages(audio: &crate::state::gta6::audio::AudioSession) -> Vec<String> {
-    let languages = crate::state::gta6_dialogue::lines(audio).languages();
+    let languages = crate::state::gta6::audio::gta6_dialogue::lines(audio).languages();
     languages
         .into_iter()
         .filter(|l| !l.starts_with('#'))

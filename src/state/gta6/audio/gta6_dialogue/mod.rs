@@ -621,8 +621,9 @@ fn index(
         let file = open(archive)?;
         for &(at, flags, streams) in &archive.containers {
             steps.step()?;
-            let Ok(words) = crate::state::gta6_audio_links::stream_words(&file, at, flags, streams)
-            else {
+            let Ok(words) = crate::state::gta6::audio::gta6_audio_links::stream_words(
+                &file, at, flags, streams,
+            ) else {
                 continue;
             };
             for id in words.iter().map(|w| w & STREAM_ID) {

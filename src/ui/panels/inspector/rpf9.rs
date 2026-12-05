@@ -516,7 +516,9 @@ pub(super) fn draw_scan_origin(ui: &mut egui::Ui, state: &AppState, doc_id: Docu
         if let Some(DocPayload::Hex(hex)) = state.document(doc_id).map(|d| &d.payload) {
             row(ui, tr!("Shown as bytes"), &hex.banner);
         }
-        if let Some(note) = crate::state::gta6_dialogue::strict_note(&state.gta6.audio, path) {
+        if let Some(note) =
+            crate::state::gta6::audio::gta6_dialogue::strict_note(&state.gta6.audio, path)
+        {
             row(ui, tr!("Strict tree"), &note);
         }
     });

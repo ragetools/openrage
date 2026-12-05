@@ -255,7 +255,7 @@ impl AppState {
         .chain(self.set_finding_jobs())
         .chain(self.map_search_jobs())
         .chain(self.audio_linking_jobs())
-        .chain(super::gta6_dialogue::job(&self.gta6.audio))
+        .chain(super::gta6::audio::gta6_dialogue::job(&self.gta6.audio))
         .chain(self.awc_opus_job())
         .chain(super::gta6_install_scan::job(&self.gta6.install))
         .chain(super::gta6::modding::text_search::job(&self.gta6.modding))
@@ -385,7 +385,7 @@ impl AppState {
             // ⚠ Its end shows in the audio game data's view once its worker sees the stop.
             JobKind::AudioLinks => {
                 self.stop_audio_linking();
-                super::gta6_dialogue::stop(&self.gta6.audio);
+                super::gta6::audio::gta6_dialogue::stop(&self.gta6.audio);
                 false
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_awc_opus`.

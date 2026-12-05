@@ -43,7 +43,6 @@ pub(crate) use gta6::anim::{
     gta6_entry_skeletons, gta6_expression_edit, gta6_face, gta6_filter_edit, gta6_filter_entries,
     gta6_set_finding,
 };
-pub(crate) use gta6::audio::{gta6_audio_links, gta6_dialogue, gta6_text};
 pub(crate) use gta6::bodies::{
     gta6_meta_save, gta6_other_bodies, gta6_other_bodies_save, gta6_resource, gta6_resource_save,
     gta6_save,
