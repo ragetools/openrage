@@ -60,14 +60,6 @@ mod world;
 #[cfg(test)]
 pub(crate) use or_world_gta5::test_fixtures::world_fixture;
 
-/// The target a file's own RSC7 version names, never the install it came from; Legacy when it names none.
-fn target_of(path: &std::path::Path, data: &[u8]) -> or_io::Generation {
-    path.extension()
-        .and_then(|e| e.to_str())
-        .and_then(|ext| or_io::gta5::formats::target_of_bytes(ext, data).ok())
-        .unwrap_or(or_io::Generation::Gen8)
-}
-
 /// The target a file's RSC7 version names for `resource`, and Legacy when it names none.
 fn target_of_resource(
     resource: or_io::container::resource::ResourceType,

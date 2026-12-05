@@ -59,12 +59,9 @@ fn read(path: &Path) -> Result<Vec<DrawableFacts>, String> {
         .and_then(|s| s.to_str())
         .unwrap_or_default()
         .to_ascii_lowercase();
-    let resource = match ext.as_str() {
-        "ydr" => ResourceType::Ydr,
-        "ydd" => ResourceType::Ydd,
-        "yft" => ResourceType::Yft,
-        other => return Err(format!("not a drawable: .{other}")),
-    };
+    let resource = ResourceType::from_extension(&ext)
+        .filter(|r| matches!(r, ResourceType::Ydr | ResourceType::Ydd | ResourceType::Yft))
+        .ok_or_else(|| format!("not a drawable: .{ext}"))?;
     let gen9 = crate::target_of_resource(resource, &bytes) == Generation::Gen9;
     let e = |e: or_io::Error| e.to_string();
     macro_rules! drawable {

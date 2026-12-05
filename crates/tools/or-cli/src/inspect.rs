@@ -119,7 +119,7 @@ const STATS: [(&str, Stats); 8] = [
 ];
 
 fn ypt_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
-    if crate::target_of(path, data).is_gen9() {
+    if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
         let list = PtxFxList::<Gen9>::from_bytes(data).map_err(|e| e.to_string())?;
         for t in (list.texture_dict.iter()).flat_map(|d| d.entries.iter().flatten()) {
             totals.texture(t.pixel_format(), t.width, t.height);
@@ -209,17 +209,19 @@ fn ytd_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String
 
 fn ydr_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
     let failed = |e: or_io::Error| e.to_string();
-    Ok(if crate::target_of(path, data).is_gen9() {
-        ydr_rows(
-            &GtaDrawable::<Gen9>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    } else {
-        ydr_rows(
-            &GtaDrawable::<Gen8>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    })
+    Ok(
+        if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
+            ydr_rows(
+                &GtaDrawable::<Gen9>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        } else {
+            ydr_rows(
+                &GtaDrawable::<Gen8>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        },
+    )
 }
 
 fn ydr_rows<T: DrawableTarget>(drawable: &GtaDrawable<T>, totals: &mut Totals) -> Vec<String> {
@@ -247,17 +249,19 @@ fn ydr_rows<T: DrawableTarget>(drawable: &GtaDrawable<T>, totals: &mut Totals) -
 
 fn ydd_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
     let failed = |e: or_io::Error| e.to_string();
-    Ok(if crate::target_of(path, data).is_gen9() {
-        ydd_rows(
-            &PgDictionary::<GtaDrawable<Gen9>>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    } else {
-        ydd_rows(
-            &PgDictionary::<GtaDrawable<Gen8>>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    })
+    Ok(
+        if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
+            ydd_rows(
+                &PgDictionary::<GtaDrawable<Gen9>>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        } else {
+            ydd_rows(
+                &PgDictionary::<GtaDrawable<Gen8>>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        },
+    )
 }
 
 fn ydd_rows<T: DrawableTarget>(
@@ -292,17 +296,19 @@ fn ydd_rows<T: DrawableTarget>(
 
 fn yft_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
     let failed = |e: or_io::Error| e.to_string();
-    Ok(if crate::target_of(path, data).is_gen9() {
-        yft_rows(
-            &GtaFragType::<Gen9>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    } else {
-        yft_rows(
-            &GtaFragType::<Gen8>::from_bytes(data).map_err(failed)?,
-            totals,
-        )
-    })
+    Ok(
+        if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
+            yft_rows(
+                &GtaFragType::<Gen9>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        } else {
+            yft_rows(
+                &GtaFragType::<Gen8>::from_bytes(data).map_err(failed)?,
+                totals,
+            )
+        },
+    )
 }
 
 fn yft_rows<T: DrawableTarget>(frag: &GtaFragType<T>, totals: &mut Totals) -> Vec<String> {
@@ -582,7 +588,7 @@ fn cmd_textures(path: &Path) -> Result<(), String> {
 
     if has_ext(path, "ypt") {
         let failed = |e: or_io::Error| format!("Failed to parse YPT: {}", e);
-        let found = if crate::target_of(path, &data).is_gen9() {
+        let found = if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
             PtxFxList::<Gen9>::from_bytes(&data)
                 .map_err(failed)?
                 .texture_dict
@@ -698,7 +704,7 @@ fn cmd_drawables(path: &Path) -> Result<(), String> {
 
     println!("\n=== ALL DRAWABLES IN {} ===\n", path.display());
 
-    let listed = if crate::target_of(path, &data).is_gen9() {
+    let listed = if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
         drawables_at::<Gen9>(path, &data)?
     } else {
         drawables_at::<Gen8>(path, &data)?
@@ -859,7 +865,7 @@ fn cmd_bounds(path: &Path) -> Result<(), String> {
 
     println!("\n=== BOUNDS IN {} ===\n", path.display());
 
-    if crate::target_of(path, &data).is_gen9() {
+    if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
         print_bounds_at::<Gen9>(path, &data)?;
     } else {
         print_bounds_at::<Gen8>(path, &data)?;
@@ -996,7 +1002,7 @@ fn read_skeleton(path: &Path, data: &[u8]) -> Result<Option<Box<CrSkeletonData>>
     let ext = (path.extension().and_then(|e| e.to_str()))
         .unwrap_or_default()
         .to_ascii_lowercase();
-    if crate::target_of(path, data).is_gen9() {
+    if or_io::gta5::formats::target_of_path(path, data).is_gen9() {
         skeleton_at::<Gen9>(&ext, data)
     } else {
         skeleton_at::<Gen8>(&ext, data)

@@ -1099,7 +1099,7 @@ fn channels(args: &[String]) -> ExitCode {
         Err(code) => return code,
     };
 
-    let described = match crate::target_of(&input, &bytes) {
+    let described = match or_io::gta5::formats::target_of_path(&input, &bytes) {
         Generation::Gen9 => channel_lines::<Gen9>(&ext, &bytes),
         _ => channel_lines::<Gen8>(&ext, &bytes),
     };
@@ -1598,7 +1598,7 @@ fn survey_directory(dir: &Path, limit: usize) -> Census {
         let Ok(bytes) = std::fs::read(&path) else {
             continue;
         };
-        if crate::target_of(&path, &bytes) == Generation::Gen9 {
+        if or_io::gta5::formats::target_of_path(&path, &bytes) == Generation::Gen9 {
             if harvest_gen9(&mut census, &ext, &bytes) {
                 census.files_read += 1;
             } else {
@@ -1646,7 +1646,7 @@ fn survey(
             return ControlFlow::Continue(());
         };
         let path = PathBuf::from(found.path);
-        if crate::target_of(&path, &bytes) == Generation::Gen9 {
+        if or_io::gta5::formats::target_of_path(&path, &bytes) == Generation::Gen9 {
             return ControlFlow::Continue(());
         }
         if harvest(&mut census, &ext, &bytes) {

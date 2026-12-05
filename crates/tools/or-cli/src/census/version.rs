@@ -7,7 +7,6 @@ use std::process::ExitCode;
 
 use or_io::container::resource::ResourceType;
 use or_io::container::resource::{ResourceEnvelope, Rsc7, Rsc7Seal};
-use or_io::Generation;
 use or_job::human_bytes;
 
 use crate::keys;
@@ -42,7 +41,7 @@ impl VersionTally {
 
 #[derive(Debug, Default)]
 struct Census {
-    versions: BTreeMap<(&'static str, u32), VersionTally>,
+    versions: BTreeMap<(ResourceType, u32), VersionTally>,
     files_scanned: u64,
     // Files with a census extension whose header is not RSC7.
     files_not_resources: u64,
@@ -52,7 +51,7 @@ struct Census {
 impl Census {
     fn record(&mut self, resource_type: ResourceType, seal: &Rsc7Seal, size: u64, source: &str) {
         self.versions
-            .entry((resource_type.extension(), seal.version()))
+            .entry((resource_type, seal.version()))
             .or_default()
             .record(seal, size, source);
     }
@@ -60,17 +59,9 @@ impl Census {
     fn unknown_versions(&self) -> Vec<(&'static str, u32, &VersionTally)> {
         self.versions
             .iter()
-            .filter(|((ext, version), _)| {
-                ResourceType::from_extension(ext)
-                    .and_then(|rt| rt.generation_of_version(*version))
-                    .is_none()
-            })
-            .map(|((ext, version), tally)| (*ext, *version, tally))
+            .filter(|((rt, version), _)| rt.generation_of_version(*version).is_none())
+            .map(|((rt, version), tally)| (rt.extension(), *version, tally))
             .collect()
-    }
-
-    fn generation_of(ext: &str, version: u32) -> Option<Generation> {
-        ResourceType::from_extension(ext).and_then(|rt| rt.generation_of_version(version))
     }
 }
 
@@ -201,12 +192,13 @@ fn print_report(census: &Census) {
     println!("  {}", "-".repeat(76));
 
     let mut last_ext = "";
-    for ((ext, version), tally) in &census.versions {
-        if !last_ext.is_empty() && *ext != last_ext {
+    for ((rt, version), tally) in &census.versions {
+        let ext = rt.extension();
+        if !last_ext.is_empty() && ext != last_ext {
             println!();
         }
         last_ext = ext;
-        let generation = match Census::generation_of(ext, *version) {
+        let generation = match rt.generation_of_version(*version) {
             Some(g) => g.slug().to_string(),
             None => "UNKNOWN".to_string(),
         };
@@ -251,11 +243,11 @@ fn print_json(census: &Census) {
     let entries: Vec<serde_json::Value> = census
         .versions
         .iter()
-        .map(|((ext, version), tally)| {
+        .map(|((rt, version), tally)| {
             serde_json::json!({
-                "extension": ext,
+                "extension": rt.extension(),
                 "version": version,
-                "generation": Census::generation_of(ext, *version).map(|g| g.slug()),
+                "generation": rt.generation_of_version(*version).map(|g| g.slug()),
                 "files": tally.files,
                 "bytes": tally.bytes,
                 "nibbles": tally

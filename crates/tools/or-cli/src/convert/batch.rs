@@ -5,27 +5,18 @@ use std::process::ExitCode;
 
 use serde_json::json;
 
-use or_io::container::resource::ResourceType;
-use or_io::decl::{Gen8, Gen9};
 use or_io::distant_lights::DistantLights;
 use or_io::gta5::data::water::CWaterData;
 use or_io::gta5::pose_db::PoseMatcherDatabase;
-use or_io::gta5::text::Gxt2;
-use or_io::gta5::{
-    CNavMesh, CPathRegion, CVehicleRecording, CharacterCloth, CrClipDictionary,
-    CrExpressionsDictionary, CrFrameFilterDictionary, File, FwWaypointRecordingRoute, GtaDrawable,
-    GtaFragType, PgDictionary, PhBoundAny, PtxFxList,
-};
+use or_io::gta5::File;
 use or_io::height_map::HeightMap;
 use or_io::mrf::MvNetworkDef;
 use or_io::nav_precalc::NavPrecalc;
 use or_io::water_map::WaterMap;
 use or_io::world_blanket::WorldBlanket;
 
-use crate::texture::Listing;
-
 use super::verify::verify;
-use super::{no_reader, no_writer, print_json_doc, resave_dat_table, Subject};
+use super::{no_writer, print_json_doc, resave, resave_dat_table, Subject};
 
 pub(super) fn cmd_batch(args: &[&String], json: bool) -> ExitCode {
     let mut dir: Option<&str> = None;
@@ -183,91 +174,8 @@ pub(super) fn roundtrip_one(
 ) -> Result<(usize, usize), String> {
     let input = fs::read(path).map_err(|e| format!("read: {e}"))?;
 
-    let enhanced = rt.target(&input).is_gen9();
-
     let output = match rt {
-        Subject::Resource(ResourceType::Ytd) => Listing::from_bytes(path, &input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ydr) if enhanced => GtaDrawable::<Gen9>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ydr) => GtaDrawable::<Gen8>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ydd) if enhanced => {
-            PgDictionary::<GtaDrawable<Gen9>>::from_bytes(&input)
-                .map_err(|e| format!("parse: {e}"))?
-                .to_bytes()
-                .map_err(|e| format!("write: {e}"))?
-        }
-        Subject::Resource(ResourceType::Ydd) => PgDictionary::<GtaDrawable>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Yft) if enhanced => GtaFragType::<Gen9>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Yft) => GtaFragType::<Gen8>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ypt) if enhanced => PtxFxList::<Gen9>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ypt) => PtxFxList::<Gen8>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ybn) => PhBoundAny::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ynd) => CPathRegion::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Yld) => PgDictionary::<CharacterCloth>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ycd) => CrClipDictionary::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Yed) => CrExpressionsDictionary::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Yfd) => CrFrameFilterDictionary::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ybd) => PgDictionary::<PhBoundAny>::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ynv) => CNavMesh::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Yvr) => CVehicleRecording::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Resource(ResourceType::Ywr) => FwWaypointRecordingRoute::from_bytes(&input)
-            .map_err(|e| format!("parse: {e}"))?
-            .to_bytes()
-            .map_err(|e| format!("write: {e}"))?,
-        Subject::Gxt2 => {
-            let t = Gxt2::from_bytes(&input).map_err(|e| format!("parse: {e}"))?;
-            t.to_bytes().map_err(|e| format!("write: {e}"))?
-        }
+        Subject::Resource(_) | Subject::Gxt2 => resave(rt, &input)?,
         Subject::Ypdb => {
             let db = PoseMatcherDatabase::from_bytes(&input).map_err(|e| format!("parse: {e}"))?;
             db.to_bytes().map_err(|e| format!("write: {e}"))?
@@ -303,12 +211,7 @@ pub(super) fn roundtrip_one(
         Subject::CacheFile | Subject::SocialClubMetadata | Subject::AudioWorldSectors => {
             resave_dat_table(rt, &input)?
         }
-        readonly @ (Subject::Fxc | Subject::Resource(ResourceType::Ysc)) => {
-            return Err(no_writer(readonly))
-        }
-        unread @ Subject::Resource(ResourceType::Ypm) => {
-            return Err(no_reader(unread));
-        }
+        readonly @ Subject::Fxc => return Err(no_writer(readonly)),
     };
 
     verify(rt, path, &output, false).map_err(|e| format!("reload: {e}"))?;
