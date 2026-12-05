@@ -481,7 +481,7 @@ pub(in crate::state) fn read_body(
 ) -> Result<DocPayload, String> {
     // A body opened anew holds none of the edits a closed document of it kept, through either door.
     crate::state::gta6_gltf_import::forget(&gta6.drawable, path);
-    crate::state::gta6_embedded_edit::forget(&gta6.textures, path);
+    crate::state::gta6::textures::gta6_embedded_edit::forget(&gta6.textures, path);
     crate::state::gta6::modding::model_replace::forget(&gta6.modding, path);
     // A content-ciphered entry the archive explorer opened left a decrypt request here, keyed by
     // this synthetic path; the decipher runs on this worker, not the UI thread. The clear reader

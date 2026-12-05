@@ -166,7 +166,7 @@ pub fn textures_in(payload: &DocPayload, selection: Option<SelectionKey>) -> Tex
     }
 }
 
-pub(crate) use super::gta6_textures::textures_in_with;
+pub(crate) use super::gta6::textures::gta6_textures::textures_in_with;
 
 pub fn texture_for_selection(payload: &DocPayload, selection: SelectionKey) -> TextureResolution {
     match capabilities::for_payload(payload).and_then(|row| row.texture_for_selection) {
@@ -192,7 +192,9 @@ pub fn texture_named<'p>(
     (capabilities::for_payload(payload)?.texture_named?)(gta6, payload, selection, name)
 }
 
-pub use super::gta6_textures::{open_pack_entry, resolved_for_gta6, sized_for_gta6};
+pub use super::gta6::textures::gta6_textures::{
+    open_pack_entry, resolved_for_gta6, sized_for_gta6,
+};
 
 /// The name of the one texture a document is, which the preview shows with nothing selected.
 pub fn sole_texture(payload: &DocPayload) -> Option<String> {

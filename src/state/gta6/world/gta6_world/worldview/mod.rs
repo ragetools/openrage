@@ -295,7 +295,7 @@ impl Viewer {
         // What the workers held goes with them, and a new world's thread is told everything again.
         (self.held, self.sent) = (Arc::default(), None);
         // ⚠ Where the packs' index is kept is found here, on this thread.
-        let places = crate::state::gta6_texture_index::pack_places(&root);
+        let places = crate::state::gta6::textures::gta6_texture_index::pack_places(&root);
         let build = Build {
             cancel: Cancel::new(),
             progress: Progress::new(),

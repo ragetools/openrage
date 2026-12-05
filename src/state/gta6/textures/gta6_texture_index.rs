@@ -12,7 +12,7 @@ use or_io::container::rpf::{seal_rpf9_scan, unseal_rpf9_scan};
 use or_io::gta6::hash::name_hash64;
 use or_io::gta6::TexturePack;
 
-use crate::state::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
 use crate::state::rpf9_kept::word;
 use crate::state::{AppState, DocPayload, Document, DocumentId, DocumentKind};
 
@@ -206,7 +206,8 @@ pub(in crate::state) struct PackIndex {
     /// Set where documents come and go by the thousand over one folder: the index outlives each.
     kept_across_documents: bool,
     /// The dictionaries the open archives' scans found, by their textures' keys.
-    pub(in crate::state) dictionaries: crate::state::gta6_dictionary_index::DictionaryIndex,
+    pub(in crate::state) dictionaries:
+        crate::state::gta6::textures::gta6_dictionary_index::DictionaryIndex,
 }
 
 impl PackIndex {

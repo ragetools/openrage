@@ -18,10 +18,10 @@ use or_io::gta6::headerless::{Entry, Resource};
 use or_io::gta6::texture_names::name_keys;
 
 use super::InstallSession;
-use crate::state::gta6_dictionary_index::Built;
+use crate::state::gta6::textures::gta6_dictionary_index::Built;
+use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
+use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
 use crate::state::gta6_install_scan::{lock, Hit, InstallFound};
-use crate::state::gta6_texture_index::{put, stat, stated};
-use crate::state::gta6_texture_naming::{NamingEnded, TextureNaming};
 use crate::state::rpf9_kept::{word, RULES};
 use crate::state::rpf9_scan::{body_path, Ended, RowKind, View};
 use crate::state::AppState;
@@ -334,7 +334,7 @@ impl AppState {
         let Some(file) = kept_file() else {
             return;
         };
-        let packs = crate::state::gta6_texture_index::pack_keys(root);
+        let packs = crate::state::gta6::textures::gta6_texture_index::pack_keys(root);
         let built = Arc::clone(&self.gta6_finders.texture_packs.dictionaries.harvest.built);
         let install = self.gta6.install.clone();
         let ttpf = self.gta6.ttpf.clone();

@@ -14,7 +14,7 @@ use or_io::container::rpf::{Rpf9BodyKind, Rpf9Content};
 use or_io::gta6::hash::name_hash64;
 use or_io::gta6::skin_tones::{self, SkinTones};
 
-use crate::state::gta6_texture_index::{put, stat, stated};
+use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
 use crate::state::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
 /// The largest body read.
@@ -219,7 +219,7 @@ pub(crate) fn worn(state: &crate::state::AppState) -> Result<Option<Arc<SkinTone
     let Some(doc) = state.active_document() else {
         return Ok(None);
     };
-    match crate::state::gta6_texture_index::root_of(state, doc) {
+    match crate::state::gta6::textures::gta6_texture_index::root_of(state, doc) {
         Some(root) => under(&state.gta6.drawable, &root),
         None => Ok(None),
     }

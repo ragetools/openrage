@@ -121,31 +121,32 @@ pub(in crate::state) fn texture_named<'p>(
         .filter_map(|k| Some((&k.path, (*k.head).as_ref().ok()?)))
         .find(|(_, head)| head.name == drawable.name)?;
     // What the document holds, a texture in any shape or none, is drawn in place of the body's.
-    use crate::state::gta6_embedded_edit::Held;
-    let pixels = match crate::state::gta6_embedded_edit::edited(&gta6.textures, path, key) {
-        Some(Held::Texture(texture)) => texture,
-        Some(Held::Removed) => return None,
-        None => {
-            if let Some(found) = head.textures.iter().flatten().find(|t| t.key == key) {
-                found.texture.texture.as_ref().ok()?.clone()
-            } else {
-                let palette = head
-                    .palettes
-                    .iter()
-                    .flatten()
-                    .find(|p| p.key == Some(key) && !p.colours.is_empty())?;
-                let dxgi = if palette.srgb { 29 } else { 28 };
-                or_io::gta6::Texture {
-                    width: u32::try_from(palette.colours.len()).ok()?,
-                    height: 1,
-                    format: or_io::gta6::Format::of_dxgi(dxgi)?,
-                    levels: 1,
-                    faces: 1,
-                    pixels: palette.colours.iter().flat_map(|c| *c).collect(),
+    use crate::state::gta6::textures::gta6_embedded_edit::Held;
+    let pixels =
+        match crate::state::gta6::textures::gta6_embedded_edit::edited(&gta6.textures, path, key) {
+            Some(Held::Texture(texture)) => texture,
+            Some(Held::Removed) => return None,
+            None => {
+                if let Some(found) = head.textures.iter().flatten().find(|t| t.key == key) {
+                    found.texture.texture.as_ref().ok()?.clone()
+                } else {
+                    let palette = head
+                        .palettes
+                        .iter()
+                        .flatten()
+                        .find(|p| p.key == Some(key) && !p.colours.is_empty())?;
+                    let dxgi = if palette.srgb { 29 } else { 28 };
+                    or_io::gta6::Texture {
+                        width: u32::try_from(palette.colours.len()).ok()?,
+                        height: 1,
+                        format: or_io::gta6::Format::of_dxgi(dxgi)?,
+                        levels: 1,
+                        faces: 1,
+                        pixels: palette.colours.iter().flat_map(|c| *c).collect(),
+                    }
                 }
             }
-        }
-    };
+        };
     let texture = crate::state::ttpf_document::grc(name.to_string(), pixels).ok()?;
     Some(Texture::Owned(Cow::Owned(texture)))
 }

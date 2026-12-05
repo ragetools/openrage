@@ -78,7 +78,7 @@ pub(crate) fn under(
 /// The texture named `name` for the active GTA VI drawable, from the archive of its install.
 pub(crate) fn worn(state: &crate::state::AppState, name: u32) -> Result<Option<Slices>, ()> {
     let doc = state.active_document().ok_or(())?;
-    match crate::state::gta6_texture_index::root_of(state, doc) {
+    match crate::state::gta6::textures::gta6_texture_index::root_of(state, doc) {
         Some(root) => under(&state.gta6.drawable, &root, name),
         None => Ok(None),
     }

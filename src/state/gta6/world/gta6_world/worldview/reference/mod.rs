@@ -498,8 +498,11 @@ fn digests(root: &Path) -> Digests {
 
     // The packs, as the viewer's readers are given them.
     let (packs, keys, formats, dictionaries) =
-        crate::state::gta6_texture_index::pack_places(root)(&Cancel::new(), &Progress::new())
-            .expect("the texture packs are indexed");
+        crate::state::gta6::textures::gta6_texture_index::pack_places(root)(
+            &Cancel::new(),
+            &Progress::new(),
+        )
+        .expect("the texture packs are indexed");
     let places = Places {
         packs,
         keys,

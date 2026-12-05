@@ -57,10 +57,6 @@ pub(crate) use gta6::install::{
     gta6_first_entry, gta6_install_harvest, gta6_install_scan, gta6_key_words, gta6_learned_names,
     gta6_name_pool, gta6_names, gta6_object_trees, gta6_small, gta_vi,
 };
-pub(crate) use gta6::textures::{
-    gta6_dictionary_index, gta6_dictionary_write, gta6_embedded_edit, gta6_texture_index,
-    gta6_texture_naming, gta6_textures,
-};
 pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};
 pub mod install_journal;
 mod install_lifecycle;
@@ -693,11 +689,13 @@ impl AppState {
         if let Some((names, keys)) =
             ttpf_document::texture_naming_work(&self.documents, &doc.payload)
         {
-            (self.gta6_finders.texture_naming).push(gta6_texture_naming::TextureNaming::start(
-                self.gta6.ttpf.clone(),
-                names,
-                keys,
-            ));
+            (self.gta6_finders.texture_naming).push(
+                gta6::textures::gta6_texture_naming::TextureNaming::start(
+                    self.gta6.ttpf.clone(),
+                    names,
+                    keys,
+                ),
+            );
         }
         if matches!(kind, DocumentKind::Ypt) {
             self.io_queue.file_watcher.watch(path.clone());

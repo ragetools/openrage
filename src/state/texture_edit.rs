@@ -342,8 +342,9 @@ impl AppState {
             return Ok(edit);
         }
         let ttpf = self.gta6.ttpf.clone();
-        let scanned = (self.document_mut(doc))
-            .and_then(|d| super::gta6_dictionary_write::reencode(&ttpf, d, name, format, options));
+        let scanned = (self.document_mut(doc)).and_then(|d| {
+            super::gta6::textures::gta6_dictionary_write::reencode(&ttpf, d, name, format, options)
+        });
         if let Some(outcome) = scanned {
             let (before, edit) = outcome?;
             self.after_texture_edit(doc, replaced(source, name, before));
@@ -391,7 +392,9 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            super::gta6_dictionary_write::import(&ttpf, d, name, image, format, options)
+            super::gta6::textures::gta6_dictionary_write::import(
+                &ttpf, d, name, image, format, options,
+            )
         });
         if let Some(outcome) = scanned {
             let (before, edit) = outcome?;
@@ -457,7 +460,7 @@ impl AppState {
             .set_pixels(format, image, options)
             .map_err(|e| e.to_string())?;
         if scanned {
-            super::gta6_dictionary_write::can_add(&texture)?;
+            super::gta6::textures::gta6_dictionary_write::can_add(&texture)?;
         }
         let mips = u32::from(texture.mip_count);
         dictionary.insert(texture);
