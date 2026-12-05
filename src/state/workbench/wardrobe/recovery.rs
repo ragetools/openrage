@@ -9,7 +9,7 @@ use std::time::Duration;
 use or_wardrobe::backup::{self, Version};
 use or_wardrobe::Wardrobe;
 
-use super::wardrobe::{Done, Moved};
+use super::{Done, Moved};
 use crate::state::AppState;
 
 /// How long a content another window holds waits before this window asks for it again.
@@ -38,7 +38,11 @@ impl AppState {
     /// Take the right to write the pack of `module` in `folder`, or say why this window may not.
     ///
     /// ⚠ The first time in a session also deletes what an earlier session left for a Redo that can no longer come.
-    pub(super) fn hold_pack(&mut self, module: &str, folder: &Path) -> Result<(), String> {
+    pub(in crate::state::workbench) fn hold_pack(
+        &mut self,
+        module: &str,
+        folder: &Path,
+    ) -> Result<(), String> {
         let work = &mut self.workbench.wardrobe;
         if work.locks.contains_key(folder) {
             return Ok(());
@@ -66,7 +70,7 @@ impl AppState {
     /// Ask again which packs another window holds, now and then, so a window that opens a project another has open reads it at once, and one that closes hands its packs over without a click.
     ///
     /// ⚠ A pack this window holds is not asked about, and a pack whose lock file was never made is not asked about either: asking makes no lock file in it.
-    pub(super) fn watch_locks(&mut self) {
+    pub(in crate::state::workbench) fn watch_locks(&mut self) {
         let work = &mut self.workbench.wardrobe;
         if work.last_retry.is_some_and(|at| at.elapsed() < RETRY_AFTER) {
             return;
@@ -97,7 +101,7 @@ impl AppState {
     }
 
     /// Move a change between the stacks, as the worker that took it back, made it again or was refused says.
-    pub(super) fn take_moved(&mut self, moved: Moved) {
+    pub(in crate::state::workbench) fn take_moved(&mut self, moved: Moved) {
         let work = &mut self.workbench.wardrobe;
         match moved {
             Moved::Undone(undone) => {
@@ -116,7 +120,7 @@ impl AppState {
     }
 
     /// A new change ends the chance of a Redo, and what was kept for one is deleted.
-    pub(super) fn end_redo(&mut self) {
+    pub(in crate::state::workbench) fn end_redo(&mut self) {
         let work = &mut self.workbench.wardrobe;
         for undone in work.redo.drain(..) {
             or_wardrobe::purge_held(&undone.folder);
@@ -351,7 +355,7 @@ impl AppState {
             self.garment_name(&module, &id),
             crate::state::prefs::ago(version.at),
         );
-        let letter = super::wardrobe::variation_letter(variation);
+        let letter = super::variation_letter(variation);
         let step = (
             "rollback",
             tr!(

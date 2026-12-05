@@ -10,7 +10,7 @@ use crate::state::front_door::counted;
 const STRAY_SHOWN: usize = 5;
 
 /// What a drop did, in a sentence.
-pub(super) fn describe(added: &Added) -> String {
+pub(in crate::state::workbench) fn describe(added: &Added) -> String {
     let n = added.garments.len();
     let held = added.already_held.len();
     let shop = &added.shop;
@@ -134,7 +134,7 @@ fn shop_said(shop: &ShopReport) -> String {
 }
 
 /// The lines of a drop for the Log: each file left out, the pictures that name no texture together in one line, and each entry and file its shop metadata lists.
-pub(super) fn notes_of(added: &Added) -> Vec<String> {
+pub(in crate::state::workbench) fn notes_of(added: &Added) -> Vec<String> {
     let (stray, others): (Vec<&LeftOut>, Vec<&LeftOut>) =
         (added.left_out.iter()).partition(|l| l.why == STRAY_PICTURE);
     let mut left: Vec<String> = (others.iter())
@@ -168,7 +168,7 @@ pub(super) fn notes_of(added: &Added) -> Vec<String> {
 }
 
 /// Which garments an edit moved to another place, in a sentence; empty when none moved.
-pub(super) fn moves_said(moved: &[Moved]) -> String {
+pub(in crate::state::workbench) fn moves_said(moved: &[Moved]) -> String {
     let move_of = |m: &Moved| {
         tr!(
             "{name} from {from} to {to}",
@@ -197,7 +197,7 @@ pub(super) fn moves_said(moved: &[Moved]) -> String {
 }
 
 /// `said`, then what an edit moved, as one sentence.
-pub(super) fn with_moves(said: String, moved: &[Moved]) -> String {
+pub(in crate::state::workbench) fn with_moves(said: String, moved: &[Moved]) -> String {
     let moves = moves_said(moved);
     match (said.is_empty(), moves.is_empty()) {
         (_, true) => said,

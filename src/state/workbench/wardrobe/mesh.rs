@@ -11,7 +11,7 @@ use or_wardrobe::edit::Watch;
 use or_wardrobe::mesh::{self, Examination, Op};
 use or_wardrobe::Ped;
 
-use super::wardrobe::Done;
+use super::Done;
 use crate::state::AppState;
 
 /// What a look at the models of a garment found, or why there was none.
@@ -84,7 +84,7 @@ impl MeshDesk {
 }
 
 /// The ratios the Levels dialog stands for, as asked: Medium and Low.
-pub(super) fn levels_of(desk: &MeshDesk) -> Vec<(usize, f32)> {
+pub(in crate::state::workbench) fn levels_of(desk: &MeshDesk) -> Vec<(usize, f32)> {
     [(1, desk.medium), (2, desk.low)]
         .into_iter()
         .filter(|(_, percent)| *percent > 0)
@@ -219,7 +219,7 @@ impl AppState {
     }
 
     /// Take what the worker sent: a look at the models, and the model a step replaced.
-    pub(super) fn poll_mesh(&mut self) {
+    pub(in crate::state::workbench) fn poll_mesh(&mut self) {
         let desk = &mut self.workbench.wardrobe.mesh;
         if let Some(rx) = &desk.looking {
             match rx.try_recv() {

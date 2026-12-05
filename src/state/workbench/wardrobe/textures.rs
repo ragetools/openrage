@@ -20,8 +20,8 @@ use or_wardrobe::settings::Target;
 use or_wardrobe::slots::{self, Binding, MapSlot};
 use or_wardrobe::{budget as pack_budget, maps as pack_maps};
 
-use super::wardrobe::Done;
-use super::Question;
+use super::super::Question;
+use super::Done;
 use crate::state::AppState;
 
 /// How long a bound folder stays quiet before its newest picture is put in: an editor saves in several writes.
@@ -422,7 +422,7 @@ impl AppState {
     }
 
     /// Take what the workers sent, and put in what an editor saved in a bound folder.
-    pub(super) fn poll_textures(&mut self) {
+    pub(in crate::state::workbench) fn poll_textures(&mut self) {
         let desk = &mut self.workbench.wardrobe.textures;
         if let Some(rx) = &desk.planning {
             match rx.try_recv() {

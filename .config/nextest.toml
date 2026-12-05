@@ -140,7 +140,7 @@ not (
       | test(/^state::tests::what_a_comparison_still_missed::/)
       | test(/^state::tests::what_archive_rows_still_get_wrong::/)
       | test(/^state::workbench::scan::a_plugin_extends_what_a_project_builds::/)
-      | test(/^state::workbench::wardrobe_operations::tests::/)
+      | test(/^state::workbench::wardrobe::operations::tests::/)
       | test(/^state::workbench::watch::tests::/)
       | test(/^ui::a_drop_means_what_the_screen_under_it_says::/)
       | test(/^ui::tests::a_second_task_screen_is_one_row::/)

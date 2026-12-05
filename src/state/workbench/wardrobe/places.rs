@@ -77,7 +77,7 @@ impl AppState {
         let held = (self.wardrobe_pack().and_then(|p| p.read.as_ref().ok()))
             .and_then(|read| read.wardrobe.garment(&id))
             .map_or(0, |g| g.variations.len());
-        let letter = super::wardrobe::variation_letter(held);
+        let letter = super::variation_letter(held);
         let step = (
             tr!("empty textures"),
             tr!(

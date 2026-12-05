@@ -4,6 +4,15 @@
 //! files, fixing a finding and recording a waiver are `or-wardrobe`'s; this selects, asks, runs
 //! them off the UI thread one after the other and carries what they said back.
 
+pub(super) mod fix;
+pub(super) mod mesh;
+pub(super) mod operations;
+pub(super) mod places;
+pub(super) mod recovery;
+pub(super) mod select;
+pub(super) mod textures;
+pub(super) mod words;
+
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -16,11 +25,11 @@ use or_wardrobe::lock::PackLock;
 use or_wardrobe::rules::name_of;
 use or_wardrobe::{Allocation, Depth, Finding, Planned, Redo, Wardrobe};
 
-use super::wardrobe_words::{describe, notes_of};
 use crate::state::front_door::spoken;
 use crate::state::toasts::ToastAction;
 use crate::state::AppState;
 use crate::state::Workspace;
+use words::{describe, notes_of};
 
 /// One clothing content as the last scan read it.
 #[derive(Debug, Clone, PartialEq)]

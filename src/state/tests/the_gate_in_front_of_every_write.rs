@@ -229,12 +229,12 @@ fn the_gate_stands_in_front_of_every_write() {
             "writing the Wardrobe rules list to a path a picker chose",
         ),
         (
-            "workbench/wardrobe_operations.rs",
+            "workbench/wardrobe/operations.rs",
             "package_garment",
             "writing a garment package into a folder a picker chose",
         ),
         (
-            "workbench/wardrobe_operations.rs",
+            "workbench/wardrobe/operations.rs",
             "export_files",
             "writing exported garment or variation files into a folder a picker chose",
         ),
