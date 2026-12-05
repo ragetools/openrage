@@ -344,16 +344,20 @@ pub(super) fn parse_payload_with(
         DocumentKind::HeightMap => or_io::height_map::HeightMap::from_bytes(data)
             .map(DocPayload::HeightMap)
             .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::DistantLights => or_io::distant_lights::DistantLights::from_bytes(data)
-            .map(DocPayload::DistantLights)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::WaterMap => or_io::water_map::WaterMap::from_bytes(data)
+        DocumentKind::DistantLights => {
+            or_io::gta5::data::distant_lights::DistantLights::from_bytes(data)
+                .map(DocPayload::DistantLights)
+                .map_err(|e| format!("Parse error: {e}"))
+        }
+        DocumentKind::WaterMap => or_io::gta5::data::water_height::WaterMap::from_bytes(data)
             .map(DocPayload::WaterMap)
             .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::WorldBlanket => or_io::world_blanket::WorldBlanket::from_bytes(data)
-            .map(DocPayload::WorldBlanket)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::NavPrecalc => or_io::nav_precalc::NavPrecalc::from_bytes(data)
+        DocumentKind::WorldBlanket => {
+            or_io::gta5::data::world_blanket::WorldBlanket::from_bytes(data)
+                .map(DocPayload::WorldBlanket)
+                .map_err(|e| format!("Parse error: {e}"))
+        }
+        DocumentKind::NavPrecalc => or_io::gta5::data::nav_precalc::NavPrecalc::from_bytes(data)
             .map(DocPayload::NavPrecalc)
             .map_err(|e| format!("Parse error: {e}")),
         DocumentKind::DatTable => document::DatTable::open(path, data).map(DocPayload::DatTable),

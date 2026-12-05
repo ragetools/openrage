@@ -5,13 +5,11 @@ extern crate self as or_io;
 
 #[cfg(feature = "gta5")]
 pub mod asset;
-pub mod audio_world_sectors;
 #[cfg(feature = "authoring")]
 pub mod authoring;
 #[cfg(feature = "awc")]
 pub mod awc;
 pub(crate) mod bytes;
-pub mod cache_loader;
 pub mod codec;
 pub mod constants;
 pub mod container;
@@ -20,7 +18,6 @@ pub mod dds;
 pub mod decl;
 pub mod desc;
 pub mod diagnostics;
-pub mod distant_lights;
 pub mod error;
 pub mod generation;
 #[cfg(feature = "gfx")]
@@ -36,18 +33,14 @@ pub mod height_map;
 pub mod meta;
 pub mod mrf;
 pub mod names;
-pub mod nav_precalc;
 pub mod needle;
 pub mod platform;
 #[cfg(feature = "archives")]
 pub mod rdr2;
 #[cfg(feature = "rel")]
 pub mod rel;
-pub mod social_club_metadata;
 #[cfg(feature = "made-up")]
 pub mod test_fixtures;
-pub mod water_map;
-pub mod world_blanket;
 pub mod write;
 
 #[cfg(feature = "gta5")]

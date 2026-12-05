@@ -456,35 +456,37 @@ fn world_dat(leaf: &str, bytes: &[u8]) -> Option<(&'static str, Result<(), Strin
         ),
         WorldDat::DistantLights => (
             "DistantLights",
-            parsed(or_io::distant_lights::DistantLights::from_bytes(bytes)),
+            parsed(or_io::gta5::data::distant_lights::DistantLights::from_bytes(bytes)),
         ),
         WorldDat::WaterMap => (
             "WaterMap",
-            parsed(or_io::water_map::WaterMap::from_bytes(bytes)),
+            parsed(or_io::gta5::data::water_height::WaterMap::from_bytes(bytes)),
         ),
         WorldDat::WorldBlanket => (
             "WorldBlanket",
-            parsed(or_io::world_blanket::WorldBlanket::from_bytes(bytes)),
+            parsed(or_io::gta5::data::world_blanket::WorldBlanket::from_bytes(
+                bytes,
+            )),
         ),
         WorldDat::NavPrecalc => (
             "NavPrecalc",
-            parsed(or_io::nav_precalc::NavPrecalc::from_bytes(bytes)),
+            parsed(or_io::gta5::data::nav_precalc::NavPrecalc::from_bytes(
+                bytes,
+            )),
         ),
         WorldDat::CacheFile => (
             "CacheFile",
-            parsed(or_io::cache_loader::CacheFile::from_bytes(bytes)),
+            parsed(or_io::gta5::data::cache_loader::CacheFile::from_bytes(
+                bytes,
+            )),
         ),
         WorldDat::SocialClubMetadata => (
             "SocialClubMetadata",
-            parsed(or_io::social_club_metadata::SocialClubMetadata::from_bytes(
-                bytes,
-            )),
+            parsed(or_io::gta5::data::social_club_metadata::SocialClubMetadata::from_bytes(bytes)),
         ),
         WorldDat::AudioWorldSectors => (
             "AudioWorldSectors",
-            parsed(or_io::audio_world_sectors::AudioWorldSectors::from_bytes(
-                bytes,
-            )),
+            parsed(or_io::gta5::data::audio_world_sectors::AudioWorldSectors::from_bytes(bytes)),
         ),
     };
     Some(read)

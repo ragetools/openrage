@@ -15,10 +15,14 @@ use std::io::Write;
 use std::path::Path;
 use std::process::{Command, ExitCode};
 
-use or_io::audio_world_sectors::AudioWorldSectors;
-use or_io::cache_loader::CacheFile;
 use or_io::container::resource::{Compression, ResourceEnvelope, Rsc7, YSC_FILE_VERSION};
 use or_io::decl::{File, Gen8, Gen9};
+use or_io::gta5::data::audio_world_sectors::AudioWorldSectors;
+use or_io::gta5::data::cache_loader::CacheFile;
+use or_io::gta5::data::nav_precalc::NavPrecalc;
+use or_io::gta5::data::social_club_metadata::SocialClubMetadata;
+use or_io::gta5::data::water_height::WaterMap;
+use or_io::gta5::data::world_blanket::WorldBlanket;
 use or_io::gta5::formats::{format, FORMATS};
 use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::gen9::GrcTextureG9;
@@ -29,11 +33,7 @@ use or_io::gta5::{
     GtaFragType, Gxt2, PgDictionary, PhBoundAny, PtxFxList,
 };
 use or_io::meta::{write_meta_binary, BinaryFormat, SchemaLibrary};
-use or_io::nav_precalc::NavPrecalc;
 use or_io::rel::{RelFile, RelIndex};
-use or_io::social_club_metadata::SocialClubMetadata;
-use or_io::water_map::WaterMap;
-use or_io::world_blanket::WorldBlanket;
 use or_io::Generation;
 use serde_json::Value;
 
@@ -197,7 +197,7 @@ fn height_map() -> Vec<u8> {
 
 /// A `distantlights.dat` of the 16-block grid with no group.
 fn distant_lights() -> Vec<u8> {
-    use or_io::distant_lights::{DistantLights, BLOCKS};
+    use or_io::gta5::data::distant_lights::{DistantLights, BLOCKS};
     let cells = BLOCKS * BLOCKS;
     DistantLights {
         block_first_group: vec![0; cells],

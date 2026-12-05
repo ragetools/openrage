@@ -2,6 +2,7 @@ use std::borrow::Cow;
 
 use or_io::codec::texture::GrcTextureFormat;
 use or_io::decl::{Gen8, Gen9};
+use or_io::gta5::data::water_height::{WaterMap, WaterMapRefType};
 use or_io::gta5::{gen8, gen9, PgDictionary, RmcDrawable};
 
 use super::capabilities;
@@ -260,9 +261,7 @@ fn grey_square(values: Vec<usize>) -> Option<or_io::codec::texture::RgbaImage> {
     })
 }
 
-fn water_map_image(map: &or_io::water_map::WaterMap) -> Option<or_io::codec::texture::RgbaImage> {
-    use or_io::water_map::WaterMapRefType as T;
-
+fn water_map_image(map: &WaterMap) -> Option<or_io::codec::texture::RgbaImage> {
     let (cols, rows) = (map.num_tile_cols, map.num_tile_rows());
     if cols == 0 || rows == 0 {
         return None;
@@ -274,10 +273,10 @@ fn water_map_image(map: &or_io::water_map::WaterMap) -> Option<or_io::codec::tex
             let first = map.tile_refs(col, row).and_then(|refs| refs.first());
             match first.map(|r| r.kind()) {
                 None => [0, 0, 0, 0xFF],
-                Some(T::Ocean) => [0x20, 0x30, 0x80, 0xFF],
-                Some(T::River) => [0x40, 0x80, 0xFF, 0xFF],
-                Some(T::Lake) => [0x40, 0xE0, 0xE0, 0xFF],
-                Some(T::Pool) => [0xFF, 0xE0, 0x40, 0xFF],
+                Some(WaterMapRefType::Ocean) => [0x20, 0x30, 0x80, 0xFF],
+                Some(WaterMapRefType::River) => [0x40, 0x80, 0xFF, 0xFF],
+                Some(WaterMapRefType::Lake) => [0x40, 0xE0, 0xE0, 0xFF],
+                Some(WaterMapRefType::Pool) => [0xFF, 0xE0, 0x40, 0xFF],
             }
         })
         .collect();

@@ -5,15 +5,15 @@ use std::process::ExitCode;
 
 use serde_json::json;
 
-use or_io::distant_lights::DistantLights;
+use or_io::gta5::data::distant_lights::DistantLights;
+use or_io::gta5::data::nav_precalc::NavPrecalc;
 use or_io::gta5::data::water::CWaterData;
+use or_io::gta5::data::water_height::WaterMap;
+use or_io::gta5::data::world_blanket::WorldBlanket;
 use or_io::gta5::pose_db::PoseMatcherDatabase;
 use or_io::gta5::File;
 use or_io::height_map::HeightMap;
 use or_io::mrf::MvNetworkDef;
-use or_io::nav_precalc::NavPrecalc;
-use or_io::water_map::WaterMap;
-use or_io::world_blanket::WorldBlanket;
 
 use super::verify::verify;
 use super::{no_writer, print_json_doc, resave, resave_dat_table, Subject};

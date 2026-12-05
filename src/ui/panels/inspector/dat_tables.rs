@@ -54,7 +54,7 @@ pub(super) fn draw_dat_table(ui: &mut egui::Ui, state: &AppState, doc_id: Docume
     }
 }
 
-fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::cache_loader::CacheFile) {
+fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::gta5::data::cache_loader::CacheFile) {
     ui.heading("Cache File");
     ui.separator();
     grid(ui, "cache_file_summary", |ui| {
@@ -158,7 +158,7 @@ fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::cache_loader::CacheFile) {
 
 fn draw_social_club_metadata(
     ui: &mut egui::Ui,
-    metadata: &or_io::social_club_metadata::SocialClubMetadata,
+    metadata: &or_io::gta5::data::social_club_metadata::SocialClubMetadata,
 ) {
     ui.heading("Social Club Metadata");
     ui.separator();
@@ -180,12 +180,12 @@ fn draw_social_club_metadata(
 
 fn draw_audio_world_sectors(
     ui: &mut egui::Ui,
-    sector_grid: &or_io::audio_world_sectors::AudioWorldSectors,
+    sector_grid: &or_io::gta5::data::audio_world_sectors::AudioWorldSectors,
 ) {
     let sectors = &sector_grid.sectors;
     ui.heading("Audio World Sectors");
     ui.separator();
-    let across = or_io::audio_world_sectors::SECTORS_ACROSS;
+    let across = or_io::gta5::data::audio_world_sectors::SECTORS_ACROSS;
     grid(ui, "audio_world_sectors_summary", |ui| {
         row(ui, "Grid", &format!("{across} x {across} sectors"));
         row(

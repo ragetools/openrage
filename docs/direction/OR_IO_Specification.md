@@ -59,7 +59,7 @@ The crate exists for four things:
 | Ordinary formats | DDS, FXC, AWC, `.rel`, `.gfx` | modules behind features | DDS, AWC, `.rel` and `.gfx` are `or_io::dds`, `or_io::awc`, `or_io::rel` and `or_io::gfx` behind `dds`, `awc`, `rel` and `gfx` (#373, `.gfx` #434); FXC moved into `gta5::shaders::fxc`, also behind `fxc` (#270) |
 | Pose-matcher database | YPDB | ordinary code in the crate, not declared ([OD-YPDB](Project_Context.md#the-pose-database-is-ordinary-code-2026-09-26)) | `gta5::pose_db`, `PoseMatcherDatabase` (#254) |
 | Move network definitions | `.mrf` | ordinary code in the crate behind no feature, not declared | `or_io::mrf`, `MvNetworkDef` (#446) |
-| Data files read from an install | name tables, clip-region tables, material tables, HDR images, the terrain height map, distant lights, the water height map, the world blanket, the nav precalc, the streaming cache files, `metadata.dat`, the audio world sector grid | parsers in `gta5::data` and `gta5::hdri`; the binary world tables read and write in `height_map`, `distant_lights`, `water_map`, `world_blanket` and `nav_precalc`, and the cache files, `metadata.dat` and the sector grid in `cache_loader`, `social_club_metadata` and `audio_world_sectors`; nothing bundled | in `or-io` (#232); `height_map` and `distant_lights` (#428); `water_map`, `world_blanket` and `nav_precalc` (#441); `cache_loader`, `social_club_metadata` and `audio_world_sectors` (#447) |
+| Data files read from an install | name tables, clip-region tables, material tables, HDR images, the terrain height map, distant lights, the water height map, the world blanket, the nav precalc, the streaming cache files, `metadata.dat`, the audio world sector grid | parsers in `gta5::data` and `gta5::hdri`; the binary world tables read and write in `height_map` at the root, which GTA VI reads too, and `distant_lights`, `water_height`, `world_blanket` and `nav_precalc` in `gta5::data`, and the cache files, `metadata.dat` and the sector grid in `cache_loader`, `social_club_metadata` and `audio_world_sectors` there; nothing bundled | in `or-io` (#232); `height_map` and `distant_lights` (#428); `water_map`, `world_blanket` and `nav_precalc` (#441); `cache_loader`, `social_club_metadata` and `audio_world_sectors` (#447) |
 | Authoring | BCn encode, mip chains, PNG, texture import | `or_io::authoring` (D11) | moved in, both editions' `to_png`/`from_png` (#268) |
 
 Codecs in scope: vertex declarations and vertex decoding to a neutral mesh, index buffers, BCn decode, texture format tables, animation channel decoding and packing, the regions whose layout is computed rather than placed (a material's parameter blob, a skeleton's bone-tag table), DEFLATE for RSC7, and RPF7 decryption given the user's keys. A decode rule — what a vertex format code means, how a Rice-packed channel unpacks — stays code; it is an algorithm over bytes a declaration locates.
@@ -163,9 +163,8 @@ The module tree is the absorbed crates' today; the planned split is marked.
 ```text
 or_io
 ├── (root)       hash, error, diagnostics, generation, names, needle, constants, half,
-│                asset (open, from_bytes, Asset), height_map, distant_lights,
-│                water_map, world_blanket, nav_precalc, mrf, cache_loader,
-│                social_club_metadata, audio_world_sectors
+│                asset (open, from_bytes, Asset), height_map (GTA VI reads it too),
+│                mrf
 ├── container
 │   ├── resource RSC7: the header (declared owned), envelope, compression, versions
 │   ├── paging   PgRscBuilder, allocator, chunk map, pointer fixups
@@ -177,8 +176,9 @@ or_io
 ├── decl         #[record]'s vocabulary: View, Owned, Ref, RefPath, Codec, File,
 │                Resource, Peek, describe, refusals
 ├── gta5         one module per format, shared, skeleton, drawable_codecs, formats,
-│                data, hdri, text, pose_db, shaders (shaders::fxc behind feature fxc),
-│                script, retarget, and the gen8 and gen9 preludes
+│                data (an install's plain data files: the tables, the binary world
+│                tables, the cache files), hdri, text, pose_db, shaders (shaders::fxc
+│                behind feature fxc), script, retarget, and the gen8 and gen9 preludes
 ├── codec        texture, anim, mesh
 ├── meta         feature meta
 ├── authoring    feature authoring

@@ -110,11 +110,12 @@ so CI builds it in its own step, and `or-source` turns it on for itself. `or_io:
 name; `gfx` keeps a Scaleform movie's tags as bytes and converts it to SWF and
 back. `or_io::rel` reads and saves a `.rel` container and types its items; its
 `interior` module is the one that edits them, the interiors of a game data file
-and their rooms ([below](#the-interiors-of-a-game-data-rel)). The binary world tables are ordinary code behind no feature:
-`or_io::height_map`, `or_io::distant_lights`, `or_io::water_map`,
-`or_io::world_blanket` and `or_io::nav_precalc`, and so are the streaming cache
-files, `metadata.dat` and the audio sector grid (`or_io::cache_loader`,
-`or_io::social_club_metadata`, `or_io::audio_world_sectors`) and the `.mrf` move
+and their rooms ([below](#the-interiors-of-a-game-data-rel)). The binary world tables are ordinary code:
+`or_io::gta5::data` holds an install's plain data files, among them
+`distant_lights`, `water_height`, `world_blanket` and `nav_precalc`, the streaming
+cache files, `metadata.dat` and the audio sector grid (`cache_loader`,
+`social_club_metadata`, `audio_world_sectors`); `or_io::height_map` stays at the
+root behind no feature because GTA VI reads it too, and so do the `.mrf` move
 networks (`or_io::mrf`). The level's `water.xml` is ordinary code beside the other data
 files, `or_io::gta5::data::water`: `CWaterData` types its water, calming and wave quads,
 keeps every other element and attribute of the document for the save, and answers the

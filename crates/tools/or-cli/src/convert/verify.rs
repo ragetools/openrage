@@ -5,8 +5,11 @@ use serde_json::{json, Value};
 
 use or_io::container::resource::ResourceType;
 use or_io::decl::{Gen8, Gen9};
-use or_io::distant_lights::DistantLights;
+use or_io::gta5::data::distant_lights::DistantLights;
+use or_io::gta5::data::nav_precalc::NavPrecalc;
 use or_io::gta5::data::water::CWaterData;
+use or_io::gta5::data::water_height::WaterMap;
+use or_io::gta5::data::world_blanket::WorldBlanket;
 use or_io::gta5::drawable::DrawableTarget;
 use or_io::gta5::pose_db::PoseMatcherDatabase;
 use or_io::gta5::script::ScrProgram;
@@ -18,9 +21,6 @@ use or_io::gta5::{
 };
 use or_io::height_map::HeightMap;
 use or_io::mrf::MvNetworkDef;
-use or_io::nav_precalc::NavPrecalc;
-use or_io::water_map::WaterMap;
-use or_io::world_blanket::WorldBlanket;
 
 use crate::format_summary::{
     animation_count, bound_header, cloth_report, effect_names, entries_of, fragment_bones,
