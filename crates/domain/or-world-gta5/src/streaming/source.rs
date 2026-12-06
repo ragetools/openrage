@@ -2,7 +2,7 @@
 //! its own, stamped by the file on disk that holds it as the mount found that file.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::world_index::{Archive, Stamp, Switching};
 use crate::WorldSource;
@@ -118,9 +118,10 @@ impl WorldSource for One<'_> {
                 visit(facts)
             });
             // Each walk meets the same files, so the last one's list stands.
-            if let Ok(mut relationships) = self.relationships.lock() {
-                *relationships = met;
-            }
+            *self
+                .relationships
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = met;
         }
     }
 
