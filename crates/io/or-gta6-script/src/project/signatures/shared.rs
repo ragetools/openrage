@@ -403,6 +403,30 @@ fn line_params_with<'a>(
 
 /// Builds virtual slot lines from `project.types` (class slots + inheritance) when `arguments.slot_families` was not saved.
 fn type_lines(project: &Project) -> BTreeMap<FunctionKey, Vec<FunctionKey>> {
+    lines_through(project, |_| true)
+}
+
+/// The functions a virtual slot holds, by the lines whose functions C# declares alike: down a line of types, and across the types that implement one interface of the script.
+// ⚠ A class implements an interface of the runtime for that interface alone, beside a member of
+// its own that declares another result, so the implementers of one are no line of each other.
+pub(super) fn declared_lines(project: &Project) -> BTreeMap<FunctionKey, Vec<FunctionKey>> {
+    lines_through(project, |iface| !of_runtime(project, iface))
+}
+
+/// Whether an interface is the runtime's: one of its own, or an instance of a generic type of its own.
+fn of_runtime(project: &Project, iface: TypeKey) -> bool {
+    let generic = project
+        .types
+        .get(&iface)
+        .and_then(|facts| facts.generic.as_ref());
+    iface.builtin().is_some() || generic.is_some_and(|(of, _)| of.builtin().is_some())
+}
+
+/// The lines of virtual slots down the types, joined across the implementers of each interface `through` takes.
+fn lines_through(
+    project: &Project,
+    through: impl Fn(TypeKey) -> bool,
+) -> BTreeMap<FunctionKey, Vec<FunctionKey>> {
     let mut lines: BTreeMap<FunctionKey, FunctionKey> = BTreeMap::new();
     for facts in project.types.values() {
         for (slot, function) in &facts.slots {
@@ -413,7 +437,10 @@ fn type_lines(project: &Project) -> BTreeMap<FunctionKey, Vec<FunctionKey>> {
             }
         }
     }
-    for slots in project.implemented.values() {
+    for (iface, slots) in &project.implemented {
+        if !through(*iface) {
+            continue;
+        }
         for functions in slots.values() {
             let Some(first) = functions.first().copied() else {
                 continue;

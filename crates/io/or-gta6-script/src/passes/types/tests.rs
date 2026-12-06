@@ -854,6 +854,40 @@ fn a_parameter_every_call_hands_an_int_widened_by_its_sign_and_read_as_no_kind_i
 }
 
 #[test]
+fn a_parameter_some_call_hands_a_constant_that_reads_as_a_float_is_no_likely_int() {
+    let own = FunctionKey::new(0x1122_3344, 0);
+    let names = Names::default();
+    let mut project = Project::default();
+    project
+        .widened
+        .insert(own, std::collections::BTreeSet::from([1, 2]));
+    let float = crate::project::Likely {
+        kind: Kind::F32,
+        prior: Kind::Unknown,
+        applied: false,
+    };
+    project.likely.insert(own, BTreeMap::from([(1, float)]));
+    let likely = Options::baseline()
+        .with(Pass::Kinds)
+        .with(Pass::Signs)
+        .with(Pass::Interproc)
+        .with(Pass::WidenedInts);
+    let mut f = function(vec![
+        used(vec![param(1)]),
+        store(StoreKind::I32, param(0), 0x10, as_i32(param(1))),
+        used(vec![param(2)]),
+    ]);
+    run_in(
+        &mut f,
+        &Context::new(&names, &project, likely),
+        &mut Stats::default(),
+    );
+    assert_eq!(kind_of(&f, Var::Param(1)), Kind::Unknown);
+    // Another such parameter of the function keeps its reading.
+    assert_eq!(kind_of(&f, Var::Param(2)), Kind::I32);
+}
+
+#[test]
 fn a_narrow_byte_store_into_a_zero_upper_local_becomes_an_assignment() {
     let addr = Expr::AddrOf {
         var: Var::Local(0),

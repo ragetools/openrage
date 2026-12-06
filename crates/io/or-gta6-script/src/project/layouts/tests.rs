@@ -2478,3 +2478,108 @@ fn a_store_through_a_static_functions_parameter_handed_a_value_locals_address_is
         Some(Kind::Pointer)
     );
 }
+
+/// What [`likely_through`] reads of `MADE`'s field at 8: its kind with likely types off, then on, then off again, and the field at 0x20 of `APART` on and off again.
+type Switched = (
+    Option<Kind>,
+    Option<Kind>,
+    Option<Kind>,
+    Option<Kind>,
+    Option<Kind>,
+);
+
+/// `classes`, its types the program's own and `LOWER` and `APART` of 40 bytes, `MADE` an instance of a generic type over `arguments` where given, with `MADE`'s field at 8 stored only what is not proved and `reads` read through it, each a load of its scalar at its offset, after `declared` settles more fields.
+fn likely_through(
+    declared: &[(TypeKey, FieldFacts)],
+    reads: &[(Scalar, u32)],
+    arguments: Option<Vec<TypeKey>>,
+) -> Switched {
+    let mut project = classes();
+    for (ty, row) in declared {
+        project.fields.entry(*ty).or_default().push(row.clone());
+    }
+    let own = [UPPER, LOWER, APART, MADE];
+    for ty in own {
+        if let Some(facts) = project.types.get_mut(&ty) {
+            facts.home = PROGRAM;
+            if ty == LOWER || ty == APART {
+                facts.byte_size = 40;
+            }
+            if ty == MADE {
+                let generic = TypeKey(0x0A0A_0000_0000_0021);
+                facts.generic = arguments.clone().map(|arguments| (generic, arguments));
+            }
+        }
+    }
+    let info = crate::project::ProgramInfo {
+        program: PROGRAM,
+        types: (0u32..).zip(own).collect(),
+        ..Default::default()
+    };
+    project.programs.insert(PROGRAM, info);
+    let mut body = vec![
+        set(Var::Local(0), made()),
+        store(StoreKind::Ref, param(0), 8, param(1)),
+    ];
+    for (ty, at) in reads {
+        let read = load(*ty, load(Scalar::U64, local(0), 8), *at);
+        body.push(set(Var::Local(1), read));
+    }
+    let mut project = read_thrice(project, &[function(0x40, body)]);
+    let kind = |project: &Project| project.field(MADE, 8).map(|f| f.kind.clone());
+    let apart = |project: &Project| project.field(APART, 0x20).map(|f| f.kind.clone());
+    let off = kind(&project);
+    switch_likely(&mut project, true);
+    let (on, apart_on) = (kind(&project), apart(&project));
+    switch_likely(&mut project, false);
+    (off, on, kind(&project), apart_on, apart(&project))
+}
+
+#[test]
+fn a_reference_field_no_store_types_likely_holds_the_one_type_whose_layout_fits_every_read() {
+    let of = |ty: TypeKey| Some(Kind::Object(ty.to_string()));
+    // `LOWER` alone has a field at 0x20, and the one at 0x10 lies in `UPPER` above it.
+    let reads = [(Scalar::I32, 0x20), (Scalar::U64, 0x10)];
+    let lower = [(LOWER, field(0x20, 4, Kind::I32))];
+    let (off, on, back, ..) = likely_through(&lower, &reads, None);
+    assert_eq!(off, Some(Kind::Pointer));
+    assert_eq!(on, of(LOWER));
+    assert_eq!(back, Some(Kind::Pointer));
+    // Two types apart whose layouts both fit say nothing of which.
+    let apart = [
+        (LOWER, field(0x20, 4, Kind::I32)),
+        (APART, field(0x20, 4, Kind::I32)),
+    ];
+    assert_eq!(likely_through(&apart, &reads, None).1, Some(Kind::Pointer));
+    // Fields of the base both derive from: the least derived type that fits.
+    let upper = [(UPPER, field(0x18, 4, Kind::I32))];
+    let low = [(Scalar::I32, 0x18), (Scalar::U64, 0x10)];
+    assert_eq!(likely_through(&upper, &low, None).1, of(UPPER));
+}
+
+#[test]
+fn a_reference_field_whose_reads_no_layout_has_likely_holds_the_one_argument_or_type_with_room_for_them(
+) {
+    let of = |ty: TypeKey| Some(Kind::Object(ty.to_string()));
+    // A float where `LOWER` holds an integer: no layout has it, and `MADE`, `LOWER` and `APART`
+    // all have room for it.
+    let float = [(Scalar::F32, 0x20), (Scalar::U64, 0x10)];
+    let lower = [(LOWER, field(0x20, 4, Kind::I32))];
+    assert_eq!(likely_through(&lower, &float, None).1, Some(Kind::Pointer));
+    // The one argument of the instance that has room: its layout gains the float while on.
+    let (_, on, back, added, gone) = likely_through(&lower, &float, Some(vec![APART]));
+    assert_eq!((on, back), (of(APART), Some(Kind::Pointer)));
+    assert_eq!((added, gone), (Some(Kind::F32), None));
+    assert_eq!(
+        likely_through(&lower, &float, Some(vec![LOWER])).1,
+        Some(Kind::Pointer)
+    );
+    // The one type of all with room, once `MADE` and `LOWER` hold an integer there.
+    let both = [
+        (LOWER, field(0x20, 4, Kind::I32)),
+        (MADE, field(0x20, 4, Kind::I32)),
+    ];
+    let (_, on, _, added, gone) = likely_through(&both, &float, None);
+    assert_eq!(on, of(APART));
+    assert_eq!((added, gone), (Some(Kind::F32), None));
+}

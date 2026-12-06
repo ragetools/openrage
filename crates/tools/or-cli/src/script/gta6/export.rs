@@ -758,9 +758,10 @@ fn first(
     bytes: &[u8],
     tables: &index::Tables,
     lift_index: &or_gta6_script::lift::Index,
+    names: &Names,
 ) -> Result<(Parsed, Option<Project>), String> {
     let mut program = Program::read(bytes).map_err(|e| e.to_string())?;
-    let part = index::of_program_in_program(&mut program, tables, lift_index);
+    let part = index::of_program_in_program(&mut program, tables, lift_index, names);
     // Only its tables are kept until slot derivation: the code of every program at once is the size of the build's scripts.
     program.code = Vec::new();
     Ok((
@@ -970,6 +971,7 @@ fn since_counts(changes: &[(&str, &Change)], gone: usize) -> String {
 const READINGS: [&str; index::READINGS] = [
     "second reading with the project",
     "third reading with the project",
+    "fourth reading with the project",
 ];
 
 /// The project of `bodies` as an export builds it, and what the first pass kept of each body or why it read as no program; every program's records are named in `names` first, in the order of the bodies.
@@ -991,8 +993,9 @@ pub(super) fn built(
         let tables = index::tables(bodies.iter().map(|body| body.bytes.as_slice()));
         let table_index = or_gta6_script::lift::Index::of(tables.project());
         let counted = Counted::new("first reading", bodies.len(), said);
+        let lists: &Names = names;
         let firsts = in_pool_largest_first(bodies, size, |body| {
-            let one = guarded(|| first(&body.bytes, &tables, &table_index));
+            let one = guarded(|| first(&body.bytes, &tables, &table_index, lists));
             counted.one();
             one
         });

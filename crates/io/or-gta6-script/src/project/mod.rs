@@ -247,9 +247,15 @@ pub struct Project {
     /// The parameter cells `signatures::by_calls` adds to `widened`: every way into each, a call through a slot among them, hands a value widened as an `int` of its sign is; empty in a file written before it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub widened_by_calls: BTreeMap<FunctionKey, BTreeSet<u32>>,
-    /// The parameter cells the calls leave untyped that `signatures::likely_by_calls` reads a script type of, a likely reading `signatures::switched` writes into the signature or takes back; empty in a file written before it.
+    /// The parameter cells the calls leave untyped that `signatures::likely_by_calls` reads a script type, an array of one or a float of, a likely reading `signatures::switched` writes into the signature or takes back; empty in a file written before it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub likely: BTreeMap<FunctionKey, BTreeMap<u32, Likely>>,
+    /// The likely type `layouts::switch_likely` wrote into each reference field, by the type that declares it and the offset, which it takes back; empty in a file written before it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub likely_fields: Vec<(TypeKey, u32, TypeKey)>,
+    /// The fields `layouts::switch_likely` added to the layout of a type it wrote into a field, under the type that declares each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub likely_rows: Vec<(TypeKey, FieldFacts)>,
     /// The kind a natives list states each native's result is, by `signatures::native_key`, with the cells the list says its arguments fill, for `signatures::by_calls` to read; never in a file.
     #[serde(skip)]
     pub natives_stated: BTreeMap<u64, (Kind, u32)>,

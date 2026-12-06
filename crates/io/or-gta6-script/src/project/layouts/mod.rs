@@ -17,7 +17,9 @@
 // an access through a field the project types as an object is that type's, for as long as the
 // field, settled again with it, still refers to that type. A field of a generic instance that
 // code reaches through past the bytes of that type is of the one argument of the instance that
-// holds every byte reached, and the access is that argument's.
+// holds every byte reached, and the access is that argument's. A reference field no store, call
+// or way in types, whose reads fit one type's layout alone, likely holds it (`likely`): a reading
+// written into the field, or taken back, as the passes on say.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -31,7 +33,9 @@ use crate::program::{FunctionRow, Program, TypeRow};
 use crate::{cfg, decode, lift};
 
 mod flows;
+mod likely;
 pub use flows::{Does, Flow, Origin};
+pub use likely::{likely_fields, switch_likely, Likely};
 
 /// Primitive element scalar evidence gathered from `array_get_<scalar>` and `array_set_<scalar>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
