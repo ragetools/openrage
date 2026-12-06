@@ -8,8 +8,8 @@
 
 use std::path::{Path, PathBuf};
 
-use super::bcpack;
-use super::ttpf::{Format, TexturePack, TtpfError};
+use super::super::bcpack;
+use super::{Format, TexturePack, TtpfError};
 use crate::authoring::texture_import::{self, SourceFormat};
 use crate::authoring::TextureBuildOptions;
 use crate::codec::texture::{format_of_dds, resize_rgba, MipFilter, RgbaImage};

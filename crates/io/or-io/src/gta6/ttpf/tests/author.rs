@@ -3,7 +3,7 @@
 use super::*;
 use crate::authoring::TextureBuildOptions;
 use crate::codec::texture::{save_png, RgbaImage};
-use crate::gta6::ttpf_author::{replace_from_image, Replace};
+use crate::gta6::ttpf::author::{replace_from_image, Replace};
 
 /// A 128x64 BC1 texture in one 4 KiB tile, a lone level.
 fn bc1() -> Spec {
@@ -117,7 +117,7 @@ fn coded_textures_of_the_xbox_build_read_back_as_the_picture_they_are_replaced_f
             }
         };
         for index in 0..pack.entries.len() {
-            let Some(kind) = crate::gta6::ttpf_author::bcpack_kind(&pack, index) else {
+            let Some(kind) = crate::gta6::ttpf::author::bcpack_kind(&pack, index) else {
                 continue;
             };
             let entry = pack.entries[index];

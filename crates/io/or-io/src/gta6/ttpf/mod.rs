@@ -1552,6 +1552,8 @@ fn is_sparse(metadata: &std::fs::Metadata) -> bool {
     }
 }
 
+#[cfg(feature = "authoring")]
+pub mod author;
 mod calibrate;
 pub use calibrate::{
     calibrate_packs, calibrate_packs_from, coverage, keep_checked, probe_packs, score_packs,

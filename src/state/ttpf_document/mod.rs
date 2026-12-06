@@ -501,7 +501,7 @@ pub(super) fn replace(
     };
     // A coded texture's rows are coded again or written as zlib streams of its own blocks; only a
     // coded cube, array or volume is refused.
-    if let Some(refused) = or_io::gta6::ttpf_author::coded_refusal(&ttpf.pack, index) {
+    if let Some(refused) = or_io::gta6::ttpf::author::coded_refusal(&ttpf.pack, index) {
         return Some(Err(refused.to_string()));
     }
     let before = ttpf.pack.replaced_mut().clone();

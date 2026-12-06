@@ -31,7 +31,7 @@ pub(in crate::state) fn import(
     let levels = ttpf.texture(index).ok().map(|t| u32::from(t.mip_count));
     let same_mips = |mips: u32| levels.is_none_or(|held| held == mips);
     let own = entry.format() == Some(target) && options.mip_levels.is_none_or(same_mips);
-    let coded = or_io::gta6::ttpf_author::bcpack_kind(&ttpf.pack, index).is_some();
+    let coded = or_io::gta6::ttpf::author::bcpack_kind(&ttpf.pack, index).is_some();
     let size = (entry.width, entry.height);
     if own && (image.width, image.height) == size {
         return super::replace(payload, name, image, options);
@@ -90,7 +90,7 @@ pub(in crate::state) fn reshape(
     };
     // A coded 2D texture's new rows are zlib streams of a rebuilt pack; a coded cube's, array's or
     // volume's other slices would be kept from a read that is not exact.
-    if let Some(refused) = or_io::gta6::ttpf_author::coded_refusal(&ttpf.pack, index) {
+    if let Some(refused) = or_io::gta6::ttpf::author::coded_refusal(&ttpf.pack, index) {
         return Some(Err(refused.to_string()));
     }
     let image = (image, shown.unwrap_or(0));

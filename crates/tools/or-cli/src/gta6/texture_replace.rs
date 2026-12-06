@@ -4,8 +4,8 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use or_io::gta6::ttpf::author::{bcpack_kind, replace_from_image, Replace};
 use or_io::gta6::ttpf::TexturePack;
-use or_io::gta6::ttpf_author::{bcpack_kind, replace_from_image, Replace};
 
 const USAGE: &str = "usage: texture replace <dict.ttpf> <name|#index|hash_KEY> <image> \
                      --out <new.ttpf> [--resize] [--dds-mips] [--slice N] \
