@@ -3,7 +3,6 @@
 use crate::state::front_door::{NewProject, Template};
 use crate::state::{AppState, Prefs};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 pub(crate) const C: &str = "mp_m_freemode_01_mp_m_t";
 
@@ -29,19 +28,6 @@ pub(crate) fn opened(dir: &Path) -> (AppState, PathBuf) {
     let mut state = bare();
     state.load_project_from(created.file.clone());
     (state, created.file)
-}
-
-/// Polls the workbench until `done`, which a worker's answer makes true.
-pub(crate) fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        state.poll_workbench();
-        if done(state) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{what} never happened");
-        std::thread::sleep(Duration::from_millis(5));
-    }
 }
 
 /// The garments of the content shown, as the last scan read them.

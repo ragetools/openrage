@@ -285,9 +285,7 @@ impl RenderBridge {
         self.begin_frame();
         self.set_desired_size(px, px);
         self.frame.mode = ShadingMode::Shaded;
-        self.frame.camera = state
-            .step_viewport_camera_with(self.frame.inputs, self.gta6.overrides.framed_beside())
-            .clone();
+        self.step_camera(state);
         self.renderer.resize(&self.device, px, px);
         self.refresh_day(state);
         self.refresh_key_light(state);
@@ -333,14 +331,27 @@ impl RenderBridge {
         !self.doc_cache.maps_waiting.is_empty()
     }
 
-    fn ensure_photo_readback(&mut self, px: u32) -> &(u32, wgpu::Buffer, wgpu::Buffer) {
-        let needs = !matches!(self.photo.readback, Some((held, _, _)) if held == px);
-        if needs {
-            let a = crate::render::read_back::staging_buffer(&self.device, px, px);
-            let b = crate::render::read_back::staging_buffer(&self.device, px, px);
-            self.photo.readback = Some((px, a, b));
+    /// Steps the active camera by this frame's inputs, framing it where it frames, and draws through it.
+    fn step_camera(&mut self, state: &mut AppState) {
+        let inputs = self.frame.inputs;
+        let camera = state
+            .step_viewport_camera_with(inputs, |state, framing| self.framing_bounds(state, framing))
+            .clone();
+        self.frame.camera = camera;
+    }
+
+    fn ensure_photo_readback(&mut self, px: u32) -> (wgpu::Buffer, wgpu::Buffer) {
+        if matches!(self.photo.readback, Some((held, _, _)) if held != px) {
+            self.photo.readback = None;
         }
-        self.photo.readback.as_ref().unwrap()
+        let (_, a, b) = self.photo.readback.get_or_insert_with(|| {
+            (
+                px,
+                crate::render::read_back::staging_buffer(&self.device, px, px),
+                crate::render::read_back::staging_buffer(&self.device, px, px),
+            )
+        });
+        (a.clone(), b.clone())
     }
 
     /// Render the prepared GTA VI Shaded scene and read back `(picture, whole)` in the minimum
@@ -367,7 +378,7 @@ impl RenderBridge {
         });
 
         let refused = self.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let _ = self.ensure_photo_readback(px);
+        let (buf_whole, buf_other) = self.ensure_photo_readback(px);
 
         if forward_pair {
             // Submission 1: lit scene with ground shadow -> buf_whole.
@@ -376,23 +387,21 @@ impl RenderBridge {
             self.frame.mode = ShadingMode::Shaded;
             let mut enc_whole = self.device.create_command_encoder(&Default::default());
             crate::photo::timing::time("12b cap: end_frame", || {
-                self.end_frame(&mut enc_whole, state);
+                self.step_camera(state);
+                let _ = self.end_frame(&mut enc_whole, state);
             });
-            {
-                let (_, buf_whole, _) = self.photo.readback.as_ref().unwrap();
-                crate::render::read_back::encode_copy(
-                    &mut enc_whole,
-                    self.renderer.colour_texture(),
-                    buf_whole,
-                    px,
-                    px,
-                );
-            }
+            crate::render::read_back::encode_copy(
+                &mut enc_whole,
+                self.renderer.colour_texture(),
+                &buf_whole,
+                px,
+                px,
+            );
             crate::photo::timing::time("12c cap: submit", || {
                 self.queue.submit(std::iter::once(enc_whole.finish()));
             });
 
-            // Submission 2: groundless redraw for translucent glass alpha -> buf_pic.
+            // Submission 2: groundless redraw for translucent glass alpha -> buf_other.
             let was = state.drivers.world_background.ground;
             state.drivers.world_background.ground = false;
             self.begin_frame();
@@ -400,19 +409,17 @@ impl RenderBridge {
             self.frame.mode = ShadingMode::Shaded;
             let mut enc_pic = self.device.create_command_encoder(&Default::default());
             crate::photo::timing::time("12b cap: end_frame", || {
-                self.end_frame(&mut enc_pic, state);
+                self.step_camera(state);
+                let _ = self.end_frame(&mut enc_pic, state);
             });
             state.drivers.world_background.ground = was;
-            {
-                let (_, _, buf_pic) = self.photo.readback.as_ref().unwrap();
-                crate::render::read_back::encode_copy(
-                    &mut enc_pic,
-                    self.renderer.colour_texture(),
-                    buf_pic,
-                    px,
-                    px,
-                );
-            }
+            crate::render::read_back::encode_copy(
+                &mut enc_pic,
+                self.renderer.colour_texture(),
+                &buf_other,
+                px,
+                px,
+            );
             crate::photo::timing::time("12c cap: submit", || {
                 self.queue.submit(std::iter::once(enc_pic.finish()));
             });
@@ -422,11 +429,10 @@ impl RenderBridge {
             }) {
                 return Err(format!("the readback was refused: {error}"));
             }
-            let (_, buf_whole, buf_pic) = self.photo.readback.as_ref().unwrap();
             let mut imgs = crate::photo::timing::time("12e cap: map_and_read", || {
                 crate::render::read_back::map_and_read(
                     &self.device,
-                    &[(buf_whole, px, px), (buf_pic, px, px)],
+                    &[(&buf_whole, px, px), (&buf_other, px, px)],
                 )
             })?;
             let mut picture = imgs.pop().unwrap();
@@ -439,33 +445,30 @@ impl RenderBridge {
             return Ok((picture, whole));
         }
 
-        // Single submission: lit scene -> buf_whole, and optional Solid silhouette -> buf_solid.
+        // Single submission: lit scene -> buf_whole, and optional Solid silhouette -> buf_other.
         self.begin_frame();
         self.set_desired_size(px, px);
         self.frame.mode = ShadingMode::Shaded;
         let mut encoder = self.device.create_command_encoder(&Default::default());
         crate::photo::timing::time("12b cap: end_frame", || {
-            self.end_frame(&mut encoder, state);
+            self.step_camera(state);
+            let _ = self.end_frame(&mut encoder, state);
         });
-        {
-            let (_, buf_whole, _) = self.photo.readback.as_ref().unwrap();
-            crate::render::read_back::encode_copy(
-                &mut encoder,
-                self.renderer.colour_texture(),
-                buf_whole,
-                px,
-                px,
-            );
-        }
+        crate::render::read_back::encode_copy(
+            &mut encoder,
+            self.renderer.colour_texture(),
+            &buf_whole,
+            px,
+            px,
+        );
         if ground {
             let camera = self.frame.camera.clone();
             self.renderer
                 .render(&mut encoder, &self.queue, &camera, ShadingMode::Solid);
-            let (_, _, buf_solid) = self.photo.readback.as_ref().unwrap();
             crate::render::read_back::encode_copy(
                 &mut encoder,
                 self.renderer.colour_texture(),
-                buf_solid,
+                &buf_other,
                 px,
                 px,
             );
@@ -478,13 +481,12 @@ impl RenderBridge {
         {
             return Err(format!("the readback was refused: {error}"));
         }
-        let (_, buf_whole, buf_solid) = self.photo.readback.as_ref().unwrap();
         let (mut whole, covered) =
             crate::photo::timing::time("12e cap: map_and_read", || -> Result<_, String> {
                 if ground {
                     let mut imgs = crate::render::read_back::map_and_read(
                         &self.device,
-                        &[(buf_whole, px, px), (buf_solid, px, px)],
+                        &[(&buf_whole, px, px), (&buf_other, px, px)],
                     )?;
                     let covered = imgs.pop().unwrap();
                     let whole = imgs.pop().unwrap();
@@ -492,7 +494,7 @@ impl RenderBridge {
                 } else {
                     let mut imgs = crate::render::read_back::map_and_read(
                         &self.device,
-                        &[(buf_whole, px, px)],
+                        &[(&buf_whole, px, px)],
                     )?;
                     Ok((imgs.remove(0), None))
                 }

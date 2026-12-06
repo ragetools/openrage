@@ -25,7 +25,7 @@ use crate::state::tests::support::maps::{
     a_pack, a_pack_within, differing, folder, harbour, move_to, said, save, select, sources,
     HARBOUR,
 };
-use crate::state::tests::support::wardrobe::until;
+use crate::state::tests::support::until;
 use crate::state::workbench::PickKind;
 use crate::state::Workspace;
 use crate::state::{AppState, CloseAnswer, ToastType};

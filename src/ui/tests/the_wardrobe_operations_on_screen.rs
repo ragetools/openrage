@@ -7,9 +7,7 @@
 use crate::platform::file_dialogs;
 use crate::ui::tests::support::accessibility::mute;
 use crate::ui::tests::support::shell::{names, shows, Shell};
-use crate::ui::tests::support::wardrobe::{
-    a_shell_with_two_jackets, click_on, garments, put, until,
-};
+use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, garments, put};
 use crate::ui::theme;
 
 #[test]
@@ -67,23 +65,21 @@ fn a_texture_replaced_from_its_row_is_one_click_from_undo() {
     // Replace texture… opens the picker; Browse… takes a file of elsewhere, which asks before it is imported.
     file_dialogs::answer_next(picked);
     click_on(&mut shell, "Replace texture b");
-    until(&mut shell, "the picker", |s| shows(s, "Choose the texture"));
+    shell.until("the picker", |s| shows(s, "Choose the texture"));
     click_on(&mut shell, "Browse…");
-    until(&mut shell, "the question", |s| {
-        shows(s, "Only reference it")
-    });
+    shell.until("the question", |s| shows(s, "Only reference it"));
     click_on(&mut shell, "Import into the project");
-    until(&mut shell, "the replacement", |s| {
+    shell.until("the replacement", |s| {
         now(s).ends_with("better.textures.src")
     });
-    until(&mut shell, "its step", |s| shows(s, "Undo texture"));
+    shell.until("its step", |s| shows(s, "Undo texture"));
     assert!(
         pack.join(&texture).join("asset.json").is_file(),
         "the source it replaced is not touched"
     );
 
     click_on(&mut shell, "Undo texture");
-    until(&mut shell, "the undo", |s| now(s) == texture);
+    shell.until("the undo", |s| now(s) == texture);
 }
 
 #[test]
@@ -143,7 +139,7 @@ fn a_rows_menu_copies_its_garment_to_the_other_ped_and_offers_to_move_it_in_its_
         .center();
     shell.click(item);
     shell.settled();
-    until(&mut shell, "the copy", |s| garments(s) == 3);
+    shell.until("the copy", |s| garments(s) == 3);
 }
 
 #[test]
@@ -188,8 +184,8 @@ fn a_headings_menu_acts_on_every_garment_under_it_and_one_undo_brings_them_back(
         &mut shell,
         "Remove these 2 garments from the pack (their files stay)",
     );
-    until(&mut shell, "the removal", |s| garments(s) == 0);
-    until(&mut shell, "its step", |s| shows(s, "Undo removal"));
+    shell.until("the removal", |s| garments(s) == 0);
+    shell.until("its step", |s| shows(s, "Undo removal"));
     click_on(&mut shell, "Undo removal");
-    until(&mut shell, "the undo", |s| garments(s) == 2);
+    shell.until("the undo", |s| garments(s) == 2);
 }

@@ -328,8 +328,17 @@ impl App {
             &screen_descriptor,
         );
 
-        let dirty = editor.bridge.end_frame(&mut encoder, &mut self.app_state);
-        if dirty || editor.bridge.texture_id().is_none() {
+        let inputs = editor.bridge.camera_inputs();
+        let camera = (self.app_state)
+            .step_viewport_camera_with(inputs, |state, framing| {
+                editor.bridge.framing_bounds(state, framing)
+            })
+            .clone();
+        editor.bridge.set_camera(camera);
+        let ended = editor.bridge.end_frame(&mut encoder, &self.app_state);
+        self.app_state.perf.gpu_usage = ended.gpu_usage;
+        self.app_state.perf.gpu_stages = ended.gpu_stages;
+        if ended.dirty || editor.bridge.texture_id().is_none() {
             if let Some(prev) = editor.bridge.texture_id() {
                 surface.egui_renderer.free_texture(&prev);
             }

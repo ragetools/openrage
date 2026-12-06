@@ -16,7 +16,7 @@ use crate::ui::commands::{self, Action};
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{shows, Shell};
-use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, garments, until};
+use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, garments};
 use crate::ui::theme;
 use or_project::OutputKind;
 
@@ -82,7 +82,7 @@ fn a_dlc_dropped_on_the_project_workspace_asks_runs_and_reports_where_it_kept_wh
     click_on(&mut shell, "Import as project");
     assert!(shell.state.workbench.reopen.is_running());
 
-    until(&mut shell, "the report", |s| s.state.workbench.reopen.shown);
+    shell.until("the report", |s| s.state.workbench.reopen.shown);
     shell.settled();
     for text in [
         "Pack imported",
@@ -187,9 +187,7 @@ fn a_pack_whose_own_name_is_refused_asks_for_the_name_of_the_pack() {
     made_in(&mut shell, &made);
     click_on(&mut shell, "Import as project");
 
-    until(&mut shell, "the refusal", |s| {
-        !s.state.workbench.reopen.is_running()
-    });
+    shell.until("the refusal", |s| !s.state.workbench.reopen.is_running());
     shell.settled();
     assert!(
         shows(&shell, "Pack name"),
@@ -265,9 +263,7 @@ fn a_garment_is_packaged_from_its_panel_and_the_package_is_added_with_one_undo()
         file_dialogs::last_dialog().as_deref(),
         Some("Package Garment Into Folder")
     );
-    until(&mut shell, "the package", |_| {
-        out.join("garment.json").is_file()
-    });
+    shell.until("the package", |_| out.join("garment.json").is_file());
     let package = package_in(&out);
     assert_eq!(
         garments(&shell),
@@ -287,8 +283,8 @@ fn a_garment_is_packaged_from_its_panel_and_the_package_is_added_with_one_undo()
         file_dialogs::last_dialog().as_deref(),
         Some("Add Garment Package")
     );
-    until(&mut shell, "the garment", |s| garments(s) == before + 1);
-    until(&mut shell, "its step", |s| shows(s, "Undo package"));
+    shell.until("the garment", |s| garments(s) == before + 1);
+    shell.until("its step", |s| shows(s, "Undo package"));
     click_on(&mut shell, "Undo package");
-    until(&mut shell, "the undo", |s| garments(s) == before);
+    shell.until("the undo", |s| garments(s) == before);
 }

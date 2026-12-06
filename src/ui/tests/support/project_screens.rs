@@ -7,7 +7,6 @@ use crate::ui::commands::{self, Action};
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::shell::{names, Shell};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 const C: &str = "mp_m_freemode_01_mp_m_t";
 
@@ -67,7 +66,7 @@ pub(crate) fn a_project_shell(dir: &Path, theme: ThemeChoice) -> Shell {
     ]);
     shell.state.active_workspace = Workspace::Project;
     shell.settled();
-    until(&mut shell, "the garments", |s| {
+    shell.until("the garments", |s| {
         s.state.workbench.packs().first().is_some_and(|p| {
             p.read
                 .as_ref()
@@ -75,24 +74,6 @@ pub(crate) fn a_project_shell(dir: &Path, theme: ThemeChoice) -> Shell {
         }) && !s.state.workbench.findings().is_empty()
     });
     shell
-}
-
-/// Draw frames, polling what the workers left, until `done`.
-pub(crate) fn until(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw(Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
 }
 
 pub(crate) fn centre_of(shell: &Shell, name: &str) -> egui::Pos2 {

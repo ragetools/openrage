@@ -7,7 +7,7 @@ use crate::state::AppState;
 const NO_PARTICLES: &str =
     tr_key!("The project holds no particles: Project ▸ Add a particle pack… adds some");
 
-fn has_particles(state: &AppState) -> Result<(), &'static str> {
+fn particles_in_project(state: &AppState) -> Result<(), &'static str> {
     a_project(state)?;
     none_if(!state.has_particles(), crate::i18n::tr(NO_PARTICLES))
 }
@@ -17,7 +17,7 @@ const LINKED: &str = tr_key!(
 );
 
 fn writable_particles(state: &AppState) -> Result<(), &'static str> {
-    has_particles(state)?;
+    particles_in_project(state)?;
     none_if(
         state.particles_pack().is_some_and(|pack| pack.linked),
         crate::i18n::tr(LINKED),

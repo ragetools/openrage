@@ -3,27 +3,9 @@
 //! AccessKit from whole frames of the shell.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use crate::ui::tests::support::shell::{a_clothing_shell, names, shows, Shell};
 use crate::ui::theme;
-
-fn until(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw(Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
 
 fn pack(shell: &Shell) -> Option<&or_wardrobe::Wardrobe> {
     (shell.state.wardrobe_pack())
@@ -57,7 +39,7 @@ fn the_button_beside_the_counts_opens_the_dialog_and_one_answer_says_what_all_th
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", |s| pack(s).is_some());
+    shell.until("the pack", |s| pack(s).is_some());
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("the panel is drawn");
     shell.drop_files(
         panel.center(),
@@ -70,7 +52,7 @@ fn the_button_beside_the_counts_opens_the_dialog_and_one_answer_says_what_all_th
             ],
         ),
     );
-    until(&mut shell, "the garments", |s| {
+    shell.until("the garments", |s| {
         pack(s).is_some_and(|w| w.garments.len() == 3) && shows(s, "Say what they are")
     });
     shell.settled();
@@ -98,7 +80,7 @@ fn the_button_beside_the_counts_opens_the_dialog_and_one_answer_says_what_all_th
     click_on(&mut shell, "Apply");
 
     // The scan that reads the answer's pack can come before the worker's answer, which is what makes the step.
-    until(&mut shell, "the answer", |s| {
+    shell.until("the answer", |s| {
         pack(s).is_some_and(|w| {
             w.garments.iter().all(|g| {
                 g.ped == Some(or_wardrobe::Ped::Male)

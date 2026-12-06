@@ -2,7 +2,7 @@
 
 use crate::state::ThemeChoice;
 use crate::ui::dock::Workspace;
-use crate::ui::tests::support::project_screens::{a_project_shell, until};
+use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows};
 
 /// The names of the widgets of a frame that are a rule's code: kebab-case, as `RULES` spells them.
@@ -104,7 +104,7 @@ fn the_waivers_list_says_the_rule_in_words() {
     );
     shell.state.active_workspace = Workspace::Wardrobe;
     shell.state.select_asset(None);
-    until(&mut shell, "the waivers list", |s| shows(s, "Waivers (1)"));
+    shell.until("the waivers list", |s| shows(s, "Waivers (1)"));
     assert!(
         shows(&shell, "the same jacket in two colours"),
         "the reason is drawn: {:?}",

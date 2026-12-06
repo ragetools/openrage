@@ -3,13 +3,13 @@
 
 use glam::{Vec2, Vec3};
 use or_io::decl::{Gen8, Gen9};
-use or_io::gta5::{CrSkeletonData, RmcDrawable};
+use or_io::gta5::{CrSkeletonData, DrawableTarget, RmcDrawable};
 use or_plugin::Pick;
 use or_renderer::{LineVertex, OrbitCamera};
 
 use super::pick_lines::{bone_under, bound_mesh_under, bound_under, navmesh_under};
-use crate::render::meshes::{drawable_parts, level_drawn, Material, MeshUpload};
-use crate::state::preview_scene::Picked;
+use crate::render::meshes::{drawable_parts, level_drawn, MeshUpload};
+use crate::state::preview_scene::{Landed, Picked};
 use crate::state::selection_lookup::{
     ydd_selected_entry_hash, ydd_selected_entry_index, ypt_drawable_for_selection,
 };
@@ -327,7 +327,7 @@ pub fn levels(state: &AppState) -> Vec<(usize, f32)> {
 
 /// The geometry of `doc`'s `drawable` nearest along `ray` of the level the viewport draws, posed as
 /// it poses it.
-fn nearest_part<T: Material>(
+fn nearest_part<T: DrawableTarget>(
     drawable: &RmcDrawable<T>,
     doc: DocumentId,
     named: Named,
@@ -447,7 +447,7 @@ fn nearest_corner(upload: &MeshUpload, ray: &Ray, t: f32, polygon: usize) -> u32
 /// that a corner whose vertex is not in the buffer is dropped from the index list, so the triangles
 /// after it count one fewer; the vertex indices are always the buffer's.
 pub fn pick_under(state: &AppState, ray: &Ray) -> Option<Pick> {
-    fn nearest<T: Material>(
+    fn nearest<T: DrawableTarget>(
         drawable: &RmcDrawable<T>,
         state: &AppState,
         ray: &Ray,
@@ -480,28 +480,17 @@ pub fn pick_under(state: &AppState, ray: &Ray) -> Option<Pick> {
     best.map(|(_, pick)| pick)
 }
 
-/// Select what the viewport draws nearest along `ray`, a geometry, and reveal it in the Outline.
+/// What the viewport draws nearest along `ray`, a geometry, for [`AppState::apply_pick`] to select and reveal in the Outline; with `whole_model`, the model that holds the geometry rather than the geometry. `None` where the click is on nothing the viewport draws and leaves the selection alone.
 ///
 /// A bone, or its bind-pose ghost, is picked first, since bones draw in front of everything. A
 /// bound drawn as lines, which Collision draws for a drawable and Wireframe for a fragment's
 /// physics and a `.ybn`, is picked where no mesh hides it. In the Animation workspace the ray reaches
 /// every mesh the preview draws, in the document it comes from; a pick in a document other than the
-/// active one is noted in `PreviewScene::picked`, with its row for [`open_picked`], and leaves the
+/// active one is [`Landed::Elsewhere`], with its row for [`AppState::open_picked`], and leaves the
 /// selection alone. A click on nothing clears the selection down to the dictionary entry or
 /// particle model the viewport draws, which it needs selected to draw at all.
-pub fn select_under(state: &mut AppState, ray: &Ray) {
-    pick(state, ray, false);
-}
-
-/// Select as [`select_under`] does, but the model that holds a geometry rather than the geometry.
-pub fn select_model_under(state: &mut AppState, ray: &Ray) {
-    pick(state, ray, true);
-}
-
-fn pick(state: &mut AppState, ray: &Ray, whole_model: bool) {
-    let Some(active) = state.active_document else {
-        return;
-    };
+pub fn landed_under(state: &AppState, ray: &Ray, whole_model: bool) -> Option<Landed> {
+    let active = state.active_document?;
     let reached = reached_documents(state);
     let drawn: Vec<_> = (reached.iter())
         .flat_map(|doc| {
@@ -529,59 +518,30 @@ fn pick(state: &mut AppState, ray: &Ray, whole_model: bool) {
     // A click that lands on none of them, with nothing drawn, may be on a document the viewport
     // does not draw at all, and leaves its selection alone.
     if drawn.is_empty() && mesh.is_none() && bone.is_none() && bound.is_none() {
-        return;
+        return None;
     }
-    state.preview_scene.picked = None;
-    match bone.or(bound).or(mesh) {
-        // The Outline lists the active document alone: a pick in another is noted in the preview.
+    Some(match bone.or(bound).or(mesh) {
         Some(hit) if hit.doc != active => {
             let (row, label) = match hit.model.filter(|_| whole_model) {
                 Some(model) => model,
                 None => (hit.row, hit.label),
             };
-            state.preview_scene.picked = Some(Picked {
+            Landed::Elsewhere(Picked {
                 document: hit.doc,
                 label,
                 row,
-            });
+            })
         }
-        Some(hit) => reveal(
-            state,
+        Some(hit) => Landed::Row(
             hit.doc,
             hit.model.filter(|_| whole_model).map_or(hit.row, |m| m.0),
         ),
-        None => {
-            for doc in reached.into_iter().filter(|doc| *doc == active) {
-                match drawn_because_selected(state, doc) {
-                    Some(row) => reveal(state, doc, row),
-                    None => state.selection.clear(doc),
-                }
-            }
-        }
-    }
-}
-
-/// Select `row` of the active document `doc`, and have the Outline scroll to it.
-fn reveal(state: &mut AppState, doc: DocumentId, row: SelectionKey) {
-    state.selection.select(doc, row);
-    state.navigation.pending_outline_reveal = Some((doc, row));
-}
-
-/// Open the document the Animation preview's last pick is in, with the picked row selected and shown in its Outline.
-///
-/// ⚠ A click only holds the pick: the Outline follows the clip dictionary there, and a click that
-/// took it to the rig would take the user off the clip list on every pick.
-pub fn open_picked(state: &mut AppState) {
-    let Some(picked) = state.preview_scene.picked.clone() else {
-        return;
-    };
-    if state.document(picked.document).is_none() {
-        return;
-    }
-    state.set_active_document(picked.document);
-    reveal(state, picked.document, picked.row);
-    let workspace = state.active_workspace;
-    (state.workspace_docks).reveal(workspace, crate::state::panel_ids::OUTLINE);
+        None => Landed::Nothing(
+            (reached.into_iter().filter(|doc| *doc == active))
+                .map(|doc| (doc, drawn_because_selected(state, doc)))
+                .collect(),
+        ),
+    })
 }
 
 /// The dictionary entry or particle model the viewport draws only because it is selected.

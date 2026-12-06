@@ -10,10 +10,11 @@ use or_io::gta5::{
 use or_renderer::ShadingMode;
 
 use crate::render::bound_meshes::shapes::{box_bound, composite, sphere};
-use crate::render::viewport::pick::{select_under, Ray};
+use crate::render::viewport::pick::Ray;
 use crate::state::prefs::Prefs;
 use crate::state::selection_lookup::physics_bound_hash;
 use crate::state::tests::support::animation::CLIP;
+use crate::state::tests::support::picking::select_under;
 use crate::state::tests::support::picking::{
     a_fragment, click_on_the_sphere, embedding_nested_bounds, picked, previewing, ray,
     the_side_that_edge_faces, Held, Holder, HASH, MIDDLE_OF_THE_BONE, MOVED,

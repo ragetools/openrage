@@ -5,7 +5,7 @@
 
 use crate::state::workbench::AlternatesEdit;
 use crate::ui::tests::support::shell::{names, shows, Shell};
-use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, until};
+use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on};
 use crate::ui::theme;
 
 /// The smallest window the editor allows, in points.
@@ -165,7 +165,7 @@ fn the_model_and_the_alternates_stand_on_a_row_of_their_own_inside_the_panel_at_
     })
     .unwrap();
     shell.state.workbench.want_scan();
-    until(&mut shell, "the two choices", |s| {
+    shell.until("the two choices", |s| {
         shows(s, "Alternates") && shows(s, "Model")
     });
     shell.settled_sized(SMALLEST);

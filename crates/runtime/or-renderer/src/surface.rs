@@ -29,14 +29,9 @@ impl FrameStats {
     }
 
     pub fn record_frame(&mut self) {
-        let now = Instant::now();
-
-        if self.start_time.is_none() {
-            self.start_time = Some(now);
-        }
-
+        let start = *self.start_time.get_or_insert_with(Instant::now);
         self.frame_count += 1;
-        self.total_time_secs = self.start_time.unwrap().elapsed().as_secs_f64();
+        self.total_time_secs = start.elapsed().as_secs_f64();
     }
 
     pub fn reset(&mut self) {

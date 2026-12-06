@@ -7,7 +7,7 @@ use crate::state::AppState;
 const NO_WEAPONS: &str =
     tr_key!("The project holds no weapons: Project ▸ Add a weapon pack… adds some");
 
-fn has_weapons(state: &AppState) -> Result<(), &'static str> {
+fn weapons_in_project(state: &AppState) -> Result<(), &'static str> {
     a_project(state)?;
     none_if(!state.has_weapons(), crate::i18n::tr(NO_WEAPONS))
 }
@@ -17,7 +17,7 @@ const LINKED: &str = tr_key!(
 );
 
 fn writable_weapons(state: &AppState) -> Result<(), &'static str> {
-    has_weapons(state)?;
+    weapons_in_project(state)?;
     none_if(
         state.weapons_pack().is_some_and(|pack| pack.linked),
         crate::i18n::tr(LINKED),
@@ -33,7 +33,7 @@ fn a_weapon_to_take_out(state: &AppState) -> Result<(), &'static str> {
 }
 
 fn a_change_to_take_back(state: &AppState) -> Result<(), &'static str> {
-    has_weapons(state)?;
+    weapons_in_project(state)?;
     none_if(
         state.workbench.weapons.undo.is_empty(),
         tr!("No change to a weapon has been made to take back"),
@@ -41,7 +41,7 @@ fn a_change_to_take_back(state: &AppState) -> Result<(), &'static str> {
 }
 
 fn a_change_to_make_again(state: &AppState) -> Result<(), &'static str> {
-    has_weapons(state)?;
+    weapons_in_project(state)?;
     none_if(
         state.workbench.weapons.redo.is_empty(),
         tr!("No change to a weapon has been taken back to make again"),

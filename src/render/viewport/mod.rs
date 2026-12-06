@@ -7,7 +7,7 @@ use wgpu::util::DeviceExt;
 
 use crate::render::lines::{build_axes, build_grid, document_lines};
 use crate::render::meshes::{build_meshes_for_active_document_with, MeshUpload};
-use crate::state::{AppState, CameraInputs, DocPayload, DocumentId, MeshSource};
+use crate::state::{AppState, CameraInputs, DocPayload, DocumentId, Framing, MeshSource};
 
 pub(crate) mod bones;
 mod cutscene;
@@ -41,9 +41,7 @@ use state::{
 
 #[cfg(test)]
 pub use framing::compute_active_doc_bounds;
-pub(crate) use framing::{
-    bound_rows, compute_active_doc_bounds_with, compute_selection_bounds_with,
-};
+pub(crate) use framing::{bound_rows, framing_bounds};
 pub use game_shaders::GameSceneReport;
 pub(crate) use photo::lay_shadow;
 pub(crate) use posing::pose_uploads;
@@ -104,7 +102,7 @@ impl MeshCacheKey {
             doc,
             payload_epoch: state.document(doc).map_or(0, |d| d.payload_epoch()),
             game_pack_epoch,
-            selected_entry: selected_dictionary_entry(state, doc),
+            selected_entry: state.selected_dictionary_entry(doc),
             anim_scene: anim_scene_signature(state),
             debug_channel: state.preview_scene.debug_channel,
             lod: state.preview_scene.lod,
@@ -153,7 +151,7 @@ impl LinesCacheKey {
         Self {
             doc,
             payload_epoch: state.document(doc).map_or(0, |d| d.payload_epoch()),
-            selected_entry: selected_dictionary_entry(state, doc),
+            selected_entry: state.selected_dictionary_entry(doc),
             polygon: (state.selection.selected(doc))
                 .and_then(crate::state::SelectionKey::nav_polygon),
             lod: state.preview_scene.lod,
@@ -229,21 +227,17 @@ impl RenderBridge {
         self.renderer.set_game_light(sun_colour, ambient);
     }
 
-    pub fn refresh_particles(&mut self, state: &mut AppState) {
+    /// Where the camera is, and its right, up and forward, which particles are laid out to face.
+    pub fn camera_basis(&self) -> (glam::Vec3, [glam::Vec3; 3]) {
         let cam_eye = self.frame.camera.eye();
         let cam_forward = (self.frame.camera.target - cam_eye).normalize_or(glam::Vec3::Z);
         let world_up = or_renderer::OrbitCamera::WORLD_UP;
         let cam_right = cam_forward.cross(world_up).normalize_or(glam::Vec3::X);
         let cam_up = cam_right.cross(cam_forward).normalize_or(world_up);
-        state.sim.manager.env.camera_pos = cam_eye;
-        if let Some(eff) = state.sim.manager.effect.as_mut() {
-            eff.set_camera_pos(cam_eye);
-            eff.set_camera_basis(cam_right, cam_up, cam_forward);
-        }
-        for eff in state.sim.manager.spawned_effects.iter_mut() {
-            eff.set_camera_pos(cam_eye);
-            eff.set_camera_basis(cam_right, cam_up, cam_forward);
-        }
+        (cam_eye, [cam_right, cam_up, cam_forward])
+    }
+
+    pub fn refresh_particles(&mut self, state: &AppState) {
         use crate::state::Workspace;
         let want = state.active_workspace == Workspace::Particle;
         let asset = match (want, state.active_document()) {
@@ -342,6 +336,21 @@ impl RenderBridge {
 
     pub fn push_inputs(&mut self, inputs: CameraInputs) {
         self.frame.inputs.merge(inputs);
+    }
+
+    /// What the panels asked of the camera this frame.
+    pub fn camera_inputs(&self) -> CameraInputs {
+        self.frame.inputs
+    }
+
+    /// The sphere `framing` frames the camera on, with the GTA VI parts drawn beside the model.
+    pub fn framing_bounds(&self, state: &AppState, framing: Framing) -> Option<(glam::Vec3, f32)> {
+        framing_bounds(state, framing, self.gta6.overrides.framed_beside())
+    }
+
+    /// The camera the next frame is drawn through.
+    pub fn set_camera(&mut self, camera: OrbitCamera) {
+        self.frame.camera = camera;
     }
 
     pub fn set_desired_size(&mut self, width: u32, height: u32) {
@@ -492,7 +501,7 @@ impl RenderBridge {
 
     fn refresh_meshes_inner(&mut self, state: &AppState, with_textures: bool) {
         let active = state.active_document;
-        let active_entry = active.and_then(|id| selected_dictionary_entry(state, id));
+        let active_entry = active.and_then(|id| state.selected_dictionary_entry(id));
         if active != self.doc_cache.cache_doc || active_entry != self.doc_cache.cache_selected_entry
         {
             if active != self.doc_cache.cache_doc {
@@ -612,16 +621,22 @@ impl RenderBridge {
         }
     }
 
-    pub fn end_frame(&mut self, encoder: &mut wgpu::CommandEncoder, state: &mut AppState) -> bool {
-        self.frame.camera = state
-            .step_viewport_camera_with(self.frame.inputs, self.gta6.overrides.framed_beside())
-            .clone();
+    /// Records the frame through the camera [`RenderBridge::set_camera`] gave it.
+    pub fn end_frame(&mut self, encoder: &mut wgpu::CommandEncoder, state: &AppState) -> FrameEnd {
         self.doc_cache
             .gpu_textures
             .set_budget(state.prefs.gpu_texture_budget());
-        state.perf.gpu_usage = self.gpu_usage();
-        state.perf.gpu_stages = self.renderer.gpu_stages();
+        let (gpu_usage, gpu_stages) = (self.gpu_usage(), self.renderer.gpu_stages());
+        let dirty = self.record_frame(encoder, state);
+        FrameEnd {
+            dirty,
+            gpu_usage,
+            gpu_stages,
+        }
+    }
 
+    /// Whether the frame recorded must be handed to egui again.
+    fn record_frame(&mut self, encoder: &mut wgpu::CommandEncoder, state: &AppState) -> bool {
         if !self.frame.visible {
             return false;
         }
@@ -879,13 +894,18 @@ impl RenderBridge {
     }
 }
 
-fn draws_meshes(mode: ShadingMode) -> bool {
-    !matches!(mode, ShadingMode::Wireframe)
+/// What [`RenderBridge::end_frame`] tells of the frame it recorded.
+pub struct FrameEnd {
+    /// Whether the frame's texture must be handed to egui again.
+    pub dirty: bool,
+    /// What the device holds, as the frame began.
+    pub gpu_usage: crate::render::gpu_budget::GpuUsage,
+    /// The stages of the last frame the device timed, with the milliseconds each took.
+    pub gpu_stages: Vec<(&'static str, f32)>,
 }
 
-pub(crate) fn selected_dictionary_entry(state: &AppState, doc_id: DocumentId) -> Option<u32> {
-    state.document(doc_id)?;
-    state.selection.selected(doc_id)?.dict_hash()
+fn draws_meshes(mode: ShadingMode) -> bool {
+    !matches!(mode, ShadingMode::Wireframe)
 }
 
 #[cfg(test)]

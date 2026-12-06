@@ -10,7 +10,8 @@ use std::path::{Path, PathBuf};
 use or_wardrobe::Wardrobe;
 
 use crate::state::tests::support::files_view::drop_files;
-use crate::state::tests::support::wardrobe::{garments, opened, until, C};
+use crate::state::tests::support::until;
+use crate::state::tests::support::wardrobe::{garments, opened, C};
 use crate::state::AppState;
 
 fn idle(state: &mut AppState, what: &str) {

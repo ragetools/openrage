@@ -10,11 +10,15 @@ use crate::ui::timeline::{
 use egui::epaint::ClippedShape;
 use or_transport::TimeRange;
 use std::path::Path;
+use std::time::{Duration, Instant};
 
 /// The editor's window and the Settings window, in points.
 const EDITOR: (u32, u32) = crate::app::EDITOR_SIZE;
 
 const SETTINGS: (u32, u32) = crate::app::SETTINGS_WINDOW_SIZE;
+
+/// How long [`Shell::until`] draws frames before the test fails.
+const UNTIL: Duration = Duration::from_secs(30);
 
 pub(crate) fn key(key: egui::Key) -> egui::Event {
     egui::Event::Key {
@@ -270,6 +274,56 @@ impl Shell {
             crate::ui::draw(ctx, state, None);
             crate::app::modals::draw_editor_overlays(ctx, state);
         })
+    }
+
+    /// Frames of the editor's window until `done`, pumping between them what the workers, the loads and the saves left, as the frame loop does.
+    pub(crate) fn until(&mut self, what: &str, done: impl Fn(&Shell) -> bool) {
+        self.poll_until(EDITOR, UNTIL, what, done);
+    }
+
+    /// As [`Shell::until`] in a window of `size` points.
+    pub(crate) fn until_sized(
+        &mut self,
+        size: (u32, u32),
+        what: &str,
+        done: impl Fn(&Shell) -> bool,
+    ) {
+        self.poll_until(size, UNTIL, what, done);
+    }
+
+    /// As [`Shell::until`], failing after `limit`.
+    pub(crate) fn until_within(
+        &mut self,
+        limit: Duration,
+        what: &str,
+        done: impl Fn(&Shell) -> bool,
+    ) {
+        self.poll_until(EDITOR, limit, what, done);
+    }
+
+    fn poll_until(
+        &mut self,
+        size: (u32, u32),
+        limit: Duration,
+        what: &str,
+        done: impl Fn(&Shell) -> bool,
+    ) {
+        let deadline = Instant::now() + limit;
+        loop {
+            self.state.poll_workbench();
+            self.state.poll_load_result();
+            self.state.poll_save_result();
+            self.draw_sized(size, Vec::new());
+            if done(self) {
+                return;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "{what} never happened: {:?}",
+                names(self)
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
     }
 
     /// Frames of the editor's window until what it lays out has settled, and the last one's shapes.

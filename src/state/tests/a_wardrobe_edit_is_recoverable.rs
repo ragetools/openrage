@@ -13,7 +13,8 @@ use or_wardrobe::edit::Edit;
 use or_wardrobe::Wardrobe;
 
 use crate::state::tests::support::files_view::drop_files;
-use crate::state::tests::support::wardrobe::{bare, garments, opened, until, C};
+use crate::state::tests::support::until;
+use crate::state::tests::support::wardrobe::{bare, garments, opened, C};
 use crate::state::workbench::{Finding, Fix, Question};
 use crate::state::AppState;
 use crate::state::Workspace;
@@ -527,7 +528,7 @@ fn a_click_on_an_earlier_history_row_that_removes_an_imports_sources_asks_first(
     use or_source::textures;
 
     use crate::state::tests::support::imports::ytd;
-    use crate::state::tests::support::project_history::{a_project, until, write};
+    use crate::state::tests::support::project_history::{a_project, write};
 
     let dir = tempfile::tempdir().unwrap();
     let (mut state, file) = a_project(dir.path());

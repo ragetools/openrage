@@ -11,7 +11,8 @@ use or_wardrobe::edit::Edit;
 use or_wardrobe::{Component, Ped, Slot, Wardrobe};
 
 use crate::state::tests::support::files_view::drop_files;
-use crate::state::tests::support::wardrobe::{garments, opened, until, C};
+use crate::state::tests::support::until;
+use crate::state::tests::support::wardrobe::{garments, opened, C};
 use crate::state::toasts::ToastAction;
 use crate::state::workbench::{Choice, Finding, Fix, Missing, Place, Question};
 use crate::state::AppState;

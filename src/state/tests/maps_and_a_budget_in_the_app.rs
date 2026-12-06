@@ -16,7 +16,8 @@ use or_source::game_import::{decompile, Facts};
 use or_wardrobe::slots::MapSlot;
 use or_wardrobe::{Component, Garment, Ped, Slot, Variation, Wardrobe};
 
-use crate::state::tests::support::wardrobe::{opened, until};
+use crate::state::tests::support::until;
+use crate::state::tests::support::wardrobe::opened;
 use crate::state::workbench::Question;
 use crate::state::AppState;
 use crate::ui::commands::{self, Action};

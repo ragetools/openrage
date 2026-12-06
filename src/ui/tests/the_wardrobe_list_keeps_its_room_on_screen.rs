@@ -7,7 +7,7 @@ use crate::state::workbench::Question;
 use crate::ui::panels::wardrobe::WardrobeUi;
 use crate::ui::tests::support::shell::{a_clothing_shell, names, shows, Described, Shell};
 use crate::ui::tests::support::wardrobe::{
-    click_on, id_at, idle, put, read, rows, type_into, until, with_jackets,
+    click_on, id_at, idle, put, read, rows, type_into, with_jackets,
 };
 use crate::ui::theme;
 
@@ -138,9 +138,7 @@ fn the_header_keeps_its_places_whatever_the_last_change_was_and_whatever_the_fil
         id,
         or_wardrobe::edit::Edit::Label(Some("Red jacket".into())),
     );
-    until(&mut shell, "the name", |s| {
-        shows(s, "Red jacket") && idle(s)
-    });
+    shell.until("the name", |s| shows(s, "Red jacket") && idle(s));
     shell.settled_sized(SMALLEST);
     let renamed = undo(&shell);
     assert_ne!(renamed.name, undone.name, "the name says the new change");
@@ -189,7 +187,7 @@ fn a_filter_lets_go_of_the_garments_picked_that_it_hides_and_the_panel_counts_wh
         shell
             .state
             .edit_garment(id.clone(), or_wardrobe::edit::Edit::AddTag("wool".into()));
-        until(&mut shell, "the tag", |s| {
+        shell.until("the tag", |s| {
             idle(s)
                 && read(s)
                     .wardrobe
@@ -214,9 +212,7 @@ fn rows_of_components_are_named_apart_from_a_hat_and_a_slot_heading_says_its_gar
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", |s| {
-        s.state.wardrobe_pack().is_some()
-    });
+    shell.until("the pack", |s| s.state.wardrobe_pack().is_some());
     let (c, hat) = ("mp_m_freemode_01_mp_m_demo", "mp_m_freemode_01_p_mp_m_demo");
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("drawn");
     let dropped = put(
@@ -231,7 +227,7 @@ fn rows_of_components_are_named_apart_from_a_hat_and_a_slot_heading_says_its_gar
         ],
     );
     shell.drop_files(panel.center(), dropped);
-    until(&mut shell, "the garments", |s| {
+    shell.until("the garments", |s| {
         shows(s, "Male · Tops") && shows(s, "Male · Hats")
     });
     shell.settled();
@@ -290,9 +286,7 @@ fn the_rules_window_has_two_headed_sections_a_title_for_each_check_and_waits_for
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", |s| {
-        s.state.wardrobe_pack().is_some()
-    });
+    shell.until("the pack", |s| s.state.wardrobe_pack().is_some());
     let module = shell.state.wardrobe_module_id().unwrap();
     shell.state.ask_about_rules(module);
     shell.settled_sized(SMALLEST);

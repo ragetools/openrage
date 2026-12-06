@@ -102,7 +102,7 @@ impl AppState {
         }
     }
 
-    /// Whether the active document was read out of a GTA VI archive, so a copy of it can take it.
+    /// Why the active document cannot be saved into a copy of its archive; Ok where it can.
     pub(crate) fn can_save_into_archive_copy(&self) -> Result<(), &'static str> {
         let doc = self.active_document.and_then(|id| self.document(id));
         match doc

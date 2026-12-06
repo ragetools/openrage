@@ -5,7 +5,7 @@
 //! from the corpus, as the dressed ped's other cases are (`the_dressed_ped`).
 
 use crate::state::tests::support::dressed_ped::{
-    fitted_dropping, staged_with_levels, until, Fitted,
+    fitted_dropping, staged_with_levels, until_noted, Fitted,
 };
 
 /// The id of the head prop the fixture's pack holds.
@@ -41,7 +41,7 @@ fn a_hat_is_worn_at_the_bone_of_its_anchor_drawn_at_the_level_chosen_and_moves_w
 
     // Without the ped's skeleton there is no bone to carry it to, and the preview says so.
     f.state.poll_workbench();
-    until(&mut f.state, "the note about the skeleton", |s| {
+    until_noted(&mut f.state, "the note about the skeleton", |s| {
         s.workbench
             .wardrobe
             .dressed
@@ -88,7 +88,7 @@ fn a_hat_is_worn_at_the_bone_of_its_anchor_drawn_at_the_level_chosen_and_moves_w
     // The Level tool draws the level asked for, still at the bone.
     let high = scene.drawn();
     f.state.workbench.wardrobe.dressed.lod = 1;
-    until(&mut f.state, "the medium level", |s| {
+    until_noted(&mut f.state, "the medium level", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading() && d.scene().is_some_and(|scene| scene.drawn() != high)
     });

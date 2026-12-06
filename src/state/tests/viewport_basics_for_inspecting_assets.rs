@@ -5,12 +5,14 @@
 use std::path::PathBuf;
 
 use glam::Vec3;
+use or_io::gta5::DrawableTarget;
 use or_renderer::{OrbitCamera, ShadingMode};
 use or_test_support::{skip_corpus, Corpus, TARGET_GEN8, TARGET_GEN9};
 
-use crate::render::meshes::{drawable_parts, Material, MeshUpload};
-use crate::render::viewport::pick::{select_under, Ray};
+use crate::render::meshes::{drawable_parts, MeshUpload};
+use crate::render::viewport::pick::Ray;
 use crate::state::prefs::{load_prefs_from, save_prefs_to, Prefs};
+use crate::state::tests::support::picking::select_under;
 use crate::state::tests::support::viewer::{opened, the_outline_shows};
 use crate::state::CameraInputs;
 use crate::state::{AppState, SelectionKey};
@@ -119,7 +121,7 @@ fn click(state: &mut AppState, at: Vec3, eye: Vec3) {
 }
 
 /// The centre of the box the drawable ships for one geometry.
-fn box_centre<T: Material>(
+fn box_centre<T: DrawableTarget>(
     drawable: &or_io::gta5::RmcDrawable<T>,
     (model, geometry): (usize, usize),
 ) -> Vec3 {

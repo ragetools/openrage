@@ -9,7 +9,7 @@ use crate::ui::dock::Workspace;
 const NO_CLOTHING: &str =
     tr_key!("The project holds no clothing: Project ▸ Add a clothing pack… adds one");
 
-fn has_clothing(state: &AppState) -> Result<(), &'static str> {
+fn clothing_in_project(state: &AppState) -> Result<(), &'static str> {
     a_project(state)?;
     none_if(!state.has_clothing(), crate::i18n::tr(NO_CLOTHING))
 }
@@ -21,7 +21,7 @@ const HELD_ELSEWHERE: &str =
     tr_key!("Another OpenRage window is editing this pack, so it is read-only here: close it there, or press Try again on the Wardrobe");
 
 fn writable_clothing(state: &AppState) -> Result<(), &'static str> {
-    has_clothing(state)?;
+    clothing_in_project(state)?;
     none_if(state.wardrobe_is_linked(), crate::i18n::tr(LINKED))?;
     none_if(state.wardrobe_locked_out(), crate::i18n::tr(HELD_ELSEWHERE))
 }
@@ -51,7 +51,7 @@ pub(super) fn can_rename_garment(
 }
 
 fn a_change_to_take_back(state: &AppState) -> Result<(), &'static str> {
-    has_clothing(state)?;
+    clothing_in_project(state)?;
     none_if(
         state.workbench.wardrobe.undo.is_empty(),
         tr!("No drop, removal or change of a cloth has been made to take back"),
@@ -214,7 +214,7 @@ pub(super) fn selected_id(state: &AppState) -> Option<String> {
 }
 
 fn a_change_to_make_again(state: &AppState) -> Result<(), &'static str> {
-    has_clothing(state)?;
+    clothing_in_project(state)?;
     none_if(
         state.workbench.wardrobe.redo.is_empty(),
         tr!("Nothing taken back in the Wardrobe is left to make again"),
@@ -259,7 +259,7 @@ pub(super) fn can_redo_in_the_wardrobe(state: &AppState) -> Result<(), &'static 
 
 /// Why the pack shown cannot be put back to its last good version, none where it can.
 fn a_pack_with_a_good_version(state: &AppState) -> Result<(), &'static str> {
-    has_clothing(state)?;
+    clothing_in_project(state)?;
     none_if(state.wardrobe_is_linked(), crate::i18n::tr(LINKED))?;
     none_if(state.wardrobe_locked_out(), crate::i18n::tr(HELD_ELSEWHERE))?;
     let Some(pack) = state.wardrobe_pack() else {
@@ -295,7 +295,7 @@ pub(super) const REVEAL_PACK: Spec = Spec {
     label: tr_key!("Reveal the pack's wardrobe.json"),
     category: tr_key!("Project ▸ More ▸ Clothing"),
     hover: tr_key!("Show the pack's wardrobe.json in the file manager, to mend it by hand"),
-    enabled: has_clothing,
+    enabled: clothing_in_project,
     run: |state, _| {
         if let Some(pack) = state.wardrobe_pack() {
             crate::platform::shell::reveal(&pack.folder.join(or_wardrobe::FILE));
@@ -520,7 +520,7 @@ pub(super) const EXPORT_GARMENT: Spec = Spec {
     category: tr_key!("Project"),
     hover: tr_key!("Write the files of the garment selected into a folder, under the names a build gives them: dropped on another pack they make the garment again. Nothing there is overwritten, and the pack is not changed"),
     enabled: |state| {
-        has_clothing(state)?;
+        clothing_in_project(state)?;
         the_garment(state).map(|_| ()).ok_or(crate::i18n::tr(SELECT_FIRST))
     },
     run: |state, _| {
@@ -542,7 +542,7 @@ pub(super) const PACKAGE_GARMENT: Spec = Spec {
     category: tr_key!("Project"),
     hover: tr_key!("Write the garment selected as one package in a folder of its own: its models and textures as sources, its settings as data, its cloth as it is. Another pack adds the package with Add package… as an equal garment. Nothing is overwritten, and the pack is not changed"),
     enabled: |state| {
-        has_clothing(state)?;
+        clothing_in_project(state)?;
         the_garment(state).map(|_| ()).ok_or(crate::i18n::tr(SELECT_FIRST))
     },
     run: |state, _| {
@@ -562,7 +562,7 @@ pub(super) const REVIEW_VERSIONS: Spec = Spec {
     label: tr_key!("Review versions…"),
     category: tr_key!("Project ▸ History"),
     hover: tr_key!("Put two versions of the pack side by side, read-only: the garments, textures and settings added, changed and removed between them, with pictures of both sides of each garment that differs. Nothing in the pack is changed"),
-    enabled: has_clothing,
+    enabled: clothing_in_project,
     run: |state, _| state.ask_to_review(),
     ..BASE
 };
@@ -587,7 +587,7 @@ pub(super) const EXPORT_PACK_PACKAGE: Spec = Spec {
     label: tr_key!("Export pack as a package…"),
     category: tr_key!("Project ▸ More ▸ Clothing"),
     hover: tr_key!("Write the whole pack as one file another machine unpacks as an equal pack: its sources and its settings, never a compiled game file. The pack is not changed"),
-    enabled: has_clothing,
+    enabled: clothing_in_project,
     run: |state, _| {
         let name = state
             .wardrobe_pack()

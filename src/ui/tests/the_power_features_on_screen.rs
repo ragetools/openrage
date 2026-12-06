@@ -14,7 +14,7 @@ use crate::ui::commands::Action;
 use crate::ui::panels::wardrobe::WardrobeUi;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 use crate::ui::tests::support::wardrobe::{
-    click_on, garments, id_at, idle, read, rows, run, type_into, until, with_jackets,
+    click_on, garments, id_at, idle, read, rows, run, type_into, with_jackets,
 };
 use crate::ui::theme;
 
@@ -40,7 +40,7 @@ fn tag(shell: &mut Shell, places: &[u32], tag: &str) {
         shell
             .state
             .edit_garment(id.clone(), Edit::AddTag(tag.into()));
-        until(shell, "the tag", |s| {
+        shell.until("the tag", |s| {
             idle(s)
                 && read(s)
                     .wardrobe
@@ -92,7 +92,7 @@ fn the_filter_reads_a_query_says_the_term_it_cannot_read_and_keeps_a_saved_query
     click_on(&mut shell, "Save query…");
     type_into(&mut shell, "Name of the saved query", "Wool");
     click_on(&mut shell, "Save");
-    until(&mut shell, "the saved query", |s| {
+    shell.until("the saved query", |s| {
         idle(s) && !read(s).wardrobe.queries.is_empty()
     });
     assert_eq!(
@@ -133,12 +133,12 @@ fn the_filter_reads_a_query_says_the_term_it_cannot_read_and_keeps_a_saved_query
     shell
         .state
         .forget_query(shell.state.wardrobe_module_id().unwrap(), "Wool".into());
-    until(&mut shell, "the forgetting", |s| {
+    shell.until("the forgetting", |s| {
         idle(s) && read(s).wardrobe.queries.is_empty()
     });
     assert_eq!(shell.state.workbench.wardrobe.undo.len(), steps + 1);
     run(&mut shell, Action::UndoClothes);
-    until(&mut shell, "the undo", |s| {
+    shell.until("the undo", |s| {
         idle(s) && read(s).wardrobe.queries.len() == 1
     });
 }
@@ -168,7 +168,7 @@ fn a_bulk_edit_on_a_query_says_what_it_would_change_first_and_one_undo_takes_all
     assert_eq!(tags(&shell), before, "a dry run writes nothing");
 
     click_on(&mut shell, "Apply");
-    until(&mut shell, "the edit", |s| idle(s) && tags(s) != before);
+    shell.until("the edit", |s| idle(s) && tags(s) != before);
     let after = tags(&shell);
     assert_eq!(
         after
@@ -184,7 +184,7 @@ fn a_bulk_edit_on_a_query_says_what_it_would_change_first_and_one_undo_takes_all
     );
 
     run(&mut shell, Action::UndoClothes);
-    until(&mut shell, "the undo", |s| idle(s) && tags(s) == before);
+    shell.until("the undo", |s| idle(s) && tags(s) == before);
     assert_eq!(garments(&shell), 4);
 }
 
@@ -274,7 +274,7 @@ fn a_garment_is_credited_in_the_asset_json_of_its_sources() {
     assert!(button(&shell, "Remove credit").disabled);
     assert!(shows(&shell, "Undo does not take it back"));
     click_on(&mut shell, "Save credit");
-    until(&mut shell, "the credit", idle);
+    shell.until("the credit", idle);
 
     let folder = shell.state.wardrobe_pack().unwrap().folder.clone();
     let credited =
@@ -307,7 +307,7 @@ fn a_garment_is_credited_in_the_asset_json_of_its_sources() {
     run(&mut shell, Action::CreditGarment);
     assert!(!button(&shell, "Remove credit").disabled);
     click_on(&mut shell, "Remove credit");
-    until(&mut shell, "the credit gone", idle);
+    shell.until("the credit gone", idle);
     assert!(credited(&shell).is_empty(), "{:?}", credited(&shell));
 }
 
@@ -322,12 +322,12 @@ fn a_whole_pack_leaves_as_one_package_and_comes_in_as_an_equal_pack() {
 
     file_dialogs::answer_next(package.clone());
     run(&mut shell, Action::ExportPackPackage);
-    until(&mut shell, "the package", |s| idle(s) && package.is_file());
+    shell.until("the package", |s| idle(s) && package.is_file());
     assert!(std::fs::metadata(&package).unwrap().len() > 0);
 
     file_dialogs::answer_next(package);
     run(&mut shell, Action::ImportPackPackage);
-    until(&mut shell, "the second pack", |s| {
+    shell.until("the second pack", |s| {
         s.state.clothing_modules().len() == 2
             && s.state.workbench.packs().len() == 2
             && s.state.workbench.packs().iter().all(|p| p.read.is_ok())
@@ -427,7 +427,7 @@ fn the_size_map_ranks_the_garments_of_the_build_that_states_a_tag_rule_and_count
             },
         )
         .unwrap();
-    until(&mut shell, "the plan of the build with its rule", |s| {
+    shell.until("the plan of the build with its rule", |s| {
         s.state.workbench.is_scanned()
             && s.state.workbench.resources_of(&output)[0].plan.totals.bytes < whole
     });
@@ -474,15 +474,13 @@ fn the_size_map_ranks_the_garments_of_the_build_that_states_a_tag_rule_and_count
 
     // After a build: the files it wrote, at the sizes the cooks came out at.
     shell.state.build_selected();
-    until(&mut shell, "the build", |s| {
-        !s.state.workbench.builds().is_running()
-    });
+    shell.until("the build", |s| !s.state.workbench.builds().is_running());
     let Some(LastBuild::Built(done)) = shell.state.workbench.builds().last(&output).cloned() else {
         panic!("the build did not end well");
     };
     let part = &done.parts[0];
     shell.state.workbench.want_scan();
-    until(&mut shell, "the plan to know the build", |s| {
+    shell.until("the plan to know the build", |s| {
         s.state.workbench.resources_of(&output)[0]
             .since
             .as_ref()

@@ -5,13 +5,14 @@
 //! worker for each scan and build that a case waits on.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use or_addonped::{AddonPeds, Ped, PedFile};
 use or_project::{Container, Module, ModuleKind, Output, Project};
 
 use crate::state::front_door::cards::read_card;
 use crate::state::front_door::{NewProject, Template};
+use crate::state::tests::support::until_within;
 use crate::state::{AppState, Prefs};
 
 /// The bytes of a ped's model and of its textures.
@@ -79,19 +80,6 @@ fn project_of_peds(dir: &Path, names: &[&str], defined: &[&str], staged: &Staged
     file
 }
 
-/// Polls the workbench until `done`, which a worker's answer makes true.
-fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    loop {
-        state.poll_workbench();
-        if done(state) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{what} never happened");
-        std::thread::sleep(Duration::from_millis(5));
-    }
-}
-
 #[test]
 fn a_folder_of_peds_another_project_holds_is_linked_as_addon_ped_content_and_never_written() {
     let dir = tempfile::tempdir().unwrap();
@@ -117,7 +105,7 @@ fn a_folder_of_peds_another_project_holds_is_linked_as_addon_ped_content_and_nev
         .module(&id)
         .expect("the link is a module");
     assert!(linked.is_link() && linked.kind == ModuleKind::AddonPed);
-    until(&mut state, "the link read", |s| {
+    until_within(&mut state, Duration::from_secs(60), "the link read", |s| {
         s.workbench.link(&id).is_some()
     });
     let banner = state.workbench.link(&id).unwrap().banner();

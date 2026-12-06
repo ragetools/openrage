@@ -47,7 +47,7 @@ impl AppState {
                 )
             });
             built.and_then(|exe| {
-                Rdr2CryptoProvider::for_install(exe, or_title::config::config_dir().as_deref())
+                Rdr2CryptoProvider::for_install(exe, crate::state::prefs::config_root().as_deref())
                     .map_err(|e| e.to_string())
             })
         });

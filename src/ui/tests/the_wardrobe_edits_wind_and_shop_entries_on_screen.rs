@@ -3,7 +3,6 @@
 //! reader speaks and each one step of Undo, read through AccessKit from whole frames of the shell and driven where the names are.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use or_wardrobe::shop_edit;
 
@@ -14,27 +13,6 @@ const C: &str = "mp_m_freemode_01_mp_m_demo";
 
 /// A window tall enough for the whole Garment panel with an entry open, so that no control is below the edge of the screen.
 const TALL: (u32, u32) = (1600, 2600);
-
-fn until(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    until_in(shell, TALL, what, done);
-}
-
-fn until_in(shell: &mut Shell, size: (u32, u32), what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw_sized(size, Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
 
 fn click_on(shell: &mut Shell, name: &str) {
     let widget = (shell.described.iter())
@@ -84,7 +62,7 @@ fn files(dir: &Path, list: &[(&str, &[u8])]) -> Vec<PathBuf> {
 /// A shell with a jacket of two textures in the pack and the jacket selected.
 fn with_a_jacket_selected(dir: &Path) -> (Shell, String) {
     let mut shell = a_clothing_shell(dir);
-    until_in(&mut shell, crate::app::EDITOR_SIZE, "the pack", |s| {
+    shell.until("the pack", |s| {
         s.state.wardrobe_pack().is_some_and(|p| p.read.is_ok())
     });
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("drawn");
@@ -99,9 +77,7 @@ fn with_a_jacket_selected(dir: &Path) -> (Shell, String) {
             ],
         ),
     );
-    until_in(&mut shell, crate::app::EDITOR_SIZE, "the garment", |s| {
-        shows(s, "Tops")
-    });
+    shell.until("the garment", |s| shows(s, "Tops"));
     let module = shell.state.wardrobe_module_id().unwrap();
     let id = the_pack(&shell).garments[0].id.clone();
     shell.state.show_garment(&module, id.clone());
@@ -144,30 +120,30 @@ fn a_texture_s_shop_entry_is_edited_from_the_shop_section_and_each_edit_is_a_ste
             .clone()
     };
     type_into(&mut shell, "Price of texture a", "250");
-    until(&mut shell, "the price", |s| {
+    shell.until_sized(TALL, "the price", |s| {
         entry(s, 0).is_some_and(|e| e.cost.as_deref() == Some("250"))
     });
     assert!(
         entry(&shell, 1).is_none(),
         "the other texture states nothing"
     );
-    until(&mut shell, "the header", |s| {
+    shell.until_sized(TALL, "the header", |s| {
         shows(s, "Entry of texture a: price 250")
     });
 
     type_into(&mut shell, "New restriction tag of texture a", "HAT");
-    until(&mut shell, "the tag", |s| {
+    shell.until_sized(TALL, "the tag", |s| {
         entry(s, 0).is_some_and(|e| shop_edit::tags(&e) == ["HAT"])
     });
-    until(&mut shell, "the tag to be listed", |s| {
+    shell.until_sized(TALL, "the tag to be listed", |s| {
         shows(s, "Take the restriction tag HAT off texture a")
     });
 
     click_on(&mut shell, "Add a forced component to texture a");
-    until(&mut shell, "the forced component", |s| {
+    shell.until_sized(TALL, "the forced component", |s| {
         entry(s, 0).is_some_and(|e| shop_edit::forced(&e).is_some_and(|f| f.len() == 1))
     });
-    until(&mut shell, "its controls", |s| {
+    shell.until_sized(TALL, "its controls", |s| {
         shows(s, "Number of forced component 1 of texture a")
             && shows(s, "Remove forced component 1 of texture a")
     });
@@ -181,7 +157,7 @@ fn a_texture_s_shop_entry_is_edited_from_the_shop_section_and_each_edit_is_a_ste
     );
     click_on(&mut shell, "Add the element to texture a");
     // Undo takes the newest step there is: the scan that shows the element can come before the worker's answer, which makes its step.
-    until(&mut shell, "the element", |s| {
+    shell.until_sized(TALL, "the element", |s| {
         entry(s, 0).is_some_and(|e| shop_edit::others(&e).len() == 1)
             && s.state.workbench.wardrobe.is_idle()
     });
@@ -195,7 +171,7 @@ fn a_texture_s_shop_entry_is_edited_from_the_shop_section_and_each_edit_is_a_ste
     // Each is a step: Undo takes the element, the forced component, the tag and the price back in turn.
     for gone in ["element", "forced", "tag", "price"] {
         shell.state.undo_last_change();
-        until(&mut shell, gone, |s| s.state.workbench.wardrobe.is_idle());
+        shell.until_sized(TALL, gone, |s| s.state.workbench.wardrobe.is_idle());
     }
-    until(&mut shell, "the pack read again", |s| entry(s, 0).is_none());
+    shell.until_sized(TALL, "the pack read again", |s| entry(s, 0).is_none());
 }

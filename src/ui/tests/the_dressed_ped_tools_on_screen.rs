@@ -4,9 +4,7 @@
 //! ⚠ Read through AccessKit from whole frames of the shell and clicked where the names are.
 
 use crate::ui::tests::support::shell::{names, shows};
-use crate::ui::tests::support::wardrobe::{
-    a_shell_with_two_jackets, click_on, garments, put, until,
-};
+use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, garments, put};
 use crate::ui::theme;
 use or_wardrobe::{hair, Prop, Slot};
 
@@ -35,7 +33,7 @@ fn hide_hair_states_the_scale_staged_hats_state_for_a_hat_only_and_undo_takes_it
             ],
         ),
     );
-    until(&mut shell, "the hat", |s| garments(s) == 3);
+    shell.until("the hat", |s| garments(s) == 3);
     let hat = (shell.state.wardrobe_pack())
         .and_then(|p| p.read.as_ref().ok())
         .and_then(|read| {
@@ -57,7 +55,7 @@ fn hide_hair_states_the_scale_staged_hats_state_for_a_hat_only_and_undo_takes_it
 
     assert!(shows(&shell, "Hide hair"), "{:?}", names(&shell));
     click_on(&mut shell, "Hide hair");
-    until(&mut shell, "the scale", |s| scale(s) == Some(hair::HIDES));
+    shell.until("the scale", |s| scale(s) == Some(hair::HIDES));
     click_on(&mut shell, "Undo behaviour");
-    until(&mut shell, "the undo", |s| scale(s).is_none());
+    shell.until("the undo", |s| scale(s).is_none());
 }

@@ -13,8 +13,8 @@ use or_wardrobe::{Garment, Wardrobe};
 
 use super::{Consent, InstalledPlugin};
 use crate::state::front_door::{NewProject, Template};
-use crate::state::tests::support::imports::until;
 use crate::state::tests::support::plugins::built_sample;
+use crate::state::tests::support::until;
 use crate::state::workbench::Fix;
 use crate::state::{AppState, Prefs};
 

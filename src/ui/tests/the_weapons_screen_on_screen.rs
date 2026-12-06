@@ -8,7 +8,7 @@ use crate::state::front_door::cards::read_card;
 use crate::state::front_door::Template;
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::{a_project, click_on, waits_for};
-use crate::ui::tests::support::project_screens::{centre_of, until};
+use crate::ui::tests::support::project_screens::centre_of;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};
 use crate::ui::tests::support::task_screens::{a_weapons_shell, write, WEAPONS};
 
@@ -35,9 +35,7 @@ fn a_weapon_pack_opens_on_the_weapons_screen_and_shows_in_content_the_strip_and_
         .contains(&Workspace::Weapons));
     // ⚠ On the overview: Content counts the pack, and the Project panel is not repeated on a content's own screen.
     shell.state.active_workspace = Workspace::Project;
-    until(&mut shell, "the pack to be counted", |s| {
-        shows(s, "0 weapons")
-    });
+    shell.until("the pack to be counted", |s| shows(s, "0 weapons"));
     assert!(
         shows(&shell, "Weapons  ·  0 weapons") || shows(&shell, "Weapons · 0 weapons"),
         "the Content panel counts the pack: {:?}",
@@ -109,7 +107,7 @@ fn a_weapon_edit_is_one_step_of_undo_and_round_trips() {
     );
 
     // The edit reaches what the screen reads.
-    until(&mut shell, "the scan to read the edit", |s| {
+    shell.until("the scan to read the edit", |s| {
         s.state
             .workbench
             .weapons_read()
@@ -249,9 +247,9 @@ fn adding_weapons_keeps_the_history_of_the_weapons_and_no_undo_of_it_drops_them(
     );
     let import_ends = |s: &Shell| !s.state.workbench.imports.is_running();
     shell.state.add_weapons(vec![dropped]);
-    until(&mut shell, "the weapons to be added", import_ends);
+    shell.until("the weapons to be added", import_ends);
     shell.state.new_weapon();
-    until(&mut shell, "the new weapon", import_ends);
+    shell.until("the new weapon", import_ends);
     assert_eq!(
         shell.state.workbench.weapons.undo.len(),
         1,

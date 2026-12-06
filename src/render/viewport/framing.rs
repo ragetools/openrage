@@ -1,10 +1,11 @@
 use glam::Vec3;
 use or_io::gta5::{DrawableTarget, FragType, GtaDrawable, PgDictionary, PhBound, RmcDrawable};
 
+use crate::render::meshes::{on_model, Model};
 use crate::state::selection_lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
-use crate::state::{AppState, DictPart, DocPayload, SelectionKey};
+use crate::state::{AppState, DictPart, DocPayload, Framing, SelectionKey};
 
 #[cfg(test)]
 pub fn compute_active_doc_bounds(state: &AppState) -> Option<(Vec3, f32)> {
@@ -27,8 +28,20 @@ pub(crate) fn compute_active_doc_bounds_with(
     (row.bounds?)(&request)
 }
 
+/// The sphere `framing` frames a camera on, with `beside` the GTA VI parts drawn beside the model.
+pub(crate) fn framing_bounds(
+    state: &AppState,
+    framing: Framing,
+    beside: Option<&[or_renderer::gta6::overrides::Part]>,
+) -> Option<(Vec3, f32)> {
+    match framing {
+        Framing::Active => compute_active_doc_bounds_with(state, beside),
+        Framing::Selection => compute_selection_bounds_with(state, beside),
+    }
+}
+
 /// What Frame selection frames: the selected model or geometry, else what Frame all frames.
-pub(crate) fn compute_selection_bounds_with(
+fn compute_selection_bounds_with(
     state: &AppState,
     beside: Option<&[or_renderer::gta6::overrides::Part]>,
 ) -> Option<(Vec3, f32)> {
@@ -46,11 +59,10 @@ fn selected_part_sphere(state: &AppState) -> Option<(Vec3, f32)> {
     // fragment's and a particle list's name it under an entry's hash.
     if let SelectionKey::Lod { lod, model, geom } = sel {
         let part = (lod.into(), model.into(), geom.map(|g| g as usize));
-        return match asset {
-            or_io::Asset::Drawable(d) => part_sphere(&d.base, part),
-            or_io::Asset::DrawableGen9(d) => part_sphere(&d.base, part),
+        return on_model!(asset, model => match model {
+            Model::Drawable(d) => part_sphere(&d.base, part),
             _ => None,
-        };
+        }, else None);
     }
     let SelectionKey::DictEntry {
         hash,
@@ -60,19 +72,17 @@ fn selected_part_sphere(state: &AppState) -> Option<(Vec3, f32)> {
         return None;
     };
     let part = (lod.into(), model.into(), geom.map(usize::from));
-    match asset {
-        or_io::Asset::DrawableDict(dict) => part_sphere(&entry(dict, hash)?.base, part),
-        or_io::Asset::DrawableDictGen9(dict) => part_sphere(&entry(dict, hash)?.base, part),
-        or_io::Asset::Fragment(frag) => part_sphere(&frag.common_drawable.as_deref()?.base, part),
-        or_io::Asset::FragmentGen9(frag) => {
-            part_sphere(&frag.common_drawable.as_deref()?.base, part)
-        }
+    on_model!(asset, model => match model {
+        Model::Drawable(_) => None,
+        Model::Dict(dict) => part_sphere(&entry(dict, hash)?.base, part),
+        Model::Fragment(frag) => part_sphere(&frag.common_drawable.as_deref()?.base, part),
+    }, else match asset {
         or_io::Asset::Particles(list) => part_sphere(ypt_drawable_for_selection(list, sel)?, part),
         or_io::Asset::ParticlesGen9(list) => {
             part_sphere(ypt_drawable_for_selection(list, sel)?, part)
         }
         _ => None,
-    }
+    })
 }
 
 fn entry<T: DrawableTarget>(
@@ -117,7 +127,7 @@ pub(crate) mod bound_rows {
     }
 
     pub(crate) fn ydd(req: &GeometryRequest<'_>) -> Option<(Vec3, f32)> {
-        fn entry<T: DrawableTarget + crate::render::meshes::Material>(
+        fn entry<T: DrawableTarget>(
             dict: &PgDictionary<GtaDrawable<T>>,
             index: usize,
         ) -> Option<(Vec3, f32)> {
@@ -134,9 +144,7 @@ pub(crate) mod bound_rows {
     }
 
     pub(crate) fn yft(req: &GeometryRequest<'_>) -> Option<(Vec3, f32)> {
-        fn sphere<T: DrawableTarget + crate::render::meshes::Material>(
-            frag: &FragType<T>,
-        ) -> Option<(Vec3, f32)> {
+        fn sphere<T: DrawableTarget>(frag: &FragType<T>) -> Option<(Vec3, f32)> {
             let c = &frag.bounding_sphere;
             let common = frag.common_drawable.as_deref();
             common
@@ -238,19 +246,14 @@ fn ypt_world_sphere(
 ///
 /// ⚠ Not the bounds sphere the model ships, which some models outgrow: a camera framed on it
 /// lands inside them.
-fn model_sphere<T: crate::render::meshes::Material>(
-    model: &RmcDrawable<T>,
-    lod: usize,
-) -> Option<(Vec3, f32)> {
+fn model_sphere<T: DrawableTarget>(model: &RmcDrawable<T>, lod: usize) -> Option<(Vec3, f32)> {
     use crate::render::meshes::{drawable_parts, level_drawn};
     let parts = drawable_parts(model, level_drawn(model, lod), None);
     let uploads: Vec<_> = parts.into_iter().map(|(_, upload)| upload).collect();
     crate::render::thumbnails::bounding_sphere(&uploads)
 }
 
-fn drawable_world_sphere<T: DrawableTarget + crate::render::meshes::Material>(
-    drawable: &RmcDrawable<T>,
-) -> Option<(Vec3, f32)> {
+fn drawable_world_sphere<T: DrawableTarget>(drawable: &RmcDrawable<T>) -> Option<(Vec3, f32)> {
     let s = &drawable.lod_group.bounds_sphere.center_and_radius;
     let radius = s.w;
     let header = (radius.is_finite() && radius > 0.0).then(|| (Vec3::new(s.x, s.y, s.z), radius));

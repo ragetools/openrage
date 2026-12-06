@@ -14,7 +14,7 @@ use or_wardrobe::Wardrobe;
 
 use crate::state::front_door::{NewProject, Template};
 use crate::state::os_drop::DropTarget;
-use crate::state::tests::support::dressed_ped::until;
+use crate::state::tests::support::dressed_ped::until_noted;
 use crate::state::tests::support::imports::{imported, row};
 use crate::state::tests::support::resources::{finish_load, ytd};
 use crate::state::workbench::{AssetState, LastBuild};
@@ -100,7 +100,7 @@ fn a_clothing_project(dir: &Path) -> AppState {
     state.documents.clear();
     state.active_document = None;
     state.load_project_from(created.file);
-    until(&mut state, "the project's scan", |s| {
+    until_noted(&mut state, "the project's scan", |s| {
         s.workbench.is_scanned()
     });
     state.active_workspace = Workspace::Wardrobe;
@@ -118,7 +118,7 @@ fn garments(state: &AppState, n: usize) -> Option<Vec<(String, Option<String>)>>
 }
 
 fn wait_for_garments(state: &mut AppState, n: usize) -> Vec<(String, Option<String>)> {
-    until(state, "the garments", |s| garments(s, n).is_some());
+    until_noted(state, "the garments", |s| garments(s, n).is_some());
     garments(state, n).expect("the garments stand")
 }
 
@@ -129,7 +129,7 @@ fn select(state: &mut AppState, id: &str) {
 
 /// Poll until the preview has drawn `parts` parts of a scene it is not waiting to replace.
 fn shows(state: &mut AppState, parts: usize) {
-    until(state, "the preview", |s| {
+    until_noted(state, "the preview", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading() && d.scene().is_some_and(|scene| scene.parts.len() == parts)
     });
@@ -152,7 +152,7 @@ fn counted(path: &Path) -> (usize, usize) {
 /// The folder the built resource is in, once the build of the project ended well.
 fn built(state: &mut AppState) -> crate::state::workbench::BuiltPart {
     state.build_all();
-    until(state, "the build to end", |s| {
+    until_noted(state, "the build to end", |s| {
         !s.workbench.builds().is_running()
     });
     match state.workbench.builds().last("fivem") {
@@ -256,7 +256,7 @@ fn open_a_game_file_in_place_import_it_edit_its_source_build_and_check_it_on_the
                 && t.message.starts_with("Imported 1 file: 1 became a source")),
         "the import says what it did in a toast that has Undo import"
     );
-    until(&mut state, "the cook of the import", |s| {
+    until_noted(&mut state, "the cook of the import", |s| {
         s.workbench.rows().iter().any(|r| r.name == "other_jacket")
             && s.workbench.state_of(row(s, "other_jacket")) == AssetState::Cooked
     });
@@ -279,14 +279,14 @@ fn open_a_game_file_in_place_import_it_edit_its_source_build_and_check_it_on_the
         std::fs::write(path, serde_json::to_vec_pretty(&value).unwrap()).unwrap();
     }
     state.recook_asset(&key);
-    until(&mut state, "the recook", |s| {
+    until_noted(&mut state, "the recook", |s| {
         let cooked = s.workbench.row(&key).and_then(|r| r.output.clone());
         cooked.is_some_and(|output| lod_distances(&output) == Some(EDITED))
     });
 
     // CHECK it on the ped: the garment takes the source for its model, and the ped wears it.
     state.replace_model(jacket.clone(), made);
-    until(&mut state, "the garment to name the source", |s| {
+    until_noted(&mut state, "the garment to name the source", |s| {
         garments(s, 1).is_some_and(|g| {
             g[0].1
                 .as_deref()
@@ -294,7 +294,7 @@ fn open_a_game_file_in_place_import_it_edit_its_source_build_and_check_it_on_the
         })
     });
     select(&mut state, &jacket);
-    until(&mut state, "the other jacket on the ped", |s| {
+    until_noted(&mut state, "the other jacket on the ped", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading()
             && d.scene().is_some_and(|scene| scene.parts.len() == 1)
@@ -385,7 +385,7 @@ fn a_folder_is_dropped_its_problems_are_seen_fixed_checked_on_the_ped_built_and_
     };
 
     // SEE the problems: the odd texture is found, in the words of the rules.
-    until(&mut state, "the problems", |s| {
+    until_noted(&mut state, "the problems", |s| {
         problem(s, "texture-not-power-of-two") && problem(s, "texture-mips")
     });
 
@@ -394,7 +394,7 @@ fn a_folder_is_dropped_its_problems_are_seen_fixed_checked_on_the_ped_built_and_
     let command = commands::of(&state, Action::FixAllSafe).expect("a command");
     assert!(command.enabled.is_ok(), "{:?}", command.enabled);
     commands::run(&mut state, &egui::Context::default(), &command);
-    until(&mut state, "the worker to finish", |s| s.wardrobe_is_idle());
+    until_noted(&mut state, "the worker to finish", |s| s.wardrobe_is_idle());
     assert_eq!(
         state.workbench.wardrobe.undo.len(),
         steps + 1,
@@ -409,7 +409,7 @@ fn a_folder_is_dropped_its_problems_are_seen_fixed_checked_on_the_ped_built_and_
         "{:?}",
         state.workbench.history()
     );
-    until(&mut state, "the problems to be read again", |s| {
+    until_noted(&mut state, "the problems to be read again", |s| {
         !problem(s, "texture-not-power-of-two") && !problem(s, "texture-mips")
     });
 

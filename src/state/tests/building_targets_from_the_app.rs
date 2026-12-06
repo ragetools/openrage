@@ -5,13 +5,13 @@
 //! own cases are: no install, no keys, and a worker for each scan and build a case waits on.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use or_io::decl::File;
 use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::PgDictionary;
 use or_project::{Container, Output, OutputKind, Project, Target};
 
+use crate::state::tests::support::until;
 use crate::state::workbench::{BuildDot, LastBuild};
 use crate::state::{AppState, Prefs};
 
@@ -64,18 +64,6 @@ fn opened(dir: &Path, files: &[(&str, Vec<u8>)], outputs: Vec<Output>) -> (AppSt
     state.active_document = None;
     state.load_project_from(file.clone());
     (state, file)
-}
-
-fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        state.poll_workbench();
-        if done(state) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{what} never happened");
-        std::thread::sleep(Duration::from_millis(5));
-    }
 }
 
 #[test]

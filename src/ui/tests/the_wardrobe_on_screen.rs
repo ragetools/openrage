@@ -2,7 +2,6 @@
 //! questions Fix and Waive ask, read through AccessKit from whole frames of the shell and clicked where the names are.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use crate::state::front_door::{NewProject, Template};
 use crate::state::ThemeChoice;
@@ -18,24 +17,6 @@ fn an_empty_pack_is_drawn(shell: &Shell) -> bool {
         .and_then(|p| p.read.as_ref().ok())
         .is_some_and(|read| read.wardrobe.garments.is_empty() && read.findings.is_empty())
         && shows(shell, "Drop models, textures and cloth here")
-}
-
-/// Draw frames, polling what the workers left, until `done`.
-fn until(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw(Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
 }
 
 /// Click the widget called `name`, after frames that let what a poll just changed settle.
@@ -72,7 +53,7 @@ fn clothes_dropped_where_the_pointer_is_become_garments_and_undo_is_a_click_away
     let _serial = crate::ui::theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", an_empty_pack_is_drawn);
+    shell.until("the pack", an_empty_pack_is_drawn);
     let dropped = files(
         dir.path(),
         &[
@@ -86,9 +67,7 @@ fn clothes_dropped_where_the_pointer_is_become_garments_and_undo_is_a_click_away
 
     shell.drop_files(panel.center(), dropped);
 
-    until(&mut shell, "the garments", |s| {
-        shows(s, "Tops") && shows(s, "Legs")
-    });
+    shell.until("the garments", |s| shows(s, "Tops") && shows(s, "Legs"));
     for text in [
         "Male · Tops · 1 garment",
         "Male · Legs · 1 garment",
@@ -113,7 +92,7 @@ fn clothes_dropped_where_the_pointer_is_become_garments_and_undo_is_a_click_away
 
     click_on(&mut shell, "Undo add (3)");
     // The scan that reads the pack the undo wrote can come while the worker is still moving the dropped files aside, and the sources it finds half moved are rows too.
-    until(&mut shell, "the undo", |s| {
+    shell.until("the undo", |s| {
         an_empty_pack_is_drawn(s)
             && s.state.wardrobe_is_idle()
             && s.state.workbench.scan_is_current()
@@ -161,7 +140,7 @@ fn a_linked_pack_is_read_in_the_wardrobe_with_its_project_named_and_nothing_to_a
     let _serial = crate::ui::theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let (mut shell, owner) = a_shell_with_a_linked_pack(dir.path());
-    until(&mut shell, "the linked pack", |s| {
+    shell.until("the linked pack", |s| {
         shows(s, "Linked from brand.openrage-proj")
     });
 
@@ -198,7 +177,7 @@ fn a_linked_pack_is_read_in_the_wardrobe_with_its_project_named_and_nothing_to_a
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("drawn");
     let dropped = files(dir.path(), &[(&format!("{C}^lowr_000_r.ydd"), b"trousers")]);
     shell.drop_files(panel.center(), dropped);
-    until(&mut shell, "the refusal", |s| {
+    shell.until("the refusal", |s| {
         s.state.toasts.iter().any(|t| {
             t.message.contains("brand.openrage-proj") && t.message.contains("only reads it")
         })
@@ -267,11 +246,9 @@ fn the_clothing_chip_leads_through_the_dialog_to_a_wardrobe_ready_for_a_drop() {
 
     click_on(&mut shell, "Create");
     // The project is made on a worker, and opens in the frame after it has answered.
-    until(&mut shell, "the project", |s| {
-        s.state.project_path.is_some()
-    });
+    shell.until("the project", |s| s.state.project_path.is_some());
     assert_eq!(shell.state.active_workspace, Workspace::Wardrobe);
-    until(&mut shell, "the empty pack", an_empty_pack_is_drawn);
+    shell.until("the empty pack", an_empty_pack_is_drawn);
     assert!(dir.path().join("harbor/clothing/wardrobe.json").is_file());
 }
 
@@ -296,7 +273,7 @@ fn the_cloth_and_shop_sections_of_a_garment_are_drawn_with_names_and_link_and_un
     let _serial = crate::ui::theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", an_empty_pack_is_drawn);
+    shell.until("the pack", an_empty_pack_is_drawn);
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("drawn");
     let dropped = files(
         dir.path(),
@@ -307,7 +284,7 @@ fn the_cloth_and_shop_sections_of_a_garment_are_drawn_with_names_and_link_and_un
         ],
     );
     shell.drop_files(panel.center(), dropped);
-    until(&mut shell, "the garment and its shop id", |s| {
+    shell.until("the garment and its shop id", |s| {
         shows(s, "Tops")
             && s.state
                 .workbench
@@ -349,19 +326,15 @@ fn the_cloth_and_shop_sections_of_a_garment_are_drawn_with_names_and_link_and_un
     // Link cloth… opens the picker; Browse… takes a file of elsewhere, which asks before it is imported.
     crate::platform::file_dialogs::answer_next(cloth);
     click_on(&mut shell, "Link cloth…");
-    until(&mut shell, "the picker", |s| shows(s, "Choose the cloth"));
+    shell.until("the picker", |s| shows(s, "Choose the cloth"));
     click_on(&mut shell, "Browse…");
-    until(&mut shell, "the question", |s| {
-        shows(s, "Only reference it")
-    });
+    shell.until("the question", |s| shows(s, "Only reference it"));
     click_on(&mut shell, "Import into the project");
-    until(&mut shell, "the link", |s| {
-        shows(s, "Linked: cloth/jacket.yld")
-    });
+    shell.until("the link", |s| shows(s, "Linked: cloth/jacket.yld"));
     assert!(shows(&shell, "Undo cloth"), "{:?}", names(&shell));
     mute(&shell, "the Garment with a cloth linked", &mut found);
     assert!(found.is_empty(), "{found:?}");
 
     click_on(&mut shell, "Unlink cloth");
-    until(&mut shell, "the unlink", |s| shows(s, "No cloth"));
+    shell.until("the unlink", |s| shows(s, "No cloth"));
 }

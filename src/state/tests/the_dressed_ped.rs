@@ -13,7 +13,7 @@ use or_test_support::{game_roots, skip_corpus, skip_install};
 
 use crate::state::os_drop::DropTarget;
 use crate::state::tests::support::dressed_ped::{
-    first_mesh, fitted_from, staged, staged_with_levels, until, Fitted, WHAT,
+    first_mesh, fitted_from, staged, staged_with_levels, until_noted, Fitted, WHAT,
 };
 use crate::state::{AppState, Prefs};
 
@@ -73,7 +73,7 @@ fn switching_the_level_of_detail_changes_what_is_drawn_and_what_is_counted() {
     );
 
     f.state.workbench.wardrobe.dressed.lod = 1;
-    until(&mut f.state, "the medium level", |s| {
+    until_noted(&mut f.state, "the medium level", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading() && d.scene().is_some_and(|scene| scene.drawn() != high)
     });
@@ -85,7 +85,7 @@ fn switching_the_level_of_detail_changes_what_is_drawn_and_what_is_counted() {
     );
 
     f.state.workbench.wardrobe.dressed.lod = 0;
-    until(&mut f.state, "the high level again", |s| {
+    until_noted(&mut f.state, "the high level again", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading() && d.scene().is_some_and(|scene| scene.drawn() == high)
     });
@@ -116,7 +116,7 @@ fn a_replaced_model_is_drawn_without_reopening_and_its_undo_draws_the_old_one_ag
         .expect("a staged model with another mesh");
 
     f.state.replace_model(jacket.clone(), replacement);
-    until(&mut f.state, "the replaced model", |s| {
+    until_noted(&mut f.state, "the replaced model", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading()
             && d.scene().is_some_and(|scene| {
@@ -128,7 +128,7 @@ fn a_replaced_model_is_drawn_without_reopening_and_its_undo_draws_the_old_one_ag
     });
 
     f.state.undo_last_change();
-    until(&mut f.state, "the old model again", |s| {
+    until_noted(&mut f.state, "the old model again", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading()
             && d.scene().is_some_and(|scene| {
@@ -166,7 +166,7 @@ fn a_and_b_show_the_ped_without_the_pack_and_with_it() {
     f.select(&jacket);
     f.shows(1);
     f.state.workbench.wardrobe.dressed.original = true;
-    until(&mut f.state, "A", |s| {
+    until_noted(&mut f.state, "A", |s| {
         s.workbench
             .wardrobe
             .dressed
@@ -197,7 +197,7 @@ fn an_image_dropped_on_a_tile_makes_that_variations_texture_and_the_preview_show
     f.state.workbench.wardrobe.dressed.drop_tile = Some((jacket, 1));
     f.state.handle_os_drop(vec![image], DropTarget::Variant);
 
-    until(&mut f.state, "the preview to show the image", |s| {
+    until_noted(&mut f.state, "the preview to show the image", |s| {
         s.workbench.wardrobe.dressed.scene().is_some_and(|scene| {
             scene
                 .parts
@@ -243,7 +243,7 @@ fn the_ped_wears_its_own_drawables_from_the_install_in_every_slot_nothing_select
     f.state.prefs.active_game = Some(game);
     let jacket = f.jacket.clone();
     f.select(&jacket);
-    until(&mut f.state, "the install's drawables", |s| {
+    until_noted(&mut f.state, "the install's drawables", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading() && d.scene().is_some_and(|scene| scene.parts.len() > 3)
     });
@@ -321,7 +321,7 @@ fn a_turntable_batch_draws_one_picture_of_each_garment_and_no_two_pictures_are_t
         f.state
             .start_catalogue(folder.clone(), turns)
             .expect("the pack has two garments with models");
-        until(&mut f.state, "the catalogue", |s| {
+        until_noted(&mut f.state, "the catalogue", |s| {
             (s.workbench.wardrobe.dressed.catalogue.as_ref()).is_some_and(|c| c.is_finished())
         });
         let job = f.state.workbench.wardrobe.dressed.catalogue.take().unwrap();
@@ -364,7 +364,7 @@ fn each_preset_of_the_animation_is_a_clip_of_the_installs_default_movement_and_d
     f.state.prefs.active_game = Some(game);
     let jacket = f.jacket.clone();
     f.select(&jacket);
-    until(&mut f.state, "the ped's own drawables", |s| {
+    until_noted(&mut f.state, "the ped's own drawables", |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading() && d.skeleton(s.dressed_ped()).is_some()
     });
@@ -372,7 +372,7 @@ fn each_preset_of_the_animation_is_a_clip_of_the_installs_default_movement_and_d
     for (at, preset) in crate::state::workbench::PRESETS.iter().enumerate() {
         f.state.workbench.wardrobe.dressed.stop_clip();
         f.state.play_preset(at);
-        until(&mut f.state, preset.label, |s| {
+        until_noted(&mut f.state, preset.label, |s| {
             let d = &s.workbench.wardrobe.dressed;
             !d.is_animating() || d.motion.is_some() || d.clip_note.is_some()
         });
@@ -406,7 +406,7 @@ fn a_head_of_the_peds_own_that_the_menu_offers_is_drawn_and_no_file_of_it_is_mis
     f.state.prefs.active_game = Some(game);
     let jacket = f.jacket.clone();
     f.select(&jacket);
-    until(&mut f.state, "the ped with the jacket", |s| {
+    until_noted(&mut f.state, "the ped with the jacket", |s| {
         s.dressed_is_settled()
             && s.workbench
                 .wardrobe
@@ -429,7 +429,7 @@ fn a_head_of_the_peds_own_that_the_menu_offers_is_drawn_and_no_file_of_it_is_mis
             .dressed
             .base_edits
             .insert(Component::Head, BaseEdit::Drawable(n));
-        until(&mut f.state, "the head", |s| s.dressed_is_settled());
+        until_noted(&mut f.state, "the head", |s| s.dressed_is_settled());
         let notes = f.state.workbench.wardrobe.dressed.notes.join(" | ");
         assert!(
             !notes.contains("is not in the install"),

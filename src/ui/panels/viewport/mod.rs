@@ -1,7 +1,7 @@
 use glam::Vec3;
 use or_renderer::{OrbitCamera, ShadingMode};
 
-use crate::render::viewport::pick::{pick_under, select_model_under, select_under, Ray};
+use crate::render::viewport::pick::{landed_under, pick_under, Ray};
 use crate::render::viewport::GameSceneReport;
 use crate::render::RenderBridge;
 use crate::state::CameraInputs;
@@ -67,6 +67,8 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderB
             ui.ctx().request_repaint();
         }
     }
+    let (eye, basis) = bridge.camera_basis();
+    state.sim.aim(eye, basis);
     bridge.refresh_particles(state);
 
     let channels = bridge.debug_channels_available();
@@ -216,9 +218,9 @@ pub(crate) fn select_on_click(
             state.plugin_pick(pick);
         }
     } else {
-        match response.ctx.input(|i| i.modifiers.alt) {
-            true => select_model_under(state, &ray),
-            false => select_under(state, &ray),
+        let whole_model = response.ctx.input(|i| i.modifiers.alt);
+        if let Some(landed) = landed_under(state, &ray, whole_model) {
+            state.apply_pick(landed);
         }
     }
 }
@@ -704,7 +706,7 @@ pub(crate) fn draw_viewport_overlay(
         let by_key = response.has_focus()
             && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space));
         if response.double_clicked() || by_key {
-            crate::render::viewport::pick::open_picked(state);
+            state.open_picked();
         }
     }
 }

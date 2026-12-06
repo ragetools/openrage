@@ -13,6 +13,7 @@ use crate::render::bound_meshes::{
     self, capsule_extent, cylinder_extent, disc_margin, geometry_positions, header_aabb,
     header_centroid,
 };
+use crate::render::meshes::{on_model, Model};
 use crate::state::capabilities::{self, GeometryRequest};
 use crate::state::selection_lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
@@ -118,15 +119,11 @@ pub(crate) fn embedded_bound(state: &AppState) -> Option<&PhBoundAny> {
     let DocPayload::Resource(asset) = &doc.payload else {
         return None;
     };
-    match asset {
-        or_io::Asset::Drawable(d) => d.bound.as_deref(),
-        or_io::Asset::DrawableGen9(d) => d.bound.as_deref(),
-        or_io::Asset::DrawableDict(dict) => dict.entries.get(index?)?.as_deref()?.bound.as_deref(),
-        or_io::Asset::DrawableDictGen9(dict) => {
-            dict.entries.get(index?)?.as_deref()?.bound.as_deref()
-        }
-        _ => None,
-    }
+    on_model!(asset, model => match model {
+        Model::Drawable(d) => d.bound.as_deref(),
+        Model::Dict(dict) => dict.entries.get(index?)?.as_deref()?.bound.as_deref(),
+        Model::Fragment(_) => None,
+    }, else None)
 }
 
 pub fn build_lines_for_active_document(state: &AppState) -> Vec<LineVertex> {

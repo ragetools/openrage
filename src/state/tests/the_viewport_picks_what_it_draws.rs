@@ -5,9 +5,9 @@
 use glam::Vec3;
 use or_io::decl::{Gen8, Gen9};
 
-use crate::render::viewport::pick::select_under;
 use crate::state::prefs::Prefs;
 use crate::state::tests::support::animation::CLIP;
+use crate::state::tests::support::picking::select_under;
 use crate::state::tests::support::picking::{
     click_on_the_bone, click_on_the_sphere, embedding_nested_bounds, picked, previewing,
     previewing_a_triangle, ray, Held, Holder, MIDDLE_OF_THE_BONE,

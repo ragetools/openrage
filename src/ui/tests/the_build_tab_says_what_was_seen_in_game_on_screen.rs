@@ -20,7 +20,7 @@ use crate::ui::panels::guide;
 use crate::ui::panels::project::in_game::{sentence, silent, IN_STORY_MODE, LINK, ON_A_SERVER};
 use crate::ui::tests::support::builds::{a_files_project, a_part};
 use crate::ui::tests::support::front_door::{a_first_launch, click_on};
-use crate::ui::tests::support::project_screens::{until, write};
+use crate::ui::tests::support::project_screens::write;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};
 
 /// The id of the build the project of these tests declares.
@@ -48,7 +48,7 @@ fn a_map_project(dir: &Path, edition: Option<Target>) -> Shell {
         write(&folder.join("harbour_types.ytyp"), &types),
     ]);
     assert_eq!((added.added, &added.refused), (2, &Vec::new()));
-    until(&mut shell, "the plan with the map and the type file", |s| {
+    shell.until("the plan with the map and the type file", |s| {
         (s.state.workbench.resources_of(OUTPUT).first()).is_some_and(|resource| {
             [MAP, TYPES]
                 .iter()
@@ -67,7 +67,7 @@ fn written_for(shell: &mut Shell, edition: Option<Target>) {
             output.target = edition
         })
         .expect("the build takes an edition");
-    until(shell, "the plan for the edition", |s| {
+    shell.until("the plan for the edition", |s| {
         (s.state.workbench.resources_of(OUTPUT).first())
             .is_some_and(|resource| resource.plan.target == edition)
     });

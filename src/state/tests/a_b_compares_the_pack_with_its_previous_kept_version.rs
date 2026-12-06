@@ -3,7 +3,7 @@
 //!
 //! ⚠ Built from real models and textures of the corpus, as the dressed ped's own cases are; a machine without them skips, and says so.
 
-use crate::state::tests::support::dressed_ped::{fitted_from, staged, until};
+use crate::state::tests::support::dressed_ped::{fitted_from, staged, until_noted};
 
 #[test]
 fn before_wears_the_pack_as_it_was_before_its_latest_change_and_b_wears_it_as_it_is() {
@@ -25,7 +25,7 @@ fn before_wears_the_pack_as_it_was_before_its_latest_change_and_b_wears_it_as_it
 
     // The latest change takes the shoes out of the pack: B wears one garment, and the earlier version still wears both.
     f.state.remove_garments(vec![shoes]);
-    until(&mut f.state, "the removal", |s| {
+    until_noted(&mut f.state, "the removal", |s| {
         s.wardrobe_pack()
             .and_then(|p| p.read.as_ref().ok())
             .is_some_and(|read| read.wardrobe.garments.len() == 1)
@@ -40,7 +40,7 @@ fn before_wears_the_pack_as_it_was_before_its_latest_change_and_b_wears_it_as_it
     f.state.workbench.wardrobe.dressed.previous = false;
     f.shows(1);
     f.state.workbench.wardrobe.dressed.original = true;
-    until(&mut f.state, "A", |s| {
+    until_noted(&mut f.state, "A", |s| {
         s.workbench
             .wardrobe
             .dressed

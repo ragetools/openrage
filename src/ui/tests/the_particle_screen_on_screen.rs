@@ -13,29 +13,9 @@ use crate::state::SelectionKey;
 use crate::ui::dock::Workspace;
 use crate::ui::panels::registry::ids;
 use crate::ui::tests::support::front_door::{a_first_launch, a_project};
-use crate::ui::tests::support::project_screens::{centre_of, until};
+use crate::ui::tests::support::project_screens::centre_of;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 use crate::ui::tests::support::task_screens::{a_particles_shell, EFFECTS};
-
-/// Draw frames, polling what the workers left and the loads and saves the window finishes between frames, until `done`.
-fn until_finished(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
-    loop {
-        shell.state.poll_workbench();
-        shell.state.poll_load_result();
-        shell.state.poll_save_result();
-        shell.draw(Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-}
 
 /// The place of the effect `name` among the effects of a list, which is the order of the hash of the name.
 fn place_of(name: &str, all: &[&str]) -> usize {
@@ -69,9 +49,7 @@ fn a_particle_pack_opens_on_the_particle_screen_and_shows_in_content_the_strip_a
         .state
         .workspaces_offered()
         .contains(&Workspace::Particle));
-    until(&mut shell, "the pack to be counted", |s| {
-        shows(s, "0 particle files")
-    });
+    shell.until("the pack to be counted", |s| shows(s, "0 particle files"));
 }
 
 #[test]
@@ -84,7 +62,7 @@ fn the_empty_pack_says_so_and_offers_the_one_action() {
     shell.state.load_project_from(file);
     shell.state.active_workspace = Workspace::Particle;
     shell.settled();
-    until(&mut shell, "the Effects panel", |s| {
+    shell.until("the Effects panel", |s| {
         shows(s, "No particle effects in this project")
     });
     let adds = names(&shell)
@@ -123,9 +101,7 @@ fn a_window_with_no_project_has_no_effects_panel_and_a_project_that_holds_partic
     let file = a_project(dir.path(), "sparks", Template::Particles);
     shell.state.load_project_from(file);
     shell.state.active_workspace = Workspace::Particle;
-    until(&mut shell, "the arrangement for the project", |s| {
-        shows_effects(s)
-    });
+    shell.until("the arrangement for the project", |s| shows_effects(s));
 
     // The project's panels do not stay behind in the window of a person with none.
     shell.state.project_carried.container.modules.clear();
@@ -155,12 +131,16 @@ fn a_dropped_ypt_lists_its_effects_and_a_click_shows_one_of_them_in_the_particle
     // The click cooks the source if it is not cooked, and what it cooks to is what the workspace opens.
     let at = centre_of(&shell, "fx_smoke");
     shell.click(at);
-    until_finished(&mut shell, "the effect to be selected", |s| {
-        s.state
-            .active_document
-            .and_then(|id| s.state.selection.selected(id))
-            == Some(SelectionKey::YptEffect(place_of("fx_smoke", &EFFECTS)))
-    });
+    shell.until_within(
+        std::time::Duration::from_secs(60),
+        "the effect to be selected",
+        |s| {
+            s.state
+                .active_document
+                .and_then(|id| s.state.selection.selected(id))
+                == Some(SelectionKey::YptEffect(place_of("fx_smoke", &EFFECTS)))
+        },
+    );
     let source = shell
         .state
         .particles_pack()
@@ -194,12 +174,16 @@ fn an_effect_edit_is_one_step_of_undo_and_a_save_goes_into_the_source() {
     };
     let place = place_of("fx_spark", &EFFECTS);
     shell.state.show_effect(&module, &source, place);
-    until_finished(&mut shell, "the document to open on the effect", |s| {
-        s.state
-            .active_document
-            .and_then(|id| s.state.selection.selected(id))
-            == Some(SelectionKey::YptEffect(place))
-    });
+    shell.until_within(
+        std::time::Duration::from_secs(60),
+        "the document to open on the effect",
+        |s| {
+            s.state
+                .active_document
+                .and_then(|id| s.state.selection.selected(id))
+                == Some(SelectionKey::YptEffect(place))
+        },
+    );
     let doc = shell.state.active_document.unwrap();
     let rules_file = {
         let pack = shell.state.particles_pack().unwrap();
@@ -220,15 +204,19 @@ fn an_effect_edit_is_one_step_of_undo_and_a_save_goes_into_the_source() {
         "an effect taken out is one step"
     );
     assert!(shell.state.save_active_document());
-    until_finished(&mut shell, "the source to hold the edit", |_| {
-        std::fs::read_to_string(&rules_file).is_ok_and(|text| !text.contains("\"fx_spark\""))
-    });
+    shell.until_within(
+        std::time::Duration::from_secs(60),
+        "the source to hold the edit",
+        |_| std::fs::read_to_string(&rules_file).is_ok_and(|text| !text.contains("\"fx_spark\"")),
+    );
     let text = std::fs::read_to_string(&rules_file).unwrap();
     assert!(
         text.contains("fx_smoke"),
         "the other effect stayed in the source"
     );
-    until_finished(&mut shell, "the document to be saved", |s| {
-        s.state.document(doc).is_some_and(|d| d.history.at_saved())
-    });
+    shell.until_within(
+        std::time::Duration::from_secs(60),
+        "the document to be saved",
+        |s| s.state.document(doc).is_some_and(|d| d.history.at_saved()),
+    );
 }

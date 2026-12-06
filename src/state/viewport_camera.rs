@@ -6,9 +6,15 @@ use std::collections::HashMap;
 use or_renderer::OrbitCamera;
 
 use super::{AppState, DocumentId};
-use crate::render::viewport::{
-    compute_active_doc_bounds_with, compute_selection_bounds_with, selected_dictionary_entry,
-};
+
+/// What a document's camera is framed on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Framing {
+    /// Everything the active document draws, as Frame all frames it.
+    Active,
+    /// The selected model or geometry, else everything, as Frame selection frames it.
+    Selection,
+}
 
 /// What the viewport's pointer and keys asked of the camera this frame.
 #[derive(Default, Clone, Copy, Debug)]
@@ -78,13 +84,16 @@ impl AppState {
     /// another dictionary entry inside it.
     #[cfg(test)]
     pub fn step_viewport_camera(&mut self, inputs: CameraInputs) -> &OrbitCamera {
-        self.step_viewport_camera_with(inputs, None)
+        self.step_viewport_camera_with(inputs, |state, framing| {
+            crate::render::viewport::framing_bounds(state, framing, None)
+        })
     }
 
+    /// As [`AppState::step_viewport_camera`], with `bounds` the sphere a framing frames the camera on, asked only when it frames.
     pub(crate) fn step_viewport_camera_with(
         &mut self,
         inputs: CameraInputs,
-        framed_beside: Option<&[or_renderer::gta6::overrides::Part]>,
+        bounds: impl FnOnce(&AppState, Framing) -> Option<(glam::Vec3, f32)>,
     ) -> &OrbitCamera {
         // The Wardrobe dresses a ped that is no document, with a camera of its own.
         if self.active_workspace == crate::state::Workspace::Wardrobe {
@@ -120,7 +129,7 @@ impl AppState {
             inputs.apply_to(&mut self.cameras.idle);
             return &self.cameras.idle;
         };
-        let entry = selected_dictionary_entry(self, active);
+        let entry = self.selected_dictionary_entry(active);
         let reframe = inputs.frame_active
             || inputs.frame_selection
             || self
@@ -129,9 +138,9 @@ impl AppState {
                 .get(&active)
                 .is_none_or(|view| view.framed_entry != entry);
         let bounds = if inputs.frame_selection {
-            compute_selection_bounds_with(self, framed_beside)
+            bounds(self, Framing::Selection)
         } else if reframe {
-            compute_active_doc_bounds_with(self, framed_beside)
+            bounds(self, Framing::Active)
         } else {
             None
         };
@@ -152,9 +161,15 @@ impl AppState {
 }
 
 impl AppState {
+    /// The hash of the dictionary entry selected in `doc`, which its camera is framed on.
+    pub(crate) fn selected_dictionary_entry(&self, doc: DocumentId) -> Option<u32> {
+        self.document(doc)?;
+        self.selection.selected(doc)?.dict_hash()
+    }
+
     /// Put `document`'s camera at `camera`, as a cutscene's own camera moves it; it is not framed again.
     pub fn set_document_camera(&mut self, document: DocumentId, camera: OrbitCamera) {
-        let framed_entry = selected_dictionary_entry(self, document);
+        let framed_entry = self.selected_dictionary_entry(document);
         self.cameras.views.insert(
             document,
             View {

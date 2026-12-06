@@ -153,7 +153,7 @@ pub use textures::resolution::TextureResolutionReport;
 pub use textures::tiles::Tile;
 pub use textures::{DocumentTexture, TextureListing, TextureResolution, TextureSource};
 pub use toasts::{ToastType, Toasts};
-pub use viewport_camera::CameraInputs;
+pub use viewport_camera::{CameraInputs, Framing};
 pub use workspace::Workspace;
 
 use std::path::{Path, PathBuf};
