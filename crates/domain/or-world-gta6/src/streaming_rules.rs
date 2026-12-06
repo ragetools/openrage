@@ -2,6 +2,7 @@
 //! The per-level fade ranges, the category and lodtype scales, the fade base and the parent's shared fade are not known from the build, so every caller supplies them.
 
 use glam::Vec3;
+use or_world::streaming::Level;
 
 // What the core's forest and portal walk call stays in the core and is named here beside the rest.
 pub use or_world::streaming_rules::{
@@ -14,9 +15,6 @@ pub const FOCUS_JUMP_DISTANCE: f32 = 300.0;
 
 /// Fade range of a level-5 entity with a short record id, metres; read from this build.
 pub const ORPHAN_HD_FADE_RANGE: f32 = 5.0;
-
-/// Lod level an entity of level 0 with no parent takes; read from this build (the names HD and orphan HD are GTA V's, assumed).
-pub const ORPHAN_HD_LEVEL: u8 = 5;
 
 /// Record ids below this take the level-5 fade range; read from this build.
 pub const ORPHAN_HD_SHORT_ID_LIMIT: u16 = 0x15;
@@ -189,10 +187,10 @@ pub fn search_skips(word: u16) -> bool {
     (word & 0x180) == 0x80
 }
 
-/// The lod level an entity takes: an entity of level 0 with no parent becomes level 5.
+/// The lod level an entity takes: an entity of level 0 with no parent becomes level 5; read from this build (the names HD and orphan HD are GTA V's, assumed).
 pub fn resolved_lod_level(def_level: u8, has_parent: bool) -> u8 {
-    if def_level == 0 && !has_parent {
-        ORPHAN_HD_LEVEL
+    if def_level == Level::Hd as u8 && !has_parent {
+        Level::OrphanHd as u8
     } else {
         def_level
     }
@@ -254,7 +252,7 @@ pub fn fade_start(lod_distance: f32, fade_base: f32, scale: f32) -> f32 {
 
 /// The fade range, metres: 5 for a level-5 record with an id under 0x15, else the caller's per-level range.
 pub fn fade_range(lod_level: u8, record_id: u16, level_range: f32) -> f32 {
-    if lod_level == ORPHAN_HD_LEVEL && record_id < ORPHAN_HD_SHORT_ID_LIMIT {
+    if lod_level == Level::OrphanHd as u8 && record_id < ORPHAN_HD_SHORT_ID_LIMIT {
         ORPHAN_HD_FADE_RANGE
     } else {
         level_range
@@ -339,8 +337,8 @@ pub fn request_band(
             BAND_IN_VIEW_HIDDEN
         }
     } else if (draw_word & DRAW_LOW_DETAIL_BITS) == DRAW_LOW_DETAIL_BITS
-        && lod_level != 0
-        && lod_level != ORPHAN_HD_LEVEL
+        && lod_level != Level::Hd as u8
+        && lod_level != Level::OrphanHd as u8
     {
         BAND_LOW_DETAIL
     } else if (draw_word & DRAW_INTERIOR_BIT) != 0 {

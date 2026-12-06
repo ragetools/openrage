@@ -3132,6 +3132,7 @@ dependencies = [
  "or-wardrobe",
  "or-weapons",
  "tempfile",
+ "thiserror 2.0.18",
 ]
 
 [[package]]

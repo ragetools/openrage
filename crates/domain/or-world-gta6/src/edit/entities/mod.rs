@@ -23,11 +23,9 @@ use or_io::gta6::map::links::{self, Links};
 use or_io::gta6::map::{self, Aabb, Archetype, ArchetypeClass, Entity, MapBody, MapData};
 use or_io::meta::binary::rbm::gta6::read_model;
 use or_io::meta::binary::rbm::schema::RbmModel;
+use or_world::streaming::Level;
 use or_world::transform::{placed_corners, scale_of};
 
-/// `LODTYPES_DEPTH_HD` and `LODTYPES_DEPTH_ORPHANHD`.
-const HD: u8 = 0;
-const ORPHAN_HD: u8 = 5;
 /// `CMapData`'s `entities`, and its `streamingExtentsMin` and `entitiesExtentsMin`, each max 16
 /// bytes after its min, at the offsets the map reader checks every body's class table for.
 const ENTITIES: usize = 0xD0;
@@ -76,6 +74,14 @@ pub enum EditEntitiesError {
     RecordPointer(usize),
     #[error("block {block} holds no {len} bytes at {at:#X}")]
     BlockOutOfBounds { block: u32, len: usize, at: usize },
+    #[error("'{0}' is not a 32-bit archetype name")]
+    NotAnArchetypeName(String),
+    #[error("the archetype {0:#010X} is in no map types body of the archive and no entity of the map names it, so the 64-bit word an entity names it by is not known: give its name as text")]
+    UnknownArchetypeWord(u32),
+    #[error("the archetype's name is empty")]
+    EmptyArchetypeName,
+    #[error("the map places no CEntityDef to start a new entity from: an entity is added as a copy of a record the map holds")]
+    NoTemplateEntity,
 }
 
 /// The archetypes the map types bodies at hand state, by the word an entity names each by.
@@ -167,7 +173,7 @@ pub fn gta6_entity_edit(
                 let count = first.entities.len();
                 let source = (first.entities.get(k))
                     .ok_or(EditEntitiesError::EntityOutOfRange { index: k, count })?;
-                let alone = *orphan || !matches!(source.lod_level, HD | ORPHAN_HD);
+                let alone = *orphan || !hd_or_orphan(source.lod_level);
                 let in_map = match alone {
                     true => None,
                     false => in_map_parent(&m, k)?,
@@ -480,28 +486,39 @@ fn put(
     Ok(())
 }
 
+/// Whether a map's lod level `raw` is HD or orphan HD (`LODTYPES_DEPTH_HD`, `LODTYPES_DEPTH_ORPHANHD`).
+// Not `Level::from_raw`, which reads a number past the last level as an orphan.
+fn hd_or_orphan(raw: u8) -> bool {
+    raw == Level::Hd as u8 || raw == Level::OrphanHd as u8
+}
+
 /// The archetype `typed` names: its 32-bit name, the word an entity names it by, and whether `archetypes` states it.
 // Text is hashed, and a `0x` name is looked up.
 pub fn archetype_named(
     typed: &str,
     m: &MapData,
     archetypes: &Gta6Archetypes,
-) -> Result<(u32, u64, bool), String> {
+) -> Result<(u32, u64, bool), EditEntitiesError> {
     let stated = |word: u64| archetypes.contains_key(&word);
     if let Some(hex) = typed
         .strip_prefix("0x")
         .or_else(|| typed.strip_prefix("0X"))
     {
         let name = u32::from_str_radix(hex, 16)
-            .map_err(|_| format!("'{typed}' is not a 32-bit archetype name"))?;
-        let word = (archetypes.values().find(|a| a.name == name).map(|a| a.name_word))
-            .or_else(|| (m.entities.iter().find(|e| e.archetype_name == name)).map(|e| e.archetype_word))
-            .ok_or_else(|| format!("the archetype {name:#010X} is in no map types body of the archive and no entity of the map names it, so the 64-bit word an entity names it by is not known: give its name as text"))?;
+            .map_err(|_| EditEntitiesError::NotAnArchetypeName(typed.to_owned()))?;
+        let word = (archetypes
+            .values()
+            .find(|a| a.name == name)
+            .map(|a| a.name_word))
+        .or_else(|| {
+            (m.entities.iter().find(|e| e.archetype_name == name)).map(|e| e.archetype_word)
+        })
+        .ok_or(EditEntitiesError::UnknownArchetypeWord(name))?;
         return Ok((name, word, stated(word)));
     }
     let text = typed.trim().to_ascii_lowercase();
     if text.is_empty() {
-        return Err("the archetype's name is empty".to_string());
+        return Err(EditEntitiesError::EmptyArchetypeName);
     }
     let word = name_hash64(text.as_bytes());
     Ok((name_hash32(text.as_bytes()), word, stated(word)))
@@ -510,12 +527,14 @@ pub fn archetype_named(
 /// The entity whose record a new one of the archetype `word` starts from.
 // The first that is no interior and places that archetype, else the first HD or ORPHANHD one, else
 // the first that is no interior.
-pub fn template(m: &MapData, word: u64) -> Result<usize, String> {
+pub fn template(m: &MapData, word: u64) -> Result<usize, EditEntitiesError> {
     let entities = &m.entities;
-    (entities.iter().position(|e| !e.interior && e.archetype_word == word))
-        .or_else(|| (entities.iter()).position(|e| !e.interior && matches!(e.lod_level, 0 | 5)))
-        .or_else(|| entities.iter().position(|e| !e.interior))
-        .ok_or_else(|| "the map places no CEntityDef to start a new entity from: an entity is added as a copy of a record the map holds".to_string())
+    (entities
+        .iter()
+        .position(|e| !e.interior && e.archetype_word == word))
+    .or_else(|| (entities.iter()).position(|e| !e.interior && hd_or_orphan(e.lod_level)))
+    .or_else(|| entities.iter().position(|e| !e.interior))
+    .ok_or(EditEntitiesError::NoTemplateEntity)
 }
 
 #[cfg(any(test, feature = "made-up"))]
