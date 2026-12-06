@@ -19,8 +19,8 @@ use or_project::{
     Cooked, Diff, Loss, Memory, MetadataCount, ModuleKind, NameCheck, Plan, Reproducible, Target,
     Watch,
 };
-use or_wardrobe::sizes::Sizes;
-use or_wardrobe::verify::Check;
+use or_wardrobe::build::sizes::Sizes;
+use or_wardrobe::build::verify::Check;
 use or_wardrobe::Depth;
 
 use super::build_cooker::{build_cook, source_folders};
@@ -568,7 +568,7 @@ fn one(job: &Job, id: &str, (step, watch): (&AtomicU8, &Watch)) -> LastBuild {
 
 /// Freeze the drawables of each clothing content the build `id` shipped, now that it went through, and say what that did.
 fn frozen(job: &Job, id: &str) -> Vec<String> {
-    use or_wardrobe::freeze::{keep_for, Kept};
+    use or_wardrobe::build::freeze::{keep_for, Kept};
     keep_for(&job.container, &job.folder, id)
         .into_iter()
         .filter_map(|(module, kept)| {
@@ -621,7 +621,8 @@ fn pack_checks(
             }
             let checks = match or_project::built_files(plan, resource) {
                 Ok(files) => {
-                    or_wardrobe::verify::verify_files(&wardrobe, &planned, files.as_ref()).checks
+                    or_wardrobe::build::verify::verify_files(&wardrobe, &planned, files.as_ref())
+                        .checks
                 }
                 Err(why) => vec![Check {
                     name: "build".to_string(),
@@ -633,7 +634,7 @@ fn pack_checks(
             let cooked = as_the_pack_names(cooked, &planned);
             weighed.push((
                 module.id.clone(),
-                or_wardrobe::sizes::sizes(&wardrobe, &planned, &cooked),
+                or_wardrobe::build::sizes::sizes(&wardrobe, &planned, &cooked),
             ));
         }
     }

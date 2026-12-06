@@ -18,11 +18,11 @@ use or_io::meta::{
 };
 use or_project::{BuiltFiles, Folder};
 
-use crate::layout;
-use crate::metadata::hashed;
+use crate::build::layout;
+use crate::build::metadata::hashed;
+use crate::build::plan::{place_name, Planned};
 use crate::model::names::{Ped, Slot};
 use crate::model::Wardrobe;
-use crate::plan::{place_name, Planned};
 use crate::shop;
 
 pub use or_project::content::check::{Check, Verification};
@@ -34,7 +34,7 @@ pub fn verify(wardrobe: &Wardrobe, planned: &Planned, resource: &Path) -> Verifi
 
 /// Read the files of the build of `planned`, wherever the build keeps them, against `wardrobe`.
 ///
-/// ⚠ `wardrobe` is the pack as the build wrote it ([`crate::plan::planned_for`] returns it), and the paths are the ones `planned` states.
+/// ⚠ `wardrobe` is the pack as the build wrote it ([`crate::build::plan::planned_for`] returns it), and the paths are the ones `planned` states.
 pub fn verify_files(
     wardrobe: &Wardrobe,
     planned: &Planned,

@@ -16,7 +16,7 @@ use std::path::Path;
 use or_project::content::facts::Facts;
 use serde::Serialize;
 
-use crate::alloc::allocate;
+use crate::build::alloc::allocate;
 use crate::edit::{garment_mut, remedy, write_with_revision, Copying, Error, Revision, Watch};
 use crate::intake::facts::{inspect, Depth};
 use crate::intake::Scratch;

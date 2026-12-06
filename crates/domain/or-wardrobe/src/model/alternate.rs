@@ -18,10 +18,10 @@ use or_io::meta::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::alloc::Allocation;
+use crate::build::alloc::Allocation;
+use crate::build::metadata::{hashed, text_of};
 use crate::edit::Error;
 use crate::intake::import::LeftOut;
-use crate::metadata::{hashed, text_of};
 use crate::model::names::{Component, Ped, Prop, Slot};
 use crate::model::{new_id, Wardrobe};
 

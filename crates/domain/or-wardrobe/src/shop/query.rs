@@ -12,7 +12,7 @@ use std::str::FromStr;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::alloc::Allocation;
+use crate::build::alloc::Allocation;
 use crate::edit::Error;
 use crate::intake::facts::{is_source, stays_inside, Facts};
 use crate::intake::follow::{follow, Led};

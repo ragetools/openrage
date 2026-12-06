@@ -10,7 +10,7 @@ use common::{drawables_source, garment, project, put_bytes, snapshot, ytd, JBIB,
 use or_project::reference::Reference;
 use or_project::{build_all, BatchBuilt, BuildOptions, Cook};
 use or_source::sample::drawable_dictionary_with_levels as drawable_dictionary;
-use or_wardrobe::sizes::{dependencies, sizes, Leads};
+use or_wardrobe::build::sizes::{dependencies, sizes, Leads};
 use or_wardrobe::{inspect, planned, plans, Depth, Ped, Wardrobe};
 
 fn bytes(vertices: usize, tag: f32) -> Vec<u8> {
@@ -169,7 +169,7 @@ fn the_size_map_totals_the_files_of_the_plan_and_of_the_build_that_wrote_them() 
         "the cook came out at another size than the payload the plan counted"
     );
     let size_after = sizes(&w, &pack_plan, &built.cooked);
-    let trousers = |s: &or_wardrobe::sizes::Sizes| weight(&s.garments, "Chinos").unwrap().1;
+    let trousers = |s: &or_wardrobe::build::sizes::Sizes| weight(&s.garments, "Chinos").unwrap().1;
     let payload = pack_plan
         .contribution
         .files

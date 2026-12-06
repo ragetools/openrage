@@ -1,7 +1,7 @@
 //! What a garment is found by: the words a search of the list reads, which a person remembers it by.
 
-use crate::alloc::Allocation;
-use crate::layout;
+use crate::build::alloc::Allocation;
+use crate::build::layout;
 use crate::model::rules::name_of;
 use crate::model::Wardrobe;
 

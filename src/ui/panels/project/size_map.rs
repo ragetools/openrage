@@ -7,7 +7,7 @@
 
 use or_project::sizes::{by_content, Weight};
 use or_project::{Diff, Output};
-use or_wardrobe::sizes::{Leads, Sizes};
+use or_wardrobe::build::sizes::{Leads, Sizes};
 
 use super::size;
 use crate::state::front_door::counted;

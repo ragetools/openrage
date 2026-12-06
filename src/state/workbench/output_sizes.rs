@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use or_project::{Container, ModuleKind, Output};
-use or_wardrobe::sizes::Sizes;
+use or_wardrobe::build::sizes::Sizes;
 use or_wardrobe::Depth;
 
 use super::wardrobe::Pack;
@@ -32,7 +32,7 @@ pub(super) fn of_output(
                 false => {
                     let (wardrobe, planned) =
                         or_wardrobe::planned_for(folder, module, Depth::Measure, output).ok()?;
-                    or_wardrobe::sizes::sizes(&wardrobe, &planned, &[])
+                    or_wardrobe::build::sizes::sizes(&wardrobe, &planned, &[])
                 }
             };
             Some((module.id.clone(), sizes))

@@ -15,7 +15,7 @@ use or_io::container::rpf::{NoOpCryptoProvider, RpfArchive};
 use or_project::{build_all, built_files, Container, Module, Output, OutputKind, Plan, Project};
 use or_title::dlc::ContentXml;
 use or_title::oiv::PackageReader;
-use or_wardrobe::verify::verify_files;
+use or_wardrobe::build::verify::verify_files;
 use or_wardrobe::{planned_for, plans, Depth, Expression, Ped, Wardrobe};
 
 const MALE: &str = "mp_m_freemode_01_mp_m_demo";

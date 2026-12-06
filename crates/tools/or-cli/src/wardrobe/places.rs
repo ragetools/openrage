@@ -4,7 +4,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use or_project::{Plan, Project};
-use or_wardrobe::freeze::{self, Kept};
+use or_wardrobe::build::freeze::{self, Kept};
 use or_wardrobe::{allocate, model::dummies, Ped, Slot, Wardrobe};
 
 use crate::project::{parse, Failure};

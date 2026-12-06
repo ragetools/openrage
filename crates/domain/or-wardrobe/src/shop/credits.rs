@@ -173,7 +173,7 @@ pub fn state_for(
 pub(crate) fn contribute(
     wardrobe: &Wardrobe,
     folder: &Path,
-    build: &crate::plan::Build,
+    build: &crate::build::plan::Build,
     contribution: &mut or_project::Contribution,
 ) {
     if !build.options.credits {

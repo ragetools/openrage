@@ -708,7 +708,7 @@ fn switching(ctx: &egui::Context, state: &mut AppState) {
 mod tests {
     use std::path::Path;
 
-    use or_wardrobe::{layout, Component, Ped, Skin, Slot};
+    use or_wardrobe::{build::layout, Component, Ped, Skin, Slot};
 
     fn put(folder: &Path, rel: &str, body: &[u8]) {
         let path = folder.join(rel);

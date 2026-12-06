@@ -10,9 +10,9 @@ use std::path::Path;
 
 use common::{garment, JBIB, P_HEAD};
 use or_project::Origin;
+use or_wardrobe::build::options::Options;
 use or_wardrobe::model::alternate::{self, Asset};
 use or_wardrobe::model::firstperson;
-use or_wardrobe::options::Options;
 use or_wardrobe::{
     inspect, intake::import, plan, plan_for, Build, Component, Depth, Ped, Planned, Slot, Wardrobe,
 };
@@ -122,7 +122,7 @@ fn an_import_makes_the_sets_and_the_number_again_and_a_garment_taken_out_leaves_
         std::fs::write(folder.join(&model), b"model").unwrap();
         for (i, _) in garment.alternates.iter().enumerate() {
             std::fs::write(
-                folder.join(or_wardrobe::layout::alternate_name(&model, i + 1)),
+                folder.join(or_wardrobe::build::layout::alternate_name(&model, i + 1)),
                 b"alternate",
             )
             .unwrap();

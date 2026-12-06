@@ -53,10 +53,10 @@ pub struct Wardrobe {
     /// What the project changed of the rules the pack is held to: the edition it is built for, and for a rule that can change, whether it is on, how serious it is and where its limit stands.
     #[serde(default, skip_serializing_if = "Settings::is_default")]
     pub rules: Settings,
-    /// The drawables the last build shipped, read from `wardrobe.lock.json` beside this file and never written with it ([`crate::freeze`]).
+    /// The drawables the last build shipped, read from `wardrobe.lock.json` beside this file and never written with it ([`crate::build::freeze`]).
     #[serde(skip)]
     #[schemars(skip)]
-    pub lock: Option<crate::freeze::Lock>,
+    pub lock: Option<crate::build::freeze::Lock>,
 }
 
 /// How the pack's shop metadata is written, and what an import kept of a shop's own.
@@ -378,7 +378,7 @@ impl Wardrobe {
     pub fn read(folder: &Path) -> Result<Self, Error> {
         let mut found = or_project::content::folder::read_model(folder, FILE, Self::from_json)?;
         // ⚠ A lock that does not read freezes nothing and is said in the log: the next build that goes through writes it again.
-        found.lock = crate::freeze::read(folder).unwrap_or_else(|why| {
+        found.lock = crate::build::freeze::read(folder).unwrap_or_else(|why| {
             tracing::warn!(%why, folder = %folder.display(), "the lock of the pack does not read");
             None
         });

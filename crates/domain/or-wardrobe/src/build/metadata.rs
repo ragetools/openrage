@@ -15,8 +15,8 @@ use or_io::meta::{
     CPedPropTexData, CPedVariationInfo,
 };
 
-use crate::alloc::{Allocation, Placed};
-use crate::layout;
+use crate::build::alloc::{Allocation, Placed};
+use crate::build::layout;
 use crate::model::mask;
 use crate::model::names::{Component, Ped, Prop, Skin, Slot};
 use crate::model::{Expression, Garment, Meta, Variation, Wardrobe};

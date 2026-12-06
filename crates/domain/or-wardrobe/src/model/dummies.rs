@@ -8,7 +8,7 @@
 //! Every function here changes a pack that is in memory and nothing else; the screen that calls it keeps what it
 //! changed as one step of Undo.
 
-use crate::alloc::{allocate, Allocation, Placed};
+use crate::build::alloc::{allocate, Allocation, Placed};
 use crate::edit::Error;
 use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};

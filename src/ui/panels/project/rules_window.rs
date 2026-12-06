@@ -237,7 +237,7 @@ fn replacing(ui: &mut egui::Ui, state: &AppState, draft: &mut Settings) {
         .default_open(!draft.replace.is_empty())
         .show(ui, |ui| {
             ui.label(
-                egui::RichText::new(tr!("A replacement is for a FiveM resource. It writes the files under the game's names and none of the metadata, so each garment is pinned at the drawable it replaces. {unverified}.", unverified = or_wardrobe::replace_mode::UNVERIFIED))
+                egui::RichText::new(tr!("A replacement is for a FiveM resource. It writes the files under the game's names and none of the metadata, so each garment is pinned at the drawable it replaces. {unverified}.", unverified = or_wardrobe::build::replace_mode::UNVERIFIED))
                 .small()
                 .color(theme::TEXT_SECONDARY),
             );

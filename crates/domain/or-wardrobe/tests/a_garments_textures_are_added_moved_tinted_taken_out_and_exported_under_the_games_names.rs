@@ -8,7 +8,7 @@ use std::path::Path;
 use common::{garment, put_bytes, JBIB};
 use or_project::Origin;
 use or_wardrobe::edit::add_clothes;
-use or_wardrobe::{export, inspect, layout, plan, variations, Depth, Ped, Wardrobe};
+use or_wardrobe::{build::export, build::layout, inspect, plan, variations, Depth, Ped, Wardrobe};
 
 fn read(folder: &Path, rel: &str) -> Vec<u8> {
     std::fs::read(folder.join(rel)).unwrap()

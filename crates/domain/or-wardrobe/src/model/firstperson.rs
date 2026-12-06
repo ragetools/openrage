@@ -11,10 +11,10 @@
 use or_io::meta::instance::HashedString;
 use or_io::meta::{FirstPersonAlternate, FirstPersonAlternateData};
 
-use crate::alloc::Allocation;
+use crate::build::alloc::Allocation;
+use crate::build::metadata::hashed;
 use crate::edit::Error;
 use crate::intake::import::LeftOut;
-use crate::metadata::hashed;
 use crate::model::mask::{self, Property};
 use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
@@ -158,7 +158,7 @@ pub fn apply(
                 path: shown.to_string(),
                 why: format!(
                     "a first person alternate for {}, which is no drawable of the pack",
-                    crate::metadata::text_of(&entry.asset_name)
+                    crate::build::metadata::text_of(&entry.asset_name)
                 ),
             }),
         }

@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::alloc::Allocation;
+use crate::build::alloc::Allocation;
 use crate::intake::facts::Facts;
 use crate::intake::measure::Measure;
 use crate::model::names::{Ped, Slot};

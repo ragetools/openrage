@@ -544,7 +544,11 @@ impl Workbench {
     }
 
     /// What the files of the clothing content `module` weigh by garment and slot, as the options of the build `output` plan them.
-    pub fn sizes_of(&self, output: &str, module: &str) -> Option<&or_wardrobe::sizes::Sizes> {
+    pub fn sizes_of(
+        &self,
+        output: &str,
+        module: &str,
+    ) -> Option<&or_wardrobe::build::sizes::Sizes> {
         let planned =
             (self.scan.as_ref()?.plans.iter()).find(|planned| planned.output == output)?;
         (planned.sizes.iter())

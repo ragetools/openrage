@@ -6,11 +6,11 @@
 
 use or_project::Contribution;
 
-use crate::alloc::Allocation;
-use crate::layout;
+use crate::build::alloc::Allocation;
+use crate::build::layout;
+use crate::build::plan::Build;
 use crate::model::names::Ped;
 use crate::model::Wardrobe;
-use crate::plan::Build;
 
 /// What a screen and a report say beside any replacement.
 pub const UNVERIFIED: &str =

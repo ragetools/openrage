@@ -20,15 +20,15 @@ use or_project::{
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use crate::alloc::{allocate, Allocation, Placed};
+use crate::build::alloc::{allocate, Allocation, Placed};
+use crate::build::layout::{self, Paths};
+use crate::build::metadata;
+use crate::build::options::{DumpKind, Options};
 use crate::intake::facts::{inspect, Depth, Fact, Facts};
 use crate::intake::follow::Led;
-use crate::layout::{self, Paths};
-use crate::metadata;
 use crate::model::names::Ped;
 use crate::model::rules::{check, Finding};
 use crate::model::{self, Garment, Wardrobe};
-use crate::options::{DumpKind, Options};
 use crate::shop;
 
 /// The kind of name the game resolves once that a pack's collections are.
@@ -111,7 +111,7 @@ pub struct Planned {
     /// Each file of the contribution that a garment's own files make, by its path, with the index of the garment: what a size map ranks by.
     pub owners: Vec<(String, usize)>,
     /// The files and sources the garments name, once each, and where each leads.
-    pub dependencies: Vec<crate::sizes::Dependency>,
+    pub dependencies: Vec<crate::build::sizes::Dependency>,
     pub documents: Documents,
     /// How the build it was planned for writes the files, which a verifier reads them back by.
     pub build: Build,
@@ -242,7 +242,7 @@ pub fn plan_for(
             .extend((contribution.files[first..].iter()).map(|f| (f.path.clone(), placed.garment)));
     }
     carry_shop_files(wardrobe, facts, folder, build, &mut contribution);
-    crate::replace_mode::note(wardrobe, &allocation, build, &mut contribution);
+    crate::build::replace_mode::note(wardrobe, &allocation, build, &mut contribution);
 
     // ⚠ The files of a game collection are the game's own numbers, and the game's metadata states them: only the garments that add a collection of their own get metadata.
     let written = Allocation {
@@ -402,7 +402,7 @@ pub fn plan_for(
         },
         Figure {
             name: "clothing_outfit_memory".to_string(),
-            amount: crate::outfit::heaviest_bytes(wardrobe, &allocation, facts),
+            amount: crate::build::outfit::heaviest_bytes(wardrobe, &allocation, facts),
         },
     ];
     contribution.figures.extend(meter(
@@ -417,7 +417,7 @@ pub fn plan_for(
         .map(|p| item(wardrobe, p, facts))
         .collect();
     let counts = crate::shop::query::counts_of(wardrobe, facts, folder);
-    let dependencies = crate::sizes::dependencies(wardrobe, folder, facts);
+    let dependencies = crate::build::sizes::dependencies(wardrobe, folder, facts);
     Planned {
         contribution,
         allocation,

@@ -9,10 +9,10 @@ use std::path::Path;
 
 use common::{garment, put_bytes, ydd, ytd, JBIB};
 use or_project::OutputKind;
-use or_wardrobe::layout::Paths;
-use or_wardrobe::options::Options;
-use or_wardrobe::plan::Build;
-use or_wardrobe::{freeze, inspect, plan_for, Depth, Ped, Planned, Wardrobe};
+use or_wardrobe::build::layout::Paths;
+use or_wardrobe::build::options::Options;
+use or_wardrobe::build::plan::Build;
+use or_wardrobe::{build::freeze, inspect, plan_for, Depth, Ped, Planned, Wardrobe};
 
 fn pack(folder: &Path) -> Wardrobe {
     let mut w = Wardrobe::new("tagged");

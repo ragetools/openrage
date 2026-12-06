@@ -279,7 +279,7 @@ fn models_of(r: &mut Report, g: &Garment, who: &str, models: &[(String, Measure)
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alloc::allocate;
+    use crate::build::alloc::allocate;
     use crate::intake::facts::Fact;
     use crate::intake::measure::TextureFormat;
     use crate::model::names::{Component, Ped, Skin, Slot};

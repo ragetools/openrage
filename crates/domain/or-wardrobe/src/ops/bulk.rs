@@ -116,7 +116,7 @@ pub fn ids_of(folder: &Path, text: &str) -> Result<Vec<String>, Error> {
     let query = Query::parse(text)?;
     let wardrobe = Wardrobe::read(folder)?;
     let facts = inspect(folder, &wardrobe, Depth::Measure);
-    let planned = crate::plan::plan(&wardrobe, &facts, "wardrobe", folder);
+    let planned = crate::build::plan::plan(&wardrobe, &facts, "wardrobe", folder);
     let subject = crate::shop::query::Subject::new(
         &wardrobe,
         &planned.allocation,

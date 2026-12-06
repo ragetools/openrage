@@ -5,8 +5,8 @@
 
 use or_io::meta::{CCreatureMetaData, CPedVariationInfo};
 
+use crate::build::metadata::hashed;
 use crate::edit::Error;
-use crate::metadata::hashed;
 use crate::model::audio::{self, AudioIdSlot};
 use crate::model::flags::{self, Flag};
 use crate::model::hair;

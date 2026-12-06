@@ -12,7 +12,7 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::alloc::{Allocation, Placed};
+use crate::build::alloc::{Allocation, Placed};
 use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
 
@@ -184,7 +184,7 @@ pub fn keep(folder: &Path) -> Result<Kept, crate::model::Error> {
         thaw(folder)?;
         return Ok(Kept::Off);
     }
-    let allocation = crate::alloc::allocate(&wardrobe);
+    let allocation = crate::build::alloc::allocate(&wardrobe);
     let lock = Lock::of(&wardrobe, &allocation);
     if lock.places.is_empty() {
         return Ok(Kept::Off);
@@ -220,7 +220,7 @@ pub fn keep_for(
         .filter(|m| m.kind == or_project::ModuleKind::Clothing && !m.is_link())
         .filter(|m| declared.take.contains(&m.id))
         .map(|module| {
-            let kept = crate::plan::module_folder(project_folder, module)
+            let kept = crate::build::plan::module_folder(project_folder, module)
                 .map_err(|e| crate::model::Error::Io {
                     path: module.id.clone(),
                     source: std::io::Error::other(e.to_string()),

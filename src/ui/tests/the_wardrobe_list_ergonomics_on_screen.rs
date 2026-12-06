@@ -8,7 +8,7 @@
 use std::path::{Path, PathBuf};
 
 use or_wardrobe::edit::Edit;
-use or_wardrobe::{layout, Ped, Skin};
+use or_wardrobe::{build::layout, Ped, Skin};
 
 use crate::ui::commands::Action;
 use crate::ui::dock::Workspace;

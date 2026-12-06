@@ -6,12 +6,12 @@
 
 use std::path::Path;
 
-use crate::alloc::{allocate, Allocation};
+use crate::build::alloc::{allocate, Allocation};
+use crate::build::layout;
 use crate::edit::Error;
 use crate::intake::facts::{digest, stays_inside};
 use crate::intake::follow::{follow, Led};
 use crate::intake::import::LeftOut;
-use crate::layout;
 use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
 

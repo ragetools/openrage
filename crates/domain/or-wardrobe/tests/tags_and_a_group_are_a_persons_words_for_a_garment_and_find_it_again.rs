@@ -4,8 +4,8 @@
 
 use or_wardrobe::edit::{apply, apply_all, Edit};
 use or_wardrobe::{
-    allocate, intake::facts::named_paths, layout, plan, shop::search, Component, Facts, Garment,
-    Ped, Skin, Slot, Variation, Wardrobe,
+    allocate, build::layout, intake::facts::named_paths, plan, shop::search, Component, Facts,
+    Garment, Ped, Skin, Slot, Variation, Wardrobe,
 };
 
 const JBIB: Slot = Slot::Component(Component::Jbib);

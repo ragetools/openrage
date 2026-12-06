@@ -13,11 +13,11 @@ use or_project::content::folder::start_folder;
 use or_project::content::{Content, ContentError};
 use or_project::{Contribution, Module, ModuleKind, Origin, Output};
 
+use crate::build::plan::{plan, WHAT};
 use crate::intake::facts::{inspect, Depth};
 use crate::intake::import::{self, Options};
 use crate::model::names;
 use crate::model::{Wardrobe, FILE};
-use crate::plan::{plan, WHAT};
 
 /// The id of the clothing content an adoption makes.
 const ID: &str = "clothing";
@@ -208,7 +208,7 @@ pub fn start_module(
 
 impl Content for Clothing {
     fn contribution(&self, project_folder: &Path, module: &Module) -> Contribution {
-        crate::plan::contribution(project_folder, module)
+        crate::build::plan::contribution(project_folder, module)
     }
 
     fn contribution_for(
@@ -217,7 +217,7 @@ impl Content for Clothing {
         module: &Module,
         output: &Output,
     ) -> Contribution {
-        crate::plan::contribution_for(project_folder, module, output)
+        crate::build::plan::contribution_for(project_folder, module, output)
     }
 
     fn start(

@@ -63,9 +63,9 @@ pub struct PackRead {
     /// What the files say of each garment that a query asks of, in the pack's order.
     pub counts: Vec<or_wardrobe::shop::query::Counts>,
     /// What the files the plan writes for the pack come to, by garment and by slot.
-    pub sizes: or_wardrobe::sizes::Sizes,
+    pub sizes: or_wardrobe::build::sizes::Sizes,
     /// The files and sources the garments name, once each, with where each leads.
-    pub dependencies: Vec<or_wardrobe::sizes::Dependency>,
+    pub dependencies: Vec<or_wardrobe::build::sizes::Dependency>,
 }
 
 /// Read and plan every clothing content of `container`, as the engine does for a build.
@@ -87,7 +87,7 @@ pub(super) fn read_packs(container: &Container, folder: &Path) -> (Vec<Pack>, Ve
                 if !module.is_link() {
                     or_wardrobe::intake::cache::save(&at);
                 }
-                let sizes = or_wardrobe::sizes::sizes(&wardrobe, &planned, &[]);
+                let sizes = or_wardrobe::build::sizes::sizes(&wardrobe, &planned, &[]);
                 let Planned {
                     contribution,
                     allocation,

@@ -258,7 +258,7 @@ fn the_hair_is_driven_the_way_the_module_states_it(docs: &Staged) {
 }
 
 fn the_audio_presets_are_the_ids_stated_most(docs: &Staged) {
-    let none = or_wardrobe::metadata::hashed("NONE").hash;
+    let none = or_wardrobe::build::metadata::hashed("NONE").hash;
     let mut by_slot: Slots = BTreeMap::new();
     for (_, info) in &docs.variations {
         for i in &info.comp_infos {

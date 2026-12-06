@@ -10,7 +10,7 @@ use std::path::Path;
 use common::{drawables_source, garment, put_bytes, snapshot, ydd, ytd, FEET, JBIB, LOWR};
 use or_wardrobe::intake::pack_package::{export, import, HEADER};
 use or_wardrobe::shop::query::save;
-use or_wardrobe::{freeze, Garment, Ped, Variation, Wardrobe};
+use or_wardrobe::{build::freeze, Garment, Ped, Variation, Wardrobe};
 use zip::write::SimpleFileOptions;
 use zip::ZipWriter;
 

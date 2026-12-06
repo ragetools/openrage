@@ -285,7 +285,7 @@ pub fn sizes_of(args: &[String]) -> Result<ExitCode, Failure> {
         let (wardrobe, planned) =
             or_wardrobe::planned_with_model(&project.folder(), module, Depth::Measure)
                 .map_err(|e| Run(format!("content `{id}`: {e}")))?;
-        let sizes = or_wardrobe::sizes::sizes(&wardrobe, &planned, &[]);
+        let sizes = or_wardrobe::build::sizes::sizes(&wardrobe, &planned, &[]);
         if on.contains(&"--json") {
             let row = |w: &or_project::sizes::Weight| json!({ "name": w.name, "files": w.files, "bytes": w.bytes });
             reports.push(json!({

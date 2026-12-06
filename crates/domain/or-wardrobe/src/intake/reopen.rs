@@ -15,7 +15,7 @@ use or_project::adopt::{Adoption, Unplaced};
 use or_project::built::{unpack, BuiltError, BuiltKind};
 use or_project::{Container, Module, Output, OutputKind, Project, PROJECT_EXTENSION};
 
-use crate::alloc::allocate;
+use crate::build::alloc::allocate;
 use crate::edit::{Copying, Error as EditError, Source, Watch};
 use crate::intake::facts::{inspect, Depth};
 use crate::intake::import::{self, LeftOut};

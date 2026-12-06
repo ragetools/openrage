@@ -16,8 +16,8 @@ use or_io::meta::{
     CAlternateVariations, CCreatureMetaData, CPedVariationInfo, FirstPersonAlternateData,
 };
 
+use crate::build::metadata::{hashed, text_of};
 use crate::intake::resolve::{resolve, Resolved, Role, Unread};
-use crate::metadata::{hashed, text_of};
 use crate::model::mask;
 use crate::model::names::{Component, Ped, Prop, Skin, Slot};
 use crate::model::{self, Carried, Expression, Garment, Variation, Wardrobe};

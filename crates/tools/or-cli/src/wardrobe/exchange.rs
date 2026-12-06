@@ -415,7 +415,7 @@ pub(crate) fn clothing_checks(
     project: &Project,
     plan: &Plan,
     folder: &Path,
-) -> Result<Vec<(String, or_wardrobe::verify::Verification)>, String> {
+) -> Result<Vec<(String, or_wardrobe::build::verify::Verification)>, String> {
     let Some(output) = project.container.output(&plan.output) else {
         return Ok(Vec::new());
     };
@@ -431,7 +431,7 @@ pub(crate) fn clothing_checks(
             continue;
         }
         let files = or_project::built_files(plan, folder).map_err(|e| e.to_string())?;
-        let found = or_wardrobe::verify::verify_files(&wardrobe, &planned, files.as_ref());
+        let found = or_wardrobe::build::verify::verify_files(&wardrobe, &planned, files.as_ref());
         read.push((module.id.clone(), found));
     }
     Ok(read)
@@ -444,7 +444,7 @@ pub(crate) struct ReadBack {
     /// Why the resource is not there or does not reload, one sentence each.
     pub problems: Vec<String>,
     pub reloaded: String,
-    pub clothing: Vec<(String, or_wardrobe::verify::Verification)>,
+    pub clothing: Vec<(String, or_wardrobe::build::verify::Verification)>,
 }
 
 impl ReadBack {

@@ -402,7 +402,7 @@ fn said_elsewhere(scan: &Scan, problem: &str) -> bool {
 fn said_by_a_pack(scan: &Scan, problem: &str) -> bool {
     let clothing = scan.packs.iter().any(|pack| match &pack.read {
         Err(why) => problem == why,
-        Ok(read) => (read.findings.iter()).any(|f| or_wardrobe::plan::problem(f) == problem),
+        Ok(read) => (read.findings.iter()).any(|f| or_wardrobe::build::plan::problem(f) == problem),
     });
     clothing
         || scan
@@ -530,7 +530,7 @@ fn pack_findings(pack: &Pack, found: &mut Vec<Finding>) {
             label: label.clone(),
         };
         // The row says whose problem it is, so the sentence does not begin with the name again.
-        let text = without_subject(&or_wardrobe::plan::problem(f), &label);
+        let text = without_subject(&or_wardrobe::build::plan::problem(f), &label);
         let mut finding = Finding::new(severity, place, text);
         finding.code = Some(f.code);
         if let (false, Some(garment)) = (pack.linked, garment) {

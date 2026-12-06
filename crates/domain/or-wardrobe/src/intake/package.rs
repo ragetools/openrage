@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::alloc::allocate;
+use crate::build::alloc::allocate;
 use crate::edit::{Copying, Error, Revision, Source};
 use crate::intake::facts::stays_inside;
 use crate::intake::follow::{follow, Led};

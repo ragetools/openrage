@@ -70,7 +70,7 @@ pub struct Planned {
     pub output: String,
     pub resources: Vec<Resource>,
     /// What the files of each clothing content the build takes weigh by garment and slot, as this build's own options plan them.
-    pub sizes: Vec<(String, or_wardrobe::sizes::Sizes)>,
+    pub sizes: Vec<(String, or_wardrobe::build::sizes::Sizes)>,
 }
 
 /// The plan of one resource, and what it would change from the build that is there now.

@@ -1007,7 +1007,7 @@ impl BuildChanges {
                 .split_once('=')
                 .ok_or_else(|| Usage(format!("--clothing takes option=value pairs, not {pair}")))?;
             let (key, value) = (key.trim(), value.trim());
-            or_wardrobe::options::Options::default()
+            or_wardrobe::build::options::Options::default()
                 .set(key, value)
                 .map_err(|why| Usage(why.to_string()))?;
             clothing.push((key.to_string(), value.to_string()));
@@ -1103,7 +1103,7 @@ impl BuildChanges {
             }
         }
         if !self.clothing.is_empty() {
-            let (mut options, _) = or_wardrobe::options::Options::of(output);
+            let (mut options, _) = or_wardrobe::build::options::Options::of(output);
             for (key, value) in &self.clothing {
                 // Checked when the flags were read.
                 let _ = options.set(key, value);

@@ -11,7 +11,7 @@ use serde::Serialize;
 mod export;
 mod measured;
 
-use crate::alloc::{Allocation, Refused, MAX_PARTS, MAX_POSITION};
+use crate::build::alloc::{Allocation, Refused, MAX_PARTS, MAX_POSITION};
 use crate::intake::facts::{Fact, Facts};
 use crate::model::names::{is_identifier, Slot};
 use crate::model::{Garment, Wardrobe};
@@ -805,7 +805,7 @@ fn duplicates(r: &mut Report, facts: &Facts) {
 fn replaced(r: &mut Report, allocation: &Allocation) {
     let wardrobe = r.wardrobe;
     for ped in crate::model::names::Ped::ALL {
-        let Some(what) = crate::replace_mode::replaced(wardrobe, ped) else {
+        let Some(what) = crate::build::replace_mode::replaced(wardrobe, ped) else {
             continue;
         };
         if !allocation.placed.iter().any(|p| p.ped == ped) {
@@ -816,7 +816,7 @@ fn replaced(r: &mut Report, allocation: &Allocation) {
             None,
             format!(
                 "the files of {ped} replace {what}; {}",
-                crate::replace_mode::UNVERIFIED
+                crate::build::replace_mode::UNVERIFIED
             ),
         );
     }
@@ -843,7 +843,7 @@ fn renumbered(r: &mut Report, allocation: &Allocation) {
     };
     for moved in lock.renumbered(wardrobe, allocation) {
         let garment = &wardrobe.garments[moved.garment];
-        let message = crate::freeze::sentence(wardrobe, garment, &moved);
+        let message = crate::build::freeze::sentence(wardrobe, garment, &moved);
         r.add("renumbered", Some(garment), message);
     }
 }
@@ -1029,7 +1029,7 @@ pub(crate) fn waived_for<'a>(wardrobe: &'a Wardrobe, code: &str, garment: &str) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alloc::allocate;
+    use crate::build::alloc::allocate;
     use crate::model::names::{Component, Ped};
     use crate::model::{Expression, ShopEntry, Stated, Variation, Waiver};
 
@@ -1399,7 +1399,7 @@ mod tests {
         // A garment the last build shipped at one drawable and the allocator puts at another.
         let mut w = Wardrobe::new("pack");
         w.garments = vec![garment("moved.ydd", &["moved.ytd"])];
-        let mut lock = crate::freeze::Lock::of(&w, &allocate(&w));
+        let mut lock = crate::build::freeze::Lock::of(&w, &allocate(&w));
         lock.places[0].position = 5;
         w.lock = Some(lock);
         found.extend(check(&w, &allocate(&w), &Facts::default()));
@@ -1448,7 +1448,10 @@ mod tests {
             "a rule this does not break is a sentence nobody read"
         );
         for finding in &found {
-            for sentence in [finding.message.clone(), crate::plan::problem(finding)] {
+            for sentence in [
+                finding.message.clone(),
+                crate::build::plan::problem(finding),
+            ] {
                 let who = format!("{} {sentence:?}", finding.code);
                 assert!(!sentence.contains('`'), "a backtick: {who}");
                 assert!(

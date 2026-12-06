@@ -836,10 +836,10 @@ const OPAQUE_ID: u64 = 1 << 63;
 /// ⚠ The id a shop file stated where the folder held one, else the name the build gives: the hash is
 /// the game's of that text, as the build writes it, and what a shop's script is keyed on.
 fn shop_hashes(wardrobe: &or_wardrobe::Wardrobe) -> BTreeMap<(usize, usize), String> {
-    let allocation = or_wardrobe::alloc::allocate(wardrobe);
+    let allocation = or_wardrobe::build::alloc::allocate(wardrobe);
     (or_wardrobe::shop::written(wardrobe, &allocation).into_iter())
         .filter_map(|w| {
-            let hash = or_wardrobe::metadata::hashed(&w.id).hash;
+            let hash = or_wardrobe::build::metadata::hashed(&w.id).hash;
             Some(((w.garment?, w.texture), hash.to_string()))
         })
         .collect()

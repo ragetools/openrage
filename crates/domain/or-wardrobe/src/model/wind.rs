@@ -3,7 +3,7 @@
 //! A cloth file has no source form, so it stays the file it was linked as, and the scale a person chose is the
 //! garment's own statement in `wardrobe.json`. The build reads the linked file, states the scale in every cloth
 //! of it and ships that, so a change of wind is an edit with Undo that touches no file, and a build reads what it
-//! shipped back and says when it does not hold the scale ([`crate::verify`]).
+//! shipped back and says when it does not hold the scale ([`crate::build::verify`]).
 //!
 //! ⚠ What the scale does in the game is not measured: the layout of `CharacterClothController` states one
 //! `m_WindScale` and its default is 1.0, and nothing here says more.

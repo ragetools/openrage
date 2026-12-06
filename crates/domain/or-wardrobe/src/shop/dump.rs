@@ -12,9 +12,9 @@
 //! place in the collection, and a script that names the collection with it needs no count. Each ped's object
 //! ends with [`RELATIVE_TO`], so the file itself says which of the two numbers `DrawableId` is.
 
-use crate::alloc::Allocation;
-use crate::layout;
-use crate::metadata::durty_category;
+use crate::build::alloc::Allocation;
+use crate::build::layout;
+use crate::build::metadata::durty_category;
 use crate::model::names::{Ped, Prop, Slot};
 use crate::model::Wardrobe;
 use crate::shop;

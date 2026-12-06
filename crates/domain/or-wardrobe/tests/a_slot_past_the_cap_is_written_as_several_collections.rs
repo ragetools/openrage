@@ -152,8 +152,8 @@ fn the_cap_is_the_projects_up_to_255_and_a_slot_is_cut_where_it_says() {
 
 #[test]
 fn a_split_pack_builds_and_every_collection_reads_back_with_the_metadata_of_its_own() {
+    use or_wardrobe::build::verify::verify;
     use or_wardrobe::plans;
-    use or_wardrobe::verify::verify;
     use or_wardrobe::Expression;
 
     let dir = tempfile::tempdir().unwrap();
@@ -215,8 +215,8 @@ fn a_split_pack_builds_and_every_collection_reads_back_with_the_metadata_of_its_
 #[test]
 fn a_split_pack_ships_in_a_singleplayer_dlc_with_a_folder_and_a_shop_file_for_each_collection() {
     use or_project::{Container, Module, Output, OutputKind, Project};
+    use or_wardrobe::build::verify::verify_files;
     use or_wardrobe::plans;
-    use or_wardrobe::verify::verify_files;
 
     let dir = tempfile::tempdir().unwrap();
     let w = pack(dir.path(), 130);

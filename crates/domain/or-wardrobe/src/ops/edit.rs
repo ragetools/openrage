@@ -13,7 +13,7 @@ use or_job::{Cancel, Progress};
 
 use sha2::{Digest, Sha256};
 
-use crate::alloc::{allocate, places_of, Placed};
+use crate::build::alloc::{allocate, places_of, Placed};
 use crate::intake::images;
 use crate::intake::import::LeftOut;
 use crate::intake::resolve::{resolve, Resolved, Role};

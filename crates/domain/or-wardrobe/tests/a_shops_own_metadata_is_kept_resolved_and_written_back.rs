@@ -14,7 +14,7 @@ use common::demo::{self, F};
 use common::project;
 use or_project::Origin;
 use or_wardrobe::intake::import::{import, Options};
-use or_wardrobe::{inspect, plan, plans, verify, Depth, Ped, Wardrobe};
+use or_wardrobe::{build::verify, inspect, plan, plans, Depth, Ped, Wardrobe};
 
 const FEMALE_META: &str = "data/mp_f_freemode_01_mp_f_demo.meta";
 

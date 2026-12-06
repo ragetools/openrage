@@ -14,7 +14,7 @@ use or_io::gta5::cloth_dict::*;
 use or_io::gta5::shared::{PgDictionary, Vec3V};
 use or_project::Origin;
 use or_wardrobe::edit::{self, add_clothes, Edit};
-use or_wardrobe::{inspect, model::wind, plan, verify, Depth, Wardrobe};
+use or_wardrobe::{build::verify, inspect, model::wind, plan, Depth, Wardrobe};
 
 const M: &str = "mp_m_freemode_01_mp_m_x";
 

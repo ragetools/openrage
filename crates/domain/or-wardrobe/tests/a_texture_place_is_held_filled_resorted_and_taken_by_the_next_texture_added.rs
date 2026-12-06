@@ -11,7 +11,7 @@ use common::{garment, put_bytes, JBIB};
 use or_project::Origin;
 use or_wardrobe::edit::undo_revision;
 use or_wardrobe::{
-    allocate, inspect, metadata, plan, replace, variations, Depth, Ped, Variation, Wardrobe,
+    allocate, build::metadata, inspect, plan, replace, variations, Depth, Ped, Variation, Wardrobe,
 };
 
 /// A male jacket with the textures a and b, saved in `folder`.

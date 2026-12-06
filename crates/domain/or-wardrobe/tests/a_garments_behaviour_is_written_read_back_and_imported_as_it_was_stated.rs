@@ -12,14 +12,14 @@ use common::{garment, JBIB, LOWR, P_HEAD};
 use or_io::decl::File;
 use or_io::meta::CPedVariationInfo;
 use or_project::Origin;
+use or_wardrobe::build::verify::verify;
 use or_wardrobe::model::audio::{self, AudioIdSlot};
 use or_wardrobe::model::behaviour::{apply, Behaviour};
 use or_wardrobe::model::flags::{self, Flag};
 use or_wardrobe::model::mask::{Property, RenderFlag};
-use or_wardrobe::verify::verify;
 use or_wardrobe::{
-    inspect, intake::import, layout, model::hair, plan, Component, Depth, Ped, Planned, Skin, Slot,
-    Wardrobe,
+    build::layout, inspect, intake::import, model::hair, plan, Component, Depth, Ped, Planned,
+    Skin, Slot, Wardrobe,
 };
 
 const HAIR: Slot = Slot::Component(Component::Hair);
