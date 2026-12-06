@@ -90,15 +90,30 @@ pub enum Change {
     },
 }
 
+/// Why two archives were not compared.
+#[derive(Debug, thiserror::Error)]
+pub enum DiffError {
+    #[error("the first archive: {0}")]
+    First(#[source] or_io::Error),
+    #[error("the second archive: {0}")]
+    Second(#[source] or_io::Error),
+    #[error("reading {len} bytes at {at:#x}: {source}")]
+    Read {
+        len: usize,
+        at: u64,
+        source: std::io::Error,
+    },
+}
+
 /// Every difference between the archive `a` holds and the one `b` holds, nested archives included.
 pub fn diff_archives<A: Read + Seek, B: Read + Seek>(
     a: &mut A,
     b: &mut B,
     keys: &GtaViKeys,
     resolver: &NameResolver,
-) -> Result<Vec<Change>, String> {
-    let mut ma = Gta6Mount::open_root(a, keys).map_err(|e| format!("the first archive: {e}"))?;
-    let mut mb = Gta6Mount::open_root(b, keys).map_err(|e| format!("the second archive: {e}"))?;
+) -> Result<Vec<Change>, DiffError> {
+    let mut ma = Gta6Mount::open_root(a, keys).map_err(DiffError::First)?;
+    let mut mb = Gta6Mount::open_root(b, keys).map_err(DiffError::Second)?;
     ma.archive.resolve_names(resolver);
     mb.archive.resolve_names(resolver);
     let mut ctx = Ctx {
@@ -144,7 +159,7 @@ fn diff_mount<A: Read + Seek, B: Read + Seek>(
     prefix: &str,
     depth: usize,
     out: &mut Vec<Change>,
-) -> Result<(), String> {
+) -> Result<(), DiffError> {
     let (ea, eb) = (&ma.archive.entries, &mb.archive.entries);
     let (xa, xb) = (ma.archive.entry_extras(), mb.archive.entry_extras());
     let path = |entry: &Gta6Entry| format!("{prefix}{}", entry.display_name());
@@ -224,7 +239,7 @@ fn changed<A: Read + Seek, B: Read + Seek>(
     path: String,
     depth: usize,
     out: &mut Vec<Change>,
-) -> Result<(), String> {
+) -> Result<(), DiffError> {
     let mark = out.len();
     out.push(Change::Changed {
         path: path.clone(),
@@ -270,7 +285,7 @@ fn changed<A: Read + Seek, B: Read + Seek>(
 pub(super) fn same_stored<A: Read + Seek, B: Read + Seek>(
     ctx: &mut Ctx<'_, A, B>,
     stored: (Extent, Extent),
-) -> Result<bool, String> {
+) -> Result<bool, DiffError> {
     let ((at_a, len), (at_b, len_b)) = match stored {
         (None, None) => return Ok(true),
         (Some(a), Some(b)) => (a, b),
@@ -313,10 +328,14 @@ fn same_body<A: Read + Seek, B: Read + Seek>(
         )
 }
 
-fn read_exact_at<R: Read + Seek>(src: &mut R, at: u64, buf: &mut [u8]) -> Result<(), String> {
+fn read_exact_at<R: Read + Seek>(src: &mut R, at: u64, buf: &mut [u8]) -> Result<(), DiffError> {
     src.seek(SeekFrom::Start(at))
         .and_then(|_| src.read_exact(buf))
-        .map_err(|e| format!("reading {} bytes at {at:#x}: {e}", buf.len()))
+        .map_err(|source| DiffError::Read {
+            len: buf.len(),
+            at,
+            source,
+        })
 }
 
 fn leaf_summary<A: Read + Seek, B: Read + Seek>(
@@ -375,7 +394,7 @@ pub(super) fn body_capped<R: Read + Seek>(
     {
         if real <= len {
             let mut raw = vec![0u8; real as usize];
-            read_exact_at(src, start, &mut raw)?;
+            read_exact_at(src, start, &mut raw).map_err(|e| e.to_string())?;
             if head_kind(&raw).is_some() {
                 return Ok(raw);
             }

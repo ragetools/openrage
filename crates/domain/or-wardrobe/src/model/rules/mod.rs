@@ -16,7 +16,7 @@ use crate::facts::{Fact, Facts};
 use crate::model::{Garment, Wardrobe};
 use crate::names::{is_identifier, Slot};
 
-pub use export::{export, export_text, read_export, Exported, Limit};
+pub use export::{export, export_text, read_export, ExportError, Exported, Limit};
 pub use or_project::content::rule::{Rule, Severity};
 
 const fn rule(

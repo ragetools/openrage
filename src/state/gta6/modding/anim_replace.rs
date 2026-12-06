@@ -38,7 +38,8 @@ impl AnimReplacing {
         let slot = Self::default();
         let fill = slot.clone();
         std::thread::spawn(move || {
-            let made = or_gta6_interchange::anim::replace_gta6_animation(&held, at, &from, &how);
+            let made = or_gta6_interchange::anim::replace_gta6_animation(&held, at, &from, &how)
+                .map_err(|e| e.to_string());
             let mut ended = fill.0.lock().unwrap_or_else(|p| p.into_inner());
             *ended = Some((held, made));
         });

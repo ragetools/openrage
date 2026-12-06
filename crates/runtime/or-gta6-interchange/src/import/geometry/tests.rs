@@ -143,7 +143,7 @@ fn how() -> GeometryReplace {
     }
 }
 
-fn replaced(s: &Rpf9Sections, scene: &Scene) -> Result<(Rpf9Sections, Vec<String>), String> {
+fn replaced(s: &Rpf9Sections, scene: &Scene) -> Result<(Rpf9Sections, Vec<String>), crate::Error> {
     replace_gta6_geometry(s, Rpf9Role::Drawable, scene, &how())
 }
 

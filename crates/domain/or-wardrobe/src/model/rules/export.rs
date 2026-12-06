@@ -48,18 +48,22 @@ pub fn export() -> Value {
     })
 }
 
+/// Why a document is not read as the list of rules.
+#[derive(Debug, thiserror::Error)]
+pub enum ExportError {
+    #[error("it is not a list of rules: its format is {0:?}")]
+    Format(Option<String>),
+    #[error("a row of the list does not read: {0}")]
+    Row(#[from] serde_json::Error),
+}
+
 /// The rows of a list that [`export`] wrote, or what is wrong with the document.
-pub fn read_export(document: &Value) -> Result<Vec<Exported>, String> {
+pub fn read_export(document: &Value) -> Result<Vec<Exported>, ExportError> {
     match document["format"].as_str() {
         Some(FORMAT) => {}
-        other => {
-            return Err(format!(
-                "it is not a list of rules: its format is {other:?}"
-            ))
-        }
+        other => return Err(ExportError::Format(other.map(str::to_string))),
     }
-    serde_json::from_value(document["rules"].clone())
-        .map_err(|e| format!("a row of the list does not read: {e}"))
+    Ok(serde_json::from_value(document["rules"].clone())?)
 }
 
 /// The list as lines a person reads: the code, how serious it is, whether a reason sets it aside, its limit, and what it says.

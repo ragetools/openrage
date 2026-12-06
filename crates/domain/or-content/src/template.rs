@@ -77,9 +77,9 @@ pub fn apply_template(
     bytes: &[u8],
     pack_names: &[String],
 ) -> Result<Applied, String> {
-    let (template, left_out) = Template::from_json(bytes)?;
+    let (template, left_out) = Template::from_json(bytes).map_err(|e| e.to_string())?;
     let resource = resource_name_for(project_name);
-    let instance = template.instantiate(&resource)?;
+    let instance = template.instantiate(&resource).map_err(|e| e.to_string())?;
     let pack = free_pack_name(&or_wardrobe::names::identifier_for(&resource), pack_names);
 
     let mut contents = Vec::new();

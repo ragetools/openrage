@@ -202,7 +202,7 @@ pub(crate) fn import(
     if let Some(out) = ask.out {
         refuse_out(ask.source, out)?;
     }
-    let roots = roots_of(ask.source, None)?;
+    let roots = roots_of(ask.source, None).map_err(|e| e.to_string())?;
     let mut tenths = Tenths::new(ask.quiet);
     let taken = changed_bodies(&roots, ask.from, keys, resolver, cancel, &mut tenths)?;
     let mut lines = taken.lines();
@@ -348,7 +348,7 @@ pub(crate) fn pack_from_export(
             out.display()
         ));
     }
-    let roots = roots_of(against, None)?;
+    let roots = roots_of(against, None).map_err(|e| e.to_string())?;
     let prefix = match against.is_file() {
         true => under_install(against),
         false => String::new(),
@@ -567,7 +567,8 @@ impl Compare<'_> {
             self.resolver,
             self.cancel,
             &progress,
-        )?;
+        )
+        .map_err(|e| e.to_string())?;
         if summary.total().failed > 0 || summary.refused > 0 {
             return Err(format!(
                 "its export today fails ({}), so it is not compared",
@@ -664,7 +665,8 @@ impl Compare<'_> {
                 }
                 let scene = load_scene(&folder.join(format!("{stem}.gltf")))?;
                 let (out, _) =
-                    or_gta6_interchange::import::replace_gta6_mesh(&sections, role, None, &scene)?;
+                    or_gta6_interchange::import::replace_gta6_mesh(&sections, role, None, &scene)
+                        .map_err(|e| e.to_string())?;
                 Ok((stored(&out)?, "geometry from glTF"))
             }
             Some(Rpf9Role::Dictionary) => Ok((
@@ -1188,7 +1190,8 @@ fn dictionary_body(
             Rpf9Role::Dictionary,
             Some(code),
             &scene,
-        )?
+        )
+        .map_err(|e| e.to_string())?
         .0;
     }
     stored(&out)

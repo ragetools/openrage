@@ -78,7 +78,7 @@ pub fn concerns(
 
     match std::fs::read(project)
         .map_err(|e| e.to_string())
-        .and_then(|bytes| machine_paths(&bytes))
+        .and_then(|bytes| machine_paths(&bytes).map_err(|e| e.to_string()))
     {
         Ok(paths) => {
             for path in paths {
@@ -101,7 +101,7 @@ pub fn concerns(
         };
         let paths = std::fs::read(&file)
             .map_err(|e| e.to_string())
-            .and_then(|bytes| machine_paths(&bytes));
+            .and_then(|bytes| machine_paths(&bytes).map_err(|e| e.to_string()));
         match paths {
             Ok(paths) => {
                 for path in paths {

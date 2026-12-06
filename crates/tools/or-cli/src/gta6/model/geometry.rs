@@ -133,7 +133,7 @@ pub(super) fn replace(o: &Options) -> Result<Vec<String>, String> {
     let at = match o.named {
         Named::At(at) => at,
         Named::Place(n) => {
-            let d = drawable_of(&sections, role, o.entry)?;
+            let d = drawable_of(&sections, role, o.entry).map_err(|e| e.to_string())?;
             at_place(&d, n).ok_or(format!("the drawable holds no geometry {n}"))?
         }
     };
@@ -147,10 +147,11 @@ pub(super) fn replace(o: &Options) -> Result<Vec<String>, String> {
         primitive: o.primitive,
         fill_missing: o.fill_missing,
     };
-    let (written, mut lines) = replace_gta6_geometry(&sections, role, &scene, &how)?;
+    let (written, mut lines) =
+        replace_gta6_geometry(&sections, role, &scene, &how).map_err(|e| e.to_string())?;
     // The file is written only once it reads back as the drawable it was made from.
     let (saved, back) = crate::rpf::write_and_reread_rpf9(&written)?;
-    drawable_of(&back, role, o.entry)?;
+    drawable_of(&back, role, o.entry).map_err(|e| e.to_string())?;
     fs::write(&o.out, &saved).map_err(|e| format!("write({out}): {e}"))?;
     lines.insert(
         0,

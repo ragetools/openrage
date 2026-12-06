@@ -21,6 +21,19 @@ const TAGS: &str = "include_tags";
 /// The most characters a collection prefix has, since the game hashes a name it keeps whole.
 pub const PREFIX_LENGTH: usize = 32;
 
+/// Why an option the command line names is not set.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum OptionError {
+    #[error("{key} is on or off, not {value}")]
+    NotASwitch { key: String, value: String },
+    #[error("the prefix {text:?} {why}")]
+    Prefix { text: String, why: &'static str },
+    #[error("clothes-dump is off, json or both, not {0}")]
+    Dump(String),
+    #[error("{0} is no clothing option: subfolders, creature-metadata, alternates, credits, include-tags, collection-prefix or clothes-dump")]
+    NoSuchOption(String),
+}
+
 /// What a build writes for server scripts beside the pack.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum DumpKind {
@@ -175,11 +188,14 @@ impl Options {
     }
 
     /// Set the option the command line calls `key` from `value`: `on` or `off` for a switch, text or `none` for the prefix, `off`, `json` or `both` for the dump.
-    pub fn set(&mut self, key: &str, value: &str) -> Result<(), String> {
+    pub fn set(&mut self, key: &str, value: &str) -> Result<(), OptionError> {
         let switch = |value: &str| match value {
             "on" => Ok(true),
             "off" => Ok(false),
-            other => Err(format!("{key} is on or off, not {other}")),
+            other => Err(OptionError::NotASwitch {
+                key: key.to_string(),
+                value: other.to_string(),
+            }),
         };
         match key {
             "subfolders" => self.subfolders = switch(value)?,
@@ -193,19 +209,18 @@ impl Options {
             "collection-prefix" => {
                 let text = if value == "none" { "" } else { value };
                 if let Some(why) = prefix_problem(text) {
-                    return Err(format!("the prefix {text:?} {why}"));
+                    return Err(OptionError::Prefix {
+                        text: text.to_string(),
+                        why,
+                    });
                 }
                 self.prefix = text.to_string();
             }
             "clothes-dump" => {
                 self.dump = DumpKind::from_word(value)
-                    .ok_or_else(|| format!("clothes-dump is off, json or both, not {value}"))?;
+                    .ok_or_else(|| OptionError::Dump(value.to_string()))?;
             }
-            other => {
-                return Err(format!(
-                    "{other} is no clothing option: subfolders, creature-metadata, alternates, credits, include-tags, collection-prefix or clothes-dump"
-                ))
-            }
+            other => return Err(OptionError::NoSuchOption(other.to_string())),
         }
         Ok(())
     }

@@ -30,6 +30,7 @@ use or_title::install::gta6_files;
 
 use crate::export::{export, ExportOptions};
 use crate::textures::export_dictionary;
+use crate::Error;
 
 /// The most one body inflates to before it is refused: a body is held whole while it converts.
 const LIMIT: u64 = 1 << 30;
@@ -116,7 +117,7 @@ impl BulkSummary {
 
 /// Each archive `root` is, or each archive of the install folder `root`, labelled by its path
 /// under the folder, every file kept that lies under `under`.
-pub fn roots_of(root: &Path, under: Option<&str>) -> Result<Vec<BulkRoot>, String> {
+pub fn roots_of(root: &Path, under: Option<&str>) -> Result<Vec<BulkRoot>, Error> {
     let alone = root.is_file();
     let archives = if alone {
         vec![root.to_path_buf()]
@@ -124,7 +125,7 @@ pub fn roots_of(root: &Path, under: Option<&str>) -> Result<Vec<BulkRoot>, Strin
         gta6_files::mounted(root)
     };
     if archives.is_empty() {
-        return Err(format!("no .rpf under {}", root.display()));
+        return Err(Error::Refused(format!("no .rpf under {}", root.display())));
     }
     let label = |path: &Path| -> String {
         let shown = match alone {
@@ -155,7 +156,7 @@ pub fn run(
     resolver: &NameResolver,
     cancel: &Cancel,
     progress: &Progress,
-) -> Result<BulkSummary, String> {
+) -> Result<BulkSummary, Error> {
     let budget = Budget::new(ask.memory.unwrap_or_else(default_memory));
     run_within(roots, ask, keys, resolver, cancel, progress, &budget)
 }
@@ -177,15 +178,16 @@ fn run_within(
     cancel: &Cancel,
     progress: &Progress,
     budget: &Budget,
-) -> Result<BulkSummary, String> {
+) -> Result<BulkSummary, Error> {
     let kinds = (ask.kinds.iter())
         .map(|k| find::parse_kind(k))
-        .collect::<Result<Vec<Kind>, String>>()?;
+        .collect::<Result<Vec<Kind>, String>>()
+        .map_err(Error::Refused)?;
     if kinds.contains(&Kind::Archive) {
-        return Err(
+        return Err(Error::Refused(
             "an export walks into every nested archive: --kind names the kind of the files it writes"
                 .to_string(),
-        );
+        ));
     }
     let mut walk = Walk {
         ctx: Ctx {
@@ -842,7 +844,8 @@ fn resource_converted(
                 packs: Some(&[]),
                 ..ExportOptions::default()
             };
-            let scene = export(resource, bytes, signature, stem, &options)?;
+            let scene =
+                export(resource, bytes, signature, stem, &options).map_err(|e| e.to_string())?;
             staged(target, ask.overwrite, true, |folder| {
                 write_gltf(folder, stem, &scene)
             })?;
@@ -865,7 +868,8 @@ fn resource_converted(
             }
             staged(target, ask.overwrite, true, |folder| {
                 if textures {
-                    let exported = export_dictionary(dict, folder, ask.dds)?;
+                    let exported =
+                        export_dictionary(dict, folder, ask.dds).map_err(|e| e.to_string())?;
                     left.extend(
                         (exported.refused.into_iter())
                             .map(|(name, why)| format!("texture {name:?}: {why}")),
@@ -876,7 +880,8 @@ fn resource_converted(
                         entry: Some(code),
                         ..ExportOptions::default()
                     };
-                    let scene = export(resource, bytes, signature, &member, &options)?;
+                    let scene = export(resource, bytes, signature, &member, &options)
+                        .map_err(|e| e.to_string())?;
                     write_gltf(folder, &member, &scene)?;
                 }
                 Ok(())

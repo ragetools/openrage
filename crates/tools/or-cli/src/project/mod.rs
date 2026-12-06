@@ -508,7 +508,7 @@ fn create_from(
     for finding in &findings {
         eprintln!("warning: {finding}");
     }
-    let mut made = template.instantiate(resource).map_err(Run)?;
+    let mut made = (template.instantiate(resource)).map_err(|why| Run(why.to_string()))?;
     // The game is the one said, else the template's, else both; a build that states no edition ships for the game's own.
     let mut keys = template.project_keys();
     let stated = keys
@@ -1009,7 +1009,7 @@ impl BuildChanges {
             let (key, value) = (key.trim(), value.trim());
             or_wardrobe::options::Options::default()
                 .set(key, value)
-                .map_err(Usage)?;
+                .map_err(|why| Usage(why.to_string()))?;
             clothing.push((key.to_string(), value.to_string()));
         }
         Ok(Self {

@@ -107,20 +107,14 @@ impl Default for Limits {
 
 impl Limits {
     /// Set the bound `code` names; an error names the codes there are.
-    pub fn set(&mut self, code: &str, value: u64) -> Result<(), String> {
+    pub fn set(&mut self, code: &str, value: u64) -> Result<(), NoSuchLimit> {
         let bound = match code {
             "entries" => &mut self.entries,
             "bytes" => &mut self.bytes,
             "ratio" => &mut self.ratio,
             "ratio_floor" => &mut self.ratio_floor,
             "path" => &mut self.path,
-            other => {
-                let codes: Vec<&str> = LIMITS.iter().map(|row| row.code).collect();
-                return Err(format!(
-                    "{other} is no limit of a place: {}",
-                    codes.join(", ")
-                ));
-            }
+            other => return Err(NoSuchLimit(other.to_string())),
         };
         *bound = value;
         Ok(())
@@ -143,6 +137,16 @@ impl Limits {
         self.bytes
             .min(self.ratio_floor.max(self.ratio.saturating_mul(packed)))
     }
+}
+
+/// A code that names no limit of a place.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("{0} is no limit of a place: {codes}", codes = limit_codes())]
+pub struct NoSuchLimit(pub String);
+
+fn limit_codes() -> String {
+    let codes: Vec<&str> = LIMITS.iter().map(|row| row.code).collect();
+    codes.join(", ")
 }
 
 /// Why a place is not adopted from. Nothing is written when one is returned.

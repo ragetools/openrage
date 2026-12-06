@@ -109,7 +109,8 @@ fn made(archive: &Path, offset: u64, earlier: &[Held], new: &Held) -> Result<Mad
             role,
             &h.scene,
             &how(h),
-        )?
+        )
+        .map_err(|e| e.to_string())?
         .0;
     }
     let (sections, lines) = or_gta6_interchange::import::geometry::replace_gta6_geometry(
@@ -117,7 +118,8 @@ fn made(archive: &Path, offset: u64, earlier: &[Held], new: &Held) -> Result<Mad
         role,
         &new.scene,
         &how(new),
-    )?;
+    )
+    .map_err(|e| e.to_string())?;
     let mut d = drawable_read(&sections, role, new.code)?;
     let gone = || tr!("The replaced geometry does not read back.").to_string();
     let models = (d.levels.get_mut(new.at.level))
@@ -187,7 +189,8 @@ pub(crate) fn edited_save(
                         role,
                         &h.scene,
                         &how(h),
-                    )?
+                    )
+                    .map_err(|e| e.to_string())?
                     .0;
                 }
                 Ok(())

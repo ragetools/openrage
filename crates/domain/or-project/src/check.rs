@@ -20,15 +20,24 @@ pub enum MachinePathReason {
     LeavesTheFolder,
 }
 
+/// Why a project file is not read for its paths.
+#[derive(Debug, thiserror::Error)]
+pub enum CheckError {
+    #[error("{0}")]
+    Json(#[from] serde_json::Error),
+    #[error("a project file is a JSON object")]
+    NotAnObject,
+}
+
 /// Every path of the project file `text` that another machine, or the folder alone, cannot reach.
 ///
 /// ⚠ Every string of the file is read, not a list of keys, so a key a later build adds is read too. A
 /// string is a path when it looks like one on any host: a file written on Windows is shared with Linux.
-pub fn machine_paths(text: &[u8]) -> Result<Vec<MachinePath>, String> {
+pub fn machine_paths(text: &[u8]) -> Result<Vec<MachinePath>, CheckError> {
     let text = text.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(text);
-    let value: Value = serde_json::from_slice(text).map_err(|e| e.to_string())?;
+    let value: Value = serde_json::from_slice(text)?;
     if !value.is_object() {
-        return Err("a project file is a JSON object".into());
+        return Err(CheckError::NotAnObject);
     }
     let mut found = Vec::new();
     walk(&value, String::new(), &mut found);

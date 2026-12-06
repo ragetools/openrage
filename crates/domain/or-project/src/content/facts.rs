@@ -104,7 +104,7 @@ pub fn inspect_paths<'a>(
     paths: impl IntoIterator<Item = &'a str>,
     depth: Depth,
 ) -> Facts {
-    gather(folder, paths, depth, paged, None)
+    gather(folder, paths, depth, paged_reader, None)
 }
 
 /// [`inspect_paths`] with `reader` opening the files, for a kind of content whose files are not all paged formats.
@@ -124,7 +124,7 @@ pub fn inspect_paths_measured<'a>(
     depth: Depth,
     measurer: Measurer,
 ) -> Facts {
-    gather(folder, paths, depth, paged, Some(measurer))
+    gather(folder, paths, depth, paged_reader, Some(measurer))
 }
 
 /// How many files make a scan worth sharing between threads: below it the threads cost more than they read.
@@ -238,7 +238,7 @@ thread_local! {
 ///
 /// ⚠ A name a listing lacks is asked for on its own, since a host that ignores case finds it by another spelling.
 pub fn look(at: &Path, named: &str, depth: Depth, listed: Option<&Metadata>) -> Fact {
-    look_with(at, named, depth, listed, paged, None)
+    look_with(at, named, depth, listed, paged_reader, None)
 }
 
 /// [`look`] with `reader` opening the file and `measurer` counting what it holds.
@@ -511,19 +511,31 @@ pub fn remember_from(text: &str) -> usize {
     taken
 }
 
+/// Why no reader of a paged game format opens a file.
+#[derive(Debug, thiserror::Error)]
+pub enum PagedError {
+    #[error("`.{0}` is no format with a reader here")]
+    NoReader(String),
+    #[error("{0}")]
+    Refused(#[from] or_io::Error),
+}
+
 /// The reader of a paged game format that opens `bytes`, or why none does.
-pub fn paged(name: &str, bytes: &[u8]) -> Result<String, String> {
+pub fn paged(name: &str, bytes: &[u8]) -> Result<String, PagedError> {
     let ext = name
         .rsplit_once('.')
         .map_or("", |(_, e)| e)
         .to_ascii_lowercase();
     let Some(format) = or_io::gta5::formats::format(&ext) else {
-        return Err(format!("`.{ext}` is no format with a reader here"));
+        return Err(PagedError::NoReader(ext));
     };
-    format
-        .open_declared(bytes)
-        .map(|target| format!("{} ({})", format.ext, target.edition_label()))
-        .map_err(|e| e.to_string())
+    let target = format.open_declared(bytes)?;
+    Ok(format!("{} ({})", format.ext, target.edition_label()))
+}
+
+/// [`paged`] as a [`Reader`], its refusal in words.
+fn paged_reader(name: &str, bytes: &[u8]) -> Result<String, String> {
+    paged(name, bytes).map_err(|e| e.to_string())
 }
 
 pub fn digest(bytes: &[u8]) -> String {

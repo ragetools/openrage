@@ -35,5 +35,5 @@ fn reader(name: &str, bytes: &[u8]) -> Result<String, String> {
             .map(|_| "metadata".to_string())
             .map_err(|e| e.to_string());
     }
-    paged(name, bytes)
+    paged(name, bytes).map_err(|e| e.to_string())
 }

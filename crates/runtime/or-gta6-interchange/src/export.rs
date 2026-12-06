@@ -15,6 +15,8 @@ use or_io::gta6::headerless::{
 };
 use or_io::gta6::ttpf::{Texture, TexturePack};
 
+use crate::Error;
+
 /// The parameter a material binds its colour map by, which is its base colour.
 const DIFFUSE_TEX: &str = "DiffuseTex";
 const DIFFUSE_TEX_HASH: u32 = or_io::gta6::hash::name_hash32(DIFFUSE_TEX.as_bytes());
@@ -45,7 +47,7 @@ pub fn export(
     signature: Rpf9Signature,
     stem: &str,
     options: &ExportOptions<'_>,
-) -> Result<Scene, String> {
+) -> Result<Scene, Error> {
     let ExportOptions {
         entry,
         every_lod,
@@ -56,7 +58,7 @@ pub fn export(
         read, read_dictionary_skeletons, read_drawable_head, read_skeleton, Entry, Resource,
     };
     let (virtual_section, physical) = resource.sections(bytes);
-    let read = read(signature, virtual_section, Some(physical)).map_err(|e| e.to_string())?;
+    let read = read(signature, virtual_section, Some(physical))?;
     let (drawable, fragment, stated) = match (&read, entry) {
         (Resource::Drawable(d), None) => (d, Some(false), None),
         (Resource::DrawableWithBound(r), None) => (&r.drawable, Some(true), Some(r.name.as_str())),
@@ -65,24 +67,20 @@ pub fn export(
                 Ok(Entry::Drawable(d)) if *c == code => Some(&**d),
                 _ => None,
             });
-            let found = found.ok_or(format!(
-                "the dictionary holds no drawable under {code:#010X}"
-            ))?;
-            (found, None, None)
+            (found.ok_or(Error::NoDrawableUnder(code))?, None, None)
         }
         (Resource::Dictionary(_), None) => {
-            return Err("this is a dictionary: --entry <code> names the drawable to export".into())
+            return Err(Error::Refused(
+                "this is a dictionary: --entry <code> names the drawable to export".to_string(),
+            ))
         }
-        (_, Some(_)) => return Err("--entry names a dictionary's drawable; this is none".into()),
-        _ => return Err("this body is no drawable, fragment or dictionary".into()),
+        (_, Some(_)) => return Err(Error::NotADictionary),
+        _ => return Err(Error::NoDrawable),
     };
     // A dictionary's entry is skinned to the skeleton it holds itself, where it holds one.
     let skeleton = match (fragment, entry) {
-        (Some(fragment), _) => {
-            read_skeleton(virtual_section, fragment).map_err(|e| e.to_string())?
-        }
-        (None, Some(code)) => (read_dictionary_skeletons(virtual_section))
-            .map_err(|e| e.to_string())?
+        (Some(fragment), _) => read_skeleton(virtual_section, fragment)?,
+        (None, Some(code)) => (read_dictionary_skeletons(virtual_section)?)
             .into_iter()
             .find_map(|(c, skeleton)| (c == code).then_some(skeleton)),
         (None, None) => None,
@@ -124,12 +122,14 @@ pub fn export(
 }
 
 /// The pack at `path`, or each `.ttpf` directly in the folder `path` is, in name order.
-pub fn open_packs(path: &Path) -> Result<Vec<TexturePack>, String> {
+pub fn open_packs(path: &Path) -> Result<Vec<TexturePack>, Error> {
     let paths = match path.is_dir() {
         false => vec![path.to_path_buf()],
         true => {
-            let listed = std::fs::read_dir(path)
-                .map_err(|e| format!("read_dir({}): {e}", path.display()))?;
+            let listed = std::fs::read_dir(path).map_err(|source| Error::ReadDir {
+                path: path.to_path_buf(),
+                source,
+            })?;
             let mut paths: Vec<PathBuf> = (listed.filter_map(|e| e.ok().map(|e| e.path())))
                 .filter(|p| (p.extension()).is_some_and(|e| e.eq_ignore_ascii_case("ttpf")))
                 .collect();
@@ -138,7 +138,7 @@ pub fn open_packs(path: &Path) -> Result<Vec<TexturePack>, String> {
         }
     };
     (paths.iter())
-        .map(|p| TexturePack::open(p).map_err(|e| format!("{}: {e}", p.display())))
+        .map(|p| TexturePack::open(p).map_err(|e| Error::at(p.display(), e)))
         .collect()
 }
 

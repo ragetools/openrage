@@ -15,6 +15,8 @@ use or_io::gta6::anim::{
 };
 use or_io::gta6::hash::name_hash32;
 
+use crate::Error;
+
 /// How [`replace_gta6_animation`] replaces an animation.
 #[derive(Debug, Clone, Default)]
 pub struct AnimReplace {
@@ -46,18 +48,17 @@ fn literal(text: &str) -> Option<u32> {
 
 /// The animation of `resource` that `name` names: `#SET.ANIMATION`, `hash_` and its key, or its name.
 // A name matches with or without `pack:/` and `.anim`.
-pub fn find_animation(resource: &AnimResource, name: &str) -> Result<AnimAt, String> {
+pub fn find_animation(resource: &AnimResource, name: &str) -> Result<AnimAt, Error> {
     if let Some((s, a)) = name.strip_prefix('#').and_then(|n| n.split_once('.')) {
         let at = AnimAt {
-            set: s.parse().map_err(|_| format!("{name} names no set"))?,
-            animation: a
-                .parse()
-                .map_err(|_| format!("{name} names no animation"))?,
+            set: (s.parse()).map_err(|_| Error::Refused(format!("{name} names no set")))?,
+            animation: (a.parse())
+                .map_err(|_| Error::Refused(format!("{name} names no animation")))?,
         };
         return (resource.sets.get(at.set))
             .and_then(|set| set.animations.get(at.animation))
             .map(|_| at)
-            .ok_or_else(|| format!("the resource has no animation {name}"));
+            .ok_or_else(|| Error::Refused(format!("the resource has no animation {name}")));
     }
     let key = literal(name);
     let mut found = Vec::new();
@@ -74,7 +75,7 @@ pub fn find_animation(resource: &AnimResource, name: &str) -> Result<AnimAt, Str
     }
     match found.as_slice() {
         [at] => Ok(*at),
-        [] => Err(format!(
+        [] => Err(Error::Refused(format!(
             "no animation named {name} among the {} of {:?}",
             resource
                 .sets
@@ -82,11 +83,11 @@ pub fn find_animation(resource: &AnimResource, name: &str) -> Result<AnimAt, Str
                 .map(|s| s.animations.len())
                 .sum::<usize>(),
             resource.name
-        )),
-        _ => Err(format!(
+        ))),
+        _ => Err(Error::Refused(format!(
             "{} animations are named {name}: name one as #SET.ANIMATION",
             found.len()
-        )),
+        ))),
     }
 }
 
@@ -108,9 +109,8 @@ fn gltf_tracks(
     how: &AnimReplace,
     times: &[f32],
     lines: &mut Vec<String>,
-) -> Result<Vec<ReplaceTrack>, String> {
-    let animations =
-        load_animations(from, bytes).map_err(|e| format!("{}: {e}", from.display()))?;
+) -> Result<Vec<ReplaceTrack>, Error> {
+    let animations = load_animations(from, bytes).map_err(|e| Error::at(from.display(), e))?;
     let names = || {
         let names: Vec<&str> = animations.iter().map(|a| a.name.as_str()).collect();
         names.join(", ")
@@ -121,15 +121,19 @@ fn gltf_tracks(
         None if animations.len() == 1 => animations.first(),
         None => (animations.iter()).find(|a| stem(&a.name) == stem(target)),
     };
-    let picked = picked.ok_or_else(|| match wanted {
-        Some(name) => format!("{} holds no animation named {name}: {}", from.display(), names()),
-        None if animations.is_empty() => format!("{} holds no animation", from.display()),
-        None => format!(
-            "{} holds {} animations and none is named {target}: name one with --from-animation ({})",
-            from.display(),
-            animations.len(),
-            names()
-        ),
+    let picked = picked.ok_or_else(|| {
+        Error::Refused(match wanted {
+            Some(name) => {
+                format!("{} holds no animation named {name}: {}", from.display(), names())
+            }
+            None if animations.is_empty() => format!("{} holds no animation", from.display()),
+            None => format!(
+                "{} holds {} animations and none is named {target}: name one with --from-animation ({})",
+                from.display(),
+                animations.len(),
+                names()
+            ),
+        })
     })?;
     let start = picked.start();
     let mut tracks: Vec<ReplaceTrack> = Vec::new();
@@ -178,16 +182,16 @@ fn gltf_tracks(
 }
 
 /// The resource a loose file holds, read with the sections it was read from.
-pub fn open_loose(bytes: &[u8]) -> Result<AnimResource, String> {
-    let (find, body) =
-        read_rpf9_body(Cursor::new(bytes), 0, u64::MAX).map_err(|e| e.to_string())?;
-    let sections =
-        Rpf9Sections::of(&find, &body).ok_or("the file holds no GTA VI resource at its start")?;
+pub fn open_loose(bytes: &[u8]) -> Result<AnimResource, Error> {
+    let (find, body) = read_rpf9_body(Cursor::new(bytes), 0, u64::MAX)?;
+    let sections = Rpf9Sections::of(&find, &body).ok_or_else(|| {
+        Error::Refused("the file holds no GTA VI resource at its start".to_string())
+    })?;
     let mut resource = match sections.form {
         Rpf9Form::StoredRsc8 { .. } => read_stored(&sections.virtual_section),
         Rpf9Form::BlockMapped => read(&sections.virtual_section),
     }
-    .map_err(|e| format!("GTA VI's animation reader does not read it: {e}"))?;
+    .map_err(|e| Error::at("GTA VI's animation reader does not read it", e))?;
     resource.sections = Some(Arc::new(sections));
     Ok(resource)
 }
@@ -199,7 +203,7 @@ fn dictionary_tracks(
     how: &AnimReplace,
     times: &[f32],
     lines: &mut Vec<String>,
-) -> Result<Vec<ReplaceTrack>, String> {
+) -> Result<Vec<ReplaceTrack>, Error> {
     let source = open_loose(bytes)?;
     let at = find_animation(&source, how.source.as_deref().unwrap_or(target))?;
     let animation = &source.sets[at.set].animations[at.animation];
@@ -207,7 +211,7 @@ fn dictionary_tracks(
         "from {:?} of {:?}: {} frames over {} s",
         animation.name, source.name, animation.frames, animation.duration
     ));
-    tracks_of(animation, times).map_err(|e| e.to_string())
+    Ok(tracks_of(animation, times)?)
 }
 
 /// `resource` with animation `at` replaced from the glTF or dictionary file `from`, what was done, and what was skipped.
@@ -216,13 +220,21 @@ pub fn replace_gta6_animation(
     at: AnimAt,
     from: &Path,
     how: &AnimReplace,
-) -> Result<(AnimResource, Replaced, Vec<String>), String> {
+) -> Result<(AnimResource, Replaced, Vec<String>), Error> {
     let animation = (resource.sets.get(at.set))
         .and_then(|s| s.animations.get(at.animation))
-        .ok_or_else(|| format!("the resource has no animation #{}.{}", at.set, at.animation))?;
+        .ok_or_else(|| {
+            Error::Refused(format!(
+                "the resource has no animation #{}.{}",
+                at.set, at.animation
+            ))
+        })?;
     let frames = how.frames.unwrap_or(animation.frames);
     let times = frame_times(animation, frames);
-    let bytes = std::fs::read(from).map_err(|e| format!("read({}): {e}", from.display()))?;
+    let bytes = std::fs::read(from).map_err(|source| Error::Read {
+        path: from.to_path_buf(),
+        source,
+    })?;
     let extension = (from.extension().and_then(|e| e.to_str()))
         .map(str::to_ascii_lowercase)
         .unwrap_or_default();
@@ -240,6 +252,6 @@ pub fn replace_gta6_animation(
         add_tracks: how.add_tracks,
         tolerance,
     };
-    let (edited, done) = replace_animation(resource, at, &with).map_err(|e| e.to_string())?;
+    let (edited, done) = replace_animation(resource, at, &with)?;
     Ok((edited, done, lines))
 }

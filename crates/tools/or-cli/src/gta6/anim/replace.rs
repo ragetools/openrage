@@ -106,9 +106,10 @@ fn replace(args: &[String]) -> Result<(), String> {
         ));
     }
     let bytes = std::fs::read(input).map_err(|e| format!("read({input}): {e}"))?;
-    let resource = open_loose(&bytes)?;
-    let at = find_animation(&resource, &name)?;
-    let (edited, done, notes) = replace_gta6_animation(&resource, at, Path::new(&from), &how)?;
+    let resource = open_loose(&bytes).map_err(|e| e.to_string())?;
+    let at = find_animation(&resource, &name).map_err(|e| e.to_string())?;
+    let (edited, done, notes) =
+        replace_gta6_animation(&resource, at, Path::new(&from), &how).map_err(|e| e.to_string())?;
     let animation = &resource.sets[at.set].animations[at.animation];
     let tolerance = how.tolerance.unwrap_or(REPLACE_TOLERANCE);
     let resized = done.frames != animation.frames;

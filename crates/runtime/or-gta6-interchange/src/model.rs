@@ -10,6 +10,7 @@ use or_io::gta6::hash::name_hash32;
 use or_io::gta6::headerless::{read_skeleton_of, Drawable, Geometry, SkeletonOwner};
 
 use crate::import::drawable_of;
+use crate::Error;
 
 /// What a replace does with the lower levels of detail the glTF names no geometry of.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -39,7 +40,7 @@ pub fn replace_gta6_model(
     role: Rpf9Role,
     scene: &Scene,
     how: &ModelReplace,
-) -> Result<(Rpf9Sections, Vec<String>), String> {
+) -> Result<(Rpf9Sections, Vec<String>), Error> {
     let drawable = drawable_of(sections, role, how.entry)?;
     same_skeleton(sections, role, how.entry, scene)?;
     let (expanded, mut notes) = match how.lods {
@@ -64,7 +65,7 @@ fn same_skeleton(
     role: Rpf9Role,
     entry: Option<u32>,
     scene: &Scene,
-) -> Result<(), String> {
+) -> Result<(), Error> {
     let owner = match (role, entry) {
         (_, Some(code)) => SkeletonOwner::Entry(code),
         (Rpf9Role::DrawableWithBound, None) => SkeletonOwner::Fragment,
@@ -73,7 +74,7 @@ fn same_skeleton(
     let own = match read_skeleton_of(&s.virtual_section, owner) {
         Ok(Some(own)) => own,
         Ok(None) => return Ok(()),
-        Err(e) => return Err(format!("the drawable's skeleton does not read: {e}")),
+        Err(e) => return Err(Error::at("the drawable's skeleton does not read", e)),
     };
     for object in &scene.objects {
         let weighted: BTreeSet<u16> = (object.meshes.iter().flat_map(|m| &m.primitives))
@@ -82,7 +83,9 @@ fn same_skeleton(
             .collect();
         for joint in weighted {
             let bone = object.bones.get(usize::from(joint)).ok_or_else(|| {
-                format!("skeleton mismatch: joint {joint} names no bone of the glTF's skeleton")
+                Error::Refused(format!(
+                    "skeleton mismatch: joint {joint} names no bone of the glTF's skeleton"
+                ))
             })?;
             let hash = name_hash32(bone.name.as_bytes());
             if !own
@@ -90,12 +93,12 @@ fn same_skeleton(
                 .iter()
                 .any(|b| b.name == bone.name || b.hash == hash)
             {
-                return Err(format!(
+                return Err(Error::Refused(format!(
                     "skeleton mismatch: the glTF weights {}, a bone the drawable's own skeleton \
                      of {} bones does not hold",
                     bone.name,
                     own.bones.len()
-                ));
+                )));
             }
         }
     }

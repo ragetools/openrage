@@ -29,6 +29,27 @@ const SHOP_TYPES: &str = "SHOP_PED_APPAREL";
 // ---------------------------------------------------------------------------------------------
 // A small XML tree, because an entry carries elements the engine does not name.
 
+/// Why a document is not read as an XML tree, or as a shop's apparel metadata.
+#[derive(Debug, thiserror::Error)]
+pub enum ShopError {
+    #[error("{0}")]
+    Attribute(#[from] quick_xml::events::attributes::AttrError),
+    #[error("{0}")]
+    Encoding(#[from] quick_xml::encoding::EncodingError),
+    #[error("{source} at byte {at}")]
+    Xml { source: quick_xml::Error, at: u64 },
+    #[error("more than one root element")]
+    TwoRoots,
+    #[error("a closing tag with nothing open")]
+    NothingOpen,
+    #[error("`{0}` is not closed")]
+    NotClosed(String),
+    #[error("there is no element")]
+    NoElement,
+    #[error("its root element is `{0}` and a shop's is `{ROOT}`")]
+    NotAShop(String),
+}
+
 /// An element, with the text it holds, its attributes and the elements inside it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Node {
@@ -53,13 +74,13 @@ impl Node {
     }
 }
 
-fn start_of(e: &BytesStart<'_>) -> Result<Node, String> {
+fn start_of(e: &BytesStart<'_>) -> Result<Node, ShopError> {
     let mut node = Node {
         name: String::from_utf8_lossy(e.name().as_ref()).into_owned(),
         ..Node::default()
     };
     for attr in e.attributes() {
-        let attr = attr.map_err(|e| e.to_string())?;
+        let attr = attr?;
         let value = attr
             .unescape_value()
             .map(|v| v.into_owned())
@@ -73,7 +94,7 @@ fn start_of(e: &BytesStart<'_>) -> Result<Node, String> {
 }
 
 /// The tree of an XML document: its root element.
-pub fn parse_tree(text: &str) -> Result<Node, String> {
+pub fn parse_tree(text: &str) -> Result<Node, ShopError> {
     let mut reader = Reader::from_str(text);
     reader.config_mut().trim_text(true);
     let mut stack: Vec<Node> = Vec::new();
@@ -87,7 +108,7 @@ pub fn parse_tree(text: &str) -> Result<Node, String> {
             root = Some(done);
             Ok(())
         }
-        None => Err("more than one root element".to_string()),
+        None => Err(ShopError::TwoRoots),
     };
     loop {
         match reader.read_event() {
@@ -97,12 +118,12 @@ pub fn parse_tree(text: &str) -> Result<Node, String> {
                 attach(&mut stack, node)?;
             }
             Ok(Event::End(_)) => {
-                let node = stack.pop().ok_or("a closing tag with nothing open")?;
+                let node = stack.pop().ok_or(ShopError::NothingOpen)?;
                 attach(&mut stack, node)?;
             }
             Ok(Event::Text(t)) => {
                 if let Some(top) = stack.last_mut() {
-                    top.text.push_str(&t.decode().map_err(|e| e.to_string())?);
+                    top.text.push_str(&t.decode()?);
                 }
             }
             Ok(Event::CData(c)) => {
@@ -113,7 +134,7 @@ pub fn parse_tree(text: &str) -> Result<Node, String> {
             // ⚠ quick-xml 0.38 hands an entity reference over as an event of its own.
             Ok(Event::GeneralRef(r)) => {
                 if let Some(top) = stack.last_mut() {
-                    let name = r.decode().map_err(|e| e.to_string())?;
+                    let name = r.decode()?;
                     match r.resolve_char_ref() {
                         Ok(Some(ch)) => top.text.push(ch),
                         _ => match quick_xml::escape::resolve_predefined_entity(&name) {
@@ -125,13 +146,16 @@ pub fn parse_tree(text: &str) -> Result<Node, String> {
             }
             Ok(Event::Eof) => break,
             Ok(_) => {}
-            Err(e) => return Err(format!("{e} at byte {}", reader.error_position())),
+            Err(source) => {
+                let at = reader.error_position();
+                return Err(ShopError::Xml { source, at });
+            }
         }
     }
     if let Some(open) = stack.last() {
-        return Err(format!("`{}` is not closed", open.name));
+        return Err(ShopError::NotClosed(open.name.clone()));
     }
-    root.ok_or_else(|| "there is no element".to_string())
+    root.ok_or(ShopError::NoElement)
 }
 
 /// `text` with the five characters XML reserves escaped.
@@ -228,14 +252,11 @@ fn number(node: &Node, name: &str) -> Option<u32> {
 }
 
 /// Read a shop apparel file: its ped, and each entry of its two sections with the id kept as written.
-pub fn parse(text: &str, shown: &str) -> Result<ShopFile, String> {
+pub fn parse(text: &str, shown: &str) -> Result<ShopFile, ShopError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let root = parse_tree(text)?;
     if root.name != ROOT {
-        return Err(format!(
-            "its root element is `{}` and a shop's is `{ROOT}`",
-            root.name
-        ));
+        return Err(ShopError::NotAShop(root.name));
     }
     let ped = root.value_of("pedName").and_then(|n| Ped::from_model(&n));
     let mut file = ShopFile {
@@ -945,7 +966,7 @@ pub fn key_of(prop: bool, kind: &str, drawable: u32, texture: u32) -> Key {
 }
 
 /// The shop file `text` read back for the check that a build wrote what the plan said: the id of each entry by what it points at, in the order the file has them.
-pub fn ids_in(text: &str) -> Result<Vec<(Key, String)>, String> {
+pub fn ids_in(text: &str) -> Result<Vec<(Key, String)>, ShopError> {
     let file = parse(text, "the shop metadata")?;
     Ok(file
         .entries
