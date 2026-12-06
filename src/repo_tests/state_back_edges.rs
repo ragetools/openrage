@@ -26,7 +26,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "front_door/mod.rs",
         "the dock layout's left_on and the status bar's elide_middle",
     ),
-    ("front_door/sample.rs", "the panel registry's PanelId"),
     ("front_door/template.rs", "the task screens"),
     (
         "gta6/drawable/gta6_summaries.rs",
@@ -37,7 +36,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "gta6/world/gta6_world/worldview/mod.rs",
         "the log panel's grouping",
     ),
-    ("jobs.rs", "the panel registry's PanelId"),
     ("kinds.rs", "the theme's colours"),
     ("mod.rs", "WorkspaceDocks and the restored dock layout"),
     (

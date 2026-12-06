@@ -2,7 +2,7 @@
 //! reveals, and a dragged row let go over a folder.
 
 use super::*;
-use crate::ui::panel_registry::PanelId;
+use crate::state::panel_ids::PanelId;
 
 /// Start a frame's rows for one archive: forget last frame's order, and work
 /// out which folders a pending reveal has to open.

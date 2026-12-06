@@ -30,12 +30,12 @@ use std::path::{Path, PathBuf};
 pub use table::{spec, Action, Place, Spec, COMMANDS};
 pub use target::{focused_document, Hits, Target};
 
+use crate::state::panel_ids::PanelId;
 use crate::state::toasts::ToastAction;
 use crate::state::workbench::NEEDS_A_PROJECT;
 use crate::state::{AppState, EditMode, RecentFile};
 use crate::ui::dock::Workspace;
 use crate::ui::dock_commands::{self, Placement};
-use crate::ui::panel_registry::PanelId;
 use crate::ui::shortcuts;
 
 /// A command as the menus and the palette offer it now.

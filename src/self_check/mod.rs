@@ -148,13 +148,13 @@ impl Report {
     }
 }
 
-const BLANK_ID: crate::ui::panel_registry::PanelId = "self-check-blank";
+const BLANK_ID: crate::state::panel_ids::PanelId = "self-check-blank";
 
 /// The control panel: registered for real, and paints nothing on purpose.
 struct BlankPanel;
 
 impl panel_registry::Panel for BlankPanel {
-    fn id(&self) -> panel_registry::PanelId {
+    fn id(&self) -> crate::state::panel_ids::PanelId {
         BLANK_ID
     }
 
@@ -179,7 +179,7 @@ static BLANK: BlankPanel = BlankPanel;
 #[cfg(test)]
 static CONTROL_FAILS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-const GUEST_WIDGETS_ID: crate::ui::panel_registry::PanelId = "self-check-guest-widgets";
+const GUEST_WIDGETS_ID: crate::state::panel_ids::PanelId = "self-check-guest-widgets";
 
 /// A guest's panel as the host draws it: every widget a plugin can describe, through the host's own drawing.
 ///
@@ -188,7 +188,7 @@ const GUEST_WIDGETS_ID: crate::ui::panel_registry::PanelId = "self-check-guest-w
 struct GuestWidgetsPanel;
 
 impl panel_registry::Panel for GuestWidgetsPanel {
-    fn id(&self) -> panel_registry::PanelId {
+    fn id(&self) -> crate::state::panel_ids::PanelId {
         GUEST_WIDGETS_ID
     }
 

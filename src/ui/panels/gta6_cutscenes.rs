@@ -11,8 +11,8 @@ use or_transport::{TimeRange, Transport};
 
 use crate::state::gta6::cutscene::cast::{Cast, Sources, Status};
 use crate::state::gta6::cutscene::{Frame, Listing, Loading, Placement, Played};
+use crate::state::panel_ids::PanelId;
 use crate::state::AppState;
-use crate::ui::panel_registry::PanelId;
 use crate::ui::theme;
 use crate::ui::timeline::{
     self, ChannelRow, RowEvents, RowId, RowKind, SpanEvent, TimelineSource, TimelineState,

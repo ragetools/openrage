@@ -130,7 +130,7 @@ pub enum Then {
         inner: String,
     },
     Show(DocumentId),
-    Panel(crate::ui::panel_registry::PanelId),
+    Panel(crate::state::panel_ids::PanelId),
 }
 
 #[derive(Debug, Clone, PartialEq)]

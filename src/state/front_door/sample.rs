@@ -33,7 +33,7 @@ pub struct TourStep {
     pub words: &'static str,
     pub workspace: Workspace,
     /// The panel brought forward on the workspace, none for the workspace as it is.
-    pub panel: Option<crate::ui::panel_registry::PanelId>,
+    pub panel: Option<crate::state::panel_ids::PanelId>,
     /// The panels of the bottom row are what the steps about them show, so their card stands at the top.
     pub corner: Corner,
 }
