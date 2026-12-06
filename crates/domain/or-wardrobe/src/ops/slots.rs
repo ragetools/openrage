@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::backup::{make_private, private_dir};
 use crate::edit::Error;
-use crate::facts::{source_kind, stays_inside};
+use crate::intake::facts::{source_kind, stays_inside};
 use crate::model::Wardrobe;
 
 const FILE: &str = "slots.json";

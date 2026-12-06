@@ -21,8 +21,8 @@ use serde_json::json;
 use sha2::{Digest, Sha256};
 
 use crate::alloc::{allocate, Allocation, Placed};
-use crate::facts::{inspect, Depth, Fact, Facts};
-use crate::follow::Led;
+use crate::intake::facts::{inspect, Depth, Fact, Facts};
+use crate::intake::follow::Led;
 use crate::layout::{self, Paths};
 use crate::metadata;
 use crate::model::names::Ped;
@@ -644,23 +644,23 @@ fn copy_files(
     let collection = wardrobe.collection_of(placed.ped, placed.part);
     let dir = build.paths.directory(placed.ped, &collection, placed.slot);
     let mut copy = |source: &str, name: String, part: &str, kind: &str| {
-        let (from, folder_source) = match crate::follow::follow(folder, source) {
+        let (from, folder_source) = match crate::intake::follow::follow(folder, source) {
             Led::Id(id) => {
                 contribution
                     .notes
-                    .push(crate::follow::named_only(&who, part, &id));
+                    .push(crate::intake::follow::named_only(&who, part, &id));
                 return;
             }
             Led::Nowhere { .. } => return,
             Led::To { at, source } => (at, source),
             Led::Own => (
                 folder.join(source.replace('/', std::path::MAIN_SEPARATOR_STR)),
-                crate::facts::is_source(source),
+                crate::intake::facts::is_source(source),
             ),
         };
         if let Some(Fact::File { bytes, .. }) = facts.get(source) {
-            *memory +=
-                crate::measure::Measure::of_fact(facts.get(source)).map_or(0, |m| m.streaming);
+            *memory += crate::intake::measure::Measure::of_fact(facts.get(source))
+                .map_or(0, |m| m.streaming);
             // ⚠ Never as a file of the game's own: the pack's metadata states this drawable, so its file ships whatever it equals.
             let origin = match folder_source {
                 true => Origin::Cook {
@@ -834,7 +834,7 @@ fn digest(garment: &Garment, facts: &Facts) -> String {
         state["wind_scale"] = json!(scale);
     }
     let text = serde_json::to_string(&state).expect("a JSON value serialises");
-    crate::facts::digest(Sha256::digest(text.as_bytes()).as_slice())
+    crate::intake::facts::digest(Sha256::digest(text.as_bytes()).as_slice())
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -881,7 +881,7 @@ pub fn planned_with_model(
 ) -> Result<(Wardrobe, Planned), Error> {
     let folder = module_folder(project_folder, module)?;
     let wardrobe = Wardrobe::read(&folder)?;
-    crate::cache::load(&folder);
+    crate::intake::cache::load(&folder);
     let facts = inspect(&folder, &wardrobe, depth);
     let planned = plan(&wardrobe, &facts, &module.id, &folder);
     Ok((wardrobe, planned))
@@ -898,7 +898,7 @@ pub fn planned_for(
 ) -> Result<(Wardrobe, Planned), Error> {
     let folder = module_folder(project_folder, module)?;
     let wardrobe = Wardrobe::read(&folder)?;
-    crate::cache::load(&folder);
+    crate::intake::cache::load(&folder);
     let facts = inspect(&folder, &wardrobe, depth);
     let (build, problems) = Build::of(&wardrobe, output);
     let mut planned = plan_for(&wardrobe, &facts, &module.id, &folder, &build);

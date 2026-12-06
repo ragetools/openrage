@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use or_project::{build_all, since_last_build, BatchBuilt, BuildOptions, ModuleKind, Project};
-use or_wardrobe::import::{self, Options};
+use or_wardrobe::intake::import::{self, Options};
 use or_wardrobe::{Depth, Finding, Severity};
 use serde_json::{json, Value};
 

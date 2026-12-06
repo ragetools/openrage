@@ -6,7 +6,7 @@ use std::sync::{Mutex, OnceLock};
 
 use or_project::content::facts::{Depth, Fact, Measured};
 
-use crate::facts::{digest, folder_digest, Part};
+use crate::intake::facts::{digest, folder_digest, Part};
 
 /// A file that is looked at and refused, for the reason.
 pub(crate) fn refused(bytes: u64, why: String) -> Fact {
@@ -57,17 +57,17 @@ pub(crate) fn source_fact(at: &Path, depth: Depth, want: Part) -> Fact {
 /// ⚠ Cooked in a scratch folder, so the rules that hold a texture to a limit see a texture of a source as they see one of a file.
 fn measured_texture_source(at: &Path, key: &str) -> Option<Measured> {
     remembered(key, || {
-        crate::facts::cooked(at)
+        crate::intake::facts::cooked(at)
             .ok()
-            .and_then(|(name, bytes)| crate::measure::measure(&name, &bytes))
+            .and_then(|(name, bytes)| crate::intake::measure::measure(&name, &bytes))
     })
 }
 
 /// What the models a drawables source holds draw, read from the header of each glb and counted once for each state of the folder.
 fn measured_drawables_source(at: &Path, key: &str) -> Option<Measured> {
     remembered(key, || {
-        let drawables = crate::measure::source_drawables(at)?;
-        serde_json::to_value(crate::measure::Measure {
+        let drawables = crate::intake::measure::source_drawables(at)?;
+        serde_json::to_value(crate::intake::measure::Measure {
             detail: true,
             drawables,
             ..Default::default()
@@ -103,7 +103,7 @@ pub(crate) fn file_fact(at: &Path, depth: Depth) -> Fact {
         parent,
         [name],
         depth,
-        crate::measure::measure,
+        crate::intake::measure::measure,
     )
     .get(name)
     .cloned()

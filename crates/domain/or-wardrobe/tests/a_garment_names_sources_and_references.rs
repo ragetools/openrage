@@ -14,7 +14,7 @@ use or_project::{
 };
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::sample;
-use or_wardrobe::measure::{measure, Measure};
+use or_wardrobe::intake::measure::{measure, Measure};
 use or_wardrobe::{allocate, check, inspect, plans, Depth, Fact, Ped, Wardrobe};
 
 const MODEL: &str = "jbib_000_u";

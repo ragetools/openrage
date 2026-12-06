@@ -14,7 +14,7 @@ use or_wardrobe::model::alternate::{self, Asset};
 use or_wardrobe::model::firstperson;
 use or_wardrobe::options::Options;
 use or_wardrobe::{
-    import, inspect, plan, plan_for, Build, Component, Depth, Ped, Planned, Slot, Wardrobe,
+    inspect, intake::import, plan, plan_for, Build, Component, Depth, Ped, Planned, Slot, Wardrobe,
 };
 
 const HAIR: Slot = Slot::Component(Component::Hair);

@@ -4,7 +4,7 @@
 mod common;
 
 use common::{put, staged};
-use or_wardrobe::import::{import, Options};
+use or_wardrobe::intake::import::{import, Options};
 use or_wardrobe::Wardrobe;
 
 const WHAT: &str = "an_import_is_the_inverse_of_a_build";
@@ -22,10 +22,10 @@ fn an_import_never_replaces_a_wardrobe_and_a_folder_with_no_pack_has_nothing_to_
         &ydds[0],
     );
     let imported = import(dir.path(), &Options::default()).unwrap();
-    or_wardrobe::import::write(dir.path(), &imported).expect("the first write");
+    or_wardrobe::intake::import::write(dir.path(), &imported).expect("the first write");
     assert!(matches!(
-        or_wardrobe::import::write(dir.path(), &imported),
-        Err(or_wardrobe::import::Error::Exists(_))
+        or_wardrobe::intake::import::write(dir.path(), &imported),
+        Err(or_wardrobe::intake::import::Error::Exists(_))
     ));
     assert_eq!(Wardrobe::read(dir.path()).unwrap(), imported.wardrobe);
 }

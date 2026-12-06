@@ -10,8 +10,8 @@
 use std::collections::BTreeMap;
 
 use crate::alloc::Allocation;
-use crate::facts::Facts;
-use crate::measure::Measure;
+use crate::intake::facts::Facts;
+use crate::intake::measure::Measure;
 use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
 

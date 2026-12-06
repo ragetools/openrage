@@ -10,7 +10,7 @@ use common::{garment, JBIB};
 use or_io::codec::texture::GrcTextureFormat as F;
 use or_project::content::facts::{files_read, remembered_told};
 use or_project::{Container, Module};
-use or_wardrobe::{cache, lock, planned_with_model, Depth, Ped, Wardrobe};
+use or_wardrobe::{intake::cache, lock, planned_with_model, Depth, Ped, Wardrobe};
 
 const GARMENTS: usize = 120;
 

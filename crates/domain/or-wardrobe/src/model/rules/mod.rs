@@ -12,7 +12,7 @@ mod export;
 mod measured;
 
 use crate::alloc::{Allocation, Refused, MAX_PARTS, MAX_POSITION};
-use crate::facts::{Fact, Facts};
+use crate::intake::facts::{Fact, Facts};
 use crate::model::names::{is_identifier, Slot};
 use crate::model::{Garment, Wardrobe};
 
@@ -1051,7 +1051,7 @@ mod tests {
     }
 
     fn facts_for(w: &Wardrobe) -> Facts {
-        Facts::from_files(crate::facts::named_paths(w).map(|p| (p, 10, p)))
+        Facts::from_files(crate::intake::facts::named_paths(w).map(|p| (p, 10, p)))
     }
 
     fn codes(w: &Wardrobe, facts: &Facts) -> Vec<&'static str> {
@@ -1203,7 +1203,7 @@ mod tests {
 
         // Files that state more than their limits allow, and a setting that changes nothing.
         {
-            use crate::measure::{Drawable, Lod, Measure, Texture, TextureFormat};
+            use crate::intake::measure::{Drawable, Lod, Measure, Texture, TextureFormat};
             let tex = |name: &str, side: u32, mips: u32, format: &str| Texture {
                 name: name.into(),
                 width: side,
@@ -1265,7 +1265,7 @@ mod tests {
                     shaders: 2,
                     without_diffuse: without,
                     unused_embedded: stray,
-                    missing_parameters: vec![crate::measure::Missing {
+                    missing_parameters: vec![crate::intake::measure::Missing {
                         shader: 1,
                         names: vec!["bumpiness".into()],
                     }],

@@ -14,9 +14,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::alloc::Allocation;
 use crate::edit::Error;
-use crate::facts::{is_source, stays_inside, Facts};
-use crate::follow::{follow, Led};
-use crate::measure::{source_drawables, Drawable, Measure};
+use crate::intake::facts::{is_source, stays_inside, Facts};
+use crate::intake::follow::{follow, Led};
+use crate::intake::measure::{source_drawables, Drawable, Measure};
 use crate::model::names::{Ped, Slot};
 use crate::model::rules::{name_of, Finding};
 use crate::model::Wardrobe;

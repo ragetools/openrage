@@ -14,14 +14,14 @@ use or_job::{Cancel, Progress};
 use sha2::{Digest, Sha256};
 
 use crate::alloc::{allocate, places_of, Placed};
-use crate::images;
-use crate::import::LeftOut;
+use crate::intake::images;
+use crate::intake::import::LeftOut;
+use crate::intake::resolve::{resolve, Resolved, Role};
 use crate::intake::{self, content_digest, Scratch};
 use crate::model::names::{Ped, Skin, Slot};
 use crate::model::rules::{name_of, rule_of, Finding};
 use crate::model::{self, Carried, Garment, ShopEntry, Stated, Variation, Waiver, Wardrobe};
 use crate::redo::{undone, Redo};
-use crate::resolve::{resolve, Resolved, Role};
 use crate::shop::{self, Offered, ShopReport};
 
 #[derive(Debug, thiserror::Error)]
@@ -965,7 +965,7 @@ pub fn add_clothes_watched(
         // A source folder is read by the name of the game file it becomes, which is how a game file states its place.
         let (ext, shown) = match (
             source.path.is_dir(),
-            crate::facts::source_kind(&source.shown),
+            crate::intake::facts::source_kind(&source.shown),
         ) {
             (true, Some(or_source::SourceKind::Drawables)) => (
                 "ydd".to_string(),
@@ -1013,7 +1013,7 @@ pub fn add_clothes_watched(
             continue;
         }
         if !image && !source.path.is_dir() {
-            if let Some(why) = crate::import::protected(&source.path) {
+            if let Some(why) = crate::intake::import::protected(&source.path) {
                 left_out.push(left(&source, why));
                 continue;
             }
@@ -1046,7 +1046,7 @@ pub fn add_clothes_watched(
             Some(Role::Cloth) => cloths.push((read, source)),
             // ⚠ An image is any picture, so it is a texture only where its name says whose: a `.ytd` that states no place goes with the only model, a picture of the pack does not.
             Some(Role::Texture) if image && key_of(&read).is_none() => {
-                left_out.push(left(&source, crate::import::STRAY_PICTURE))
+                left_out.push(left(&source, crate::intake::import::STRAY_PICTURE))
             }
             Some(Role::Texture) => textures.push((read, source)),
             None => left_out.push(left(

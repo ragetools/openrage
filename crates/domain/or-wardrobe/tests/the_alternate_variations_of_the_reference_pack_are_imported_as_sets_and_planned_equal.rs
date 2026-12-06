@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use or_io::decl::File;
 use or_io::meta::CAlternateVariations;
-use or_wardrobe::import::{import, Options};
+use or_wardrobe::intake::import::{import, Options};
 use or_wardrobe::{inspect, plan, Depth, Ped};
 
 const WHAT: &str =

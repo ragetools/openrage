@@ -11,12 +11,12 @@ use std::str::FromStr;
 
 use or_project::{ModuleKind, Plan, Project};
 use or_wardrobe::edit::{self, Edit, Watch};
+use or_wardrobe::intake::reopen::Options;
 use or_wardrobe::lock::PackLock;
 use or_wardrobe::model::audio::AudioIdSlot;
 use or_wardrobe::model::behaviour::Behaviour;
 use or_wardrobe::model::flags::Flag;
 use or_wardrobe::model::mask::RenderFlag;
-use or_wardrobe::reopen::Options;
 use or_wardrobe::{Depth, Ped, Skin, Slot};
 use serde_json::{json, Map, Value};
 
@@ -82,7 +82,7 @@ pub(crate) fn pack_of(params: &Map<String, Value>) -> Result<(String, PathBuf, P
     Ok((module.id.clone(), folder, lock))
 }
 
-fn left_out(list: &[or_wardrobe::import::LeftOut]) -> Vec<Value> {
+fn left_out(list: &[or_wardrobe::intake::import::LeftOut]) -> Vec<Value> {
     list.iter()
         .map(|l| json!({ "path": l.path, "why": l.why }))
         .collect()
@@ -120,7 +120,7 @@ pub(crate) fn add(params: &Map<String, Value>) -> Result<Value, String> {
             }))
         }
         (true, Some(package)) => {
-            let added = or_wardrobe::package::import(&folder, Path::new(package))
+            let added = or_wardrobe::intake::package::import(&folder, Path::new(package))
                 .map_err(|e| e.to_string())?;
             Ok(json!({ "module": id, "garments": [added.garment], "notes": added.notes }))
         }
@@ -337,10 +337,10 @@ pub fn reopen_of(args: &[String]) -> Result<ExitCode, Failure> {
     let (built, out) = (Path::new(built), Path::new(out));
     let foreign = built
         .extension()
-        .is_some_and(|x| x.eq_ignore_ascii_case(or_wardrobe::gctproject::EXTENSION));
+        .is_some_and(|x| x.eq_ignore_ascii_case(or_wardrobe::intake::gctproject::EXTENSION));
     let made = match foreign {
-        true => or_wardrobe::gctproject::reopen(built, out, &options),
-        false => or_wardrobe::reopen::reopen(built, out, &options),
+        true => or_wardrobe::intake::gctproject::reopen(built, out, &options),
+        false => or_wardrobe::intake::reopen::reopen(built, out, &options),
     }
     .map_err(|e| Run(e.to_string()))?;
     println!(
@@ -377,12 +377,12 @@ pub fn package_of(args: &[String]) -> Result<ExitCode, Failure> {
         params.insert("module".into(), json!(module));
     }
     let (_, folder, _lock) = pack_of(&params).map_err(Run)?;
-    let packaged = or_wardrobe::package::export(&folder, garment, Path::new(out))
+    let packaged = or_wardrobe::intake::package::export(&folder, garment, Path::new(out))
         .map_err(|e| Run(e.to_string()))?;
     println!(
         "wrote the package {out}: {} file(s) beside {}",
         packaged.files.len(),
-        or_wardrobe::package::FILE
+        or_wardrobe::intake::package::FILE
     );
     Ok(ExitCode::SUCCESS)
 }

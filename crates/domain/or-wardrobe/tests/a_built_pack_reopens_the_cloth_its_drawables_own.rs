@@ -8,7 +8,7 @@ mod common;
 
 use common::{garment, project, put, snapshot, staged, JBIB};
 use or_project::{build, build_root};
-use or_wardrobe::import::{import, Options};
+use or_wardrobe::intake::import::{import, Options};
 use or_wardrobe::{plans, Ped, Wardrobe};
 
 const WHAT: &str = "a_built_pack_reopens_the_cloth_its_drawables_own";

@@ -13,7 +13,7 @@ use or_io::meta::{FirstPersonAlternate, FirstPersonAlternateData};
 
 use crate::alloc::Allocation;
 use crate::edit::Error;
-use crate::import::LeftOut;
+use crate::intake::import::LeftOut;
 use crate::metadata::hashed;
 use crate::model::mask::{self, Property};
 use crate::model::names::{Ped, Slot};

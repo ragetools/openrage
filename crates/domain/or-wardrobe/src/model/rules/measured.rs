@@ -5,8 +5,8 @@
 //! fault is one finding that counts them and names the first, so a pack of thousands is a list a person can read.
 
 use super::Report;
-use crate::facts::Facts;
-use crate::measure::{Drawable, Lod, Measure, Texture};
+use crate::intake::facts::Facts;
+use crate::intake::measure::{Drawable, Lod, Measure, Texture};
 use crate::model::names::Skin;
 use crate::model::settings::Target;
 use crate::model::Garment;
@@ -280,8 +280,8 @@ fn models_of(r: &mut Report, g: &Garment, who: &str, models: &[(String, Measure)
 mod tests {
     use super::*;
     use crate::alloc::allocate;
-    use crate::facts::Fact;
-    use crate::measure::TextureFormat;
+    use crate::intake::facts::Fact;
+    use crate::intake::measure::TextureFormat;
     use crate::model::names::{Component, Ped, Skin, Slot};
     use crate::model::rules::{check, Finding, Severity};
     use crate::model::settings::Setting;

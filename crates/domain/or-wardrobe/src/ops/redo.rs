@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use crate::backup::{make_private, private_dir};
 use crate::edit::{files_of, Copying, Error};
-use crate::facts::stays_inside;
+use crate::intake::facts::stays_inside;
 use crate::model::Wardrobe;
 
 const HELD: &str = "held";

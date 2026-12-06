@@ -18,7 +18,7 @@ use serde::Serialize;
 
 use crate::alloc::allocate;
 use crate::edit::{garment_mut, remedy, write_with_revision, Copying, Error, Revision, Watch};
-use crate::facts::{inspect, Depth};
+use crate::intake::facts::{inspect, Depth};
 use crate::intake::Scratch;
 use crate::mesh::{self, Op};
 use crate::model::rules::{check, name_of};

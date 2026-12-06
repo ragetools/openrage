@@ -1,6 +1,6 @@
 //! Reopening a built pack from the app: the question's answer, the job that runs on a worker, and the report it leaves.
 //!
-//! ⚠ **Nothing here reads a pack.** `or_wardrobe::reopen` and `or_wardrobe::gctproject` do, and all they write is a new
+//! ⚠ **Nothing here reads a pack.** `or_wardrobe::intake::reopen` and `or_wardrobe::intake::gctproject` do, and all they write is a new
 //! project folder; this asks where, runs them off the UI thread with the Stop their `Watch` gives, and keeps what they said.
 //! The pack is never written and the folder is new, so the result has no Undo: deleting the folder takes it back.
 
@@ -11,8 +11,8 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use or_project::container::is_name;
 use or_project::BuiltError;
 use or_wardrobe::edit::{Error as EditError, Watch};
-use or_wardrobe::reopen::{Error, Options, Reopened};
-use or_wardrobe::{gctproject, reopen};
+use or_wardrobe::intake::reopen::{Error, Options, Reopened};
+use or_wardrobe::{intake::gctproject, intake::reopen};
 
 use super::Question;
 use crate::state::front_door::new_project::default_place;

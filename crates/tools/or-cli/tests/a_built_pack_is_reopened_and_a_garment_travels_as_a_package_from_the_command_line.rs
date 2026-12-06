@@ -122,7 +122,7 @@ fn a_built_dlc_is_reopened_and_one_of_its_garments_is_packaged_and_added_to_anot
         ]),
         ExitCode::SUCCESS
     );
-    assert!(package.join(or_wardrobe::package::FILE).is_file());
+    assert!(package.join(or_wardrobe::intake::package::FILE).is_file());
     assert_eq!(
         wardrobe(&[
             "package",

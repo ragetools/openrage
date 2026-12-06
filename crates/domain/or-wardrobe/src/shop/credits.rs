@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 use or_source::asset::{set_credit, Credit, Source};
 
 use crate::edit::Error;
-use crate::facts::{is_source, stays_inside};
-use crate::follow::{follow, Led};
+use crate::intake::facts::{is_source, stays_inside};
+use crate::intake::follow::{follow, Led};
 use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
 

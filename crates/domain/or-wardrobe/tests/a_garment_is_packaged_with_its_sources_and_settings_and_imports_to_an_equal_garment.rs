@@ -7,8 +7,8 @@ use std::path::Path;
 
 use common::{garment, put_bytes, ydd, ytd, JBIB};
 use or_wardrobe::edit::undo_revision;
-use or_wardrobe::facts::digest;
-use or_wardrobe::package::{export, import, FILE};
+use or_wardrobe::intake::facts::digest;
+use or_wardrobe::intake::package::{export, import, FILE};
 use or_wardrobe::{Expression, Garment, Ped, Wardrobe};
 
 /// A pack of a jacket the way an adopted pack holds one, as compiled files, with every setting a garment states.

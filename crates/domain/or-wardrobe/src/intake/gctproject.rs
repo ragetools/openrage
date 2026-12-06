@@ -1,6 +1,6 @@
 //! grzyClothTool's project file, the one foreign project format the Wardrobe reads: a zip, every byte XORed with `0x2B`, that holds a resource.
 //!
-//! The resource is reopened as a project of sources exactly as a built pack is ([`crate::reopen`]). The folder the resource sits
+//! The resource is reopened as a project of sources exactly as a built pack is ([`crate::intake::reopen`]). The folder the resource sits
 //! in inside the zip, when every file shares one, is not part of the paths. A file whose bytes are not that zip is refused with
 //! the reason and nothing is made.
 //!
@@ -14,7 +14,7 @@ use or_project::OutputKind;
 use zip::ZipArchive;
 
 use crate::edit::Watch;
-use crate::reopen::{Door, Error, Options, Reopened};
+use crate::intake::reopen::{Door, Error, Options, Reopened};
 
 /// What every byte of the file is XORed with.
 pub const XOR: u8 = 0x2B;

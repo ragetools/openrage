@@ -11,7 +11,7 @@ use or_source::create::author_textures;
 use or_source::game_import::{decompile, Facts};
 
 use crate::edit::{Copying, Error};
-use crate::images;
+use crate::intake::images;
 
 /// The scratch folder the sources of dropped files are made in, made when the first needs it.
 #[derive(Default)]

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use or_project::reference::{self, Reference, Resolved};
 
-use crate::facts::stays_inside;
+use crate::intake::facts::stays_inside;
 
 /// What a name leads to.
 #[derive(Debug, Clone, PartialEq, Eq)]

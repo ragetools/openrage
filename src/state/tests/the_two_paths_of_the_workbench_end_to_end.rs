@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 use or_project::{project_folder, Project};
 use or_test_support::skip_corpus;
-use or_wardrobe::measure::{measure, Measure};
+use or_wardrobe::intake::measure::{measure, Measure};
 use or_wardrobe::Wardrobe;
 
 use crate::state::front_door::{NewProject, Template};

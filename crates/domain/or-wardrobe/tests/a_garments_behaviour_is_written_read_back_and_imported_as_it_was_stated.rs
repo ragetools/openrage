@@ -18,7 +18,7 @@ use or_wardrobe::model::flags::{self, Flag};
 use or_wardrobe::model::mask::{Property, RenderFlag};
 use or_wardrobe::verify::verify;
 use or_wardrobe::{
-    import, inspect, layout, model::hair, plan, Component, Depth, Ped, Planned, Skin, Slot,
+    inspect, intake::import, layout, model::hair, plan, Component, Depth, Ped, Planned, Skin, Slot,
     Wardrobe,
 };
 

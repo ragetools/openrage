@@ -15,7 +15,7 @@ use quick_xml::events::{BytesStart, Event};
 use quick_xml::Reader;
 
 use crate::alloc::{allocate, Allocation, Placed};
-use crate::import::LeftOut;
+use crate::intake::import::LeftOut;
 use crate::model::names::{Component, Ped, Prop, Slot};
 use crate::model::{Carried, Garment, ShopEntry, Stated, Wardrobe};
 

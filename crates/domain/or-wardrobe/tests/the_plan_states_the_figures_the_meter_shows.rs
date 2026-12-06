@@ -9,7 +9,7 @@ use std::path::Path;
 use common::{garment, JBIB, LOWR, P_HEAD};
 use or_io::decl::File;
 use or_project::{Origin, PlannedFile};
-use or_wardrobe::measure::Measure;
+use or_wardrobe::intake::measure::Measure;
 use or_wardrobe::{plan, Fact, Facts, Ped, Wardrobe};
 
 fn figure(planned: &or_wardrobe::Planned, name: &str) -> u64 {

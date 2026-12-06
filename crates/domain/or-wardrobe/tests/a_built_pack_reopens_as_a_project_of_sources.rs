@@ -14,7 +14,7 @@ use or_project::{
     build_all, BatchBuilt, BuildOptions, Container, Cook, Module, ModuleKind, Output, OutputKind,
     Project,
 };
-use or_wardrobe::reopen::{reopen, Options};
+use or_wardrobe::intake::reopen::{reopen, Options};
 use or_wardrobe::{plans, Expression, Ped, Wardrobe};
 
 const HANDLING: &[u8] = b"<?xml version=\"1.0\"?>\n<CHandlingDataMgr/>\n";
@@ -123,7 +123,7 @@ fn files_under(dir: &Path) -> BTreeSet<String> {
     out
 }
 
-fn said<'a>(reopened: &'a or_wardrobe::reopen::Reopened, path: &str) -> &'a str {
+fn said<'a>(reopened: &'a or_wardrobe::intake::reopen::Reopened, path: &str) -> &'a str {
     reopened
         .unplaced
         .iter()

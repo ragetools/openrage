@@ -8,7 +8,7 @@
 use std::path::Path;
 
 use crate::edit::{apply, apply_all, revise, Edit, Error, Revision};
-use crate::facts::inspect;
+use crate::intake::facts::inspect;
 use crate::model::rules::name_of;
 use crate::model::Wardrobe;
 use crate::shop::changes::garment_lines;

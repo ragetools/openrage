@@ -9,7 +9,7 @@ use or_io::container::resource::Rsc7;
 use or_io::container::ResourceEnvelope;
 use or_io::decl::{File, Gen8};
 use or_io::gta5::{DrawableTarget, GtaDrawable, PgDictionary};
-use or_wardrobe::measure::{measure, Measure};
+use or_wardrobe::intake::measure::{measure, Measure};
 
 fn measured(name: &str, bytes: &[u8]) -> Measure {
     Measure::of(&measure(name, bytes).expect("a resource is measured")).expect("a count reads back")

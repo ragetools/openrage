@@ -22,7 +22,7 @@ use or_source::textures::{self, Extraction};
 
 use super::{join, levels_of, load, models_of, source_of, ModelReport, Op, Refusal, Report};
 use crate::edit::{garment_mut, write_with_revision, Copying, Error, Revision, Watch};
-use crate::facts::is_source;
+use crate::intake::facts::is_source;
 use crate::intake::Scratch;
 use crate::model::Wardrobe;
 

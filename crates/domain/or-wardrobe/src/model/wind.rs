@@ -106,7 +106,7 @@ pub fn set(garment: &mut Garment, scale: Option<f32>) -> Result<(), crate::edit:
 
 /// The wind scale each cloth states of the file `cloth`, a path inside the pack in `folder`, which a reference leads away from; why not where the file is not here or does not read.
 pub fn stated_by(folder: &std::path::Path, cloth: &str) -> Result<Vec<f32>, Error> {
-    use crate::follow::{follow, Led};
+    use crate::intake::follow::{follow, Led};
     let path = match follow(folder, cloth) {
         Led::Own => folder.join(cloth.replace('/', std::path::MAIN_SEPARATOR_STR)),
         Led::To { at, .. } => at,

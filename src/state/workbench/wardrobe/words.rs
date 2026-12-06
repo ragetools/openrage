@@ -1,7 +1,7 @@
 //! What the Wardrobe says it did: a drop in a sentence, the lines of it for the Log, and the garments an edit moved.
 
 use or_wardrobe::edit::{Added, Moved};
-use or_wardrobe::import::{LeftOut, STRAY_PICTURE};
+use or_wardrobe::intake::import::{LeftOut, STRAY_PICTURE};
 use or_wardrobe::shop::ShopReport;
 
 use crate::state::front_door::counted;
@@ -81,7 +81,7 @@ pub(in crate::state::workbench) fn describe(added: &Added) -> String {
 }
 
 /// The first file a drop left out and why, as a clause: `the first is x.ydd: a model for a place...`.
-fn first_left_out(first: &or_wardrobe::import::LeftOut) -> String {
+fn first_left_out(first: &or_wardrobe::intake::import::LeftOut) -> String {
     match first.path.is_empty() {
         true => format!("because {}", first.why),
         false => tr!(

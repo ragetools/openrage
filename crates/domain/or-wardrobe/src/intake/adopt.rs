@@ -13,8 +13,8 @@ use or_project::content::folder::start_folder;
 use or_project::content::{Content, ContentError};
 use or_project::{Contribution, Module, ModuleKind, Origin, Output};
 
-use crate::facts::{inspect, Depth};
-use crate::import::{self, Options};
+use crate::intake::facts::{inspect, Depth};
+use crate::intake::import::{self, Options};
 use crate::model::names;
 use crate::model::{Wardrobe, FILE};
 use crate::plan::{plan, WHAT};

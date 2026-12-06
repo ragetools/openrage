@@ -92,7 +92,7 @@ fn fix_all_safe_mends_the_skin_bit_says_what_stands_and_a_second_run_changes_no_
 #[test]
 fn a_pack_an_older_build_wrote_reopens_with_its_mask_and_fix_states_the_one_the_skin_implies() {
     use or_project::Origin;
-    use or_wardrobe::{import, layout, plan, Facts};
+    use or_wardrobe::{intake::import, layout, plan, Facts};
 
     let dir = tempfile::tempdir().unwrap();
     for name in ["top.ydd", "top.ytd"] {

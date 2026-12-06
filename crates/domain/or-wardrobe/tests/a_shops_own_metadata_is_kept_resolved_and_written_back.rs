@@ -13,7 +13,7 @@ use std::path::Path;
 use common::demo::{self, F};
 use common::project;
 use or_project::Origin;
-use or_wardrobe::import::{import, Options};
+use or_wardrobe::intake::import::{import, Options};
 use or_wardrobe::{inspect, plan, plans, verify, Depth, Ped, Wardrobe};
 
 const FEMALE_META: &str = "data/mp_f_freemode_01_mp_f_demo.meta";

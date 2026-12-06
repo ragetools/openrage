@@ -52,7 +52,7 @@ pub fn draw(ctx: &egui::Context, state: &mut AppState) {
 const MAX_BROKEN: usize = 8;
 
 /// What the rules of the Wardrobe found wrong in the pack made: a line for each, the worst first, and a clean pack says so.
-fn broken(ui: &mut egui::Ui, made: &or_wardrobe::reopen::Reopened) {
+fn broken(ui: &mut egui::Ui, made: &or_wardrobe::intake::reopen::Reopened) {
     if made.broken.is_empty() {
         ui.label(
             egui::RichText::new(tr!("The Wardrobe's rules found nothing wrong in it."))

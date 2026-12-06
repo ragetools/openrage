@@ -2,7 +2,7 @@
 //!
 //! The file holds `wardrobe.json`, every model and texture as a source folder, the cloth files (which have no source form) and
 //! the shop files the pack carries, and never a compiled game file: a `.ydd` or a `.ytd` the pack names is decompiled on the way
-//! out, and a reference is followed to what it leads to, as for [`crate::package`] of one garment. The lock of the last build and
+//! out, and a reference is followed to what it leads to, as for [`crate::intake::package`] of one garment. The lock of the last build and
 //! the private folder of this machine stay behind. The zip is deterministic: a pack of sources that did not change is a file that
 //! did not change (a game file the pack still names is decompiled again on each export, into a source with an id of its own). An
 //! import refuses a name that leaves the folder it fills and a compiled game file.
@@ -14,10 +14,10 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
 
 use crate::edit::{Copying, Error};
-use crate::facts::{named_paths, stays_inside};
+use crate::intake::facts::{named_paths, stays_inside};
+use crate::intake::package::gather;
 use crate::intake::Scratch;
 use crate::model::{Wardrobe, FILE};
-use crate::package::gather;
 
 /// The extension of the file.
 pub const EXTENSION: &str = "openrage-pack";

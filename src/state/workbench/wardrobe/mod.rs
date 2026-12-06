@@ -85,7 +85,7 @@ pub(super) fn read_packs(container: &Container, folder: &Path) -> (Vec<Pack>, Ve
             Ok((wardrobe, planned)) => {
                 // What this scan read is kept for the next session, in the folder of a pack that this project writes and never in a linked one.
                 if !module.is_link() {
-                    or_wardrobe::cache::save(&at);
+                    or_wardrobe::intake::cache::save(&at);
                 }
                 let sizes = or_wardrobe::sizes::sizes(&wardrobe, &planned, &[]);
                 let Planned {

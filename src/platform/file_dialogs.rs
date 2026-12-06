@@ -168,7 +168,7 @@ pub fn save_gta6_archive_copy(default_name: &str, title: &str) -> Option<PathBuf
 
 /// Where a whole pack is written as one package: a file called for the pack, with the package's extension.
 pub fn save_pack_package(pack: &str) -> Option<PathBuf> {
-    let ext = or_wardrobe::pack_package::EXTENSION;
+    let ext = or_wardrobe::intake::pack_package::EXTENSION;
     ask("Export Pack As A Package", |dialog| {
         dialog
             .add_filter("OpenRage pack package", &[ext])
@@ -179,7 +179,7 @@ pub fn save_pack_package(pack: &str) -> Option<PathBuf> {
 
 /// A pack package to unpack into the project.
 pub fn open_pack_package() -> Option<PathBuf> {
-    let ext = or_wardrobe::pack_package::EXTENSION;
+    let ext = or_wardrobe::intake::pack_package::EXTENSION;
     ask("Unpack A Pack Package", |dialog| {
         dialog
             .add_filter("OpenRage pack package", &[ext])

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use or_source::SourceKind;
 
-use crate::follow::Led;
+use crate::intake::follow::Led;
 use crate::model::Wardrobe;
 
 pub use or_project::content::facts::{digest, stays_inside, Depth, Fact, Facts};
@@ -112,22 +112,24 @@ pub fn inspect(folder: &Path, wardrobe: &Wardrobe, depth: Depth) -> Facts {
         folder,
         named_paths(wardrobe),
         depth,
-        crate::measure::measure,
+        crate::intake::measure::measure,
     );
     for (named, want) in parts(wardrobe).filter(|(named, _)| stays_inside(named)) {
         let at = |rel: &str| folder.join(rel.replace('/', std::path::MAIN_SEPARATOR_STR));
-        let fact = match crate::follow::follow(folder, named) {
+        let fact = match crate::intake::follow::follow(folder, named) {
             Led::Own if is_source(named) && facts.get(named) == Some(&Fact::Folder) => {
-                crate::source_facts::source_fact(&at(named), depth, want)
+                crate::intake::source_facts::source_fact(&at(named), depth, want)
             }
             Led::Own => continue,
-            Led::To { at, source: true } => crate::source_facts::source_fact(&at, depth, want),
-            Led::To { at, source: false } => crate::source_facts::file_fact(&at, depth),
-            Led::Id(id) => crate::source_facts::id_fact(&id, depth),
+            Led::To { at, source: true } => {
+                crate::intake::source_facts::source_fact(&at, depth, want)
+            }
+            Led::To { at, source: false } => crate::intake::source_facts::file_fact(&at, depth),
+            Led::Id(id) => crate::intake::source_facts::id_fact(&id, depth),
             Led::Nowhere {
                 unreadable: false, ..
             } => Fact::Missing,
-            Led::Nowhere { why, .. } => crate::source_facts::refused(0, why),
+            Led::Nowhere { why, .. } => crate::intake::source_facts::refused(0, why),
         };
         facts.insert(named, fact);
     }

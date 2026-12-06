@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::alloc::allocate;
 use crate::edit::{Copying, Error, Revision, Source};
-use crate::facts::stays_inside;
-use crate::follow::{follow, Led};
+use crate::intake::facts::stays_inside;
+use crate::intake::follow::{follow, Led};
 use crate::intake::{decompiled, Scratch};
 use crate::model::{new_id, Garment, Wardrobe};
 use crate::shop;

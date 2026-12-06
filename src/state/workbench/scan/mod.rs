@@ -488,7 +488,7 @@ fn named_by_garments(packs: &[Pack]) -> std::collections::HashSet<PathBuf> {
         let Ok(read) = &pack.read else {
             continue;
         };
-        for name in or_wardrobe::facts::named_paths(&read.wardrobe) {
+        for name in or_wardrobe::intake::facts::named_paths(&read.wardrobe) {
             named.insert(
                 pack.folder
                     .join(name.replace('/', std::path::MAIN_SEPARATOR_STR)),

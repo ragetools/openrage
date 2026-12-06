@@ -175,8 +175,11 @@ fn for_a_reference_pack_the_query_selects_the_drawables_and_textures_its_slots_s
         );
         return;
     };
-    let imported = or_wardrobe::import::import(&root, &or_wardrobe::import::Options::default())
-        .expect("the reference imports");
+    let imported = or_wardrobe::intake::import::import(
+        &root,
+        &or_wardrobe::intake::import::Options::default(),
+    )
+    .expect("the reference imports");
     let w = imported.wardrobe;
     let (mut checked, mut missing) = (0usize, Vec::new());
     for garment in &w.garments {

@@ -11,8 +11,8 @@ use std::io::{Cursor, Write};
 use std::path::Path;
 
 use common::{ydd, ytd};
-use or_wardrobe::gctproject::{self, XOR};
-use or_wardrobe::reopen::Options;
+use or_wardrobe::intake::gctproject::{self, XOR};
+use or_wardrobe::intake::reopen::Options;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 

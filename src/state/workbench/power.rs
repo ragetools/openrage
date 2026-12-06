@@ -388,7 +388,7 @@ impl AppState {
             tr!("Packaging the pack"),
             &module,
             Box::new(
-                move || match or_wardrobe::pack_package::export(&folder, &to) {
+                move || match or_wardrobe::intake::pack_package::export(&folder, &to) {
                     Ok(packed) => Done::said(Ok(tr!(
                         "Packaged {garments} and {files} into {to}",
                         garments = counted(packed.garments, "garment"),
@@ -425,7 +425,7 @@ impl AppState {
             return;
         }
         let taken = self.pack_names(&project);
-        let mut imported = match or_wardrobe::pack_package::import(&from, &folder) {
+        let mut imported = match or_wardrobe::intake::pack_package::import(&from, &folder) {
             Ok(imported) => imported,
             Err(why) => {
                 self.show_error_toast(why.to_string());

@@ -331,8 +331,9 @@ pub fn pack_of_a_project(args: &[String]) -> Result<ExitCode, Failure> {
             "the project holds several clothing contents: name one with --module".into(),
         ));
     };
-    let packed = or_wardrobe::pack_package::export(&folder_of(&project, id)?, Path::new(out))
-        .map_err(|e| Run(e.to_string()))?;
+    let packed =
+        or_wardrobe::intake::pack_package::export(&folder_of(&project, id)?, Path::new(out))
+            .map_err(|e| Run(e.to_string()))?;
     println!(
         "wrote the package {out}: {} garment(s), {} file(s)",
         packed.garments, packed.files
@@ -348,7 +349,7 @@ pub fn unpack_of(args: &[String]) -> Result<ExitCode, Failure> {
             "unpack takes a <file.openrage-pack> and --out <folder>".into(),
         ));
     };
-    let imported = or_wardrobe::pack_package::import(Path::new(file), Path::new(out))
+    let imported = or_wardrobe::intake::pack_package::import(Path::new(file), Path::new(out))
         .map_err(|e| Run(e.to_string()))?;
     println!(
         "unpacked the pack {} into {out}: {} garment(s), {} file(s)",

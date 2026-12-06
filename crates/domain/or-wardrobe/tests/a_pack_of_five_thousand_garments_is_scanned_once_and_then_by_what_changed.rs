@@ -15,7 +15,7 @@ use common::garment;
 use or_io::codec::texture::GrcTextureFormat as F;
 use or_project::content::facts::files_read;
 use or_project::Module;
-use or_wardrobe::{cache, planned_with_model, Depth, Ped, Slot, Wardrobe};
+use or_wardrobe::{intake::cache, planned_with_model, Depth, Ped, Slot, Wardrobe};
 
 const GARMENTS: usize = 5_000;
 

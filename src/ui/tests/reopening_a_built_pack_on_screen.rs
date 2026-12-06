@@ -166,7 +166,7 @@ fn a_project_whose_pack_name_is_refused(dir: &Path) -> PathBuf {
     let mut bytes = zip.finish().unwrap().into_inner();
     bytes
         .iter_mut()
-        .for_each(|b| *b ^= or_wardrobe::gctproject::XOR);
+        .for_each(|b| *b ^= or_wardrobe::intake::gctproject::XOR);
     let file = dir.join("named.gctproject");
     std::fs::write(&file, bytes).unwrap();
     file

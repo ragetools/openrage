@@ -14,7 +14,7 @@ use or_source::optimise::{self, Options};
 use serde::Serialize;
 
 use crate::edit::{write_with_revision, Copying, Error, Revision, Watch};
-use crate::facts::{source_kind, stays_inside};
+use crate::intake::facts::{source_kind, stays_inside};
 use crate::model::rules::{name_of, rule_of, waived_for};
 use crate::model::settings::Target;
 use crate::model::{Garment, Wardrobe};
