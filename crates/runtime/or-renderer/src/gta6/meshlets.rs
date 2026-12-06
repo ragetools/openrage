@@ -20,6 +20,7 @@ mod packing;
 use packing::{merge_feeds, pose_surface, stand};
 
 use super::layers::{Index, Material};
+use super::maps::Decoded;
 
 /// The words a buffer read by address states before its first element: its element size, then
 /// dwords of 32 bits read as unsigned numbers.
@@ -82,30 +83,25 @@ impl MeshletSession {
 
     /// The first level of the texture of `key`, decoded once a session, on a worker: a frame never
     /// waits for a map, and a model opened again, or another that wears the same maps, decodes
-    /// nothing. `Err` while the worker decodes it; `stored` gives what decodes the level as its
+    /// nothing. Pending while the worker decodes it; `stored` gives what decodes the level as its
     /// pack stores it.
     // ponytail: past the cap every map is let go at once; let go the least lately used when a
     // session that opens many models shows the decode again.
-    #[allow(clippy::result_unit_err)]
     pub fn decoded<D: FnOnce() -> Option<Image> + Send + 'static>(
         &self,
         key: u64,
         stored: impl FnOnce() -> Option<D>,
-    ) -> Result<Option<Arc<Image>>, ()> {
+    ) -> Decoded<Arc<Image>> {
         let mut kept = self.decoded.lock().unwrap_or_else(|p| p.into_inner());
         if let Some(slot) = kept.get(&key) {
-            return slot
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .clone()
-                .ok_or(());
+            return slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
         }
         // A map no pack read so far holds is asked for again: its pack may be read by then.
         let Some(stored) = stored() else {
-            return Ok(None);
+            return Decoded::Absent;
         };
         let bytes = |slot: &Decoding| match &*slot.lock().unwrap_or_else(|p| p.into_inner()) {
-            Some(Some(image)) => image.rgba.len(),
+            Decoded::Ready(image) => image.rgba.len(),
             _ => 0,
         };
         if kept.values().map(bytes).sum::<usize>() > DECODED_BYTES {
@@ -119,22 +115,23 @@ impl MeshletSession {
             impl Drop for Settle {
                 fn drop(&mut self) {
                     let mut guard = self.0.lock().unwrap_or_else(|p| p.into_inner());
-                    if guard.is_none() {
-                        *guard = Some(None);
+                    if matches!(*guard, Decoded::Pending) {
+                        *guard = Decoded::Absent;
                     }
                 }
             }
             let guard = Settle(slot);
             let image = stored().map(Arc::new);
-            *guard.0.lock().unwrap_or_else(|p| p.into_inner()) = Some(image);
+            *guard.0.lock().unwrap_or_else(|p| p.into_inner()) = image.into();
         });
-        Err(())
+        Decoded::Pending
     }
 
     /// Whether no worker still decodes the map of any of `keys`; none is started.
     pub fn all_in(&self, keys: &[u64]) -> bool {
+        let unstored = || None::<fn() -> Option<Image>>;
         keys.iter()
-            .all(|key| self.decoded(*key, || None::<fn() -> Option<Image>>).is_ok())
+            .all(|key| !matches!(self.decoded(*key, unstored), Decoded::Pending))
     }
 }
 
@@ -217,8 +214,7 @@ fn heap(
 /// The bytes of decoded maps kept between models, past which they are all let go.
 const DECODED_BYTES: usize = 1 << 30;
 
-/// A map as far as it is decoded: nothing while a worker decodes it.
-type Decoding = Arc<std::sync::Mutex<Option<Option<Arc<Image>>>>>;
+type Decoding = Arc<std::sync::Mutex<Decoded<Arc<Image>>>>;
 
 /// The texel a map no pack holds is read as, where a white one is not neutral: a normal map
 /// bends no normal (a program takes the square root of what its two channels leave of one), and
@@ -643,8 +639,8 @@ pub struct Sources<'s> {
     pub shading: &'s dyn Fn(u32, &[u8]) -> Shading,
     /// The effect name for a shader hash, else `hash_` and the hash.
     pub effect_name: &'s dyn Fn(u32) -> String,
-    /// The map of a key, decoded; `Err` while a worker decodes it.
-    pub map: &'s dyn Fn(u64) -> Result<Option<Arc<Image>>, ()>,
+    /// The map of a key, decoded.
+    pub map: &'s dyn Fn(u64) -> Decoded<Arc<Image>>,
     /// The layered material the drawable wears, asked for by the first pass that reads a record.
     pub layered: &'s dyn Fn() -> Option<(Arc<Index>, Material)>,
     /// The effects a device was lost under.
@@ -655,11 +651,11 @@ pub struct Sources<'s> {
     pub ped: &'s dyn Fn() -> Option<super::ped::Worn>,
     /// The terrain tile the drawable is a cell of, asked for by the first pass fed of a tile's.
     pub tile: &'s dyn Fn() -> Option<Arc<super::terrain::Tile>>,
-    /// The slices of the game's own texture of a name; `Err` while a worker reads it.
-    pub game_texture: &'s dyn Fn(u32) -> Result<Option<GameSlices>, ()>,
+    /// The slices of the game's own texture of a name.
+    pub game_texture: &'s dyn Fn(u32) -> Decoded<GameSlices>,
     /// The install's skin tones, asked for by the first pass that reads the table of their
-    /// records; `Err` while a worker reads them.
-    pub skin_tones: &'s dyn Fn() -> Result<Option<Arc<SkinTones>>, ()>,
+    /// records.
+    pub skin_tones: &'s dyn Fn() -> Decoded<Arc<SkinTones>>,
 }
 
 type SkinTones = or_io::gta6::skin_tones::SkinTones;
@@ -675,12 +671,20 @@ pub enum Unmade {
 
 type GameSlices = Arc<crate::game_shaders::meshlets::Volume>;
 
+/// What `found` holds; one still read sets `decoding`.
+fn awaiting<T>(found: Decoded<T>, decoding: &std::cell::Cell<bool>) -> Option<T> {
+    if matches!(found, Decoded::Pending) {
+        decoding.set(true);
+    }
+    found.ready()
+}
+
 /// Feed each binding of `pass` the game binds a texture of its own dictionaries to with that
 /// texture from `found`, a volume; one still read sets `decoding`, and one no dictionary holds is
 /// left at nought.
 fn game_textures(
     pass: &Gta6ShadingPass,
-    found: &dyn Fn(u32) -> Result<Option<GameSlices>, ()>,
+    found: &dyn Fn(u32) -> Decoded<GameSlices>,
     decoding: &std::cell::Cell<bool>,
     feeds: &mut BTreeMap<(u32, u32), Feed>,
 ) {
@@ -688,12 +692,8 @@ fn game_textures(
         let Filled::GameTexture(name) = fed.feed else {
             continue;
         };
-        match found(name) {
-            Ok(Some(volume)) => {
-                feeds.insert((fed.group, fed.binding), Feed::Volume(volume));
-            }
-            Ok(None) => {}
-            Err(()) => decoding.set(true),
+        if let Some(volume) = awaiting(found(name), decoding) {
+            feeds.insert((fed.group, fed.binding), Feed::Volume(volume));
         }
     }
 }
@@ -726,12 +726,7 @@ pub fn meshlets_of(
     let mut ped = None;
     let mut terrain_tile = None;
     let mut skin_tones: Option<Option<Arc<SkinTones>>> = None;
-    let map = |key: u64| {
-        (from.map)(key).unwrap_or_else(|()| {
-            decoding.set(true);
-            None
-        })
-    };
+    let map = |key: u64| awaiting((from.map)(key), &decoding);
     let mut tile = map;
     let mut effects = Vec::new();
     let active_pose = overrides.ped_pose.as_deref();
@@ -786,12 +781,8 @@ pub fn meshlets_of(
             super::paint::fill(pass, &drawable.name, overrides, &mut surface.feeds);
             let stages = || pass.mesh.feeds.iter().chain(&pass.pixel.feeds);
             if stages().any(|fed| fed.feed == Filled::SkinTones) {
-                let tones = skin_tones.get_or_insert_with(|| {
-                    (from.skin_tones)().unwrap_or_else(|()| {
-                        decoding.set(true);
-                        None
-                    })
-                });
+                let tones =
+                    skin_tones.get_or_insert_with(|| awaiting((from.skin_tones)(), &decoding));
                 super::ped::fill_skin(
                     pass,
                     tones.as_deref(),
@@ -803,18 +794,16 @@ pub fn meshlets_of(
             let mut ped_map = map;
             // A palette is one of the game's own textures, of one slice, whose rows are colours.
             // ponytail: copied at each prepare; keep the image once peds are shown every frame.
-            let mut palette = |name: u32| match (from.game_texture)(name) {
-                Ok(Some(volume)) if !volume.half && volume.depth == 1 => Some(Arc::new(Image {
-                    width: volume.width,
-                    height: volume.height,
-                    rgba: volume.texels.clone(),
-                    srgb: true,
-                })),
-                Ok(_) => None,
-                Err(()) => {
-                    decoding.set(true);
-                    None
-                }
+            let mut palette = |name: u32| {
+                let volume = awaiting((from.game_texture)(name), &decoding)?;
+                (!volume.half && volume.depth == 1).then(|| {
+                    Arc::new(Image {
+                        width: volume.width,
+                        height: volume.height,
+                        rgba: volume.texels.clone(),
+                        srgb: true,
+                    })
+                })
             };
             super::ped::fill(pass, joined, &mut ped_map, &mut palette, &mut surface.feeds);
             if super::terrain::reads_a_tile(pass) {
@@ -938,6 +927,89 @@ mod tests {
             merged: Vec::new(),
             then: None,
         })
+    }
+
+    #[test]
+    fn a_game_texture_still_read_is_waited_for_and_one_no_dictionary_holds_is_not() {
+        let fed = |binding: u32, name: u32| Fed {
+            group: 1,
+            binding,
+            feed: Filled::GameTexture(name),
+            header: None,
+        };
+        let mut pass = Gta6ShadingPass::clone(&pass(&[]));
+        pass.pixel.feeds = vec![fed(0, 10), fed(1, 20), fed(2, 30)];
+        let volume = Arc::new(crate::game_shaders::meshlets::Volume {
+            width: 1,
+            height: 1,
+            depth: 1,
+            half: false,
+            texels: vec![1, 2, 3, 4],
+        });
+        let fed_by = |found: &dyn Fn(u32) -> Decoded<GameSlices>| {
+            let decoding = std::cell::Cell::new(false);
+            let mut feeds = BTreeMap::new();
+            game_textures(&pass, found, &decoding, &mut feeds);
+            (feeds.into_keys().collect::<Vec<_>>(), decoding.get())
+        };
+        let read = |name: u32| match name {
+            10 => Decoded::Pending,
+            20 => Decoded::Absent,
+            _ => Decoded::Ready(Arc::clone(&volume)),
+        };
+        assert_eq!(fed_by(&read), (vec![(1, 2)], true));
+        let in_or_absent = |name: u32| match name {
+            20 => Decoded::Absent,
+            _ => Decoded::Ready(Arc::clone(&volume)),
+        };
+        assert_eq!(fed_by(&in_or_absent), (vec![(1, 0), (1, 2)], false));
+    }
+
+    #[test]
+    fn a_map_is_pending_until_its_worker_settles_it_and_absent_where_no_pack_holds_it() {
+        let session = MeshletSession::default();
+        let unstored = || None::<fn() -> Option<Image>>;
+        assert!(matches!(session.decoded(1, unstored), Decoded::Absent));
+        assert!(
+            session.all_in(&[1]),
+            "a map no pack holds is not waited for"
+        );
+
+        let (release, held) = std::sync::mpsc::channel::<()>();
+        let image = Image {
+            width: 1,
+            height: 1,
+            rgba: vec![9, 8, 7, 6],
+            srgb: true,
+        };
+        let stored = move || {
+            Some(move || {
+                let _ = held.recv();
+                Some(image)
+            })
+        };
+        assert!(matches!(session.decoded(2, stored), Decoded::Pending));
+        assert!(matches!(session.decoded(2, unstored), Decoded::Pending));
+        assert!(!session.all_in(&[1, 2]), "its worker still decodes it");
+        // A decode that reads nothing settles as absent rather than pending for ever.
+        let unread = || Some(|| None::<Image>);
+        assert!(matches!(session.decoded(3, unread), Decoded::Pending));
+        release.send(()).expect("the worker waits");
+        let settled = |key: u64| {
+            let asked = std::time::Instant::now();
+            loop {
+                match session.decoded(key, unstored) {
+                    Decoded::Pending if asked.elapsed().as_secs() < 60 => std::thread::yield_now(),
+                    settled => return settled,
+                }
+            }
+        };
+        let Decoded::Ready(made) = settled(2) else {
+            panic!("the map decodes");
+        };
+        assert_eq!(made.rgba, [9, 8, 7, 6]);
+        assert!(matches!(settled(3), Decoded::Absent));
+        assert!(session.all_in(&[1, 2, 3]));
     }
 
     #[test]

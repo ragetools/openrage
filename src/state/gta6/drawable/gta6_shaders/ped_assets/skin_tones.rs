@@ -13,6 +13,7 @@ use or_io::container::rpf::rpf9_scan::Rpf9BodyReader;
 use or_io::container::rpf::{Rpf9BodyKind, Rpf9Content};
 use or_io::gta6::hash::name_hash64;
 use or_io::gta6::skin_tones::{self, SkinTones};
+use or_renderer::gta6::maps::Decoded;
 
 use crate::state::gta6::session::Shared;
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
@@ -174,20 +175,20 @@ fn read(root: &Path) -> Option<SkinTones> {
     Some(tones)
 }
 
-type Slot = Arc<Mutex<Option<Option<Arc<SkinTones>>>>>;
+type Slot = Arc<Mutex<Decoded<Arc<SkinTones>>>>;
 type SkinTonesMap = BTreeMap<PathBuf, Slot>;
 
 pub(in crate::state::gta6::drawable) type SkinTonesCache = Shared<SkinTonesMap>;
 
-/// The skin tones of the install at `root`: `Err` while a worker reads them, which the first ask
-/// starts; `None` where no archive holds them.
+/// The skin tones of the install at `root`: pending while a worker reads them, which the first
+/// ask starts; absent where no archive holds them.
 fn under(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     root: &Path,
-) -> Result<Option<Arc<SkinTones>>, ()> {
+) -> Decoded<Arc<SkinTones>> {
     let mut read_ = drawable.skin_tones.lock();
     if let Some(slot) = read_.get(root) {
-        return lock(slot).clone().ok_or(());
+        return lock(slot).clone();
     }
     let slot = Slot::default();
     read_.insert(root.to_path_buf(), Arc::clone(&slot));
@@ -202,19 +203,19 @@ fn under(
             "read the skin tones of {}",
             root.display()
         );
-        *lock(&slot) = Some(tones.map(Arc::new));
+        *lock(&slot) = tones.map(Arc::new).into();
     });
-    Err(())
+    Decoded::Pending
 }
 
-/// The skin tones of the active document's install; `Err` while a worker reads them.
-pub(crate) fn worn(state: &crate::state::AppState) -> Result<Option<Arc<SkinTones>>, ()> {
+/// The skin tones of the active document's install; absent with no document open.
+pub(crate) fn worn(state: &crate::state::AppState) -> Decoded<Arc<SkinTones>> {
     let Some(doc) = state.active_document() else {
-        return Ok(None);
+        return Decoded::Absent;
     };
     match crate::state::gta6::textures::gta6_texture_index::root_of(state, doc) {
         Some(root) => under(&state.gta6.drawable, &root),
-        None => Ok(None),
+        None => Decoded::Absent,
     }
 }
 

@@ -1,5 +1,6 @@
 use super::*;
 use or_io::gta5::shaders::sgd5::{Sgd5Pass, Sgd5Table};
+use or_renderer::gta6::maps::Decoded;
 
 fn dwords(words: &[u32]) -> Vec<u8> {
     words.iter().flat_map(|w| w.to_le_bytes()).collect()
@@ -497,14 +498,14 @@ fn two_geometries_that_wear_one_effect_with_other_streams_are_each_drawn_by_the_
     let sources = Sources {
         shading: &|hash, vertex_data| shading_in(&s, hash, vertex_data),
         effect_name: &|hash| format!("hash_{hash:08X}"),
-        map: &|_| Ok(None),
+        map: &|_| Decoded::Absent,
         layered: &|| None,
         lost: &lost,
         unmade: &|why, effect| format!("{effect}: {why:?}"),
         ped: &|| None,
         tile: &|| None,
-        skin_tones: &|| Ok(None),
-        game_texture: &|_| Ok(None),
+        skin_tones: &|| Decoded::Absent,
+        game_texture: &|_| Decoded::Absent,
     };
     let overrides = or_renderer::gta6::overrides::Gta6DrawOverrides::default();
     let mut terrain = or_renderer::gta6::terrain::TerrainCache::default();

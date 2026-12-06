@@ -5,6 +5,7 @@
 use or_io::gta6::headerless::{Drawable, Geometry, Model, ParameterValue, Shader};
 use or_renderer::game_shaders::drawable::first_level;
 use or_renderer::game_shaders::mesh::{Image, Material, Surface};
+use or_renderer::gta6::maps::Decoded;
 
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name, texture_name};
 use crate::state::gta6::drawable::gta6_shaders::Status;
@@ -255,11 +256,11 @@ fn material(
                 };
                 let stored = || super::gta6_meshlets::decoder(state, selection, key);
                 match session.decoded(key, stored) {
-                    Ok(Some(image)) => {
+                    Decoded::Ready(image) => {
                         material.textures.insert(name, Image::clone(&image));
                     }
-                    Ok(None) => {}
-                    Err(()) => decoding.push(key),
+                    Decoded::Absent => {}
+                    Decoded::Pending => decoding.push(key),
                 }
             }
         }
