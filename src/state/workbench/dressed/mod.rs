@@ -963,7 +963,7 @@ impl AppState {
     /// Step the camera of the dressed ped by what the pointer did, and place it on the ped when it is asked to.
     pub(crate) fn step_dressed_camera(
         &mut self,
-        inputs: crate::render::viewport::CameraInputs,
+        inputs: crate::state::CameraInputs,
     ) -> &OrbitCamera {
         let ped = self.dressed_ped();
         let dressed = &mut self.workbench.wardrobe.dressed;

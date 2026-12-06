@@ -6,8 +6,9 @@ use or_renderer::game_shaders::pack::GamePack;
 use or_renderer::{LineVertex, MeshDraw, OrbitCamera, ShadingMode};
 
 use super::game_shaders::GameSceneReport;
-use super::{CameraInputs, LinesCacheKey, MeshCacheKey};
+use super::{LinesCacheKey, MeshCacheKey};
 use crate::render::meshes::MeshUpload;
+use crate::state::CameraInputs;
 use crate::state::DocumentId;
 
 /// Camera, shading mode, sizing, presentation handle, and device-health state for the viewport.

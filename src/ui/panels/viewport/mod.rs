@@ -2,8 +2,9 @@ use glam::Vec3;
 use or_renderer::{OrbitCamera, ShadingMode};
 
 use crate::render::viewport::pick::{pick_under, select_model_under, select_under, Ray};
-use crate::render::viewport::{CameraInputs, GameSceneReport};
+use crate::render::viewport::GameSceneReport;
 use crate::render::RenderBridge;
+use crate::state::CameraInputs;
 use crate::state::{AppState, Prefs};
 use crate::ui::commands::{self, Action, Command, Target};
 use crate::ui::shortcuts;

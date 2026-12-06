@@ -475,10 +475,7 @@ impl AppState {
     }
 
     /// Step the camera of the Map workspace by what the pointer did, and place it on the set when it is asked to.
-    pub(crate) fn step_map_camera(
-        &mut self,
-        inputs: crate::render::viewport::CameraInputs,
-    ) -> &OrbitCamera {
+    pub(crate) fn step_map_camera(&mut self, inputs: crate::state::CameraInputs) -> &OrbitCamera {
         let frame_inputs = inputs.frame_active || inputs.frame_selection;
         let bounds = self.shown_scene().and_then(|s| s.bounds);
         let selected = self.selected_placed().map(|p| p.obb.position);

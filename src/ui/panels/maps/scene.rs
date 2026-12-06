@@ -16,10 +16,10 @@ use or_world::transform::Pose;
 
 use super::{action_button, MapsUi};
 use crate::render::map_overlay;
-use crate::render::viewport::CameraInputs;
 use crate::render::RenderBridge;
 use crate::state::workbench::{Pick, PickKind, Preview};
 use crate::state::AppState;
+use crate::state::CameraInputs;
 use crate::ui::accessible_name::named;
 use crate::ui::commands::Action;
 use crate::ui::panels::viewport::camera_inputs;

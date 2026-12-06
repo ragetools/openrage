@@ -6,7 +6,7 @@ use wgpu::util::DeviceExt;
 
 use crate::render::lines::{build_axes, build_grid, document_lines};
 use crate::render::meshes::{build_meshes_for_active_document_with, MeshUpload};
-use crate::state::{AppState, DocPayload, DocumentId, MeshSource};
+use crate::state::{AppState, CameraInputs, DocPayload, DocumentId, MeshSource};
 
 pub(crate) mod bones;
 mod cutscene;
@@ -63,42 +63,6 @@ pub enum Alpha {
     /// ⚠ For a garment, whose ped passes write no alpha: a chain is a strip whose texture's alpha is
     /// the links, and covered whole it was a black band round them.
     Worn,
-}
-
-#[derive(Default, Clone, Copy, Debug)]
-pub struct CameraInputs {
-    pub orbit: egui::Vec2,
-    pub pan: egui::Vec2,
-    pub zoom: f32,
-    pub frame_active: bool,
-    pub frame_selection: bool,
-    /// Yaw and pitch to snap to, as the axis gizmo asks.
-    pub view_angles: Option<(f32, f32)>,
-}
-
-impl CameraInputs {
-    pub fn merge(&mut self, other: CameraInputs) {
-        self.orbit += other.orbit;
-        self.pan += other.pan;
-        self.zoom += other.zoom;
-        self.frame_active |= other.frame_active;
-        self.frame_selection |= other.frame_selection;
-        if other.view_angles.is_some() {
-            self.view_angles = other.view_angles;
-        }
-    }
-
-    pub fn apply_to(&self, camera: &mut OrbitCamera) {
-        if let Some((yaw, pitch)) = self.view_angles {
-            camera.yaw = yaw;
-            camera.pitch = pitch;
-        }
-        camera.orbit(self.orbit.x, self.orbit.y);
-        camera.pan(self.pan.x, self.pan.y);
-        if self.zoom != 0.0 {
-            camera.dolly(self.zoom);
-        }
-    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
