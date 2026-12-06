@@ -41,7 +41,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write;
 
 use super::class::{Method, Role};
-use super::decode::TYPE_TOKEN;
+use super::decode::{STACK_VALUE, TYPE_TOKEN};
 use super::ir::{
     BinOp, Callee, Const, Expr, ExprSugar, FunctionKey, Head, Kind, Returns, Scalar, Stmt,
     StoreKind, TypeKey, UnOp, Var, VmType, Width,
@@ -300,6 +300,66 @@ const OBJECT_EQUALS: &str = "System.Object.Equals";
 
 /// The runtime's conversion of an object to an `int`, which throws where the value is past an `int`'s range.
 const CONVERT_TO_INT32: &str = "System.Convert.ToInt32";
+
+/// The runtime's task that is done with a value.
+const TASK_FROM_RESULT: &str = "System.Threading.Tasks.Task.FromResult";
+
+/// What `Task.FromResult` is handed by address: a variable, or cells the stack holds.
+#[derive(Clone, Copy)]
+pub(super) enum Handed<'e> {
+    Var(Var),
+    Cells(&'e [Expr]),
+}
+
+/// What `Task.FromResult(&v, typeof(Task<T>), typeof(T))` hands by its address, and `T`: C# hands the value alone, of whatever cells it is.
+// ⚠ The read-back holds the call by the same rule: a change here is a change there.
+pub(super) fn handed_result<'e>(
+    callee: &Callee,
+    args: &'e [Expr],
+) -> Option<(Handed<'e>, &'e VmType)> {
+    let Callee::Builtin { path, .. } = callee else {
+        return None;
+    };
+    let token = |e: &'e Expr| match bits(e) {
+        Expr::Call { callee, args, .. } => type_token(callee, args),
+        _ => None,
+    };
+    let [value, task, of] = args else {
+        return None;
+    };
+    let of = token(of).filter(|_| path == TASK_FROM_RESULT && token(task).is_some())?;
+    let value = match bits(value) {
+        Expr::Sugar {
+            kind: ExprSugar::Ref,
+            e,
+        } => &**e,
+        value => value,
+    };
+    match value {
+        Expr::AddrOf { var, cell: 0 } => Some((Handed::Var(*var), of)),
+        Expr::Call {
+            callee: Callee::Intrinsic { name, .. },
+            args,
+            ..
+        } if name == STACK_VALUE && !args.is_empty() => Some((Handed::Cells(args), of)),
+        _ => None,
+    }
+}
+
+/// The one variable `cells` are every cell of, in order.
+pub(super) fn whole_var(cells: &[Expr], head: &Head) -> Option<Var> {
+    let Some(Expr::Cell { base, .. }) = cells.first() else {
+        return None;
+    };
+    let Expr::Var(var) = **base else {
+        return None;
+    };
+    let each = cells.iter().enumerate().all(|(n, cell)| {
+        matches!(cell, Expr::Cell { base, index } if **base == Expr::Var(var) && *index as usize == n)
+    });
+    let whole = flat_cells(&Expr::Var(var), head) == Some(cells.len() as u32);
+    (each && whole).then_some(var)
+}
 
 /// The flags of a value type that say it is a struct, and that the compiler made it: neither is an enum.
 const STRUCT: u32 = 0x04;
@@ -1719,6 +1779,7 @@ impl<'a> Writer<'a> {
                             name.as_str(),
                             "stack_alloc_zeroed"
                                 | "stack_address"
+                                | STACK_VALUE
                                 | "byte_offset"
                                 | "array_element_address"
                         )
@@ -3162,6 +3223,13 @@ impl<'a> Writer<'a> {
                     );
                 }
                 let place = self.through_typed(place, value);
+                // ⚠ Cells nothing types are still as many cells as the store writes: `*(Cell*)p` takes one.
+                let place = match (bytes / 8, place.strip_prefix("*(Cell*)")) {
+                    (cells @ 2.., Some(pointer)) => {
+                        format!("*({}*){pointer}", self.kind_text(&Kind::Aggregate(cells)))
+                    }
+                    _ => place,
+                };
                 // C# types a bare `default` from the place it is assigned to.
                 let value = match bits(value) {
                     Expr::ZeroSlots(_) => "default".to_owned(),
@@ -4267,6 +4335,10 @@ impl<'a> Writer<'a> {
                     (place, binds)
                 };
                 let cells = self.kind_text(&Kind::Aggregate(bytes / 8));
+                // Through an untyped pointer the cells are what a pointer to that many points at.
+                if let (true, Some(pointer)) = (*bytes >= 16, place.strip_prefix("*(Cell*)")) {
+                    return (format!("*({cells}*){pointer}"), UNARY);
+                }
                 let text = format!("({cells}){}", cast_wrap(&cells, place, binds));
                 return (text, UNARY);
             }
@@ -5615,6 +5687,22 @@ impl<'a> Writer<'a> {
             return (text, 7);
         }
         let name = self.callee(callee);
+        if let Some((handed, of)) = handed_result(callee, args).filter(|_| self.sharp) {
+            let value = match handed {
+                Handed::Var(var) => self.var(var),
+                Handed::Cells(cells) => match (whole_var(cells, self.head), cells) {
+                    (Some(var), _) => self.var(var),
+                    // A truth handed as its cell is the truth.
+                    (None, [one]) => match self.type_name(&of.name).as_str() {
+                        "bool" => self.given(&Kind::Bool, one),
+                        _ => None,
+                    }
+                    .unwrap_or_else(|| self.value(one)),
+                    (None, _) => format!("({})", self.list(cells)),
+                },
+            };
+            return (format!("{name}({value})"), POSTFIX);
+        }
         let call = format!("{name}({})", self.arguments(callee, args, 0));
         if self.sharp
             && matches!(

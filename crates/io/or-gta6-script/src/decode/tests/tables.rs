@@ -292,3 +292,24 @@ fn a_new_object_goes_under_the_arguments_its_constructor_was_given() {
     };
     assert_eq!(steps("new_array", &[0, 0, 0, 0]), [own]);
 }
+
+#[test]
+fn the_address_of_cells_on_the_stack_is_handed_a_copy_of_them() {
+    let address = |cells: u32| {
+        [
+            Op::Copy { depth: 0, cells },
+            Op::Call {
+                callee: Callee::Intrinsic {
+                    name: STACK_VALUE.to_owned(),
+                    ty: None,
+                    wrapper: None,
+                },
+                args: cells,
+                returns: 1,
+            },
+        ]
+    };
+    assert_eq!(steps("stack_address", &[1]), address(1));
+    assert_eq!(steps("stack_address", &[2]), address(2));
+    assert!(refused("stack_address", &[0]));
+}

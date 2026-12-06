@@ -55,6 +55,8 @@ const UNSAID: u32 = u32::MAX;
 const VALUE: u32 = 0x1C;
 /// The runtime's type every class's line runs up to.
 const OBJECT: TypeKey = TypeKey(0x8000_0000);
+/// The runtime's task type, by the name the runtime's names give it: what a function of a script that runs awaited hands back.
+const TASK: &str = "System.Threading.Tasks.Task";
 /// The slots of the runtime's object type: a class that adds no virtual method has a table of these alone, each the runtime's own method.
 // ⚠ The runtime may call any of them on any object, a function of a script that fills one too.
 const OBJECT_SLOTS: u32 = 4;
@@ -3304,6 +3306,14 @@ fn referred(project: &Project, kind: &Kind) -> Option<Kind> {
     object_kind(project, held).map(|_| kind.clone())
 }
 
+/// `kind` where it is the runtime's task: what a call of a function or a slot stated to hand one back hands back.
+fn task(kind: &Kind) -> Option<Kind> {
+    match kind {
+        Kind::Object(name) if name == TASK => Some(kind.clone()),
+        _ => None,
+    }
+}
+
 /// The nearest script object type every one of `types` is; `None` for none.
 fn nearest(project: &Project, types: &[TypeKey]) -> Option<TypeKey> {
     let mut found = Found::default();
@@ -3437,7 +3447,7 @@ impl Round<'_> {
         let held = held.filter(|held| settled(held) && held.returns == 1)?;
         match Plain::of(&held.result) {
             Some(plain) => Some(plain.kind()),
-            None => referred(self.project, &held.result),
+            None => referred(self.project, &held.result).or_else(|| task(&held.result)),
         }
     }
 
@@ -3491,7 +3501,7 @@ impl Round<'_> {
                         let held = project.slot_result(*ty, *slot)?;
                         match Plain::of(held) {
                             Some(plain) => Some(plain.kind()),
-                            None => referred(project, held),
+                            None => referred(project, held).or_else(|| task(held)),
                         }
                     }
                 }
@@ -3516,7 +3526,12 @@ impl Round<'_> {
                     true => &info.statics,
                     false => &info.globals,
                 };
-                referred(project, table.get(offset)?)
+                // ⚠ An array of any element is no plain kind and no object a round carries: only
+                // the likely reading takes it, as it takes an array the code makes.
+                match table.get(offset)? {
+                    array @ Kind::Array(_) => Some(array.clone()),
+                    held => referred(project, held),
+                }
             }
         }
     }
@@ -4020,6 +4035,15 @@ impl Round<'_> {
                     (Some(ty), _) if wide.is_empty() => {
                         typed.insert(node, Kind::Object(ty.to_string()));
                     }
+                    // ⚠ A task is typed only as what a call hands back: a parameter handed one
+                    // keeps what it was.
+                    (None, None)
+                        if wide.is_empty()
+                            && task(&kind).is_some()
+                            && !matches!(node, Node::Cell(..)) =>
+                    {
+                        typed.insert(node, kind);
+                    }
                     // ⚠ A load or a cast beside values proved of a kind is of it only where
                     // its cell is widened as the kind's is: the bytes of a float, loaded as an
                     // `int`'s, are of no `float` by that, nor a byte a truth.
@@ -4479,6 +4503,7 @@ fn likely_by_calls(project: &mut Project) {
             proved.insert(Node::Result(*function), held.result.clone());
         }
     }
+    proved.extend(typed_lines(project, &arguments, &live));
     let mut likely: BTreeMap<(FunctionKey, u32), Kind> = BTreeMap::new();
     for _ in 0..LIKELY_ROUNDS {
         let mut typed = proved.clone();
@@ -4510,6 +4535,30 @@ fn likely_by_calls(project: &mut Project) {
         project.likely.entry(key).or_default().insert(cell, held);
     }
     project.arguments = arguments;
+}
+
+/// The kind of each kept line every function of which the project states one slot result of, a kind a round carries: what a call through the line's slot hands back.
+// ⚠ A line the rounds typed holds its kind in `slot_results`, not in `handed` or `returned`.
+fn typed_lines(
+    project: &Project,
+    arguments: &Arguments,
+    live: &BTreeSet<FunctionKey>,
+) -> Vec<(Node, Kind)> {
+    let mut typed = Vec::new();
+    for (root, line) in arguments
+        .members
+        .iter()
+        .filter(|(root, _)| live.contains(*root))
+    {
+        let mut kinds = line.functions.iter().map(|f| project.slot_results.get(f));
+        let Some(Some(first)) = kinds.next() else {
+            continue;
+        };
+        if said(first) && kinds.all(|kind| kind == Some(first)) {
+            typed.push((Node::Line(*root), first.clone()));
+        }
+    }
+    typed
 }
 
 /// Fills `project.slot_widths` across every closed virtual slot line whose members all prove a compatible non-float plain return widening.
@@ -4781,6 +4830,7 @@ pub(crate) fn explain(project: &Project, key: FunctionKey, cell: u32) -> Vec<Str
         }
     }
     let live = live(project, arguments);
+    typed.extend(typed_lines(project, arguments, &live));
     let round = Round {
         project,
         arguments,
@@ -4809,13 +4859,23 @@ pub(crate) fn explain(project: &Project, key: FunctionKey, cell: u32) -> Vec<Str
         held.dark,
         project.likely.get(&key).and_then(|cells| cells.get(&cell))
     ));
+    let mut lines_said: BTreeSet<FunctionKey> = BTreeSet::new();
     for (caller, source) in &held.from {
         let value = match round.value(caller, source) {
             Value::Known(found, width) => format!(
                 "known {:?} {}..{}, widened as {width:?}",
                 found.kind, found.lo, found.hi
             ),
-            Value::Nodes(nodes) => format!("passed on from {nodes:?}"),
+            Value::Nodes(nodes) => {
+                for node in &nodes {
+                    if let Node::Line(root) = node {
+                        if lines_said.insert(*root) {
+                            said.extend(explain_line(project, &round, *root));
+                        }
+                    }
+                }
+                format!("passed on from {nodes:?}")
+            }
             Value::Vague => "may be anything".to_owned(),
         };
         said.push(format!("  from {caller:?}: {source:?}: {value}"));
@@ -4827,6 +4887,37 @@ pub(crate) fn explain(project: &Project, key: FunctionKey, cell: u32) -> Vec<Str
             Value::Vague => "may be anything".to_owned(),
         };
         said.push(format!("  likely from {caller:?}: {source:?}: {value}"));
+    }
+    said
+}
+
+/// What each function of the kept line under `root` hands back, as a round reads it: for [`explain`].
+#[cfg(test)]
+fn explain_line(project: &Project, round: &Round, root: FunctionKey) -> Vec<String> {
+    let Some(line) = project.arguments.members.get(&root) else {
+        return vec![format!("  line {root:?}: no line kept")];
+    };
+    let mut said = vec![format!(
+        "  line {root:?}: {} function(s), typed {:?}",
+        line.functions.len(),
+        round.typed.get(&Node::Line(root))
+    )];
+    for function in &line.functions {
+        let result = project.signatures.get(function).map(|held| &held.result);
+        let returns = project.arguments.results.get(function).map(|held| {
+            let from: Vec<String> = (held.from.iter())
+                .map(|(caller, source)| match round.value(caller, source) {
+                    Value::Known(found, _) => format!("{source:?} known {:?}", found.kind),
+                    Value::Nodes(nodes) => format!("{source:?} from {nodes:?}"),
+                    Value::Vague => format!("{source:?} vague"),
+                })
+                .collect();
+            format!("spoiled {}, {from:?}", held.spoiled)
+        });
+        said.push(format!(
+            "    {function:?}: result {result:?}, stated {:?}, returns {returns:?}",
+            round.stated_result(function)
+        ));
     }
     said
 }

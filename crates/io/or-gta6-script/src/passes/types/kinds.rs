@@ -486,7 +486,11 @@ pub(super) fn raw_ptr_yield(callee: &Callee) -> bool {
     };
     matches!(
         name.as_str(),
-        "stack_alloc_zeroed" | "stack_address" | "array_element_address" | "byte_offset"
+        "stack_alloc_zeroed"
+            | "stack_address"
+            | crate::decode::STACK_VALUE
+            | "array_element_address"
+            | "byte_offset"
     )
 }
 

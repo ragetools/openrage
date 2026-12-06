@@ -968,6 +968,8 @@ struct Shown {
     kinds: Vec<Kind>,
     /// The script types the cell's object was called as.
     called: BTreeSet<TypeKey>,
+    /// What the accesses of the elements of the array the cell holds say of them.
+    elements: Option<layouts::ArrayElem>,
 }
 
 impl Shown {
@@ -1000,6 +1002,12 @@ impl Cells {
         if bytes > 0 {
             self.shown.entry(place).or_default().note(bytes, kind);
         }
+    }
+
+    /// Notes an access of the elements of the array held at `place`.
+    fn element(&mut self, place: Place, elem: layouts::ArrayElem) {
+        let held = &mut self.shown.entry(place).or_default().elements;
+        *held = Some(held.map_or(elem, |held| held.join(elem)));
     }
 }
 
@@ -1202,6 +1210,7 @@ fn read_whole(e: &Expr) -> Option<Place> {
 // is made into a cell says only that it holds a reference, since its type may be a base's.
 fn called(project: &mut Project, f: &cfg::Function) {
     let mut rows: Vec<(Place, Kind)> = Vec::new();
+    let mut elements: Vec<(Place, layouts::ArrayElem)> = Vec::new();
     for stmt in f.cfg.blocks.iter().flat_map(|block| &block.stmts) {
         if let Stmt::Assign {
             target,
@@ -1220,6 +1229,15 @@ fn called(project: &mut Project, f: &cfg::Function) {
             return;
         };
         rows.push((place, Kind::Pointer));
+        if let Callee::Intrinsic { name, .. } = callee {
+            let returns = match e {
+                Expr::Call { returns, .. } => *returns,
+                _ => None,
+            };
+            if let Some(elem) = layouts::element_access(name, args, returns, &f.head) {
+                elements.push((place, elem));
+            }
+        }
         if let Callee::Virtual { ty, .. } = callee {
             // A builtin's slot says nothing of a script type.
             let script = TypeKey::of_name(ty).filter(|key| key.builtin().is_none());
@@ -1237,6 +1255,9 @@ fn called(project: &mut Project, f: &cfg::Function) {
     for (place, kind) in rows {
         project.cells.note(place, 8, kind);
     }
+    for (place, elem) in elements {
+        project.cells.element(place, elem);
+    }
 }
 
 /// Moves what the accesses of globals and statics show from `from` into `into`: a cell both hold has what both show, each once.
@@ -1245,6 +1266,9 @@ fn absorb_cells(into: &mut Project, from: &mut Project) {
         let held = into.cells.shown.entry(place).or_default();
         held.widths.extend(shown.widths);
         held.called.extend(shown.called);
+        if let Some(elem) = shown.elements {
+            held.elements = Some(held.elements.map_or(elem, |held| held.join(elem)));
+        }
         for kind in shown.kinds {
             if !held.kinds.contains(&kind) && held.kinds.len() < KINDS {
                 held.kinds.push(kind);
@@ -1303,7 +1327,13 @@ fn agreed(project: &Project, offset: u32, shown: &Shown) -> Option<FieldFacts> {
     if !shown.called.is_empty() {
         kind = kind.and_then(|known| both(known, &Kind::Pointer));
     }
+    let elements = shown.elements.and_then(layouts::ArrayElem::kind);
     let kind = match (kind, shown.called.is_empty()) {
+        // A reference whose elements are read or written as one kind: an array of them.
+        (Some(Kind::Pointer), true) => match elements {
+            Some(of) => Kind::Array(Box::new(of)),
+            None => Kind::Pointer,
+        },
         (Some(kind), true) => kind,
         (Some(Kind::Pointer), false) => match narrowest(project, &shown.called) {
             Some(key) => Kind::Object(key.to_string()),
@@ -1364,7 +1394,7 @@ fn settle_cells(project: &mut Project) {
             false => (&mut info.globals, &mut info.global_cells),
         };
         for cell in &cells {
-            let refers = matches!(cell.kind, Kind::Pointer | Kind::Object(_));
+            let refers = matches!(cell.kind, Kind::Pointer | Kind::Object(_) | Kind::Array(_));
             let open = matches!(stated.get(&cell.offset), None | Some(Kind::Pointer));
             if refers && open {
                 stated.insert(cell.offset, cell.kind.clone());

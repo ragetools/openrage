@@ -21,8 +21,9 @@ use super::passes::sugar_statements::enumerated;
 use super::passes::{async_await, closures};
 use super::print::{
     axis, bare_elsewhere, bits_equal, bound_in_place_with, callee_name, cells_of,
-    clear_matches_var, compared_with_one, declared_at, field_store_addr, fits_int, hoisted_at,
-    made_in_place, reads_through, reads_through_expr, script_enum, true_csharp, Tally,
+    clear_matches_var, compared_with_one, declared_at, field_store_addr, fits_int, handed_result,
+    hoisted_at, made_in_place, reads_through, reads_through_expr, script_enum, true_csharp,
+    whole_var, Handed, Tally,
 };
 use super::project::TypeFacts;
 use super::tree;
@@ -4042,6 +4043,16 @@ impl Held<'_> {
             return Ok(read);
         }
         let name = unquoted(self.callee_name(callee));
+        if let (true, Some((handed, _))) = (self.true_sharp(), handed_result(callee, args)) {
+            let value = match handed {
+                Handed::Var(var) => Sk::Name(self.var(var)),
+                Handed::Cells(cells) => match whole_var(cells, self.head) {
+                    Some(var) => Sk::Name(self.var(var)),
+                    None => tuple(self.list(cells, d)?),
+                },
+            };
+            return Ok(called(Sk::Name(name), vec![value]));
+        }
         let passed = self.list(args, d)?;
         let form = match (callee, args) {
             // ⚠ The project says which function is a type's constructor, which no function shows:

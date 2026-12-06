@@ -44,12 +44,14 @@ pub enum ArrayElem {
     Set(Scalar),
     /// A read (`array_get_<scalar>`) or a signed/float store naming a concrete element scalar.
     Read(Scalar),
-    /// Conflicting element scalars or a non-scalar array access (`u64`, `ref`, `value`, `slots`).
+    /// Only whole reads and writes of elements of this many cells (`array_get_value`, `array_set_slots`), which state no kind of them.
+    Cells(u32),
+    /// Conflicting element scalars or widths, or a one-cell access (`u64`, `ref`) of a reference or an integer alike.
     Conflict,
 }
 
 impl ArrayElem {
-    fn join(self, other: ArrayElem) -> ArrayElem {
+    pub(crate) fn join(self, other: ArrayElem) -> ArrayElem {
         let compat = |read: Scalar, set: Scalar| {
             read == set
                 || matches!(
@@ -62,6 +64,7 @@ impl ArrayElem {
         match (self, other) {
             (ArrayElem::Conflict, _) | (_, ArrayElem::Conflict) => ArrayElem::Conflict,
             (ArrayElem::Read(a), ArrayElem::Read(b)) if a == b => ArrayElem::Read(a),
+            (ArrayElem::Cells(a), ArrayElem::Cells(b)) if a == b => ArrayElem::Cells(a),
             (ArrayElem::Set(a), ArrayElem::Set(b)) if a == b => ArrayElem::Set(a),
             (ArrayElem::Read(r), ArrayElem::Set(s)) | (ArrayElem::Set(s), ArrayElem::Read(r))
                 if compat(r, s) =>
@@ -72,10 +75,13 @@ impl ArrayElem {
         }
     }
 
-    fn scalar(self) -> Option<Scalar> {
+    /// The kind of the elements: the scalar stated, or a value of the cells read whole where they are more than one.
+    // ⚠ One cell read whole is a reference or an integer alike: no kind.
+    pub(crate) fn kind(self) -> Option<Kind> {
         match self {
-            ArrayElem::Read(s) | ArrayElem::Set(s) => Some(s),
-            ArrayElem::Conflict => None,
+            ArrayElem::Read(s) | ArrayElem::Set(s) => Some(s.kind()),
+            ArrayElem::Cells(cells) if cells > 1 => Some(Kind::Aggregate(cells)),
+            ArrayElem::Cells(_) | ArrayElem::Conflict => None,
         }
     }
 }
@@ -963,6 +969,39 @@ fn array_scalar(name: &str) -> Option<(Scalar, bool)> {
         | Scalar::F64 => Some((scalar, is_set)),
         Scalar::I64 | Scalar::U64 => None,
     }
+}
+
+/// What an access of an array's elements by the intrinsic `name` says of them; `None` where `name` reads or writes no element.
+pub(crate) fn element_access(
+    name: &str,
+    args: &[Expr],
+    returns: Option<u32>,
+    head: &Head,
+) -> Option<ArrayElem> {
+    if let Some((scalar, is_set)) = array_scalar(name) {
+        let unsigned = matches!(scalar, Scalar::U8 | Scalar::U16 | Scalar::U32);
+        return Some(match is_set && unsigned {
+            true => ArrayElem::Set(scalar),
+            false => ArrayElem::Read(scalar),
+        });
+    }
+    if !name.starts_with("array_get_") && !name.starts_with("array_set_") {
+        return None;
+    }
+    let cells = match name {
+        "array_get_value" => returns,
+        "array_set_slots" => args.get(2..).and_then(|cells| {
+            cells
+                .iter()
+                .try_fold(0u32, |sum, arg| sum.checked_add(cells_of(arg, head)?))
+        }),
+        _ => None,
+    };
+    Some(
+        cells
+            .filter(|n| *n > 0)
+            .map_or(ArrayElem::Conflict, ArrayElem::Cells),
+    )
 }
 
 /// The concrete `Kind::Array(...)` created by `Expr::NewArray { ty, .. }`, matching `passes::types`.
@@ -2006,6 +2045,7 @@ impl Seen<'_> {
                     name.as_str(),
                     "stack_alloc_zeroed"
                         | "stack_address"
+                        | crate::decode::STACK_VALUE
                         | "array_element_address"
                         | "byte_offset"
                 ),
@@ -2414,7 +2454,11 @@ impl Seen<'_> {
                     BinOp::LogicalAnd | BinOp::LogicalOr => {}
                 }
             }
-            Expr::Call { callee, args, .. } => {
+            Expr::Call {
+                callee,
+                args,
+                returns,
+            } => {
                 if through_first(callee) {
                     if let Some(first) = args.first() {
                         self.reference(first);
@@ -2432,24 +2476,13 @@ impl Seen<'_> {
                             if name == "invoke_delegate" || name.starts_with("invoke_delegate<") {
                                 self.note_delegate_field(first);
                                 self.mark_managed_ref(first);
-                            } else if let Some((scalar, is_set)) = array_scalar(name) {
-                                self.mark_raw_deref(first);
-                                if let Some(place) = self.single_field_place(first) {
-                                    let elem = match is_set
-                                        && matches!(scalar, Scalar::U8 | Scalar::U16 | Scalar::U32)
-                                    {
-                                        true => ArrayElem::Set(scalar),
-                                        false => ArrayElem::Read(scalar),
-                                    };
-                                    self.field_array_elems.push((place, elem));
-                                }
                             } else if name.starts_with("array_") {
                                 self.mark_raw_deref(first);
-                                if name.starts_with("array_get_") || name.starts_with("array_set_")
+                                let elem = element_access(name, args, *returns, self.head);
+                                if let (Some(elem), Some(place)) =
+                                    (elem, self.single_field_place(first))
                                 {
-                                    if let Some(place) = self.single_field_place(first) {
-                                        self.field_array_elems.push((place, ArrayElem::Conflict));
-                                    }
+                                    self.field_array_elems.push((place, elem));
                                 }
                             }
                             if name.starts_with("cast_mode_")
@@ -4227,8 +4260,8 @@ fn settle_core(
             {
                 if let Some(Some(arr_kind)) = arrays_by_owner.get(&place) {
                     field.kind = arr_kind.clone();
-                } else if let Some(scalar) = elems_by_owner.get(&place).and_then(|e| e.scalar()) {
-                    field.kind = Kind::Array(Box::new(scalar.kind()));
+                } else if let Some(kind) = elems_by_owner.get(&place).and_then(|e| e.kind()) {
+                    field.kind = Kind::Array(Box::new(kind));
                 }
             }
         }

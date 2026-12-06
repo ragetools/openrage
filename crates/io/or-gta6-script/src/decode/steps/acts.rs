@@ -536,7 +536,15 @@ pub(in crate::decode) fn of(
                 Op::ByteOffset,
             ]
         }
-        Act::StackAddress => vec![int(n(0) as i32), call(inline("stack_address", None), 1, 1)],
+        // ⚠ The depth is the cells of the value on top: the call is handed them, not the depth, and
+        // the value itself stays for what drops it after.
+        Act::StackAddress => match n(0) {
+            0 => return Err(malformed(at, "a depth of zero names no cell")),
+            cells => vec![
+                Op::Copy { depth: 0, cells },
+                call(inline(STACK_VALUE, None), cells, 1),
+            ],
+        },
         // No program holds one, so nothing was held against the steps such a row would give.
         Act::TailCall | Act::Unwritten | Act::Unknown => {
             let what = format!("no steps are written for `{}`", spec.name);

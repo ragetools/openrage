@@ -444,6 +444,7 @@ pub(super) fn holds_pointer(line: &str) -> bool {
         "byte_offset(",
         "stack_address(",
         "stack_alloc_zeroed(",
+        "stack_value_address(",
     ]
     .iter()
     .any(|helper| {

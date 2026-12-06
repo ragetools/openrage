@@ -5377,3 +5377,171 @@ fn the_cells_a_parameter_of_several_takes_one_by_one_are_handed_as_a_tuple_and_r
         assert!(text.contains("func_000100(p0, 7, p1, 9);"), "{text}");
     }
 }
+
+#[test]
+fn cells_nothing_types_go_through_a_pointer_to_as_many_cells_and_read_back() {
+    use crate::reparse;
+    let h = kinds(&[
+        (Var::Param(0), Kind::Unknown),
+        (Var::Param(1), Kind::Unknown),
+    ]);
+    let pair = Expr::Call {
+        callee: Callee::Local {
+            at: 0x400,
+            name: "func_000400".to_owned(),
+        },
+        args: Vec::new(),
+        returns: Some(2),
+    };
+    let body = vec![
+        simple(Stmt::StoreBytes {
+            addr: param(0),
+            offset: 0,
+            bytes: 16,
+            value: pair,
+        }),
+        simple(Stmt::StoreBytes {
+            addr: param(0),
+            offset: 0,
+            bytes: 24,
+            value: Expr::LoadBytes {
+                addr: Box::new(param(1)),
+                offset: 0,
+                bytes: 24,
+            },
+        }),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let cx = at(&names, Level::Source);
+    let text = written_in(&f, &cx);
+    assert!(text.contains("*(Cells2*)p0 = func_000400();"), "{text}");
+    assert!(text.contains("*(Cells3*)p0 = *(Cells3*)p1;"), "{text}");
+    reparse::agrees_source(&f, &text, cx.options, false)
+        .expect("cells through an untyped pointer read back");
+}
+
+#[test]
+fn a_task_done_with_a_value_is_handed_the_value_alone_and_reads_back() {
+    use crate::reparse;
+    let mut h = kinds(&[(Var::Param(0), Kind::Pointer)]);
+    let mut data = VarInfo::new(Width::Cells);
+    data.kind = Kind::Aggregate(3);
+    h.vars.insert(Var::Param(1), data);
+    let token = |name: &str, id: u32| Expr::Call {
+        callee: Callee::Intrinsic {
+            name: TYPE_TOKEN.to_owned(),
+            ty: Some(VmType {
+                name: name.to_owned(),
+                byte_size: 24,
+                id,
+                flags: 0,
+            }),
+            wrapper: None,
+        },
+        args: Vec::new(),
+        returns: Some(1),
+    };
+    let done = Expr::Call {
+        callee: Callee::Builtin {
+            path: TASK_FROM_RESULT.to_owned(),
+            ty: 0x2E,
+            method: 13,
+        },
+        args: vec![
+            Expr::AddrOf {
+                var: Var::Param(1),
+                cell: 0,
+            },
+            token("type_00000000000000DE", 0x759),
+            token("type_0000000000000011", 0x83),
+        ],
+        returns: Some(1),
+    };
+    let body = vec![simple(Stmt::Store {
+        kind: StoreKind::Ref,
+        addr: param(0),
+        offset: 8,
+        value: done,
+    })];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let cx = at(&names, Level::Source);
+    let text = written_in(&f, &cx);
+    assert!(text.contains("Task.FromResult(p1);"), "{text}");
+    reparse::agrees_source(&f, &text, cx.options, false)
+        .expect("a task done with a value reads back");
+}
+
+#[test]
+fn a_task_done_with_cells_on_the_stack_is_handed_their_value_and_reads_back() {
+    use crate::reparse;
+    let mut h = kinds(&[(Var::Param(0), Kind::Pointer)]);
+    let mut data = VarInfo::new(Width::Cells);
+    data.kind = Kind::Aggregate(2);
+    h.vars.insert(Var::Local(0), data);
+    h.locals = 2;
+    let token = |name: &str, id: u32| Expr::Call {
+        callee: Callee::Intrinsic {
+            name: TYPE_TOKEN.to_owned(),
+            ty: Some(VmType {
+                name: name.to_owned(),
+                byte_size: 8,
+                id,
+                flags: 0,
+            }),
+            wrapper: None,
+        },
+        args: Vec::new(),
+        returns: Some(1),
+    };
+    let done = |cells: Vec<Expr>, of: &str| Expr::Call {
+        callee: Callee::Builtin {
+            path: TASK_FROM_RESULT.to_owned(),
+            ty: 0x2E,
+            method: 13,
+        },
+        args: vec![
+            Expr::Call {
+                callee: Callee::Intrinsic {
+                    name: STACK_VALUE.to_owned(),
+                    ty: None,
+                    wrapper: None,
+                },
+                returns: Some(1),
+                args: cells,
+            },
+            token("type_00000000000000DE", 0x759),
+            token(of, 0x83),
+        ],
+        returns: Some(1),
+    };
+    let cell = |index: u32| Expr::Cell {
+        base: Box::new(local(0)),
+        index,
+    };
+    let store = |offset: u32, value: Expr| {
+        simple(Stmt::Store {
+            kind: StoreKind::Ref,
+            addr: param(0),
+            offset,
+            value,
+        })
+    };
+    let body = vec![
+        store(8, done(vec![int(1)], "System.Boolean")),
+        store(16, done(vec![cell(0), cell(1)], "type_0000000000000011")),
+        store(24, done(vec![Expr::ZeroSlots(2)], "type_0000000000000011")),
+        store(32, done(vec![int(2), int(3)], "type_0000000000000011")),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let cx = at(&names, Level::Source);
+    let text = written_in(&f, &cx);
+    assert!(text.contains("Task.FromResult(true);"), "{text}");
+    assert!(text.contains("Task.FromResult(local_0);"), "{text}");
+    assert!(text.contains("Task.FromResult(default(Cells2));"), "{text}");
+    assert!(text.contains("Task.FromResult((2, 3));"), "{text}");
+    reparse::agrees_source(&f, &text, cx.options, false)
+        .expect("a task done with cells on the stack reads back");
+}

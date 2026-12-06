@@ -178,6 +178,9 @@ pub fn of_function_named(
             }
         }
         open.backs = truth_backs(f, &reader, &body);
+        if result == Kind::Object(OBJECT.to_owned()) {
+            open.boxed = boxed_returns(f);
+        }
     } else if head.returns == Returns::Cells {
         let found = returned_cells(f, project, &body, returns);
         let waits = !found.from.is_empty() || found.kind.is_none();
@@ -346,7 +349,9 @@ pub fn settle(project: &mut Project) {
     shared::passed(project, &open, &shared);
     shared::overridden(project, &shared);
     boxed_alike(project);
+    boxed_enumerators(project, &open);
     shared::slot_results(project, &shared);
+    handed_objects(project, &open, &shared);
     shared::slot_params(project, &open, &shared);
     shared::widened(project, &open, &shared);
     arguments::settle(project, &open, &shared);
@@ -398,6 +403,197 @@ fn boxed_alike(project: &mut Project) {
                 held.result = Kind::Unknown;
             }
         }
+    }
+}
+
+/// Gives each function every `return` of which boxes one struct, and which fills slots of instances of the runtime's generic interfaces, the interface of the struct each such slot's member declares: of `IEnumerable<T>.GetEnumerator`, the struct's `IEnumerator<T>`.
+// ⚠ No more than the box is: the struct implements it, and C# converts the box to it. A slot of
+// an interface of the runtime that is no generic's asks for a member of its own beside it. A
+// function of a slot of a class's own, of a line C# declares alike whose functions do not all
+// agree, or of two slots or two interfaces of the struct that say different types keeps `object`.
+fn boxed_enumerators(project: &mut Project, open: &BTreeMap<FunctionKey, Open>) {
+    let object = Kind::Object(OBJECT.to_owned());
+    let boxed: BTreeMap<FunctionKey, TypeKey> = open
+        .iter()
+        .filter_map(|(key, waits)| {
+            let held = project.signatures.get(key)?;
+            let value = TypeKey::of_name(waits.boxed.as_deref()?)?;
+            (held.returns == 1 && held.result == object).then_some((*key, value))
+        })
+        .collect();
+    if boxed.is_empty() {
+        return;
+    }
+    let mut declared: BTreeMap<FunctionKey, TypeKey> = BTreeMap::new();
+    let mut refused: BTreeSet<FunctionKey> = BTreeSet::new();
+    for (ty, facts) in &project.types {
+        for (slot, function) in &facts.slots {
+            let Some(value) = boxed.get(function) else {
+                continue;
+            };
+            match enumerator_of(project, *ty, *slot, *function, *value) {
+                None => {}
+                Some(None) => {
+                    refused.insert(*function);
+                }
+                Some(Some(found)) => {
+                    if *declared.entry(*function).or_insert(found) != found {
+                        refused.insert(*function);
+                    }
+                }
+            }
+        }
+    }
+    declared.retain(|key, _| !refused.contains(key));
+    for members in shared::declared_lines(project).values() {
+        let first = members.first().and_then(|key| declared.get(key));
+        let alike = first.is_some() && members.iter().all(|key| declared.get(key) == first);
+        if !alike {
+            for member in members {
+                declared.remove(member);
+            }
+        }
+    }
+    for (key, found) in declared {
+        if let Some(held) = project.signatures.get_mut(&key) {
+            held.result = Kind::Object(found.to_string());
+        }
+    }
+}
+
+/// What the member slot `slot` of `ty` is of declares of the box `function` fills it with, of the struct `value`: of a generic interface of the runtime, the struct's one instance of another with that interface's arguments, `Some(None)` where there is none or the slot is of no such interface, `None` for an interface of the runtime that is no generic's.
+fn enumerator_of(
+    project: &Project,
+    ty: TypeKey,
+    slot: u32,
+    function: FunctionKey,
+    value: TypeKey,
+) -> Option<Option<TypeKey>> {
+    let ranges = project.interface_slots.get(&ty);
+    let range = ranges.and_then(|ranges| ranges.iter().rev().find(|(first, _)| *first <= slot));
+    let Some((first, iface)) = range else {
+        return Some(None);
+    };
+    // ⚠ A slot past an interface's own, of the class or of another, is no member of it.
+    let filled = project.implemented.get(iface);
+    if !filled
+        .and_then(|slots| slots.get(&(slot - first)))
+        .is_some_and(|held| held.contains(&function))
+    {
+        return Some(None);
+    }
+    if iface.builtin().is_some() {
+        return None;
+    }
+    let Some((of, args)) = runtime_generic(project, *iface) else {
+        return Some(None);
+    };
+    // A value of an argument boxed is what the member hands back, of no interface of its own.
+    let facts = project.types.get(&value).filter(|facts| facts.is_value());
+    let Some(facts) = facts.filter(|_| !args.contains(&value)) else {
+        return Some(None);
+    };
+    let mut found = facts.interfaces.iter().filter(|held| {
+        let theirs = runtime_generic(project, **held);
+        **held != *iface && theirs.is_some_and(|(theirs, with)| theirs != of && with == args)
+    });
+    match (found.next(), found.next()) {
+        (Some(one), None) => Some(Some(*one)),
+        _ => Some(None),
+    }
+}
+
+/// Gives each function of no kind every `return` of which hands on the result of a call, or of a call through a slot, the object of the one type all those are proved to be.
+// ⚠ A slot's result is carried once the lines agree, after the rest is settled: a function that
+// hands one on of an object `results` left unknown. A line C# declares alike takes it only where
+// every function of it then declares the same.
+fn handed_objects(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, shared: &Shared) {
+    let lines = shared::declared_lines(project);
+    let mut line_of: BTreeMap<FunctionKey, &[FunctionKey]> = BTreeMap::new();
+    for members in lines.values() {
+        for member in members {
+            line_of.insert(*member, members.as_slice());
+        }
+    }
+    for _ in 0..ROUNDS {
+        let mut found: BTreeMap<FunctionKey, Kind> = BTreeMap::new();
+        for (key, waits) in open {
+            let unknown = (project.signatures.get(key))
+                .is_some_and(|held| held.returns == 1 && held.result == Kind::Unknown);
+            let Some(backs) = waits.backs.as_ref().filter(|_| unknown) else {
+                continue;
+            };
+            let mut kinds = backs.iter().map(|back| match back {
+                Back::Ground => None,
+                Back::Call(callee) => (project.signatures.get(callee))
+                    .filter(|held| settled(held) && held.returns == 1)
+                    .map(|held| &held.result),
+                Back::Slot(ty, slot) => project.slot_result(*ty, *slot),
+            });
+            let Some(Some(first @ Kind::Object(_))) = kinds.next() else {
+                continue;
+            };
+            if kinds.all(|kind| kind == Some(first)) {
+                found.insert(*key, first.clone());
+            }
+        }
+        let declares = |key: &FunctionKey, found: &BTreeMap<FunctionKey, Kind>| {
+            let held = project.signatures.get(key).map(|held| &held.result);
+            found.get(key).or(held).cloned()
+        };
+        let apart: Vec<FunctionKey> = (found.iter())
+            .filter(|(key, kind)| {
+                let members = line_of.get(*key).copied().unwrap_or_default();
+                (members.iter()).any(|member| declares(member, &found).as_ref() != Some(*kind))
+            })
+            .map(|(key, _)| *key)
+            .collect();
+        for key in apart {
+            found.remove(&key);
+        }
+        if found.is_empty() {
+            break;
+        }
+        for (key, kind) in found {
+            if let Some(held) = project.signatures.get_mut(&key) {
+                held.result = kind;
+            }
+        }
+        shared::slot_results(project, shared);
+    }
+}
+
+/// The generic type of the runtime an interface is an instance of, and its arguments; `None` for any other type.
+fn runtime_generic(project: &Project, key: TypeKey) -> Option<(TypeKey, &[TypeKey])> {
+    let (of, args) = project.types.get(&key)?.generic.as_ref()?;
+    of.builtin().map(|_| (*of, args.as_slice()))
+}
+
+/// The type every `return` of `f` puts a value of in a box, where all box one type.
+fn boxed_returns(f: &cfg::Function) -> Option<String> {
+    let mut found: Option<&str> = None;
+    for block in &f.cfg.blocks {
+        let Terminator::Return(Some(e)) = &block.term else {
+            continue;
+        };
+        let ty = boxed_type(e)?;
+        if found.is_some_and(|found| found != ty) {
+            return None;
+        }
+        found = Some(ty);
+    }
+    found.map(str::to_owned)
+}
+
+/// The type `e` puts a value of in a box, where it is a box.
+fn boxed_type(e: &Expr) -> Option<&str> {
+    match e {
+        Expr::Sugar { e, .. } => boxed_type(e),
+        Expr::Call {
+            callee: Callee::Intrinsic { name, .. },
+            ..
+        } => (name.strip_prefix("box<")?.strip_suffix('>')).filter(|ty| !ty.is_empty()),
+        _ => None,
     }
 }
 
@@ -866,6 +1062,9 @@ struct Open {
     /// Each parameter cell nothing types that the function reads only as 32 bits of one kind, besides passing it whole to functions of a program: the cell and that kind.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     alone: Vec<(u32, Kind)>,
+    /// Where every `return` puts a value of one type in a box: that type, as code names it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    boxed: Option<String>,
 }
 
 /// A result one `return` hands on as its own.

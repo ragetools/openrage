@@ -460,7 +460,9 @@ enum ArrayElem {
     Set(Scalar),
     /// A read (`array_get_<scalar>`) or a signed/float store naming a concrete element scalar.
     Read(Scalar),
-    /// Conflicting element scalars or a non-scalar array access (`u64`, `ref`, `value`, `slots`).
+    /// Elements of this many cells, two or more, which `array_get_value` reads and `array_set_slots` writes whole.
+    Cells(u32),
+    /// Conflicting element scalars or a non-scalar array access (`u64`, `ref`, or a value of no stated cells).
     Conflict,
 }
 
@@ -479,6 +481,7 @@ impl ArrayElem {
             (ArrayElem::Conflict, _) | (_, ArrayElem::Conflict) => ArrayElem::Conflict,
             (ArrayElem::Read(a), ArrayElem::Read(b)) if a == b => ArrayElem::Read(a),
             (ArrayElem::Set(a), ArrayElem::Set(b)) if a == b => ArrayElem::Set(a),
+            (ArrayElem::Cells(a), ArrayElem::Cells(b)) if a == b => ArrayElem::Cells(a),
             (ArrayElem::Read(r), ArrayElem::Set(s)) | (ArrayElem::Set(s), ArrayElem::Read(r))
                 if compat(r, s) =>
             {
@@ -491,7 +494,15 @@ impl ArrayElem {
     fn scalar(self) -> Option<Scalar> {
         match self {
             ArrayElem::Read(s) | ArrayElem::Set(s) => Some(s),
-            ArrayElem::Conflict => None,
+            ArrayElem::Cells(_) | ArrayElem::Conflict => None,
+        }
+    }
+
+    /// The kind of an element of an array this evidence says it is: a scalar, or a value of several cells.
+    fn kind(self) -> Option<Kind> {
+        match self {
+            ArrayElem::Cells(cells) => Some(Kind::Aggregate(cells)),
+            other => other.scalar().map(|scalar| scalar.kind()),
         }
     }
 }
@@ -554,12 +565,14 @@ impl Facts {
     fn of(f: &cfg::Function, around: &Around<'_>) -> Option<Facts> {
         let wide = wide_of(f, around.kinds);
         let wide_cells = wide_cells_of(f);
+        let assigned = assigned_cells(&f.cfg, &wide, &wide_cells);
         let mut facts = Facts::default();
         let mut scan = Scan {
             around,
             head: &f.head,
             wide: &wide,
             wide_cells: &wide_cells,
+            assigned: &assigned,
             facts: &mut facts,
         };
         if around.kinds {
@@ -576,6 +589,34 @@ impl Facts {
         }
         (!facts.deep).then_some(facts)
     }
+}
+
+/// The cells of each variable of several cells whose head does not state them, where every value assigned to it states the same number.
+fn assigned_cells(
+    cfg: &cfg::Cfg,
+    wide: &HashSet<Var>,
+    stated: &HashMap<Var, u32>,
+) -> HashMap<Var, u32> {
+    let mut found: HashMap<Var, Option<u32>> = HashMap::new();
+    each_def(cfg, &mut |target, value| {
+        if !wide.contains(&target) || stated.contains_key(&target) {
+            return;
+        }
+        let cells = match value {
+            Expr::Call { returns, .. } => returns.filter(|cells| *cells > 0),
+            Expr::LoadBytes { bytes, .. } => Some(bytes.div_ceil(8)),
+            Expr::ZeroSlots(cells) => Some(*cells),
+            _ => None,
+        };
+        let held = found.entry(target).or_insert(cells);
+        if *held != cells {
+            *held = None;
+        }
+    });
+    found
+        .into_iter()
+        .filter_map(|(var, cells)| Some((var, cells?)))
+        .collect()
 }
 
 /// The variables no one-cell kind is inferred for: those declared as several cells and, where `by_kind`, those another pass gave a kind this lattice does not join.
@@ -1324,6 +1365,8 @@ struct Scan<'a> {
     head: &'a Head,
     wide: &'a HashSet<Var>,
     wide_cells: &'a HashMap<Var, u32>,
+    /// The cells of each variable of several cells its head does not state, by the values assigned to it.
+    assigned: &'a HashMap<Var, u32>,
     facts: &'a mut Facts,
 }
 
@@ -1517,7 +1560,11 @@ impl Scan<'_> {
                 self.expr(then, read, d);
                 self.expr(els, read, d);
             }
-            Expr::Call { callee, args, .. } => {
+            Expr::Call {
+                callee,
+                args,
+                returns,
+            } => {
                 if let Some((var, kind)) = self.around.receiver_of(callee, args, self.wide) {
                     self.receive(var, kind);
                 }
@@ -1533,7 +1580,7 @@ impl Scan<'_> {
                     self.note_managed_expr(first, false, 0);
                 }
                 if self.around.kinds {
-                    self.note_intrinsic(callee, args);
+                    self.note_intrinsic(callee, args, *returns);
                     self.note_enumerator(callee, args);
                     self.note_delegate(callee, args);
                 }
@@ -1668,7 +1715,7 @@ impl Scan<'_> {
     }
 
     /// Records managed-reference, raw-pointer and primitive-array facts from an intrinsic call.
-    fn note_intrinsic(&mut self, callee: &Callee, args: &[Expr]) {
+    fn note_intrinsic(&mut self, callee: &Callee, args: &[Expr], returns: Option<u32>) {
         let Callee::Intrinsic { name, .. } = callee else {
             return;
         };
@@ -1686,7 +1733,11 @@ impl Scan<'_> {
                         self.note_array_elem(*var, elem);
                     } else if name.starts_with("array_get_") || name.starts_with("array_set_") {
                         self.facts.array_indexed.insert(*var);
-                        self.note_array_elem(*var, ArrayElem::Conflict);
+                        let elem = match self.element_cells(name, args, returns) {
+                            Some(cells) if cells >= 2 => ArrayElem::Cells(cells),
+                            _ => ArrayElem::Conflict,
+                        };
+                        self.note_array_elem(*var, elem);
                     } else if name == "array_element_address" {
                         self.facts.array_indexed.insert(*var);
                     }
@@ -1794,6 +1845,34 @@ impl Scan<'_> {
                 self.facts.delegates.insert(*var);
             }
             _ => {}
+        }
+    }
+
+    /// The cells of one element `array_get_value` reads (what it returns) or `array_set_slots` writes (the cells after the array and the index); `None` where any is not stated.
+    fn element_cells(&self, name: &str, args: &[Expr], returns: Option<u32>) -> Option<u32> {
+        match name {
+            "array_get_value" => returns,
+            "array_set_slots" => {
+                let stored = args.get(2..).filter(|stored| !stored.is_empty())?;
+                stored.iter().map(|e| self.cells_of(e)).sum()
+            }
+            _ => None,
+        }
+    }
+
+    /// The cells `e` holds by its form or its variable's head, `None` where neither states them.
+    fn cells_of(&self, e: &Expr) -> Option<u32> {
+        match e {
+            Expr::Var(var) => match self.wide_cells.get(var).or(self.assigned.get(var)) {
+                Some(cells) => Some(*cells),
+                None => (!self.wide.contains(var)).then_some(1),
+            },
+            Expr::ZeroSlots(cells) => Some(*cells),
+            Expr::LoadBytes { bytes, .. } => Some(bytes.div_ceil(8)),
+            Expr::Call { returns, .. } => returns.filter(|cells| *cells > 0),
+            Expr::Cells(items) => items.iter().map(|item| self.cells_of(item)).sum(),
+            e if one_cell(e, self.wide) => Some(1),
+            _ => None,
         }
     }
 
@@ -2237,7 +2316,7 @@ impl Typing<'_> {
     fn scalar_arrays(&mut self) -> bool {
         let mut changed = false;
         for (&var, &elem) in &self.facts.array_elems {
-            let Some(scalar) = elem.scalar() else {
+            let Some(of) = elem.kind() else {
                 continue;
             };
             if self.typed(var)
@@ -2245,8 +2324,7 @@ impl Typing<'_> {
                 && !self.facts.raw_base.contains(&var)
                 && !self.facts.hard_raw.contains(&var)
             {
-                self.known
-                    .insert(var, Lat::Is(Kind::Array(Box::new(scalar.kind()))));
+                self.known.insert(var, Lat::Is(Kind::Array(Box::new(of))));
                 changed = true;
             }
         }

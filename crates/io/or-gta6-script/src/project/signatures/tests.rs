@@ -949,3 +949,107 @@ fn a_call_of_the_library_a_list_names_hands_back_an_object_of_the_class_it_decla
     // A function that hands it on hands back the same.
     assert_eq!(result(&project, 0x20), task);
 }
+
+#[test]
+fn a_box_a_generic_interface_of_the_runtime_asks_for_is_the_interface_of_the_struct_it_declares() {
+    // `GetEnumerator` of a list boxes its enumerator, which implements `IEnumerator<T>`.
+    let boxed = |ty: u32| format!("return Vm.Intrinsic(\"box<type_00000001{ty:08X}>\", 1, p0)[0];");
+    let functions = [
+        function("VmValue", 0x10, 1, &boxed(0xE1)),
+        function("VmValue", 0x20, 1, &boxed(0xE1)),
+        function("VmValue", 0x30, 1, &boxed(0xE1)),
+        function("VmValue", 0x40, 1, &boxed(0xE2)),
+        function("VmValue", 0x50, 1, &boxed(0xE1)),
+        function("VmValue", 0x60, 1, &boxed(0x09)),
+    ];
+    let mut project = parts_of(&[listing(1, &functions)]);
+    let ty = |n: u64| TypeKey(0x0000_0001_0000_0000 | n);
+    let instance = |of: u32| TypeFacts {
+        generic: Some((TypeKey(u64::from(of)), vec![ty(9)])),
+        ..TypeFacts::default()
+    };
+    // `IEnumerable` itself at slot 4, `IEnumerable<T>` at 5, and another of the list's at 6.
+    let list = |slots: [u32; 3]| TypeFacts {
+        slots: (4..).zip(slots.map(key)).collect(),
+        ..TypeFacts::default()
+    };
+    let ranges = vec![(4, TypeKey(0x8000_0053)), (5, ty(2)), (6, ty(6))];
+    project.types.insert(ty(1), list([0x20, 0x10, 0x40]));
+    project.interface_slots.insert(ty(1), ranges.clone());
+    // One function for both `GetEnumerator`s, and one that boxes the list's argument.
+    project.types.insert(ty(7), list([0x50, 0x50, 0x40]));
+    project.interface_slots.insert(ty(7), ranges.clone());
+    project.types.insert(ty(8), list([0x20, 0x60, 0x40]));
+    project.interface_slots.insert(ty(8), ranges);
+    project.types.insert(ty(2), instance(0x8000_005B));
+    project.types.insert(ty(6), instance(0x8000_005D));
+    let filled = |at: &[u32]| BTreeMap::from([(0, at.iter().copied().map(key).collect())]);
+    project
+        .implemented
+        .insert(TypeKey(0x8000_0053), filled(&[0x20, 0x50]));
+    project
+        .implemented
+        .insert(ty(2), filled(&[0x10, 0x50, 0x60]));
+    project.implemented.insert(ty(6), filled(&[0x40]));
+    // A slot of a class's own.
+    project.types.insert(ty(4), fills(None, 0x30));
+    // `IEnumerator<T>`, and another instance with the same argument.
+    project.types.insert(ty(3), instance(0x8000_005C));
+    project.types.insert(ty(5), instance(0x8000_005E));
+    let enumerator = |interfaces: Vec<TypeKey>| TypeFacts {
+        flags: 0x04,
+        interfaces,
+        ..TypeFacts::default()
+    };
+    let disposable = TypeKey(0x8000_0051);
+    let one = enumerator(vec![disposable, TypeKey(0x8000_0054), ty(3)]);
+    project.types.insert(ty(0xE1), one);
+    project
+        .types
+        .insert(ty(0xE2), enumerator(vec![disposable, ty(3), ty(5)]));
+    project.types.insert(ty(9), enumerator(vec![ty(3)]));
+    settle(&mut project);
+
+    assert_eq!(result(&project, 0x10), Kind::Object(ty(3).to_string()));
+    // `IEnumerable` asks a member of its own beside it.
+    assert_eq!(result(&project, 0x50), Kind::Object(ty(3).to_string()));
+    // `IEnumerable.GetEnumerator`, a slot of the class's own, and a struct of two such interfaces.
+    let object = Kind::Object("System.Object".to_owned());
+    assert_eq!(result(&project, 0x20), object);
+    assert_eq!(result(&project, 0x30), object);
+    assert_eq!(result(&project, 0x40), object);
+    assert_eq!(result(&project, 0x60), object);
+}
+
+#[test]
+fn a_function_that_hands_on_what_a_slot_yields_hands_back_the_object_the_slot_does() {
+    // `return Method_8(p1);` of a method whose slot hands back a task in every function of its line.
+    let slot = "return Virtual.type_00000001000000C1.Method_3(p0, p1);";
+    let functions = [
+        function(
+            "VmValue",
+            0x10,
+            2,
+            "return Builtins.type_8000002E.Method_12();",
+        ),
+        function("VmValue", 0x20, 2, slot),
+        function("VmValue", 0x30, 2, "return func_000020(p0, p1);"),
+        // A line the other function of which hands back what nothing knows.
+        function("VmValue", 0x40, 2, slot),
+        function("VmValue", 0x50, 2, "return p1;"),
+    ];
+    let mut names = Names::default();
+    let path = "System.Threading.Tasks.Task.get_CompletedTask";
+    names.builtins.insert((0x2E, 12), path.to_owned());
+    let mut project = parts_named(&[listing(1, &functions)], &names);
+    let ty = |n: u64| TypeKey(0x0000_0001_0000_0000 | n);
+    project.types.insert(ty(0xC1), fills(None, 0x10));
+    project.types.insert(ty(2), fills(None, 0x40));
+    project.types.insert(ty(3), fills(Some(ty(2)), 0x50));
+    settle(&mut project);
+
+    let task = Kind::Object("System.Threading.Tasks.Task".to_owned());
+    assert_eq!(result(&project, 0x20), task);
+    assert_eq!(result(&project, 0x30), task);
+    assert_eq!(result(&project, 0x40), Kind::Unknown);
+}

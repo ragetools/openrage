@@ -19,7 +19,7 @@ mod steps;
 
 #[cfg(test)]
 pub(super) use steps::CAST;
-pub(super) use steps::TYPE_TOKEN;
+pub(super) use steps::{STACK_VALUE, TYPE_TOKEN};
 
 use steps::Tables;
 

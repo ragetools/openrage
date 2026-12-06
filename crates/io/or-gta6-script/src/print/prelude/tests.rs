@@ -179,6 +179,7 @@ fn mixed_operators_enumerators_pointers_and_tuples_bind_cleanly() {
         "    public static Cell addr(ref void* v) => default;",
         "    public static Cell* stack_alloc_zeroed(int count, int align) => default;",
         "    public static Cell* stack_address(int offset) => default;",
+        "    public static Cell* stack_value_address(params Cell[] cells) => default;",
         "    public static Cell* byte_offset(Cell at, Cell by) => default;",
         "    public static Cell* byte_offset(object at, Cell by) => default;",
         // Helpers: Cell return for Hash, Cell numeric params, Cell/object overloads, and missing helpers.
