@@ -208,10 +208,7 @@ impl AppState {
 
             let msg = match result {
                 Ok(ok) => ok,
-                Err(message) => LoadResult::Error {
-                    path: path_clone,
-                    message,
-                },
+                Err(error) => LoadResult::failed(path_clone, error),
             };
             let _ = tx.send(msg);
         });
@@ -340,17 +337,14 @@ impl AppState {
                 });
             let msg = match result {
                 Ok(ok) => ok,
-                Err(message) => LoadResult::Error {
-                    path: path_clone,
-                    message,
-                },
+                Err(error) => LoadResult::failed(path_clone, error),
             };
             let _ = tx.send(msg);
         });
     }
 
     /// A file that would not open: its name and one plain sentence are said, and the reader's own words are the window's details and the Log's.
-    fn report_load_error(&mut self, path: &Path, message: String) {
+    fn report_load_error(&mut self, path: &Path, message: String, no_reader: bool) {
         let headline = super::load_error::headline(path);
         if self.io_queue.batch_loading {
             self.show_error_toast(headline);
@@ -359,7 +353,7 @@ impl AppState {
             self.set_error(tr!("Could not open the file"), message.clone());
             // A body a scan found says what it is and why it does not open, which no plain sentence says.
             let plain = (super::rpf::rpf9_scan::scanned_body(path).is_none())
-                .then(|| super::load_error::plain_reason(&message).to_string());
+                .then(|| super::load_error::plain_reason(no_reader).to_string());
             self.error_dialog.open_plain(headline, plain, message);
         }
     }
@@ -386,6 +380,7 @@ impl AppState {
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => LoadResult::Error {
                     path: path.clone(),
                     message: "Open stopped unexpectedly".into(),
+                    no_reader: false,
                 },
             },
             None => return,
@@ -419,11 +414,15 @@ impl AppState {
                 let then = shown.map_or(Then::Nothing, Then::Show);
                 self.jobs.record(JobKind::Load, Outcome::Done(then), said);
             }
-            LoadResult::Error { path, message } => {
+            LoadResult::Error {
+                path,
+                message,
+                no_reader,
+            } => {
                 self.tabs.arrived(None, &path);
                 tracing::error!(path = %path.display(), error = %message, "Load failed");
                 let said = format!("{}: {message}", file_name(&path));
-                self.report_load_error(&path, message);
+                self.report_load_error(&path, message, no_reader);
                 self.jobs.record(JobKind::Load, Outcome::Failed, said);
             }
         }

@@ -102,6 +102,7 @@ impl Recogniser for AddonPed {
             unplaced.push(Unplaced {
                 path: "fxmanifest.lua".to_string(),
                 why: "a build writes its own fxmanifest.lua from the content, so a line here that the content does not state (a script, a file list) is not carried: compare it by hand".to_string(),
+                written_again: true,
             });
         }
 
@@ -154,6 +155,7 @@ fn infer(folder: &Path, rels: &[String], unplaced: &mut Vec<Unplaced>) -> AddonP
                 why: format!(
                     "`{leaf}` is not named like a ped (letters, digits and underscores, from a letter), so it stays a loose file"
                 ),
+                written_again: false,
             });
             continue;
         }

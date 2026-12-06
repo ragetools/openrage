@@ -23,14 +23,6 @@ fn field(ui: &mut egui::Ui, text: &mut String, name: &str, hint: &str) -> (egui:
     (field, entered)
 }
 
-/// Whether the question asks for the pack's name: only when the reader has refused the one the pack states.
-fn asks_for_a_pack_name(pack: &str, error: &Option<String>) -> bool {
-    !pack.is_empty()
-        || error
-            .as_deref()
-            .is_some_and(|why| why.contains("name of the pack"))
-}
-
 /// The refusal as a sentence, and the reader's own words, which go in a hover.
 fn sentence_and_details(why: &str) -> (&str, Option<&str>) {
     match why.split_once('\n') {
@@ -45,6 +37,7 @@ pub fn draw(ctx: &egui::Context, state: &mut AppState, asked: Question) {
         mut place,
         mut name,
         mut pack,
+        asks_pack,
         mut error,
         focus,
     } = asked
@@ -106,7 +99,8 @@ pub fn draw(ctx: &egui::Context, state: &mut AppState, asked: Question) {
                 });
                 ui.end_row();
 
-                if asks_for_a_pack_name(&pack, &error) {
+                // Only once the reader has refused the name the pack states.
+                if asks_pack || !pack.is_empty() {
                     ui.label(tr!("Pack name"));
                     let (_, _) = field(
                         ui,
@@ -183,6 +177,7 @@ pub fn draw(ctx: &egui::Context, state: &mut AppState, asked: Question) {
         place,
         name,
         pack,
+        asks_pack,
         error,
         focus: false,
     };

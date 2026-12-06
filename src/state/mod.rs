@@ -177,7 +177,20 @@ pub enum LoadResult {
     Error {
         path: PathBuf,
         message: String,
+        /// No reader is registered for the kind of file, which the plain sentence says.
+        no_reader: bool,
     },
+}
+
+impl LoadResult {
+    /// An open of `path` that ended with `error`.
+    pub(in crate::state) fn failed(path: PathBuf, error: document::io::OpenError) -> Self {
+        Self::Error {
+            no_reader: matches!(error, document::io::OpenError::NoReader { .. }),
+            message: error.to_string(),
+            path,
+        }
+    }
 }
 
 pub enum SaveResult {

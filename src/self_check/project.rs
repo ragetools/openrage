@@ -90,6 +90,7 @@ pub(super) fn project_units(
                         place: "projects".into(),
                         name: "dlc".into(),
                         pack: String::new(),
+                        asks_pack: false,
                         error: Some("projects/dlc already holds something".into()),
                         focus: false,
                     })

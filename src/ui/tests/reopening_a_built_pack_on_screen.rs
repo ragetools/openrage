@@ -143,6 +143,61 @@ fn an_oiv_dropped_anywhere_asks_and_cancel_makes_nothing() {
     assert!(shell.state.workbench.reopen.report().is_none());
 }
 
+/// A grzyClothTool project of one jacket whose collection names the pack `1demo`, which is not a lower case name.
+fn a_project_whose_pack_name_is_refused(dir: &Path) -> PathBuf {
+    use std::io::Write;
+    let c = "mp_m_freemode_01_mp_m_1demo";
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for (name, bytes) in [
+        (
+            format!("demo/stream/{c}^jbib_000_u.ydd"),
+            or_source::sample::drawables_of("jacket"),
+        ),
+        (
+            format!("demo/stream/{c}^jbib_diff_000_a_uni.ytd"),
+            or_source::sample::textures_of("jacket"),
+        ),
+    ] {
+        let stored = zip::write::SimpleFileOptions::default()
+            .compression_method(zip::CompressionMethod::Stored);
+        zip.start_file(name, stored).unwrap();
+        zip.write_all(&bytes).unwrap();
+    }
+    let mut bytes = zip.finish().unwrap().into_inner();
+    bytes
+        .iter_mut()
+        .for_each(|b| *b ^= or_wardrobe::gctproject::XOR);
+    let file = dir.join("named.gctproject");
+    std::fs::write(&file, bytes).unwrap();
+    file
+}
+
+#[test]
+fn a_pack_whose_own_name_is_refused_asks_for_the_name_of_the_pack() {
+    let _serial = theme::serial();
+    let dir = tempfile::tempdir().unwrap();
+    let project = a_project_whose_pack_name_is_refused(dir.path());
+    let mut shell = Shell::new(ThemeChoice::Dark);
+    shell.settled();
+    shell.state.ask_to_reopen(project);
+    shell.settled();
+    assert!(!shows(&shell, "Pack name"), "asked before it was refused");
+    let made = dir.path().join("made");
+    std::fs::create_dir_all(&made).unwrap();
+    made_in(&mut shell, &made);
+    click_on(&mut shell, "Import as project");
+
+    until(&mut shell, "the refusal", |s| {
+        !s.state.workbench.reopen.is_running()
+    });
+    shell.settled();
+    assert!(
+        shows(&shell, "Pack name"),
+        "{:?}",
+        crate::ui::tests::support::shell::names(&shell)
+    );
+}
+
 /// Turn the wheel over the Garment panel until the button called `name` is inside the window, as a person does when the panel is longer than it.
 fn scroll_into_view(shell: &mut Shell, name: &str) {
     for _ in 0..20 {

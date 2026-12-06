@@ -173,6 +173,7 @@ pub(crate) fn garment(
                         out.refused.push(Refusal {
                             file: rel.clone(),
                             why,
+                            needs_skeleton: false,
                         });
                         None
                     }

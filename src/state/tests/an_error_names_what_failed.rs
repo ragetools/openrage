@@ -59,6 +59,7 @@ fn a_failed_save_is_titled_as_a_save_and_a_failed_open_as_an_open() {
     tx.send(LoadResult::Error {
         path: "vehicle.ydr".into(),
         message: "not a drawable".into(),
+        no_reader: false,
     })
     .expect("the load's result");
     state.poll_load_result();
@@ -68,5 +69,27 @@ fn a_failed_save_is_titled_as_a_save_and_a_failed_open_as_an_open() {
             .iter()
             .any(|label| label == "Could not open vehicle.ydr"),
         "a failed open does not say it was an open: {shown:?}"
+    );
+}
+
+#[test]
+fn a_kind_with_no_reader_is_said_to_be_one_openrage_cannot_open_yet() {
+    let mut state = AppState::default();
+    let (tx, rx) = std::sync::mpsc::channel();
+    state.io_queue.load_receiver = Some(("peds.ypm".into(), rx));
+    tx.send(LoadResult::failed(
+        "peds.ypm".into(),
+        crate::state::document::io::OpenError::NoReader {
+            resource: or_io::container::resource::ResourceType::Ypm,
+            target: or_io::Generation::Gen8,
+        },
+    ))
+    .expect("the load's result");
+    state.poll_load_result();
+    assert_eq!(
+        state.error_dialog.plain.as_deref(),
+        Some(tr!(
+            "OpenRage cannot open this kind of file yet. Nothing was changed; choose another file."
+        )),
     );
 }

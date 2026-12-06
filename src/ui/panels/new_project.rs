@@ -580,27 +580,27 @@ fn adoption_preview(ui: &mut egui::Ui, draft: &NewProject, previews: &mut Previe
 ///
 /// ⚠ Grouped by reason, since one fact said for every file is a wall of text that pushes the rest of the pane off the screen.
 fn unplaced(ui: &mut egui::Ui, left: &[or_project::adopt::Unplaced]) {
-    let mut groups: Vec<(&str, Vec<&str>)> = Vec::new();
+    let mut groups: Vec<(&str, bool, Vec<&str>)> = Vec::new();
     for each in left {
-        match groups.iter_mut().find(|(why, _)| *why == each.why) {
-            Some((_, paths)) => paths.push(&each.path),
-            None => groups.push((&each.why, vec![&each.path])),
+        match groups.iter_mut().find(|(why, _, _)| *why == each.why) {
+            Some((_, _, paths)) => paths.push(&each.path),
+            None => groups.push((&each.why, each.written_again, vec![&each.path])),
         }
     }
     // What stays a plain file, then what is not carried because the build writes it again.
-    for (heading, carried) in [
+    for (heading, written_again) in [
         (tr!("Kept as plain files"), false),
         (tr!("Not carried over"), true),
     ] {
-        let of_this_kind: Vec<&(&str, Vec<&str>)> = (groups.iter())
-            .filter(|(why, _)| why.contains("not carried") == carried)
+        let of_this_kind: Vec<&(&str, bool, Vec<&str>)> = (groups.iter())
+            .filter(|(_, again, _)| *again == written_again)
             .collect();
         if of_this_kind.is_empty() {
             continue;
         }
-        let total: usize = of_this_kind.iter().map(|(_, paths)| paths.len()).sum();
+        let total: usize = of_this_kind.iter().map(|(_, _, paths)| paths.len()).sum();
         ui.label(egui::RichText::new(format!("{heading} ({total})")).strong());
-        for (why, paths) in of_this_kind {
+        for (why, _, paths) in of_this_kind {
             ui.add(
                 egui::Label::new(
                     egui::RichText::new(format!("{}: {why}", counted(paths.len(), "file")))
@@ -701,5 +701,56 @@ fn switching(ctx: &egui::Context, state: &mut AppState) {
         answer.or_else(|| question_escaped(ctx, tr!("Open project")).then_some(Switch::Cancel))
     {
         state.answer_switch(answer);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use or_wardrobe::{layout, Component, Ped, Skin, Slot};
+
+    fn put(folder: &Path, rel: &str, body: &[u8]) {
+        let path = folder.join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, body).unwrap();
+    }
+
+    fn painted(shapes: &[egui::epaint::ClippedShape]) -> Vec<String> {
+        fn walk(shape: &egui::Shape, out: &mut Vec<String>) {
+            match shape {
+                egui::Shape::Text(t) => out.push(t.galley.text().to_string()),
+                egui::Shape::Vec(inner) => inner.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        let mut out = Vec::new();
+        shapes.iter().for_each(|c| walk(&c.shape, &mut out));
+        out
+    }
+
+    #[test]
+    fn a_file_the_build_writes_again_is_under_not_carried_and_a_loose_one_under_plain_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path();
+        let (collection, jbib) = ("mp_m_harbor", Slot::Component(Component::Jbib));
+        let directory = layout::directory("harbor", Ped::Male, collection, jbib);
+        let model = layout::model_name(Ped::Male, collection, jbib, 0, Skin::Universal);
+        put(folder, &format!("{directory}/{model}"), b"model");
+        put(folder, "fxmanifest.lua", b"fx_version 'cerulean'\n");
+        put(folder, "stream/harbor/odd.ydd", b"odd");
+        let adoption = or_project::adopt::analyse(folder, &crate::state::front_door::recognisers());
+
+        let ctx = egui::Context::default();
+        let output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            super::unplaced(ui, &adoption.unplaced);
+        });
+        let said = painted(&output.shapes);
+        for heading in ["Kept as plain files (", "Not carried over ("] {
+            assert!(
+                said.iter().any(|t| t.starts_with(heading)),
+                "{heading}: {said:?}"
+            );
+        }
     }
 }

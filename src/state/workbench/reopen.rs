@@ -166,6 +166,7 @@ impl AppState {
             place,
             name,
             pack: String::new(),
+            asks_pack: false,
             error: None,
             focus: true,
         });
@@ -200,7 +201,7 @@ impl AppState {
         }
         match destination(place, name) {
             Ok(into) => self.begin_reopen(asked, into, Watch::default()),
-            Err(why) => self.workbench.asking = Some(with_error(asked, why)),
+            Err(why) => self.workbench.asking = Some(with_error(asked, why, false)),
         }
     }
 
@@ -313,10 +314,11 @@ impl AppState {
                 self.show_info_toast(said);
             }
             Err(why) => {
+                let asks_pack = matches!(why, Error::PackNameNeeded { .. });
                 let why = refusal(&why);
                 self.jobs.record(kind, Outcome::Failed, why.clone());
                 match self.workbench.asking {
-                    None => self.workbench.asking = Some(with_error(asked, why)),
+                    None => self.workbench.asking = Some(with_error(asked, why, asks_pack)),
                     Some(_) => self.show_error_toast(tr!(
                         "{built} was not imported: {why}",
                         why = why,
@@ -361,14 +363,15 @@ fn refusal(why: &Error) -> String {
     format!("{sentence}\n{built}")
 }
 
-/// `question` with `why` as the reason it was asked again.
-fn with_error(question: Question, why: String) -> Question {
+/// `question` with `why` as the reason it was asked again, asking for the pack's name from then on when `asks_pack`.
+fn with_error(question: Question, why: String, asks_pack: bool) -> Question {
     match question {
         Question::Reopen {
             built,
             place,
             name,
             pack,
+            asks_pack: asked,
             focus,
             ..
         } => Question::Reopen {
@@ -376,6 +379,7 @@ fn with_error(question: Question, why: String) -> Question {
             place,
             name,
             pack,
+            asks_pack: asked || asks_pack,
             error: Some(why),
             focus,
         },
