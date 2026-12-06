@@ -12,6 +12,7 @@ use or_io::container::rpf::{Rpf9BodyKind, Rpf9Role, Rpf9Scan, Rpf9ZlibRun};
 use or_io::gta6::headerless::{read_dictionary, Entry};
 use or_io::gta6::ttpf::Texture;
 use or_renderer::game_shaders::meshlets::Volume;
+use or_renderer::gta6::maps::Decoded;
 
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::lock;
@@ -26,22 +27,22 @@ const BODY_LIMIT: u64 = 1 << 30;
 /// A texture read: the first level of each of its slices, as a volume.
 pub(crate) type Slices = Arc<Volume>;
 
-type Slot = Arc<Mutex<Option<Option<Slices>>>>;
+type Slot = Arc<Mutex<Decoded<Slices>>>;
 type GlobalTexturesMap = BTreeMap<(PathBuf, u32), Slot>;
 
 pub(in crate::state::gta6::drawable) type GlobalTexturesCache = Shared<GlobalTexturesMap>;
 
-/// The texture whose name hashes to `name` in the archive under `root`: `Err` while a worker reads
-/// it, which the first ask starts; `None` where no dictionary of the archive holds it.
+/// The texture whose name hashes to `name` in the archive under `root`: pending while a worker
+/// reads it, which the first ask starts; absent where no dictionary of the archive holds it.
 pub(crate) fn under(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     root: &Path,
     name: u32,
-) -> Result<Option<Slices>, ()> {
+) -> Decoded<Slices> {
     let mut read = drawable.global_textures.lock();
     let key = (root.to_path_buf(), name);
     if let Some(slot) = read.get(&key) {
-        return lock(slot).clone().ok_or(());
+        return lock(slot).clone();
     }
     let slot = Slot::default();
     read.insert(key, Arc::clone(&slot));
@@ -64,17 +65,20 @@ pub(crate) fn under(
                 archive.display()
             );
         }
-        *lock(&slot) = Some(found.map(Arc::new));
+        *lock(&slot) = found.map(Arc::new).into();
     });
-    Err(())
+    Decoded::Pending
 }
 
-/// The texture named `name` for the active GTA VI drawable, from the archive of its install.
-pub(crate) fn worn(state: &crate::state::AppState, name: u32) -> Result<Option<Slices>, ()> {
-    let doc = state.active_document().ok_or(())?;
+/// The texture named `name` for the active GTA VI drawable, from the archive of its install;
+/// absent with no document open, as nothing will read it.
+pub(crate) fn worn(state: &crate::state::AppState, name: u32) -> Decoded<Slices> {
+    let Some(doc) = state.active_document() else {
+        return Decoded::Absent;
+    };
     match crate::state::gta6::textures::gta6_texture_index::root_of(state, doc) {
         Some(root) => under(&state.gta6.drawable, &root, name),
-        None => Ok(None),
+        None => Decoded::Absent,
     }
 }
 
@@ -150,6 +154,14 @@ mod tests {
     use or_io::gta6::ttpf::Format;
 
     use super::*;
+
+    #[test]
+    fn with_no_document_open_no_texture_of_the_install_is_awaited() {
+        let state = crate::state::AppState::from_prefs(Default::default());
+        assert!(matches!(worn(&state, 0x1234_5678), Decoded::Absent));
+        let tones = super::super::ped_assets::skin_tones::worn(&state);
+        assert!(matches!(tones, Decoded::Absent));
+    }
 
     #[test]
     fn a_volume_of_half_floats_keeps_them_as_stored_slice_after_slice() {

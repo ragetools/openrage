@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use or_renderer::game_shaders::mesh::{Material as GameMaterial, MeshScene, Surface};
+use or_renderer::gta6::maps::Decoded;
 use or_renderer::{MeshDraw, OrbitCamera, ShadingMode, ViewportRenderer};
 use wgpu::util::DeviceExt;
 
@@ -794,7 +795,8 @@ impl RenderBridge {
             // Past the build's share of uploads a map waits for the next build, a frame later.
             let spent = self.doc_cache.maps_uploaded > material_maps::UPLOAD_BYTES;
             let prepared = match self.doc_cache.material_maps.prepared(map, bump) {
-                Ok(prepared) if !spent => prepared?,
+                Decoded::Ready(prepared) if !spent => prepared,
+                Decoded::Absent if !spent => return None,
                 _ => {
                     self.doc_cache.maps_waiting.push(read);
                     return None;

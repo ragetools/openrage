@@ -6,6 +6,8 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use or_renderer::gta6::maps::Decoded;
+
 use crate::render::gpu_budget::TextureStamp;
 use crate::state::jobs::lock;
 use crate::state::ttpf_document::TtpfDocument;
@@ -27,8 +29,7 @@ pub(super) struct Prepared {
     pub(super) srgb: bool,
 }
 
-/// A map as far as it is decoded: nothing while a worker decodes it, `None` once it would not.
-type Slot = Arc<Mutex<Option<Option<Arc<Prepared>>>>>;
+type Slot = Arc<Mutex<Decoded<Arc<Prepared>>>>;
 
 /// Texture `index` of an open pack, as the pack shows it now.
 pub(super) struct PackMap {
@@ -85,13 +86,9 @@ pub(super) struct MaterialMapsCache {
 }
 
 impl MaterialMapsCache {
-    /// The map of `map`, read `bump` (linear) or as colour: `Err` while a worker reads it, which is
-    /// started the first time it is asked for; `Ok(None)` where it will not read or decode.
-    pub(super) fn prepared(
-        &mut self,
-        map: PackMap,
-        bump: bool,
-    ) -> Result<Option<Arc<Prepared>>, ()> {
+    /// The map of `map`, read `bump` (linear) or as colour: pending while a worker reads it, which
+    /// is started the first time it is asked for; absent where it will not read or decode.
+    pub(super) fn prepared(&mut self, map: PackMap, bump: bool) -> Decoded<Arc<Prepared>> {
         self.prepared_with(
             (map.stamp, bump),
             move || {
@@ -110,12 +107,12 @@ impl MaterialMapsCache {
         key: (u64, bool),
         make: impl FnOnce() -> Option<Prepared> + Send + 'static,
         spawn: impl FnOnce(Box<dyn FnOnce() + Send>),
-    ) -> Result<Option<Arc<Prepared>>, ()> {
+    ) -> Decoded<Arc<Prepared>> {
         if let Some(slot) = self.kept.get(&key) {
-            return lock(slot).clone().ok_or(());
+            return lock(slot).clone();
         }
         let bytes = |slot: &Slot| match &*lock(slot) {
-            Some(Some(map)) => map.rgba.len(),
+            Decoded::Ready(map) => map.rgba.len(),
             _ => 0,
         };
         // ponytail: past the cap every map is let go at once; the least lately used when a session
@@ -130,16 +127,16 @@ impl MaterialMapsCache {
             impl Drop for Settle {
                 fn drop(&mut self) {
                     let mut guard = lock(&self.0);
-                    if guard.is_none() {
-                        *guard = Some(None);
+                    if matches!(*guard, Decoded::Pending) {
+                        *guard = Decoded::Absent;
                     }
                 }
             }
             let guard = Settle(slot);
             let map = make().map(Arc::new);
-            *lock(&guard.0) = Some(map);
+            *lock(&guard.0) = map.into();
         }));
-        Err(())
+        Decoded::Pending
     }
 
     /// Whether no worker still reads the map kept as any of `reads`; none is started.
@@ -147,7 +144,7 @@ impl MaterialMapsCache {
         // A map let go past the cap is in: a build asks for it again.
         reads
             .iter()
-            .all(|r| self.kept.get(r).is_none_or(|slot| lock(slot).is_some()))
+            .all(|r| (self.kept.get(r)).is_none_or(|slot| !matches!(*lock(slot), Decoded::Pending)))
     }
 }
 
@@ -188,18 +185,21 @@ mod tests {
         let key = (0x5EED_0001, false);
         let mut held = None;
         let asked = cache.prepared_with(key, map, |task| held = Some(task));
-        assert!(asked.is_err(), "nothing is made on the asking thread");
+        assert!(
+            matches!(asked, Decoded::Pending),
+            "nothing is made on the asking thread"
+        );
         let spawned =
             |_: Box<dyn FnOnce() + Send>| panic!("a map asked for again is not made again");
         assert!(
-            cache.prepared_with(key, map, spawned).is_err(),
+            matches!(cache.prepared_with(key, map, spawned), Decoded::Pending),
             "still being made"
         );
         held.expect("the map was handed to a worker")();
-        let made = cache
-            .prepared_with(key, map, spawned)
-            .expect("the map is in");
-        assert_eq!(made.expect("it decoded").rgba, [1, 2, 3, 4]);
+        let Decoded::Ready(made) = cache.prepared_with(key, map, spawned) else {
+            panic!("the map is in");
+        };
+        assert_eq!(made.rgba, [1, 2, 3, 4]);
         // Read as a normal map, the same texture is another upload.
         let mut other = false;
         let _ = cache.prepared_with((key.0, true), map, |_| other = true);
@@ -208,6 +208,20 @@ mod tests {
             !cache.all_in(&[key, (key.0, true)]),
             "the normal map is still being made"
         );
+        assert!(cache.all_in(&[key]));
+    }
+
+    #[test]
+    fn a_map_that_will_not_read_is_absent_and_not_waited_for() {
+        let mut cache = MaterialMapsCache::default();
+        let key = (0x5EED_0002, false);
+        let _ = cache.prepared_with(key, || None, |task| task());
+        let spawned =
+            |_: Box<dyn FnOnce() + Send>| panic!("a map asked for again is not made again");
+        assert!(matches!(
+            cache.prepared_with(key, map, spawned),
+            Decoded::Absent
+        ));
         assert!(cache.all_in(&[key]));
     }
 }

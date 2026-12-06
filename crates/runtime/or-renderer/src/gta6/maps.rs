@@ -63,3 +63,30 @@ pub fn decode(decode: impl FnOnce() + Send + 'static) {
         }
     }
 }
+
+/// What a worker reads, as far as it is read.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Decoded<T> {
+    /// A worker still reads it.
+    #[default]
+    Pending,
+    /// Nothing holds it, or it would not read.
+    Absent,
+    Ready(T),
+}
+
+impl<T> Decoded<T> {
+    /// What was read; `None` while it is pending and where it is absent.
+    pub fn ready(self) -> Option<T> {
+        match self {
+            Decoded::Ready(value) => Some(value),
+            Decoded::Pending | Decoded::Absent => None,
+        }
+    }
+}
+
+impl<T> From<Option<T>> for Decoded<T> {
+    fn from(read: Option<T>) -> Self {
+        read.map_or(Decoded::Absent, Decoded::Ready)
+    }
+}
