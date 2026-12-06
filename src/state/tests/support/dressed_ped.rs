@@ -5,21 +5,16 @@ use crate::state::os_drop::DropTarget;
 use crate::state::{AppState, Prefs, Workspace};
 use or_test_support::{skip_corpus, Corpus, TARGET_GEN8};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub(crate) const WHAT: &str = "the_dressed_ped";
 
 const C: &str = "mp_m_freemode_01_mp_m_t";
 
-pub(crate) fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    loop {
-        state.poll_workbench();
-        if done(state) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
+/// Polls the workbench until `done`, failing with what the preview noted and the history says.
+pub(crate) fn until_noted(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
+    super::until_or_say(state, Duration::from_secs(60), done, |state| {
+        format!(
             "{what} never happened; the preview says {:?}; the history says:\n{}",
             state.workbench.wardrobe.dressed.notes,
             state
@@ -29,9 +24,8 @@ pub(crate) fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -
                 .map(|e| e.text.as_str())
                 .collect::<Vec<_>>()
                 .join("\n")
-        );
-        std::thread::sleep(Duration::from_millis(5));
-    }
+        )
+    });
 }
 
 /// The smallest staged files of `extension` that open and, for a model, hold geometry.
@@ -123,7 +117,7 @@ pub(crate) fn fitted_dropping(models: Vec<PathBuf>, with_hat: bool) -> Option<Fi
     state.documents.clear();
     state.active_document = None;
     state.load_project_from(created.file.clone());
-    until(&mut state, "the project's scan", |s| {
+    until_noted(&mut state, "the project's scan", |s| {
         s.workbench.is_scanned()
     });
 
@@ -147,7 +141,7 @@ pub(crate) fn fitted_dropping(models: Vec<PathBuf>, with_hat: bool) -> Option<Fi
     }
     let garments = 2 + usize::from(with_hat);
     state.handle_os_drop(dropped, DropTarget::Wardrobe);
-    until(&mut state, "the drop", |s| {
+    until_noted(&mut state, "the drop", |s| {
         s.wardrobe_pack()
             .and_then(|p| p.read.as_ref().ok())
             .is_some_and(|read| read.wardrobe.garments.len() == garments)
@@ -181,7 +175,7 @@ impl Fitted {
 
     /// Poll until the preview has drawn `parts` parts of a scene it is not waiting to replace.
     pub(crate) fn shows(&mut self, parts: usize) {
-        until(&mut self.state, "the preview", |s| {
+        until_noted(&mut self.state, "the preview", |s| {
             let d = &s.workbench.wardrobe.dressed;
             !d.is_reading() && d.scene().is_some_and(|scene| scene.parts.len() == parts)
         });

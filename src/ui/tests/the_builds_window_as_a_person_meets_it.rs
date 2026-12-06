@@ -6,7 +6,7 @@ use or_project::OutputKind;
 
 use crate::state::ThemeChoice;
 use crate::ui::commands::{self, Action};
-use crate::ui::tests::support::project_screens::{a_project_shell, until};
+use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};
 use crate::ui::theme;
 
@@ -118,7 +118,7 @@ fn a_clothing_content_is_locked_in_no_kind_of_build_because_it_is_laid_out_for_e
         .state
         .add_build("tshirts_dlc", OutputKind::SingleplayerDlc, None)
         .unwrap();
-    until(&mut shell, "the lock of the script", |s| {
+    shell.until("the lock of the script", |s| {
         s.state
             .workbench
             .cannot_ship("files", &OutputKind::SingleplayerDlc)

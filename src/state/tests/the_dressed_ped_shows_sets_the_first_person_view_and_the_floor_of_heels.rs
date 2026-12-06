@@ -13,7 +13,7 @@ use or_wardrobe::edit::Edit;
 use or_wardrobe::Ped;
 
 use crate::state::tests::support::dressed_ped::{
-    first_mesh, fitted_dropping, staged, until, Fitted,
+    first_mesh, fitted_dropping, staged, until_noted, Fitted,
 };
 use crate::state::workbench::AlternatesEdit;
 use crate::state::AppState;
@@ -45,7 +45,7 @@ fn with_an_alternate_for_the_jacket(f: &mut Fitted, alternate: &Path) {
     })
     .unwrap();
     f.state.workbench.want_scan();
-    until(&mut f.state, "the alternate to be read", |s| {
+    until_noted(&mut f.state, "the alternate to be read", |s| {
         s.wardrobe_pack()
             .and_then(|p| p.read.as_ref().ok())
             .is_some_and(|r| {
@@ -65,7 +65,7 @@ fn mesh_of(path: &Path) -> (usize, usize) {
 
 /// Poll until the first mesh drawn is made of `want` and the preview is not reading.
 fn until_the_first_mesh_is(f: &mut Fitted, what: &str, want: (usize, usize)) {
-    until(&mut f.state, what, |s| {
+    until_noted(&mut f.state, what, |s| {
         let d = &s.workbench.wardrobe.dressed;
         !d.is_reading()
             && d.scene().is_some_and(|scene| {
@@ -100,14 +100,14 @@ fn a_set_in_force_draws_the_model_it_names_and_the_dressed_ped_says_which_set_dr
             .map(|r| r.wardrobe.alternates.clone())
             .unwrap_or_default()
     };
-    until(&mut f.state, "the set", |s| !sets(s).is_empty());
+    until_noted(&mut f.state, "the set", |s| !sets(s).is_empty());
     let set = sets(&f.state)[0].id.clone();
     f.state.edit_alternates(AlternatesEdit::AddSwitch {
         set: set.clone(),
         target: Asset::garment(&jacket),
         alt: 1,
     });
-    until(&mut f.state, "the switch", |s| {
+    until_noted(&mut f.state, "the switch", |s| {
         sets(s).first().is_some_and(|set| !set.switches.is_empty())
     });
     f.state.workbench.wardrobe.dressed.outfit = vec![jacket.clone(), hat.clone()];
@@ -235,7 +235,7 @@ fn a_ped_that_wears_heels_stands_on_a_floor_at_the_height_they_raise_it_to() {
 
     f.state.edit_garment(shoes.clone(), Edit::Heels(Some(1.5)));
     let lift = 1.5 * or_wardrobe::dress::METRES_PER_HEEL_UNIT;
-    until(&mut f.state, "the heels in the preview", |s| {
+    until_noted(&mut f.state, "the heels in the preview", |s| {
         s.workbench.wardrobe.dressed.lift == lift
     });
     let lines = floor(&f);
@@ -246,7 +246,7 @@ fn a_ped_that_wears_heels_stands_on_a_floor_at_the_height_they_raise_it_to() {
     );
 
     f.state.workbench.wardrobe.dressed.heels = false;
-    until(&mut f.state, "the heels taken off", |s| {
+    until_noted(&mut f.state, "the heels taken off", |s| {
         s.workbench.wardrobe.dressed.lift == 0.0
     });
     assert!(floor(&f).is_empty());

@@ -88,10 +88,9 @@ fn an_adopted_folder_with_no_git_files_gets_them_and_one_with_a_gitignore_of_its
 mod the_check {
     use super::*;
     use crate::state::tests::support::archives::opened as open_folder;
-    use crate::state::tests::support::imports::{
-        imported, project, project_and_install, until, write,
-    };
+    use crate::state::tests::support::imports::{imported, project, project_and_install, write};
     use crate::state::tests::support::resources::node_at;
+    use crate::state::tests::support::until;
     use crate::state::workbench::{Concern, ConcernKind, Question};
     use crate::state::{AppState, Prefs};
 
@@ -346,7 +345,8 @@ mod the_zip {
     use std::path::PathBuf;
 
     use super::*;
-    use crate::state::tests::support::imports::{imported, until, write, ytd};
+    use crate::state::tests::support::imports::{imported, write, ytd};
+    use crate::state::tests::support::until;
     use crate::state::{AppState, Prefs};
 
     const C: &str = "mp_m_freemode_01_mp_m_t";

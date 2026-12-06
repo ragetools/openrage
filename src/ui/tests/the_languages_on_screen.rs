@@ -10,7 +10,7 @@ use crate::state::ThemeChoice;
 use crate::ui::commands::{self, Action};
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::a_first_launch;
-use crate::ui::tests::support::project_screens::{a_project_shell, until};
+use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 
 const SMALLEST: (u32, u32) = (1280, 720);
@@ -116,9 +116,7 @@ fn switching_to_french_redraws_the_project_the_wardrobe_the_menus_and_the_palett
     let new_project = commands::of(&shell.state, Action::NewProject).expect("a command");
     assert_eq!(new_project.label, "Close all");
 
-    until(&mut shell, "the rows read", |s| {
-        s.state.workbench.scan_is_current()
-    });
+    shell.until("the rows read", |s| s.state.workbench.scan_is_current());
 
     // The Settings page does it, with no pin on this thread: the next frame is French.
     shell.state.set_language(Some("fr".into()));
@@ -382,7 +380,7 @@ fn an_empty_wardrobe(dir: &std::path::Path) -> Shell {
     shell.state.load_project_from(file);
     shell.state.active_workspace = Workspace::Wardrobe;
     shell.settled();
-    until(&mut shell, "the pack reads", |s| {
+    shell.until("the pack reads", |s| {
         (s.state.workbench.packs().first()).is_some_and(|p| p.read.is_ok())
     });
     shell

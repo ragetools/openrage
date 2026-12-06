@@ -1,5 +1,6 @@
 //! A project and an install staged for an import, and the wait for its jobs.
 
+use super::until;
 use crate::state::tests::support::archives::archive;
 use crate::state::workbench::AssetRow;
 use crate::state::{AppState, Prefs};
@@ -10,7 +11,6 @@ use or_io::gta5::PgDictionary;
 use or_project::{Container, Output, Project};
 use or_title::Game;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 pub(crate) fn write(path: &Path, body: &[u8]) {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -56,18 +56,6 @@ pub(crate) fn project(dir: &Path) -> (AppState, PathBuf) {
     state.load_project_from(file);
     until(&mut state, "the first scan", |s| s.workbench.is_scanned());
     (state, folder)
-}
-
-pub(crate) fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        state.poll_workbench();
-        if done(state) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{what} never happened");
-        std::thread::sleep(Duration::from_millis(5));
-    }
 }
 
 /// Polls until the import that was started has ended and left its report.

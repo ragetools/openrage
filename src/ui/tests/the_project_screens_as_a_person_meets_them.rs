@@ -13,7 +13,7 @@ use egui::epaint::ClippedShape;
 use crate::state::front_door::{NewProject, Template};
 use crate::state::ThemeChoice;
 use crate::ui::dock::Workspace;
-use crate::ui::tests::support::project_screens::{a_project_shell, until};
+use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 use crate::ui::tests::support::wardrobe::a_shell_with_two_jackets;
 use crate::ui::theme;
@@ -93,7 +93,7 @@ fn a_pack_shell(dir: &Path) -> Shell {
     shell.state.load_project_from(file);
     shell.state.active_workspace = Workspace::Project;
     shell.settled();
-    until(&mut shell, "the garments", |s| {
+    shell.until("the garments", |s| {
         (s.state.workbench.rows().iter())
             .filter(|row| row.kind == "Garment")
             .count()
@@ -184,7 +184,7 @@ fn a_missing_model_says_why_it_cannot_be_taken_off_its_garment_and_every_button_
     std::fs::remove_dir_all(folder.join(&model)).unwrap();
     shell.state.workbench.want_scan();
     shell.state.active_workspace = Workspace::Project;
-    until(&mut shell, "the missing model", |s| {
+    shell.until("the missing model", |s| {
         (s.state.workbench.findings().iter()).any(|f| f.code == Some("model-missing"))
     });
     shell.settled_sized(LARGE);
@@ -240,7 +240,7 @@ fn an_empty_project_offers_its_doors_by_one_name_and_says_what_each_takes() {
         let mut shell = Shell::new(ThemeChoice::Dark);
         shell.state.load_project_from(file);
         shell.state.active_workspace = Workspace::Project;
-        until(&mut shell, "the landing", |s| {
+        shell.until("the landing", |s| {
             s.state.workbench.is_scanned() && shows(s, "holds no files yet")
         });
         shell.settled_sized(size);
@@ -331,7 +331,7 @@ fn the_quick_look_of_a_garment_draws_its_first_texture() {
         .clone();
     shell.state.select_asset(Some(key));
     shell.state.workbench.quick_look = true;
-    until(&mut shell, "the picture", |s| {
+    shell.until("the picture", |s| {
         (s.described.iter()).any(|w| {
             w.name
                 .as_deref()

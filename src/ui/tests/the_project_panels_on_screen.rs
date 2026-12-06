@@ -4,7 +4,7 @@
 
 use crate::state::ThemeChoice;
 use crate::ui::dock::Workspace;
-use crate::ui::tests::support::project_screens::{a_project_shell, until, write};
+use crate::ui::tests::support::project_screens::{a_project_shell, write};
 use crate::ui::tests::support::shell::{shows, Shell};
 
 /// Whether some widget says `text`, whatever breaks its layout put between the words.
@@ -54,24 +54,6 @@ fn a_source_of_one_png(project_folder: &std::path::Path, name: &str) -> std::pat
     dir
 }
 
-/// Frames of a window of `size` until `done`.
-fn until_sized(shell: &mut Shell, size: (u32, u32), what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw_sized(size, Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            std::time::Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            crate::ui::tests::support::shell::names(shell)
-        );
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-}
-
 /// Every control of Properties that acts on the selected asset.
 const PROPERTIES_BUTTONS: [&str; 3] = ["Open in", "Reveal asset", "Compile again"];
 
@@ -83,7 +65,7 @@ fn the_quick_look_draws_the_texture_and_says_what_the_asset_is_and_never_covers_
     let folder = or_project::project_folder(&shell.state.project_path.clone().expect("a project"));
     a_source_of_one_png(&folder, "logo");
     shell.state.workbench.want_scan();
-    until(&mut shell, "the source's row", |s| {
+    shell.until("the source's row", |s| {
         s.state
             .workbench
             .rows()
@@ -99,9 +81,7 @@ fn the_quick_look_draws_the_texture_and_says_what_the_asset_is_and_never_covers_
     shell.state.select_asset(Some(key));
     shell.state.workbench.quick_look = true;
     let size = (900, 700);
-    until_sized(&mut shell, size, "the picture", |s| {
-        shows(s, "Picture of logo.png")
-    });
+    shell.until_sized(size, "the picture", |s| shows(s, "Picture of logo.png"));
 
     // Properties states which files the texture compiles from, and the quick look says them too in a line of its own, so an asset can be known without Properties: what it is, and the textures it holds.
     let named = |shell: &Shell, name: &str| {
@@ -203,7 +183,7 @@ fn a_project_with_nothing_in_it_offers_one_next_action_and_says_where_the_other_
     let mut shell = Shell::new(ThemeChoice::Dark);
     shell.state.load_project_from(file);
     shell.state.active_workspace = Workspace::Project;
-    until(&mut shell, "the landing", |s| {
+    shell.until("the landing", |s| {
         s.state.workbench.is_scanned() && shows(s, "holds no files yet")
     });
 
@@ -287,7 +267,7 @@ fn a_source_copied_by_hand_is_an_error_on_each_folder_and_new_id_on_the_copy_lea
     copy_folder(&original, &copy);
     shell.state.workbench.want_scan();
     shell.state.active_workspace = Workspace::Project;
-    until(&mut shell, "the rows of Problems", |s| {
+    shell.until("the rows of Problems", |s| {
         offers_a_new_id(s) && says(s, "logo copy.textures.src")
     });
     let id_of = |dir: &std::path::Path| {
@@ -321,7 +301,7 @@ fn a_source_copied_by_hand_is_an_error_on_each_folder_and_new_id_on_the_copy_lea
 
     click_on_the_row_of(&mut shell, "logo copy.textures.src", "New id");
 
-    until(&mut shell, "the problem to go", |s| !offers_a_new_id(s));
+    shell.until("the problem to go", |s| !offers_a_new_id(s));
     assert_eq!(id_of(&original), id, "the original keeps its id");
     assert_ne!(id_of(&copy), id, "the copy has an id of its own");
 }

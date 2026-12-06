@@ -7,7 +7,7 @@ use egui::epaint::ClippedShape;
 
 use crate::ui::tests::support::shell::{a_clothing_shell, names, shows, Described, Shell};
 use crate::ui::tests::support::wardrobe::{
-    click_on, id_at, idle, read, rows, type_into, until, with_jackets,
+    click_on, id_at, idle, read, rows, type_into, with_jackets,
 };
 use crate::ui::theme;
 
@@ -109,19 +109,19 @@ fn several_garments_show_each_tag_as_on_all_or_on_some_and_a_group_that_differs_
     let mut shell = with_jackets(dir.path(), 3);
     let ids: Vec<String> = (0..3).map(|place| id_at(&shell, place)).collect();
     shell.state.tag_garments(ids.clone(), "wool".into());
-    until(&mut shell, "the first tag", |s| {
+    shell.until("the first tag", |s| {
         idle(s) && read(s).wardrobe.garments.iter().all(|g| g.tags == ["wool"])
     });
     shell
         .state
         .tag_garments(vec![ids[0].clone()], "formal".into());
-    until(&mut shell, "the second tag", |s| {
+    shell.until("the second tag", |s| {
         idle(s) && read(s).wardrobe.garment(&ids[0]).unwrap().tags.len() == 2
     });
     shell
         .state
         .group_garments(vec![ids[0].clone()], Some("Smart".into()));
-    until(&mut shell, "the group", |s| {
+    shell.until("the group", |s| {
         idle(s) && read(s).wardrobe.garment(&ids[0]).unwrap().group.as_deref() == Some("Smart")
     });
 
@@ -159,10 +159,8 @@ fn an_empty_pack_is_one_drop_area_with_no_filters_of_nobody_and_no_counts_of_not
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", |s| {
-        s.state.wardrobe_pack().is_some()
-    });
-    until(&mut shell, "the scan", |s| s.state.workbench.is_scanned());
+    shell.until("the pack", |s| s.state.wardrobe_pack().is_some());
+    shell.until("the scan", |s| s.state.workbench.is_scanned());
     shell.settled_sized(SMALLEST);
 
     for gone in [
@@ -210,7 +208,7 @@ fn a_filter_in_force_is_said_and_cleared_where_it_is_typed_and_saved_queries_are
             .state
             .tag_garments(vec![ids[place].clone()], "wool".into());
     }
-    until(&mut shell, "the tags", |s| {
+    shell.until("the tags", |s| {
         idle(s)
             && read(s)
                 .wardrobe
@@ -249,13 +247,13 @@ fn a_filter_in_force_is_said_and_cleared_where_it_is_typed_and_saved_queries_are
     shell
         .state
         .save_query(module.clone(), "Wool".into(), "tag:wool".into());
-    until(&mut shell, "the first query", |s| {
+    shell.until("the first query", |s| {
         idle(s) && read(s).wardrobe.queries.len() == 1
     });
     shell
         .state
         .save_query(module, "Winter".into(), "tag:winter".into());
-    until(&mut shell, "the second query", |s| {
+    shell.until("the second query", |s| {
         idle(s) && read(s).wardrobe.queries.len() == 2
     });
     shell.settled_sized(SMALLEST);
@@ -373,9 +371,7 @@ fn the_rules_window_names_the_pack_shows_whole_sentences_aligns_its_header_and_o
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", |s| {
-        s.state.wardrobe_pack().is_some()
-    });
+    shell.until("the pack", |s| s.state.wardrobe_pack().is_some());
     let module = shell.state.wardrobe_module_id().unwrap();
     let pack = read(&shell).wardrobe.pack.clone();
     shell.state.ask_about_rules(module);

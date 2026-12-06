@@ -9,7 +9,7 @@ use crate::platform::file_dialogs;
 use crate::ui::commands::{self, Action};
 use crate::ui::tests::support::accessibility::mute;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};
-use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, put, until};
+use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, put};
 use crate::ui::theme;
 
 /// The narrowest window the dialogs are held to, in points.
@@ -95,7 +95,7 @@ fn a_file_of_elsewhere_asks_whether_to_import_or_only_reference_and_each_answer_
     run(&mut shell, Action::ReplaceModel);
     click_on(&mut shell, "Browse…");
     click_on(&mut shell, "Only reference it");
-    until(&mut shell, "the reference", |s| {
+    shell.until("the reference", |s| {
         model_of_first(s).ends_with(".ref.json")
     });
     assert!(elsewhere.is_file(), "the file stays where it was");
@@ -116,7 +116,7 @@ fn a_file_of_elsewhere_asks_whether_to_import_or_only_reference_and_each_answer_
     run(&mut shell, Action::ReplaceModel);
     click_on(&mut shell, "Browse…");
     click_on(&mut shell, "Import into the project");
-    until(&mut shell, "the source", |s| {
+    shell.until("the source", |s| {
         model_of_first(s).ends_with(".drawables.src")
     });
     assert!(

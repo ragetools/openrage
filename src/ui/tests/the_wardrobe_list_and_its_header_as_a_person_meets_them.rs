@@ -3,7 +3,6 @@
 //! words with their plurals, read through AccessKit from whole frames of the shell and clicked where the names are.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use egui::epaint::ClippedShape;
 
@@ -15,23 +14,6 @@ const C: &str = "mp_m_freemode_01_mp_m_demo";
 
 fn count(shell: &Shell, text: &str) -> usize {
     names(shell).iter().filter(|n| n.contains(text)).count()
-}
-
-fn until(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw(Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
 }
 
 fn garments(shell: &Shell) -> usize {
@@ -97,7 +79,7 @@ fn with_jackets(shell: &mut Shell, dir: &Path, n: u32) {
         .map(|(name, body)| (name.as_str(), body.as_slice()))
         .collect();
     shell.drop_files(panel.center(), put(dir, &refs));
-    until(shell, "the jackets", |s| garments(s) == n as usize);
+    shell.until("the jackets", |s| garments(s) == n as usize);
 }
 
 #[test]
@@ -105,7 +87,7 @@ fn an_empty_wardrobe_is_one_drop_area_with_one_sentence_and_one_primary_button()
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", the_pack_is_read);
+    shell.until("the pack", the_pack_is_read);
     shell.settled();
 
     assert_eq!(
@@ -177,7 +159,7 @@ fn the_window_has_one_build_button_in_the_menu_bar_and_the_chooser_stays_under_t
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", the_pack_is_read);
+    shell.until("the pack", the_pack_is_read);
     for size in [(1280, 720), (1024, 640)] {
         shell.settled_sized(size);
         let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("drawn");
@@ -223,14 +205,14 @@ fn the_strip_says_how_many_problems_the_clothing_has_and_the_figures_that_have_a
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", the_pack_is_read);
+    shell.until("the pack", the_pack_is_read);
     {
         let output = &mut shell.state.project_carried.container.outputs[0];
         output.limits.insert("clothing_drawables".into(), 128);
         output.max_files = Some(500);
     }
     with_jackets(&mut shell, dir.path(), 2);
-    until(&mut shell, "the plan", |s| shows(s, "Drawables: 2 of 128"));
+    shell.until("the plan", |s| shows(s, "Drawables: 2 of 128"));
 
     // The line holds the problems, the figures a build declares a ceiling for and the memory, never a figure with no ceiling to meet.
     assert!(shows(&shell, "No problems"), "{:?}", names(&shell));
@@ -284,7 +266,7 @@ fn the_strip_says_how_many_problems_the_clothing_has_and_the_figures_that_have_a
         panel.center(),
         put(dir.path(), &[(&format!("{C}^lowr_000_u.ydd"), b"trousers")]),
     );
-    until(&mut shell, "the error", |s| shows(s, "1 error"));
+    shell.until("the error", |s| shows(s, "1 error"));
     assert!(!shows(&shell, "No problems"));
 }
 
@@ -294,7 +276,7 @@ fn a_garment_panel_lays_each_problem_out_as_a_sentence_then_its_buttons_and_a_te
     let _serial = theme::serial();
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_clothing_shell(dir.path());
-    until(&mut shell, "the pack", the_pack_is_read);
+    shell.until("the pack", the_pack_is_read);
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("drawn");
     shell.drop_files(
         panel.center(),
@@ -307,7 +289,7 @@ fn a_garment_panel_lays_each_problem_out_as_a_sentence_then_its_buttons_and_a_te
             ],
         ),
     );
-    until(&mut shell, "the jacket", |s| garments(s) == 1);
+    shell.until("the jacket", |s| garments(s) == 1);
     let (module, id) = {
         let read = shell
             .state
@@ -333,7 +315,7 @@ fn a_garment_panel_lays_each_problem_out_as_a_sentence_then_its_buttons_and_a_te
     }
     shell.state.workbench.want_scan();
     shell.state.show_garment(&module, id);
-    until(&mut shell, "the finding", |s| {
+    shell.until("the finding", |s| {
         (s.state.workbench.findings().iter()).any(|f| {
             f.fixes
                 .iter()

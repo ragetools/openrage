@@ -2,7 +2,6 @@
 //! over a pack another window edits; each read through AccessKit from whole frames of the shell and clicked where the names are.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use crate::state::front_door::{NewProject, Template};
 use crate::state::ThemeChoice;
@@ -19,23 +18,6 @@ fn a_clothing_shell(dir: &Path) -> (Shell, PathBuf) {
     shell.state.load_project_from(file.clone());
     shell.settled();
     (shell, file)
-}
-
-fn until(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw(Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
 }
 
 fn click_on(shell: &mut Shell, name: &str) {
@@ -91,9 +73,7 @@ fn a_shell_with_clothes(dir: &Path) -> (Shell, PathBuf) {
             (&format!("{C}^jbib_diff_000_a_uni.ytd"), b"red"),
         ],
     ));
-    until(&mut shell, "the garments", |s| {
-        garments(s) == 2 && shows(s, "Tops")
-    });
+    shell.until("the garments", |s| garments(s) == 2 && shows(s, "Tops"));
     (shell, file)
 }
 
@@ -110,9 +90,7 @@ fn a_pack_that_does_not_read_is_a_card_that_restores_its_last_good_version() {
     std::fs::write(&manifest, b"{ \"garments\": oops").unwrap();
     shell.state.workbench.want_scan();
 
-    until(&mut shell, "the card", |s| {
-        shows(s, "This pack could not be read")
-    });
+    shell.until("the card", |s| shows(s, "This pack could not be read"));
     for text in [
         "Restore the last good version",
         "Reveal",
@@ -133,7 +111,7 @@ fn a_pack_that_does_not_read_is_a_card_that_restores_its_last_good_version() {
     assert!(crate::platform::shell::fake::was_revealed(&manifest));
 
     click_on(&mut shell, "Restore the last good version");
-    until(&mut shell, "the pack reads again", |s| garments(s) == 2);
+    shell.until("the pack reads again", |s| garments(s) == 2);
     assert!(!shows(&shell, "This pack could not be read"));
 }
 
@@ -154,19 +132,17 @@ fn the_versions_menu_lists_what_the_pack_kept_and_restoring_one_is_a_step_of_und
     shell
         .state
         .edit_garment(id, or_wardrobe::edit::Edit::Label(Some("renamed".into())));
-    until(&mut shell, "the rename", |s| shows(s, "renamed"));
+    shell.until("the rename", |s| shows(s, "renamed"));
 
     click_on(&mut shell, "Versions");
-    until(&mut shell, "the menu", |s| {
-        shows(s, "Restore the pack as it was")
-    });
+    shell.until("the menu", |s| shows(s, "Restore the pack as it was"));
     let mut found = std::collections::BTreeMap::new();
     mute(&shell, "the Versions menu", &mut found);
     assert!(found.is_empty(), "{found:?}");
 
     // The newest version is the pack as it is; the one before it is the pack as it was dropped.
     click_on_the_lowest(&mut shell, "Restore the pack as it was");
-    until(&mut shell, "the restore", |s| {
+    shell.until("the restore", |s| {
         (s.state.wardrobe_pack())
             .and_then(|p| p.read.as_ref().ok())
             .is_some_and(|read| read.wardrobe.garments.iter().all(|g| g.label.is_none()))
@@ -222,7 +198,7 @@ fn no_original_is_offered_for_a_texture_and_a_pack_held_elsewhere_says_so() {
         Some(jacket.id.clone()),
     );
     shell.state.workbench.want_scan();
-    until(&mut shell, "the texture", |s| shows(s, "adopted.ytd"));
+    shell.until("the texture", |s| shows(s, "adopted.ytd"));
     assert!(
         !shows(&shell, "Restore the original"),
         "nothing writes over a file any more, so there is no original to bring back: {:?}",
@@ -235,7 +211,7 @@ fn no_original_is_offered_for_a_texture_and_a_pack_held_elsewhere_says_so() {
     // Another window holds the pack: this one says it reads and does not write.
     let module = shell.state.wardrobe_module_id().unwrap();
     shell.state.workbench.wardrobe.locked_out.insert(module);
-    until(&mut shell, "the word", |s| {
+    shell.until("the word", |s| {
         shows(s, "Another OpenRage window is editing this pack")
     });
     assert!(shows(&shell, "Try again"));

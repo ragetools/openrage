@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use crate::state::tests::support::maps::{
     differing, folder, harbour, move_to, said, save, sources, HARBOUR,
 };
-use crate::state::tests::support::wardrobe::until;
+use crate::state::tests::support::until;
 use crate::state::workbench::{ConcernKind, Place, Question, Severity};
 use crate::state::Workspace;
 use crate::state::{AppState, ToastType};

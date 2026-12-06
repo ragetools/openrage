@@ -14,7 +14,8 @@ use crate::state::workbench::Place;
 use crate::state::AppState;
 
 use crate::state::tests::support::files_view::drop_files;
-use crate::state::tests::support::wardrobe::{bare, until, C};
+use crate::state::tests::support::until;
+use crate::state::tests::support::wardrobe::{bare, C};
 
 /// Every file under `dir` with the bytes it holds, to say that nothing was written there.
 fn held(dir: &Path) -> std::collections::BTreeMap<String, Vec<u8>> {

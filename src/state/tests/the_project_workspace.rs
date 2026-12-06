@@ -4,7 +4,8 @@
 //! ⚠ Built with `AppState::from_prefs` and a project in a scratch folder: no install, no keys, and a
 //! worker for each scan, cook and build that a case waits on.
 
-use crate::state::tests::support::projects::{opened, row, until, write};
+use crate::state::tests::support::projects::{opened, row, write};
+use crate::state::tests::support::until;
 use crate::state::workbench::{AssetState, Kept, Question};
 
 #[test]

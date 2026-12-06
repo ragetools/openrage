@@ -6,11 +6,11 @@
 //! edit that a case waits on. The file dialog is the stand-in the build answers with the path a case names.
 
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 use or_wardrobe::Garment;
 
 use crate::state::front_door::{NewProject, Template};
+use crate::state::tests::support::until;
 use crate::state::workbench::{Choice, Question};
 use crate::state::{AppState, Prefs};
 use crate::ui::commands::{self, Action};
@@ -36,18 +36,6 @@ fn opened(dir: &Path) -> AppState {
     state.active_document = None;
     state.load_project_from(created.file);
     state
-}
-
-fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        state.poll_workbench();
-        if done(state) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{what} never happened");
-        std::thread::sleep(Duration::from_millis(5));
-    }
 }
 
 /// The garments of the content shown, as the last scan read them.

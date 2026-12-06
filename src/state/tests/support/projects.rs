@@ -6,7 +6,6 @@ use or_project::{
     build_all, BatchBuilt, BuildOptions, Container, Cook, Module, Output, OutputKind, Project,
 };
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 const HANDLING: &[u8] = b"<?xml version=\"1.0\"?>\n<CHandlingDataMgr/>\n";
 
@@ -133,19 +132,6 @@ pub(crate) fn opened(dir: &Path) -> (AppState, PathBuf) {
     state.active_document = None;
     state.load_project_from(file.clone());
     (state, file)
-}
-
-/// Polls the workbench until `done`, which a worker's answer makes true.
-pub(crate) fn until(state: &mut AppState, what: &str, done: impl Fn(&AppState) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        state.poll_workbench();
-        if done(state) {
-            return;
-        }
-        assert!(Instant::now() < deadline, "{what} never happened");
-        std::thread::sleep(Duration::from_millis(5));
-    }
 }
 
 pub(crate) fn row<'a>(state: &'a AppState, name: &str) -> &'a AssetRow {

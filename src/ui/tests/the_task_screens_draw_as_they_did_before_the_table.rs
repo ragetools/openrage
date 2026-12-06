@@ -13,7 +13,7 @@ use crate::ui::commands;
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::{a_first_launch, a_project, waits_for};
 use crate::ui::tests::support::project_screens::{
-    a_project_shell, centre_of, click_nearest, right_click_on, the_questions, until,
+    a_project_shell, centre_of, click_nearest, right_click_on, the_questions,
 };
 use crate::ui::tests::support::shell::{key, names, Described, Shell};
 
@@ -173,7 +173,7 @@ fn the_screens(dir: &Path) -> Vec<(String, String)> {
     // The Wardrobe, and the menu of a garment.
     let mut shell = a_project_shell(&folder(dir, "wardrobe"), ThemeChoice::Dark);
     shell.state.active_workspace = Workspace::Wardrobe;
-    until(&mut shell, "the garments", |s| {
+    shell.until("the garments", |s| {
         names(s).iter().any(|n| n.contains("jbib_000"))
     });
     settled(&mut shell);

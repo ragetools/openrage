@@ -14,7 +14,7 @@ use crate::state::workbench::LastBuild;
 use crate::state::ThemeChoice;
 use crate::ui::dock::Workspace;
 use crate::ui::panels::registry::ids;
-use crate::ui::tests::support::project_screens::{until, write};
+use crate::ui::tests::support::project_screens::write;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 
 const OUTPUT: &str = "fivem";
@@ -48,7 +48,7 @@ fn a_clothing_project_that_builds(dir: &Path) -> Shell {
         .state
         .workspace_docks
         .reveal(Workspace::Project, ids::BUILD);
-    until(&mut shell, "the garments", |s| {
+    shell.until("the garments", |s| {
         s.state.workbench.packs().first().is_some_and(|p| {
             p.read
                 .as_ref()
@@ -108,7 +108,7 @@ fn what_a_build_changed_is_said_once_where_the_changes_are_and_never_as_nothing_
         .id
         .clone();
     shell.state.remove_garments(vec![id]);
-    until(&mut shell, "the plan without the garment", |s| {
+    shell.until("the plan without the garment", |s| {
         s.state.workbench.resources_of(OUTPUT)[0]
             .since
             .as_ref()
@@ -128,7 +128,7 @@ fn what_a_build_changed_is_said_once_where_the_changes_are_and_never_as_nothing_
     shell.state.build_selected();
     until_built_after(&mut shell, first);
     // The plan is read again once the build has ended, and then it differs from nothing.
-    until(&mut shell, "the plan read again", |s| {
+    shell.until("the plan read again", |s| {
         (s.state.workbench.resources_of(OUTPUT).first())
             .is_some_and(|r| r.since.as_ref().is_some_and(|diff| diff.is_empty()))
     });
@@ -212,7 +212,7 @@ fn the_builds_window_with_a_dlc(dir: &Path) -> Shell {
             &["files".into()],
         )
         .expect("a build");
-    until(&mut shell, "the lock", |s| {
+    shell.until("the lock", |s| {
         s.state
             .workbench
             .cannot_ship("files", &OutputKind::SingleplayerDlc)

@@ -3,7 +3,6 @@
 use crate::state::front_door::Template;
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::a_project;
-use crate::ui::tests::support::project_screens::until;
 use crate::ui::tests::support::shell::Shell;
 use or_maps::sample::{map_file, types_file, Archetype, Entity};
 use std::path::{Path, PathBuf};
@@ -58,7 +57,7 @@ pub(crate) fn a_maps_shell(dir: &Path) -> Shell {
             .add(crate::state::name_index::NameIndexCategory::Model, name);
     }
     shell.settled();
-    until(&mut shell, "the maps", |s| {
+    shell.until("the maps", |s| {
         s.state
             .shown_scene()
             .is_some_and(|scene| scene.placed.len() == 2)
@@ -89,7 +88,7 @@ pub(crate) fn a_particles_shell(dir: &Path) -> Shell {
     shell.state.add_particles(vec![dropped]);
     shell.state.active_workspace = Workspace::Particle;
     shell.settled();
-    until(&mut shell, "the effects", |s| {
+    shell.until("the effects", |s| {
         s.state
             .particles_pack()
             .and_then(|p| p.read.as_ref().ok())
@@ -141,7 +140,7 @@ pub(crate) fn a_weapons_shell(dir: &Path) -> Shell {
     shell.state.add_weapons(vec![dropped]);
     shell.state.active_workspace = Workspace::Weapons;
     shell.settled();
-    until(&mut shell, "the weapons", |s| {
+    shell.until("the weapons", |s| {
         s.state
             .weapons_pack()
             .and_then(|p| p.read.as_ref().ok())

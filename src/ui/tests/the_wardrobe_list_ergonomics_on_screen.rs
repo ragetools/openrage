@@ -16,7 +16,7 @@ use crate::ui::panels::registry::ids;
 use crate::ui::tests::support::accessibility::mute;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};
 use crate::ui::tests::support::wardrobe::{
-    click_on, garments, id_at, idle, read, rows, run, type_into, until, with_jackets, ytd, C, JBIB,
+    click_on, garments, id_at, idle, read, rows, run, type_into, with_jackets, ytd, C, JBIB,
 };
 use crate::ui::theme;
 
@@ -133,7 +133,7 @@ fn shift_and_ctrl_pick_several_garments_a_heading_picks_its_own_and_delete_takes
     );
     let steps = shell.state.workbench.wardrobe.undo.len();
     run(&mut shell, Action::Delete);
-    until(&mut shell, "the removal", |s| garments(s) == 1 && idle(s));
+    shell.until("the removal", |s| garments(s) == 1 && idle(s));
     assert_eq!(
         shell.state.workbench.wardrobe.undo.len(),
         steps + 1,
@@ -141,7 +141,7 @@ fn shift_and_ctrl_pick_several_garments_a_heading_picks_its_own_and_delete_takes
     );
     assert!(shell.state.picked_garments().is_empty());
     click_on(&mut shell, "Undo removal");
-    until(&mut shell, "the undo", |s| garments(s) == 4 && idle(s));
+    shell.until("the undo", |s| garments(s) == 4 && idle(s));
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn space_looks_at_the_garment_without_opening_it_and_shows_its_texture() {
         "looking opens nothing"
     );
     let file = format!("{C}^jbib_diff_001_a_uni.ytd");
-    until(&mut shell, "its picture", |s| {
+    shell.until("its picture", |s| {
         shows(s, &format!("Picture of {file}, 16 by 16"))
     });
     let mut found = std::collections::BTreeMap::new();
@@ -254,7 +254,7 @@ fn a_rows_menu_copies_its_name_game_name_and_path_and_shows_its_file_in_the_file
     shell
         .state
         .edit_garment(id, Edit::Label(Some("Red jacket".into())));
-    until(&mut shell, "the name", |s| shows(s, "Red jacket"));
+    shell.until("the name", |s| shows(s, "Red jacket"));
 
     let (folder, model, game) = {
         let read = read(&shell);
@@ -329,11 +329,11 @@ fn a_fuzzy_query_finds_a_garment_by_a_fragment_of_its_game_name_its_slot_or_what
     shell
         .state
         .edit_garment(id, Edit::Label(Some("Red jacket".into())));
-    until(&mut shell, "the name", |s| shows(s, "Red jacket"));
+    shell.until("the name", |s| shows(s, "Red jacket"));
     // Resting on a row puts its name on screen a second time, as a label of the tooltip, which is no row.
     let at = row(&shell, 0);
     shell.draw(vec![egui::Event::PointerMoved(at)]);
-    until(&mut shell, "the tooltip", |s| shows(s, "Texture a"));
+    shell.until("the tooltip", |s| shows(s, "Texture a"));
     assert_eq!(rows(&shell), 3);
 
     type_into(&mut shell, "Filter garments", "jbib_001");
@@ -412,9 +412,7 @@ fn tags_and_a_group_are_set_on_every_garment_picked_with_one_undo_and_a_search_f
     assert!(!shows(&shell, "garments selected"));
     type_into(&mut shell, "Add a tag", "summer");
     shell.draw(vec![key(egui::Key::Enter)]);
-    until(&mut shell, "the tag", |s| {
-        tagged(s, "summer") == 1 && idle(s)
-    });
+    shell.until("the tag", |s| tagged(s, "summer") == 1 && idle(s));
     assert!(shows(&shell, "Remove tag summer"), "{:?}", names(&shell));
 
     type_into(&mut shell, "Filter garments", "summer");
@@ -429,9 +427,7 @@ fn tags_and_a_group_are_set_on_every_garment_picked_with_one_undo_and_a_search_f
     let steps = shell.state.workbench.wardrobe.undo.len();
     type_into(&mut shell, "Group", "Leather set");
     shell.draw(vec![key(egui::Key::Enter)]);
-    until(&mut shell, "the group", |s| {
-        grouped(s, "Leather set") == 3 && idle(s)
-    });
+    shell.until("the group", |s| grouped(s, "Leather set") == 3 && idle(s));
     assert_eq!(
         shell.state.workbench.wardrobe.undo.len(),
         steps + 1,
@@ -442,16 +438,12 @@ fn tags_and_a_group_are_set_on_every_garment_picked_with_one_undo_and_a_search_f
     assert!(found.is_empty(), "{found:?}");
 
     click_on(&mut shell, "Undo group");
-    until(&mut shell, "the undo", |s| {
-        grouped(s, "Leather set") == 0 && idle(s)
-    });
+    shell.until("the undo", |s| grouped(s, "Leather set") == 0 && idle(s));
     assert_eq!(tagged(&shell, "summer"), 1, "the tag stays");
 
     click_row(&mut shell, 1, NONE);
     click_on(&mut shell, "Remove tag summer");
-    until(&mut shell, "the tag gone", |s| {
-        tagged(s, "summer") == 0 && idle(s)
-    });
+    shell.until("the tag gone", |s| tagged(s, "summer") == 0 && idle(s));
 }
 
 /// The file of the first texture of the garment at `place`.
@@ -487,7 +479,7 @@ fn a_garments_texture_is_decoded_once_for_its_row_and_hovering_the_row_shows_its
     let files: Vec<PathBuf> = (0..3).map(|p| texture_file(&shell, p)).collect();
 
     assert!(shell.state.selected_garment().is_none());
-    until(&mut shell, "the row pictures", |s| {
+    shell.until("the row pictures", |s| {
         files.iter().all(|f| picture_of(s, f).is_some())
     });
     let first: Vec<Option<u64>> = files.iter().map(|f| picture_of(&shell, f)).collect();
@@ -510,7 +502,7 @@ fn a_garments_texture_is_decoded_once_for_its_row_and_hovering_the_row_shows_its
     let at = row(&shell, 2);
     shell.draw(vec![egui::Event::PointerMoved(at)]);
     let file = files[2].file_name().unwrap().to_string_lossy().into_owned();
-    until(&mut shell, "the preview", |s| {
+    shell.until("the preview", |s| {
         shows(s, &format!("Texture a, {file}, 16 by 16"))
     });
     let mut found = std::collections::BTreeMap::new();
@@ -521,7 +513,7 @@ fn a_garments_texture_is_decoded_once_for_its_row_and_hovering_the_row_shows_its
 /// Frames of the shell until nothing has been read for ten of them in a row.
 fn until_reads_end(shell: &mut Shell) {
     let idle = std::cell::Cell::new(0);
-    until(shell, "the reads to end", |s| {
+    shell.until("the reads to end", |s| {
         let reading = s.state.workbench.wardrobe.dressed.is_reading();
         idle.set(if reading { 0 } else { idle.get() + 1 });
         idle.get() >= 10
@@ -569,7 +561,7 @@ fn point_outside(shell: &mut Shell) -> Outside {
         Ok(())
     })
     .unwrap();
-    until(shell, "the rewritten pack", |s| {
+    shell.until("the rewritten pack", |s| {
         read(s)
             .wardrobe
             .garment(&first)
@@ -595,9 +587,7 @@ fn a_row_reads_no_texture_outside_the_pack() {
     let (mut shell, outside) = outside_the_pack(dir.path());
     let own = texture_file(&shell, 1);
 
-    until(&mut shell, "the row picture", |s| {
-        picture_of(s, &own).is_some()
-    });
+    shell.until("the row picture", |s| picture_of(s, &own).is_some());
     until_reads_end(&mut shell);
     assert!(
         picture_of(&shell, &outside.texture_a).is_none(),

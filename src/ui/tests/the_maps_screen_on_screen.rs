@@ -15,7 +15,7 @@ use crate::state::front_door::Template;
 use crate::state::workbench::{Pick, PickKind};
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::a_project;
-use crate::ui::tests::support::project_screens::{centre_of, until};
+use crate::ui::tests::support::project_screens::centre_of;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};
 use crate::ui::tests::support::task_screens::{a_maps_shell, at};
 
@@ -81,9 +81,7 @@ fn a_map_pack_opens_on_the_map_screen_and_shows_in_content_the_strip_and_the_sta
     assert!(shell.state.workspaces_offered().contains(&Workspace::Map));
     // ⚠ On the overview: Content counts the pack, and the Project panel is not repeated on a content's own screen.
     shell.state.active_workspace = Workspace::Project;
-    until(&mut shell, "the pack to be counted", |s| {
-        shows(s, "0 map sets")
-    });
+    shell.until("the pack to be counted", |s| shows(s, "0 map sets"));
 }
 
 /// A key pressed, drawn and let go, as a keyboard does it: egui reads a second press of a key that was never let go as the first one repeating.
@@ -393,7 +391,7 @@ fn a_project_opened_with_maps_in_it_frames_the_camera_on_the_set() {
         .state
         .load_project_from(dir.path().join("harbour").join("harbour.openrage-proj"));
     shell.state.active_workspace = Workspace::Map;
-    until(&mut shell, "the maps", |s| {
+    shell.until("the maps", |s| {
         s.state
             .shown_scene()
             .is_some_and(|scene| scene.placed.len() == 2)

@@ -5,7 +5,7 @@ use crate::state::workbench::BuiltPart;
 use crate::state::ThemeChoice;
 use crate::ui::dock::Workspace;
 use crate::ui::panels::registry::ids;
-use crate::ui::tests::support::project_screens::{until, write};
+use crate::ui::tests::support::project_screens::write;
 use crate::ui::tests::support::shell::Shell;
 use std::path::{Path, PathBuf};
 
@@ -28,7 +28,7 @@ pub(crate) fn a_files_project(dir: &Path) -> Shell {
         .state
         .workspace_docks
         .reveal(Workspace::Project, ids::BUILD);
-    until(&mut shell, "the plan", |s| {
+    shell.until("the plan", |s| {
         !s.state.workbench.resources_of(OUTPUT).is_empty()
     });
     shell.settled();

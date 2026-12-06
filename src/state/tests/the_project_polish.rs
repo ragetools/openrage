@@ -1,7 +1,8 @@
 //! What the project polish changes in the state: a missing file is a problem and no toast, a build that asks to be verified is built twice,
 //! and a project follows a source folder that moved.
 
-use crate::state::tests::support::projects::{opened, row, until};
+use crate::state::tests::support::projects::{opened, row};
+use crate::state::tests::support::until;
 use crate::state::workbench::{LastBuild, Severity};
 use or_project::Reproducible;
 

@@ -8,7 +8,6 @@ use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::PgDictionary;
 use or_wardrobe::{Component, Ped, Slot};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 
 pub(crate) const C: &str = "mp_m_freemode_01_mp_m_demo";
 
@@ -46,9 +45,7 @@ pub(crate) fn idle(shell: &Shell) -> bool {
 /// A clothing shell holding `n` jackets, jbib 000 on, each with a real 16 by 16 texture; none is selected.
 pub(crate) fn with_jackets(dir: &Path, n: u32) -> Shell {
     let mut shell = a_clothing_shell(dir);
-    until(&mut shell, "the pack", |s| {
-        s.state.wardrobe_pack().is_some()
-    });
+    shell.until("the pack", |s| s.state.wardrobe_pack().is_some());
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("the panel is drawn");
     let mut list: Vec<(String, Vec<u8>)> = Vec::new();
     for i in 0..n {
@@ -66,9 +63,7 @@ pub(crate) fn with_jackets(dir: &Path, n: u32) -> Shell {
         .map(|(name, body)| (name.as_str(), body.as_slice()))
         .collect();
     shell.drop_files(panel.center(), put(dir, &refs));
-    until(&mut shell, "the jackets", |s| {
-        garments(s) == n as usize && idle(s)
-    });
+    shell.until("the jackets", |s| garments(s) == n as usize && idle(s));
     // The drop left the pointer on the list, where resting would put a tooltip on screen.
     shell.draw(vec![egui::Event::PointerMoved(egui::pos2(1.0, 1.0))]);
     shell.settled();
@@ -118,23 +113,6 @@ pub(crate) fn run(shell: &mut Shell, action: Action) {
     shell.settled();
 }
 
-pub(crate) fn until(shell: &mut Shell, what: &str, done: impl Fn(&Shell) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    loop {
-        shell.state.poll_workbench();
-        shell.draw(Vec::new());
-        if done(shell) {
-            return;
-        }
-        assert!(
-            Instant::now() < deadline,
-            "{what} never happened: {:?}",
-            names(shell)
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-}
-
 pub(crate) fn garments(shell: &Shell) -> usize {
     (shell.state.wardrobe_pack())
         .and_then(|p| p.read.as_ref().ok())
@@ -171,9 +149,7 @@ pub(crate) fn click_on(shell: &mut Shell, name: &str) {
 /// A shell on a pack of two jackets, the first with two textures, and the first one selected.
 pub(crate) fn a_shell_with_two_jackets(dir: &Path) -> (Shell, PathBuf) {
     let mut shell = a_clothing_shell(dir);
-    until(&mut shell, "the pack", |s| {
-        s.state.wardrobe_pack().is_some()
-    });
+    shell.until("the pack", |s| s.state.wardrobe_pack().is_some());
     let panel = crate::ui::panels::wardrobe::drop_rect(&shell.state).expect("the panel is drawn");
     shell.drop_files(
         panel.center(),
@@ -188,7 +164,7 @@ pub(crate) fn a_shell_with_two_jackets(dir: &Path) -> (Shell, PathBuf) {
             ],
         ),
     );
-    until(&mut shell, "the jackets", |s| garments(s) == 2);
+    shell.until("the jackets", |s| garments(s) == 2);
     let module = shell.state.wardrobe_module_id().unwrap();
     let first = (shell.state.wardrobe_pack())
         .and_then(|p| p.read.as_ref().ok())

@@ -17,7 +17,6 @@ use or_title::{build_mounted_game, DlcCutoff, GtaInstall};
 use crate::state::front_door::Template;
 use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::a_project;
-use crate::ui::tests::support::project_screens::until;
 use crate::ui::tests::support::task_screens::write;
 
 const WHAT: &str = "a_weapon_of_the_install_is_imported_and_its_assembled_view_is_read";
@@ -92,7 +91,7 @@ fn a_weapon_of_the_install_is_imported_and_its_assembled_view_is_read() {
     shell.state.add_weapons(dropped);
     shell.state.active_workspace = Workspace::Weapons;
     shell.settled();
-    until(&mut shell, "the pistol to be read", |s| {
+    shell.until("the pistol to be read", |s| {
         s.state
             .weapons_pack()
             .and_then(|p| p.read.as_ref().ok())

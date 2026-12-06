@@ -211,7 +211,7 @@ fn the_tour_card_never_covers_the_buttons_the_step_is_about_in_the_smallest_wind
     let _serial = crate::ui::theme::serial();
     let mut shell = a_first_launch();
     commands::run_action(&mut shell.state, &shell.ctx.clone(), Action::TakeTour);
-    crate::ui::tests::support::project_screens::until(&mut shell, "the sample's problem", |s| {
+    shell.until("the sample's problem", |s| {
         !s.state.workbench.findings().is_empty()
     });
     shell.settled_sized(SMALLEST);
