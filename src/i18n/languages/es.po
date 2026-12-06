@@ -10378,6 +10378,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "Deshecho: {labels}"
 msgstr[1] "{count} pasos deshechos: {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "Deshecho, pero no se borró el registro para deshacer: {e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "Deshecho: {restored} valor(es) restaurado(s)"
 

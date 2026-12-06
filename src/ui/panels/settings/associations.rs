@@ -2,21 +2,13 @@
 //! it opens, and take the registration back.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::platform::associations::{self, Candidate, Journal, Registry};
 use crate::state::AppState;
 use crate::ui::theme;
 
 const JOURNAL_FILE: &str = "file-associations.json";
-
-/// Where the page reads and writes, so a test can hand it a registry in
-/// memory and a scratch journal.
-pub trait Backend {
-    fn registry(&mut self) -> Result<&mut dyn Registry, String>;
-    fn exe(&self) -> Option<PathBuf>;
-    fn journal_path(&self) -> Option<PathBuf>;
-}
 
 /// The current user's classes, opened only when the page needs them.
 #[derive(Default)]
@@ -40,9 +32,7 @@ impl UserRegistry {
     fn open(&mut self) -> Result<&mut dyn Registry, String> {
         Err(tr!("File associations are managed by the desktop on this platform").to_string())
     }
-}
 
-impl Backend for UserRegistry {
     fn registry(&mut self) -> Result<&mut dyn Registry, String> {
         if crate::platform::standing_in() {
             tracing::info!("the registry's stand-in was asked for the user's file associations");
@@ -88,7 +78,7 @@ pub fn draw_offer(ctx: &egui::Context, state: &mut AppState) {
     }
 }
 
-fn draw_offer_with(ctx: &egui::Context, state: &mut AppState, backend: &mut dyn Backend) {
+fn draw_offer_with(ctx: &egui::Context, state: &mut AppState, backend: &mut UserRegistry) {
     if state.prefs.asked_file_associations {
         return;
     }
@@ -144,7 +134,7 @@ fn draw_offer_with(ctx: &egui::Context, state: &mut AppState, backend: &mut dyn 
     }
 }
 
-pub fn draw_with(ui: &mut egui::Ui, state: &mut AppState, backend: &mut dyn Backend) {
+fn draw_with(ui: &mut egui::Ui, state: &mut AppState, backend: &mut UserRegistry) {
     ui.heading(tr!("File associations"));
     ui.add_space(theme::SPACING_HAIR);
     ui.label(
@@ -275,7 +265,7 @@ pub fn draw_with(ui: &mut egui::Ui, state: &mut AppState, backend: &mut dyn Back
     state.panels.put(page);
 }
 
-fn read_registered(backend: &mut dyn Backend, candidates: &[Candidate]) -> Vec<String> {
+fn read_registered(backend: &mut UserRegistry, candidates: &[Candidate]) -> Vec<String> {
     let Some(exe) = backend.exe() else {
         return Vec::new();
     };
@@ -287,7 +277,7 @@ fn read_registered(backend: &mut dyn Backend, candidates: &[Candidate]) -> Vec<S
 }
 
 fn register(
-    backend: &mut dyn Backend,
+    backend: &mut UserRegistry,
     chosen: &[(String, String)],
     make_default: bool,
     earlier: Journal,
@@ -328,21 +318,31 @@ fn register(
     }
 }
 
-fn undo(backend: &mut dyn Backend, journal: &Journal) -> (bool, String) {
+fn undo(backend: &mut UserRegistry, journal: &Journal) -> (bool, String) {
     let Some(path) = backend.journal_path() else {
         return (
             false,
             tr!("No settings folder holds the undo record").into(),
         );
     };
-    let reg = match backend.registry() {
-        Ok(reg) => reg,
-        Err(e) => return (false, e),
-    };
+    match backend.registry() {
+        Ok(reg) => undo_in(reg, &path, journal),
+        Err(e) => (false, e),
+    }
+}
+
+/// Take back what `journal` recorded in `reg`, and clear the record at `path`.
+fn undo_in(reg: &mut dyn Registry, path: &Path, journal: &Journal) -> (bool, String) {
     match associations::undo(reg, journal) {
         Ok(report) => {
-            let _ = associations::save_journal(&path, &Journal::default());
+            let cleared = associations::save_journal(path, &Journal::default());
             associations::notify_shell();
+            if let Err(e) = cleared {
+                return (
+                    false,
+                    tr!("Undone, but the undo record was not cleared: {e}", e = e),
+                );
+            }
             if report.left_alone.is_empty() {
                 (
                     true,
@@ -373,5 +373,15 @@ mod tests {
             UserRegistry::default().registry().is_err(),
             "the page opened the user's own classes"
         );
+    }
+
+    /// A record that cannot be cleared stays on disk, and a later Undo would offer it again.
+    #[test]
+    fn an_undo_whose_record_is_not_cleared_says_so() {
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let mut reg = associations::MapRegistry::default();
+        // A folder where the record is: clearing it cannot remove it.
+        let (ok, text) = undo_in(&mut reg, scratch.path(), &Journal::default());
+        assert!(!ok, "the undo said it succeeded: {text}");
     }
 }

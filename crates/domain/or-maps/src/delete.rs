@@ -13,7 +13,7 @@
 //! ⚠ **A plan sees the sources of the pack and nothing else.** A map whose parent is one of these and that is not among the sources
 //! keeps the indexes it had, which then name other entities. What the sources themselves show of that is said as a [`Note`]: a link
 //! into a map that is not among them, and a count of children they do not hold. A parent that counts children no source holds stays.
-//! [`plan_reaching`] is the plan of a caller that holds more, the map files of a mounted install: it asks a [`Beyond`] for the parent
+//! `plan_reaching_held` is the plan of a caller that holds more, the map files of a mounted install: it asks a [`Beyond`] for the parent
 //! map such a note names, and for the maps under a map that loses an entity, until the chain is whole.
 //!
 //! ⚠ **A plan is of the files as they were read.** Its operations name entities by index, so a plan applied after another edit of
@@ -838,22 +838,12 @@ pub fn plan_in(
     plan_over(&files, chosen, &|hash| model.name_of(hash))
 }
 
-/// [`plan`] over the map files of the pack and the map files `reached` beside them, with every map file `beyond` holds that the chain leads into; the plan, and the map files read beside the pack's.
+/// [`plan`] over the map files of the pack and the map files `reached` beside them, with every map file `beyond` holds that the chain leads into, each source `held` gives read as what holds it open leaves it in place of the file its XML on disk cooks to; the plan, and the map files read beside the pack's.
 // A map file is asked of `beyond` when an entity that goes names a parent in it, and when a file loses an entity, whose index the maps
 // under it may name and whose children they may hold. A map the files already hold under its name is not taken again, so a source of
 // the pack stands for the game's file it was made of.
 //
 // ⚠ The operations name a map file read beside the pack's by the source it is to have: they apply once it is one.
-pub fn plan_reaching(
-    folder: &Path,
-    reached: Vec<Reached>,
-    chosen: &[EntityAddress],
-    beyond: &mut dyn Beyond,
-) -> Result<(Deletion, Vec<Reached>), Error> {
-    plan_reaching_held(folder, reached, chosen, beyond, &mut |_| None)
-}
-
-/// [`plan_reaching`], with each source `held` gives read as what holds it open leaves it, in place of the file its XML on disk cooks to.
 pub(crate) fn plan_reaching_held(
     folder: &Path,
     reached: Vec<Reached>,

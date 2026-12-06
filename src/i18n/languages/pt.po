@@ -10378,6 +10378,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "Desfeito: {labels}"
 msgstr[1] "{count} etapas desfeitas: {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "Desfeito, mas o registro de desfazer não foi apagado: {e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "Desfeito: {restored} valor(es) restaurado(s)"
 

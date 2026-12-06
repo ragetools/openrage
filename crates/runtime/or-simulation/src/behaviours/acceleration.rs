@@ -1,5 +1,5 @@
 use crate::behaviour::{order, BehaviourImpl, BehaviourParams};
-use crate::kfp::{bias_value_kpd, KfpClock};
+use crate::kfp::{bias_value_kpd, KeyframeMode};
 use crate::point::PointBuffer;
 use crate::reference_space;
 use glam::{Vec3, Vec4};
@@ -68,7 +68,7 @@ impl BehaviourImpl for Acceleration {
         let accn_kfp = params
             .query_kfp_at(
                 &params.emitter_rule.accn_scalar_kfp,
-                KfpClock::Emitter,
+                KeyframeMode::Emitter,
                 life,
             )
             .x;

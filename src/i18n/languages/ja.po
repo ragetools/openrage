@@ -10405,6 +10405,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "{count} 件のステップを元に戻しました: {labels}"
 msgstr[1] "{count} 件のステップを元に戻しました: {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "元に戻しましたが、元に戻すための記録は消去されませんでした：{e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "元に戻しました：{restored} 個の値を復元しました"
 

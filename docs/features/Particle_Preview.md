@@ -23,7 +23,7 @@ game-side behaviours at full fidelity, and is neither re-derived nor cut
 | `crates/runtime/or-simulation/src/kfp.rs` | Keyframe queries, evolution blending, bias links |
 | `crates/runtime/or-simulation/src/point.rs` | `PointBuffer`, the structure-of-arrays particle store |
 | `crates/runtime/or-simulation/src/random_table.rs` | `PtxRandomTable`, the per-particle random table; `crates/runtime/or-simulation/src/random.rs` is the LCG `RandomTable` the preview seeds its own draws from |
-| `crates/foundation/or-transport/src/lib.rs` | `Transport`, the clock animation playback shares; `SimClock` is an alias of it |
+| `crates/foundation/or-transport/src/lib.rs` | `Transport`, the clock animation playback shares, which the particle manager runs on |
 | `src/state/sim.rs` | `SimSession`: the manager on `AppState`, rebuilds, pins |
 | `src/state/drivers/` | Time of day, weather, exposure, world and LOD drivers that write evolutions and the environment |
 | `src/render/particles/` | Sprite batches (`build_batches`) and the particle texture cache; trails and models are `src/render/trails.rs` and `src/render/particle_models.rs` |
@@ -66,7 +66,7 @@ update, spawning and updating alike.
 | `ptxu_Wind` | Low and high LOD bands by camera distance (`wind_outside_low_lod_is_no_op`); samples the `WindField` the weather driver installs |
 | `ptxu_Collision` | Ray casts against a host-set `BvhCollider` (Möller–Trumbore); without one, against a ground plane at z = 0. A hit sets `HAS_COLLIDED` |
 | `ptxu_Noise` | A fresh signed random vector per frame, scaled by each keyframe's bias |
-| `ptxu_ZCull` | Culls or clamps above or below a reference height: the effect's, the emitter's, or the water height at the camera or at the particle (the host's `WaterField`) |
+| `ptxu_ZCull` | Culls or clamps above or below a reference height: the effect's, the emitter's, or the water height at the camera or at the particle (the host's `water_surface_z`) |
 | `ptxu_Dampening` | Air resistance from `WorldEnvironment::air_resistance` |
 | `ptxu_River` | Parsed and does nothing: the simulation has no river flow to move particles with |
 | `ptxu_Liquid`, `ptxu_DecalPool` | Aggregated into `liquid_batches` and `decal_pool_batches`, drawn as wire gizmos by `append_gizmo_lines` |
