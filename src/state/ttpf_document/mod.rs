@@ -20,7 +20,7 @@ use or_io::gta6::TexturePack;
 
 use super::document::{DocPayload, Document};
 use super::edit_history::Change;
-use super::texture_edit::TextureEdit;
+use super::textures::edit::TextureEdit;
 use super::textures::{self, Texture, TextureSource};
 
 type RefusedTextures = BTreeMap<PathBuf, Vec<(String, String)>>;

@@ -37,7 +37,7 @@ pub(super) fn stored(
     selection: Option<crate::state::SelectionKey>,
     key: u64,
 ) -> Option<Stored> {
-    use crate::state::texture_resolution::probe;
+    use crate::state::textures::resolution::probe;
     let name = crate::state::gta6::bodies::gta6_resource::texture_name(&state.gta6, key);
     let found = probe(state, None, selection, &name).found;
     let payload = found

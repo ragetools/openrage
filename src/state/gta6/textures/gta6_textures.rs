@@ -138,7 +138,7 @@ pub fn sized_for_gta6(
                 .map_or(GrcTextureFormat::None, |f| f.format());
         // Packs first: their directory states the size without reading the texture from disk.
         } else if let Some(found) =
-            crate::state::texture_resolution::resolve(state, None, None, &t.name)
+            crate::state::textures::resolution::resolve(state, None, None, &t.name)
         {
             let texture = found.texture;
             (t.width, t.height) = (texture.width().into(), texture.height().into());
@@ -214,7 +214,7 @@ pub fn resolved_for_gta6(
     if !matches!(state.document(doc)?.payload, DocPayload::Gta6Drawable(_)) {
         return None;
     }
-    let resolved = crate::state::texture_resolution::resolve(state, None, selection, name)?;
+    let resolved = crate::state::textures::resolution::resolve(state, None, selection, name)?;
     Some(resolved.texture.into_owned())
 }
 
@@ -247,7 +247,7 @@ impl crate::state::AppState {
             document: doc,
             entry: None,
         };
-        let found = crate::state::texture_resolution::probe(self, Some(from), None, name).found;
+        let found = crate::state::textures::resolution::probe(self, Some(from), None, name).found;
         (found.map(|origin| origin.document)).ok_or(crate::i18n::tr(UNRESOLVED))
     }
 

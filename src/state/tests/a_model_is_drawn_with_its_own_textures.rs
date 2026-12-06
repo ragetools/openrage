@@ -12,7 +12,7 @@ use or_io::Asset;
 
 use crate::state::document::DocumentId;
 use crate::state::tests::support::resources::{finish_load, node_at};
-use crate::state::texture_resolution::{resolve, ResolutionRule};
+use crate::state::textures::resolution::{resolve, ResolutionRule};
 use crate::state::{AppState, DocumentKind, Prefs};
 
 /// A `.ytd` holding one 8×8 texture called `texture`.
@@ -87,7 +87,7 @@ fn yft() -> Vec<u8> {
 
 #[test]
 fn a_vehicle_opens_the_dictionaries_every_vehicle_shares_only_while_a_name_is_still_missing() {
-    use crate::state::texture_resolution::report;
+    use crate::state::textures::resolution::report;
     let mut f = Folder::of(&[
         ("car.yft", yft()),
         ("car.ytd", ytd("own")),

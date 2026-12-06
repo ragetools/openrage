@@ -11,8 +11,8 @@ use std::sync::Mutex;
 use or_io::authoring::fit_within;
 use or_io::codec::texture::{decode_level, ChannelView, RgbaImage};
 
-use super::texture_cache::{fitting_level, CachedTexture, TextureCache, TextureKey};
-use super::textures::Texture;
+use crate::state::textures::cache::{fitting_level, CachedTexture, TextureCache, TextureKey};
+use crate::state::textures::Texture;
 
 /// What a tile draws of a texture.
 pub enum Tile {
@@ -63,7 +63,7 @@ impl Default for TileJobs {
 
 impl TileJobs {
     /// Every tile asked for so far is of a document as it was: none is kept when it arrives.
-    pub(super) fn forget(&mut self) {
+    pub(in crate::state) fn forget(&mut self) {
         self.epoch += 1;
         self.waiting.clear();
         self.asked.clear();

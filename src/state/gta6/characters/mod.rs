@@ -519,7 +519,7 @@ impl AppState {
                     continue;
                 }
                 if let Some(found) =
-                    crate::state::texture_resolution::resolve(self, None, None, &name)
+                    crate::state::textures::resolution::resolve(self, None, None, &name)
                 {
                     textures.push((name, found.texture.into_owned()));
                 }

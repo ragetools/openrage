@@ -11,7 +11,7 @@ use or_title::FolderDevice;
 
 use crate::state::keys::gta_install_root_from_prefs;
 use crate::state::project::shadow_root;
-use crate::state::texture_resolution::{stem_missing_textures, wanted_dictionaries};
+use crate::state::textures::resolution::{stem_missing_textures, wanted_dictionaries};
 use crate::state::AppState;
 
 impl AppState {

@@ -758,7 +758,7 @@ fn texture_detail(
         return (tr!("texture slot {slot} · unbound", slot = slot), false);
     };
     let known = texture_name(&state.gta6, key);
-    let found = crate::state::texture_resolution::probe(state, None, None, &known).found;
+    let found = crate::state::textures::resolution::probe(state, None, None, &known).found;
     let name = match known.starts_with("hash_") {
         true => known.clone(),
         false => format!("{known} ({key:016X})"),

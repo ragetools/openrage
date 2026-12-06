@@ -100,12 +100,12 @@ fn an_open_gta_vi_pack_supplies_no_texture_to_a_gta_v_document_and_one_to_a_gta_
         None,
     );
     assert!(
-        crate::state::texture_resolution::resolve(&state, None, None, &name).is_none(),
+        crate::state::textures::resolution::resolve(&state, None, None, &name).is_none(),
         "a GTA V document is drawn with no GTA VI texture"
     );
     drawn(&mut state, dir.path(), drawable_keyed(key));
     assert!(
-        crate::state::texture_resolution::resolve(&state, None, None, &name).is_some(),
+        crate::state::textures::resolution::resolve(&state, None, None, &name).is_some(),
         "a GTA VI drawable is drawn with the pack's texture"
     );
 }

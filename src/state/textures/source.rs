@@ -1,12 +1,12 @@
 //! The textures a preview mesh source's own document embeds.
 
-use super::document::DocPayload;
-use super::selection::SelectionKey;
-use super::textures::{texture_named, Texture};
+use crate::state::document::DocPayload;
+use crate::state::selection::SelectionKey;
+use crate::state::textures::{texture_named, Texture};
 
 /// The texture `name` a preview mesh source's own document embeds: in its `entry` of a drawable dictionary, else in any of them.
 pub fn texture_embedded_in<'p>(
-    gta6: &super::gta6::session::Gta6Session,
+    gta6: &crate::state::gta6::session::Gta6Session,
     payload: &'p DocPayload,
     entry: Option<usize>,
     name: &str,

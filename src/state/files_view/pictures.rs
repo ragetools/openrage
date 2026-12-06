@@ -118,7 +118,7 @@ fn first_texture(payload: &DocPayload, name: &str, side: u32) -> Made {
     if !texture.has_pixel_data() || texture.width() == 0 || texture.height() == 0 {
         return Made::Failed(tr!("Its texture has no pixels").to_string());
     }
-    let level = super::super::texture_cache::fitting_level(&texture, side);
+    let level = super::super::textures::cache::fitting_level(&texture, side);
     match decode_level(&texture, level) {
         Ok(rgba) => {
             let view = ChannelView::preview_default(texture.format());

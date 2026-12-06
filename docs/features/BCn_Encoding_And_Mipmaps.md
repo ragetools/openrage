@@ -26,7 +26,7 @@ decoding in the [texture decoding specification](../extra/Texture_Decoding_Speci
   cannot turn a texture into a render target or back
   (`importing_pixels_leaves_the_usage_classification_alone`).
 - Gen8 only: a Gen9 dictionary holds `GrcTextureG9`, and the app refuses to
-  re-encode or import into one (`src/state/texture_edit.rs`).
+  re-encode or import into one (`src/state/textures/edit.rs`).
 
 ## Formats and backends
 
@@ -154,7 +154,7 @@ texture's flag; `--srgb` and `--linear` override both.
 ## Tests
 
 The tests are unit tests in `authoring::encode`, `codec::texture::mipmap`,
-`dds` and the app's `state::texture_edit`, and
+`dds` and the app's `state::textures::edit`, and
 `every_corpus_legacy_texture_decodes_as_recorded` holds every corpus Legacy
 texture's decode to its recorded digest; run `just test` with a corpus staged
 before claiming the path works.

@@ -2320,7 +2320,7 @@ in the menu moves the count after the session was built: the meshes of that fram
 onto the old bones, and are built again the frame the session is, which is the only thing that
 moves the key then. Each mesh the preview builds carries the mesh
 source it was built for (`MeshUpload::source`), and its texture is resolved from that source's own
-embedded textures first (`texture_embedded_in` in `src/state/source_textures.rs`: a dictionary's
+embedded textures first (`texture_embedded_in` in `src/state/textures/source.rs`: a dictionary's
 chosen entry, else any entry), then from the open `.ytd` files, ranked against that source (its
 stem, folder, archive and pins) and not against the active document, which is the subject only
 where no mesh source is named ([R27o](#r27o-the-animation-preview-follows-its-sources-fully));
@@ -2527,7 +2527,7 @@ skinned meshes again whenever `AnimSession::skin_revision` moves (`pose_uploads`
 `src/render/viewport/posing.rs`), where it compared the transport's time, which another clip chosen
 or an edit made while the preview is paused leaves where it was. The texture resolution takes its
 subject from the mesh source a mesh came from, else from the active document (`subject` in
-`src/state/texture_resolution.rs`): the ranking (same stem, detail variant, same folder, same
+`src/state/textures/resolution.rs`): the ranking (same stem, detail variant, same folder, same
 archive), the pins and the embedded textures are the source's. The badge's Pin, Back to Auto and
 its checkboxes act on the documents the preview draws, and show a pin on any of them
 (`AppState::textured_documents`); Attach was the session's already and needed nothing.
@@ -4406,7 +4406,7 @@ Enhanced file walked, and what the game does with a stale one is unmeasured.
 [↑ checklist](#phase-6--assets-textures-materials-geometry-the-viewer)
 
 **Done** over #83, #85, #86 and #88; every clause is delivered or deferred on a measurement. The
-edits run on the owned texture types (`src/state/texture_edit.rs`). A texture's source form, its exact DDS and the rules a build compiles it from, is `or-source` ([Source_Format_Design.md](Source_Format_Design.md)); it extracts a `.ytd`, compiles the folder back and recooks one saved asset, with channel packing and a re-encode of only the blocks an edited image changed ([Workbench_Plan.md](Workbench_Plan.md), waves A and G), and, from wave P11, rules a DDS alone refuses by name, header words as named lists, inputs of more than 8 bits a channel and a JSON Schema for each source file.
+edits run on the owned texture types (`src/state/textures/edit.rs`). A texture's source form, its exact DDS and the rules a build compiles it from, is `or-source` ([Source_Format_Design.md](Source_Format_Design.md)); it extracts a `.ytd`, compiles the folder back and recooks one saved asset, with channel packing and a re-encode of only the blocks an edited image changed ([Workbench_Plan.md](Workbench_Plan.md), waves A and G), and, from wave P11, rules a DDS alone refuses by name, header words as named lists, inputs of more than 8 bits a channel and a JSON Schema for each source file.
 
 - `_hi` and `+hi` companions (`or_io::gta5::data::asset_name`) rank below an exact stem. Embedding
   and unembedding work over a Legacy drawable's shader group (`GrmShaderGroup::embed` and `unembed`);
@@ -4417,11 +4417,11 @@ edits run on the owned texture types (`src/state/texture_edit.rs`). A texture's 
   `GrcTexture` it is (`src/state/document/dds.rs`), so its mips are viewed, replaced from an image
   and saved back through `or_io::dds`; a cube map, volume or array is refused by name (#437). The
   preview exports any texture it shows, the mip on screen as a PNG or the chain as a DDS
-  (`export_texture` in `src/state/textures.rs`).
+  (`export_texture` in `src/state/textures/mod.rs`).
 - Format, quality, mip count and sRGB are edited in the texture preview through
   `reencode_texture_in_place`, over a Legacy `GrcTexture`; an Enhanced dictionary refuses with a
   reason. Search paths keep the order the user gave, which is the feature; dictionaries attach one at
-  a time, `ResolutionRule::Attached` ranking below `Pinned` (`src/state/texture_resolution.rs`).
+  a time, `ResolutionRule::Attached` ranking below `Pinned` (`src/state/textures/resolution.rs`).
 - One list of accepted sources, `or_io::authoring::texture_import` (PNG, JPEG, BMP, TGA, TIFF, DDS, and since
   wave P11 PSD, Radiance HDR and OpenEXR, with the rules an image of more than 8 bits comes down by),
   serves the CLI and the app, and `FormatChoice::Automatic` picks BC1 or BC3 by opacity. ⚠ An import
@@ -6846,7 +6846,7 @@ been checked by a human.
 (`src/app/editor_window.rs`) times at its boundaries: background results, surface acquire,
 simulation, UI layout, render encode, and submit and present, each smoothed like the frame time so
 they never sum past it, with the rest shown as waiting. It shows the decoded texture preview
-cache (`src/state/texture_cache.rs`) against its byte budget, which the panel sets, the preferences
+cache (`src/state/textures/cache.rs`) against its byte budget, which the panel sets, the preferences
 keep (512 MiB by default), and lowering evicts at once. It also shows the textures the viewport
 has uploaded to the GPU against a second budget the preferences keep (1024 MiB by default), and
 the active mesh's vertex and index buffers. The render bridge counts each texture's

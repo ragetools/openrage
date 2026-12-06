@@ -640,7 +640,7 @@ impl AppState {
                 return None;
             }
         }
-        let found = crate::state::texture_resolution::probe(self, None, None, name).found;
+        let found = crate::state::textures::resolution::probe(self, None, None, name).found;
         found.is_none().then(|| root.clone())
     }
 

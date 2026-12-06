@@ -9,8 +9,8 @@ use or_renderer::game_shaders::drawable::first_level;
 use or_renderer::game_shaders::mesh::Image;
 use or_renderer::game_shaders::water::WaterTextures;
 
-use super::textures::Texture;
-use super::{DocPayload, DocumentKind};
+use crate::state::textures::Texture;
+use crate::state::{DocPayload, DocumentKind};
 
 /// The name of each map in the sky's dictionary.
 const STARS: &str = "starfield";
@@ -33,8 +33,12 @@ fn first_levels(
     crypto: Arc<dyn RpfCryptoProvider>,
     names: &[&str],
 ) -> Vec<Option<Image>> {
-    let payload =
-        super::document::io::parse_payload(Path::new(file), DocumentKind::Ytd, bytes, crypto);
+    let payload = crate::state::document::io::parse_payload(
+        Path::new(file),
+        DocumentKind::Ytd,
+        bytes,
+        crypto,
+    );
     tracing::info!(file, ok = payload.is_ok(), len = bytes.len());
     let Ok(DocPayload::Resource(asset)) = payload else {
         return vec![None; names.len()];
@@ -60,7 +64,7 @@ fn first_levels(
 }
 
 /// The stars and the moon of `bytes`, the dictionary as the install holds it; a map it lacks or one that will not decode is left out.
-pub(super) fn decode(bytes: &[u8], crypto: Arc<dyn RpfCryptoProvider>) -> SkyTextures {
+pub(in crate::state) fn decode(bytes: &[u8], crypto: Arc<dyn RpfCryptoProvider>) -> SkyTextures {
     let [stars, moon, noise, detail, dither] = first_levels(
         "skydome.ytd",
         bytes,
@@ -79,7 +83,10 @@ pub(super) fn decode(bytes: &[u8], crypto: Arc<dyn RpfCryptoProvider>) -> SkyTex
 }
 
 /// The ripples, the foam, the fog and the noise of the water in `bytes`, the dictionary of the shader library as the install holds it.
-pub(super) fn decode_water(bytes: &[u8], crypto: Arc<dyn RpfCryptoProvider>) -> WaterTextures {
+pub(in crate::state) fn decode_water(
+    bytes: &[u8],
+    crypto: Arc<dyn RpfCryptoProvider>,
+) -> WaterTextures {
     let names = [BUMP, BUMP2, FOAM, FOG, WATER_NOISE];
     let [bump, bump2, foam, fog, noise] = first_levels("graphics.ytd", bytes, crypto, &names)
         .try_into()

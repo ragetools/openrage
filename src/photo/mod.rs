@@ -13,7 +13,7 @@ use crate::render::thumbnails::{camera_for, geometry_for_with, TILE_YAW};
 use crate::render::RenderBridge;
 use crate::state::front_door::{NewProject, Template};
 use crate::state::models::{models_in, ModelListing};
-use crate::state::texture_resolution::wanted_dictionaries;
+use crate::state::textures::resolution::wanted_dictionaries;
 use crate::state::AppState;
 use crate::ui::dock::Workspace;
 use or_renderer::game_shaders::mesh::{Image, Material as GameMaterial, Surface};

@@ -16,7 +16,7 @@ use crate::render::viewport::{bound_texture, MeshCacheKey};
 use crate::state::tests::support::animation::{a_clip_over_the_rig, rigged, CLIP, OTHER_CLIP};
 use crate::state::tests::support::inspector::open;
 use crate::state::tests::support::resources::finish_load;
-use crate::state::texture_resolution::{report, resolve, ResolutionRule};
+use crate::state::textures::resolution::{report, resolve, ResolutionRule};
 use crate::state::textures::{textures_in, TextureListing};
 use crate::state::Workspace;
 use crate::state::{AppState, DocPayload, DocumentId, Game, MeshSource, SkeletonSource};

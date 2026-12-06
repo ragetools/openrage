@@ -2470,7 +2470,7 @@ the engine's solver and behaviours at full fidelity (D9)
 
 **or-renderer.** The wgpu viewport on `RenderContext` and `Renderer`. It has no
 egui dependency, which is why the texture preview cache in
-`src/state/texture_cache.rs` stays in the app. The particle shader contract is
+`src/state/textures/cache.rs` stays in the app. The particle shader contract is
 [Particle_Shader_ABI.md](Particle_Shader_ABI.md). `game_shaders` builds the game's
 own shaders into pipelines: it reads a SPIR-V pack into `naga` modules, reads what
 each module binds from the module, links the stages of a pass for interpolation,

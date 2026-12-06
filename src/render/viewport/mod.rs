@@ -850,7 +850,7 @@ impl RenderBridge {
             .filter_map(|u| Some((u.source, u.texture_name.clone()?)));
         let epoch = self.doc_cache.texture_report.epoch.wrapping_add(1);
         self.doc_cache.texture_report =
-            crate::state::texture_resolution::report(state, selection, wanted, epoch);
+            crate::state::textures::resolution::report(state, selection, wanted, epoch);
     }
 
     fn clear_texture_report(&mut self) {

@@ -11,7 +11,7 @@ use or_io::gta6::slice_sources::slice_images;
 
 use crate::state::document::Document;
 use crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary;
-use crate::state::texture_edit::TextureEdit;
+use crate::state::textures::edit::TextureEdit;
 use crate::state::DocPayload;
 
 /// A texture of a scanned dictionary's document, as its save writes it.

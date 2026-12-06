@@ -23,7 +23,7 @@ use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::gta6::session::Gta6Session;
-use crate::state::texture_edit::TextureEdit;
+use crate::state::textures::edit::TextureEdit;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// What a document holds in place of the texture a body embeds under a key.

@@ -10,7 +10,7 @@ use or_io::gta6::headerless::{
 };
 
 use crate::state::tests::support::rpf9::settle;
-use crate::state::texture_edit::TextureEdit;
+use crate::state::textures::edit::TextureEdit;
 use crate::state::textures::{legacy_dictionary, TextureSource};
 use crate::state::{AppState, DocumentId};
 

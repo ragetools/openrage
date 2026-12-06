@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use crate::state::texture_resolution::AttachedDictionary;
+use crate::state::textures::resolution::AttachedDictionary;
 use crate::state::{AppState, CloseAnswer, DocPayload, Document, DocumentId};
 
 /// What the tab strip, the status bar and the hierarchy mark `doc` with.

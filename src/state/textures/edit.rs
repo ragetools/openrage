@@ -10,11 +10,11 @@ use or_io::codec::texture::{decode_level, GrcTextureFormat, RgbaImage};
 use or_io::decl::{Gen8, Heap};
 use or_io::gta5::{gen8, GrmShaderGroup, PgDictionary};
 
-use super::document::{DocPayload, DocumentId};
-use super::edit_history::{Change, Swap};
-use super::memory::vec_bytes;
-use super::textures::{self, TextureSource};
-use super::AppState;
+use crate::state::document::{DocPayload, DocumentId};
+use crate::state::edit_history::{Change, Swap};
+use crate::state::memory::vec_bytes;
+use crate::state::textures::{self, TextureSource};
+use crate::state::AppState;
 
 /// New pixels over `texture`, which keeps its name and usage classification; the mip count it now has.
 fn replace(
@@ -315,7 +315,7 @@ impl AppState {
         source: TextureSource,
     ) -> bool {
         self.document_mut(doc).is_some_and(|document| {
-            let scanned = super::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
+            let scanned = crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
             scanned
                 || document.read_only.is_none()
                     && (matches!(document.payload, DocPayload::Dds(_) | DocPayload::Ttpf(_))
@@ -334,7 +334,7 @@ impl AppState {
         options: &TextureBuildOptions,
     ) -> Result<TextureEdit, String> {
         let pack = (self.document_mut(doc)).and_then(|d| {
-            super::ttpf_document::reshape(&mut d.payload, name, None, format, options)
+            crate::state::ttpf_document::reshape(&mut d.payload, name, None, format, options)
         });
         if let Some(reshaped) = pack {
             let (step, edit) = reshaped?;
@@ -343,7 +343,9 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            super::gta6::textures::gta6_dictionary_write::reencode(&ttpf, d, name, format, options)
+            crate::state::gta6::textures::gta6_dictionary_write::reencode(
+                &ttpf, d, name, format, options,
+            )
         });
         if let Some(outcome) = scanned {
             let (before, edit) = outcome?;
@@ -383,7 +385,7 @@ impl AppState {
         options: &TextureBuildOptions,
     ) -> Result<TextureEdit, String> {
         let pack = (self.document_mut(doc)).and_then(|d| {
-            super::ttpf_document::import(&mut d.payload, name, image, format, options)
+            crate::state::ttpf_document::import(&mut d.payload, name, image, format, options)
         });
         if let Some(replaced) = pack {
             let (step, edit) = replaced?;
@@ -392,7 +394,7 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            super::gta6::textures::gta6_dictionary_write::import(
+            crate::state::gta6::textures::gta6_dictionary_write::import(
                 &ttpf, d, name, image, format, options,
             )
         });
@@ -439,7 +441,7 @@ impl AppState {
         let Some(document) = self.document_mut(doc) else {
             return Err(tr!("That document is no longer open").to_string());
         };
-        let scanned = super::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
+        let scanned = crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
         let Some(dictionary) = textures::legacy_dictionary_mut(&mut document.payload) else {
             return Err(crate::i18n::tr(NOT_A_LEGACY_DICTIONARY).to_string());
         };
@@ -460,7 +462,7 @@ impl AppState {
             .set_pixels(format, image, options)
             .map_err(|e| e.to_string())?;
         if scanned {
-            super::gta6::textures::gta6_dictionary_write::can_add(&texture)?;
+            crate::state::gta6::textures::gta6_dictionary_write::can_add(&texture)?;
         }
         let mips = u32::from(texture.mip_count);
         dictionary.insert(texture);
