@@ -447,6 +447,20 @@ impl<T> BySite<T> {
             .insert(field.to_string(), answer);
     }
 
+    /// [`at_site`](Self::at_site), as a builder.
+    #[must_use]
+    pub fn at(mut self, type_name: &str, field: &str, answer: T) -> Self {
+        self.at_site(type_name, field, answer);
+        self
+    }
+
+    /// [`at_arrival`](Self::at_arrival), as a builder.
+    #[must_use]
+    pub fn reached_through(mut self, type_name: &str, field: &str, answer: T) -> Self {
+        self.at_arrival(type_name, field, answer);
+        self
+    }
+
     pub fn of(&self, type_name: &str, field: &str) -> Option<&T> {
         self.by_site.get(type_name)?.get(field)
     }
@@ -472,6 +486,31 @@ impl<T> BySite<T> {
     pub fn arrivals(&self) -> impl Iterator<Item = (&str, &str, &T)> {
         flat(&self.by_arrival)
     }
+
+    pub fn site_keys(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.sites().map(|(ty, field, _)| (ty, field))
+    }
+
+    pub fn arrival_keys(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.arrivals().map(|(ty, field, _)| (ty, field))
+    }
+
+    /// `label(Type::field, behind Type::field, …)`: every key, and no answer.
+    pub(crate) fn describe(
+        &self,
+        f: &mut std::fmt::Formatter<'_>,
+        label: &str,
+    ) -> std::fmt::Result {
+        let keys: Vec<String> = self
+            .site_keys()
+            .map(|(ty, field)| format!("{ty}::{field}"))
+            .chain(
+                self.arrival_keys()
+                    .map(|(ty, field)| format!("behind {ty}::{field}")),
+            )
+            .collect();
+        write!(f, "{label}({})", keys.join(", "))
+    }
 }
 
 fn flat<T>(map: &ByField<T>) -> impl Iterator<Item = (&str, &str, &T)> {
@@ -488,15 +527,16 @@ impl ElementTypes {
     }
 
     #[must_use]
-    pub fn at(mut self, type_name: &str, field: &str, element: &str) -> Self {
-        self.0.at_site(type_name, field, element.to_string());
-        self
+    pub fn at(self, type_name: &str, field: &str, element: &str) -> Self {
+        Self(self.0.at(type_name, field, element.to_string()))
     }
 
     #[must_use]
-    pub fn reached_through(mut self, type_name: &str, field: &str, element: &str) -> Self {
-        self.0.at_arrival(type_name, field, element.to_string());
-        self
+    pub fn reached_through(self, type_name: &str, field: &str, element: &str) -> Self {
+        Self(
+            self.0
+                .reached_through(type_name, field, element.to_string()),
+        )
     }
 
     pub fn of(&self, type_name: &str, field: &str) -> Option<&str> {
@@ -550,17 +590,7 @@ pub struct BlobCodecs(BySite<std::sync::Arc<dyn BlobReader>>);
 
 impl std::fmt::Debug for BlobCodecs {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let sites: Vec<String> = self
-            .0
-            .sites()
-            .map(|(ty, field, _)| format!("{ty}::{field}"))
-            .chain(
-                self.0
-                    .arrivals()
-                    .map(|(ty, field, _)| format!("behind {ty}::{field}")),
-            )
-            .collect();
-        write!(f, "BlobCodecs({})", sites.join(", "))
+        self.0.describe(f, "BlobCodecs")
     }
 }
 
@@ -570,25 +600,18 @@ impl BlobCodecs {
     }
 
     #[must_use]
-    pub fn at(
-        mut self,
-        type_name: &str,
-        field: &str,
-        codec: std::sync::Arc<dyn BlobReader>,
-    ) -> Self {
-        self.0.at_site(type_name, field, codec);
-        self
+    pub fn at(self, type_name: &str, field: &str, codec: std::sync::Arc<dyn BlobReader>) -> Self {
+        Self(self.0.at(type_name, field, codec))
     }
 
     #[must_use]
     pub fn reached_through(
-        mut self,
+        self,
         type_name: &str,
         field: &str,
         codec: std::sync::Arc<dyn BlobReader>,
     ) -> Self {
-        self.0.at_arrival(type_name, field, codec);
-        self
+        Self(self.0.reached_through(type_name, field, codec))
     }
 
     pub fn resolve(
@@ -609,11 +632,11 @@ impl BlobCodecs {
     }
 
     pub fn sites(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.0.sites().map(|(ty, field, _)| (ty, field))
+        self.0.site_keys()
     }
 
     pub fn arrivals(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.0.arrivals().map(|(ty, field, _)| (ty, field))
+        self.0.arrival_keys()
     }
 }
 

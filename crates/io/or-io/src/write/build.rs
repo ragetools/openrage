@@ -332,17 +332,7 @@ pub struct BlobWriters(crate::desc::BySite<std::sync::Arc<dyn BlobWriter>>);
 
 impl fmt::Debug for BlobWriters {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let sites: Vec<String> = self
-            .0
-            .sites()
-            .map(|(ty, field, _)| format!("{ty}::{field}"))
-            .chain(
-                self.0
-                    .arrivals()
-                    .map(|(ty, field, _)| format!("behind {ty}::{field}")),
-            )
-            .collect();
-        write!(f, "BlobWriters({})", sites.join(", "))
+        self.0.describe(f, "BlobWriters")
     }
 }
 
@@ -352,25 +342,18 @@ impl BlobWriters {
     }
 
     #[must_use]
-    pub fn at(
-        mut self,
-        type_name: &str,
-        field: &str,
-        codec: std::sync::Arc<dyn BlobWriter>,
-    ) -> Self {
-        self.0.at_site(type_name, field, codec);
-        self
+    pub fn at(self, type_name: &str, field: &str, codec: std::sync::Arc<dyn BlobWriter>) -> Self {
+        Self(self.0.at(type_name, field, codec))
     }
 
     #[must_use]
     pub fn reached_through(
-        mut self,
+        self,
         type_name: &str,
         field: &str,
         codec: std::sync::Arc<dyn BlobWriter>,
     ) -> Self {
-        self.0.at_arrival(type_name, field, codec);
-        self
+        Self(self.0.reached_through(type_name, field, codec))
     }
 
     pub fn is_empty(&self) -> bool {
@@ -378,11 +361,11 @@ impl BlobWriters {
     }
 
     pub fn sites(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.0.sites().map(|(ty, field, _)| (ty, field))
+        self.0.site_keys()
     }
 
     pub fn arrivals(&self) -> impl Iterator<Item = (&str, &str)> {
-        self.0.arrivals().map(|(ty, field, _)| (ty, field))
+        self.0.arrival_keys()
     }
 
     /// Every `(owner type, field)` a registered codec fills as a sibling.
