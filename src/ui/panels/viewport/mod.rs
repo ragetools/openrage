@@ -416,7 +416,7 @@ pub(crate) fn draw_channel_selector(
     ui: &mut egui::Ui,
     rect: egui::Rect,
     top: f32,
-    offered: &[crate::render::debug_channel::DebugChannel],
+    offered: &[crate::state::debug_channel::DebugChannel],
     state: &mut AppState,
 ) {
     if offered.is_empty() {

@@ -75,7 +75,7 @@ pub(crate) struct MeshCacheKey {
     /// ⚠ Part of the key because the channel's value is packed into the
     /// vertex at build time rather than selected in the shader. Leave it
     /// out and switching channel changes nothing on screen.
-    debug_channel: Option<crate::render::debug_channel::DebugChannel>,
+    debug_channel: Option<crate::state::debug_channel::DebugChannel>,
     lod: usize,
     /// Whether a GTA VI weapon is drawn as its parts.
     assemble_parts: bool,
@@ -319,7 +319,7 @@ impl RenderBridge {
     }
 
     /// Every channel the meshes now on screen carry, in menu order.
-    pub fn debug_channels(&self) -> &[crate::render::debug_channel::DebugChannel] {
+    pub fn debug_channels(&self) -> &[crate::state::debug_channel::DebugChannel] {
         &self.doc_cache.offered_channels
     }
 
@@ -1323,7 +1323,7 @@ mod tests {
 
     #[test]
     fn leaving_channel_mode_leaves_none_of_its_colours_behind() {
-        use crate::render::debug_channel::DebugChannel;
+        use crate::state::debug_channel::DebugChannel;
         const WHAT: &str = "leaving_channel_mode_leaves_none_of_its_colours_behind";
         let colours = |state: &AppState| -> Vec<[f32; 4]> {
             build_meshes_for_active_document(state)

@@ -7,7 +7,7 @@ use or_wardrobe::{Component, Ped};
 
 use super::scene::{Counts, DressedScene};
 use super::{Dressed, ViewMode, NO_GAME};
-use crate::render::debug_channel::DebugChannel;
+use crate::state::debug_channel::DebugChannel;
 
 impl Dressed {
     /// Wear variation `index` of garment `id`.

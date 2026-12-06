@@ -5,7 +5,7 @@ use or_io::gta5::{
     gen8, gen9, DrawableTarget, FragType, GrmShaderGroup, GtaDrawable, PgDictionary, RmcDrawable,
 };
 
-use super::debug_channel::{offered_by, DebugChannel};
+use crate::state::debug_channel::{offered_by, DebugChannel};
 use or_renderer::MeshVertex;
 
 use crate::state::capabilities::{self, GeometryRequest};

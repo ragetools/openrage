@@ -13,6 +13,7 @@ pub mod compare;
 pub mod convert;
 mod convert_words;
 pub mod cutscene;
+pub mod debug_channel;
 pub mod defrag_job;
 pub mod delete_prompt;
 pub mod dependencies;

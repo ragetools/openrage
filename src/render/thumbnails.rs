@@ -27,7 +27,7 @@ pub struct ThumbKey {
     /// ⚠ The look as well as the contents: a tile is drawn in the viewport's mode, with its
     /// channel and its level of detail, and is kept until its key changes.
     mode: ShadingMode,
-    channel: Option<crate::render::debug_channel::DebugChannel>,
+    channel: Option<crate::state::debug_channel::DebugChannel>,
     lod: usize,
 }
 

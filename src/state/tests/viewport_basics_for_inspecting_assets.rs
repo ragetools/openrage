@@ -218,7 +218,7 @@ fn drawn_rects(output: &egui::FullOutput) -> Vec<(String, egui::Rect)> {
 
 #[test]
 fn the_overlays_leave_the_axis_gizmo_clear_and_fit_a_narrow_viewport() {
-    use crate::render::debug_channel::DebugChannel;
+    use crate::state::debug_channel::DebugChannel;
     use crate::ui::panels::viewport::layout::column;
     use crate::ui::panels::viewport::{
         draw_channel_selector, draw_shaded_hud_bar, draw_viewport_overlay, mode_bar_height,

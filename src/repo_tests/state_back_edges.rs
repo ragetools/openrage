@@ -76,7 +76,6 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "CpuTexture",
     ),
     ("particle_target.rs", "the mesh Material"),
-    ("preview_scene.rs", "DebugChannel"),
     ("rpf/rpf9_scan/payload.rs", "the GTA VI cloth reader"),
     ("viewport_camera.rs", "the viewport's bounds"),
     (
@@ -87,12 +86,10 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "workbench/dressed/assemble.rs",
         "the game scene's carried parts",
     ),
-    ("workbench/dressed/controls.rs", "DebugChannel"),
     (
         "workbench/dressed/read.rs",
-        "DebugChannel, surfaces_of_asset and the mesh builders",
+        "surfaces_of_asset and the mesh builders",
     ),
-    ("workbench/dressed/view.rs", "DebugChannel"),
 ];
 
 fn state_root() -> PathBuf {

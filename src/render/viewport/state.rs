@@ -39,7 +39,7 @@ pub(super) struct DocumentMeshCache {
     pub mesh_draws: Vec<MeshDraw>,
     pub mesh_uploads: Vec<MeshUpload>,
     pub mesh_key: Option<MeshCacheKey>,
-    pub offered_channels: Vec<crate::render::debug_channel::DebugChannel>,
+    pub offered_channels: Vec<crate::state::debug_channel::DebugChannel>,
     /// What the last mesh build's palette retarget did, for a panel to report.
     pub palette_retarget: Option<or_anim::PaletteRetarget>,
     pub skin_positions: Vec<[f32; 3]>,

@@ -8,8 +8,8 @@ use wgpu::util::DeviceExt;
 
 use super::texture_upload::upload_rgba;
 use super::RenderBridge;
-use crate::render::debug_channel::DebugChannel;
 use crate::render::dressed::{Aux, DressedScene, ScenePart};
+use crate::state::debug_channel::DebugChannel;
 
 /// What the bridge keeps of the dressed ped besides the draws it made of it.
 #[derive(Default)]

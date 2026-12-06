@@ -13,8 +13,8 @@ pub use crate::state::workbench::dressed::scene::{
 
 impl Aux {
     /// The colours of the channel `channel` names, none for a mesh that lacks it or a channel these views do not show.
-    pub fn of(&self, channel: crate::render::debug_channel::DebugChannel) -> Option<&[[f32; 4]]> {
-        use crate::render::debug_channel::DebugChannel;
+    pub fn of(&self, channel: crate::state::debug_channel::DebugChannel) -> Option<&[[f32; 4]]> {
+        use crate::state::debug_channel::DebugChannel;
         match channel {
             DebugChannel::Colour(0) => self.colour.as_deref(),
             DebugChannel::Tangent(0) => self.tangent.as_deref(),
