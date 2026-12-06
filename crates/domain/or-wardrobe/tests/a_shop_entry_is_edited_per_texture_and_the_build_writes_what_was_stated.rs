@@ -9,7 +9,7 @@ mod common;
 use std::path::PathBuf;
 
 use common::{garment, JBIB};
-use or_wardrobe::edit::{self, Edit};
+use or_wardrobe::ops::edit::{self, Edit};
 use or_wardrobe::shop;
 use or_wardrobe::shop::shop_edit::{self, Field};
 use or_wardrobe::{Ped, ShopEntry, Wardrobe};

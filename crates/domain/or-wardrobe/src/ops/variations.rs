@@ -7,9 +7,9 @@
 
 use std::path::Path;
 
-use crate::edit::{garment_mut, Copying, Error, Revision};
 use crate::intake::{self, Scratch};
 use crate::model::{Garment, Variation, Wardrobe};
+use crate::ops::edit::{garment_mut, Copying, Error, Revision};
 
 /// Texture `variation` of `garment` if it is the one that names `file`, else why not.
 fn at<'a>(
@@ -171,7 +171,7 @@ pub const MOST: usize = 26;
 /// Hold `count` more places at the end of the textures of garment `id`: each is a letter that ships no file, as a dummy holds a number.
 ///
 /// A place is a texture of the garment with no file, so the game counts it and the textures after it keep their letters. Filling one is
-/// putting a file in its place ([`crate::replace::texture`]), which keeps the letter and what the place states.
+/// putting a file in its place ([`crate::ops::replace::texture`]), which keeps the letter and what the place states.
 pub fn reserve(wardrobe: &mut Wardrobe, id: &str, count: usize) -> Result<usize, Error> {
     let garment = garment_mut(wardrobe, id)?;
     if count == 0 {

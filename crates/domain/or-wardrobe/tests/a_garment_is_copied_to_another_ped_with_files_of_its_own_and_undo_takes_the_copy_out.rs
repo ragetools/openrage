@@ -6,8 +6,8 @@ mod common;
 use std::path::Path;
 
 use common::{garment, snapshot, JBIB};
-use or_wardrobe::duplicate;
-use or_wardrobe::edit::undo_revision;
+use or_wardrobe::ops::duplicate;
+use or_wardrobe::ops::edit::undo_revision;
 use or_wardrobe::{redo, Ped, ShopEntry, Wardrobe};
 
 fn read(folder: &Path, rel: &str) -> Vec<u8> {

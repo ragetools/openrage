@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::{model::wind, Garment};
 
 use crate::ui::theme;

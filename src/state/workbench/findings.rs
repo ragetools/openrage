@@ -572,7 +572,7 @@ fn pack_findings(pack: &Pack, found: &mut Vec<Finding>) {
                 garment: garment.id.clone(),
             });
         }
-        if !pack.linked && or_wardrobe::edit::remedy(&read.wardrobe, f).is_some() {
+        if !pack.linked && or_wardrobe::ops::edit::remedy(&read.wardrobe, f).is_some() {
             finding.fixes.push(Fix::Remedy {
                 module: module.clone(),
                 finding: f.clone(),

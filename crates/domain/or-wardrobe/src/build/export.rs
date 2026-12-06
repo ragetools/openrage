@@ -8,12 +8,12 @@ use std::path::Path;
 
 use crate::build::alloc::{allocate, Allocation};
 use crate::build::layout;
-use crate::edit::Error;
 use crate::intake::facts::{digest, stays_inside};
 use crate::intake::follow::{follow, Led};
 use crate::intake::import::LeftOut;
 use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
+use crate::ops::edit::Error;
 
 /// What an export wrote.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

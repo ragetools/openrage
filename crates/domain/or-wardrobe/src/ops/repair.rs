@@ -12,10 +12,10 @@ use or_io::container::ResourceEnvelope;
 use or_io::decl::{File, Gen8, Gen9, Repair};
 use or_io::gta5::{GtaDrawable, PgDictionary};
 
-use crate::edit::Copying;
 use crate::intake::facts::{is_source, stays_inside};
 use crate::intake::import::protected;
 use crate::intake::{self, Scratch};
+use crate::ops::edit::Copying;
 
 /// What repairing one model came to.
 #[derive(Debug, Clone, PartialEq, Eq)]

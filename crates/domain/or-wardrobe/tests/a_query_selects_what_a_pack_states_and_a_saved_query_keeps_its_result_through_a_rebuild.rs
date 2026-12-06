@@ -15,7 +15,7 @@ fn a_model_that_is_a_source_is_counted_from_its_glb_as_the_file_it_came_from_is(
     // Models as a project holds them: dropped game files, decompiled into sources, which no cook is needed to count.
     let dir = tempfile::tempdir().unwrap();
     let at = dir.path();
-    or_wardrobe::edit::create(at, "sourced").unwrap();
+    or_wardrobe::ops::edit::create(at, "sourced").unwrap();
     let drop = at.join("drop");
     std::fs::create_dir_all(&drop).unwrap();
     let c = "mp_m_freemode_01_mp_m_sourced";
@@ -36,7 +36,7 @@ fn a_model_that_is_a_source_is_counted_from_its_glb_as_the_file_it_came_from_is(
         )
         .unwrap();
     }
-    or_wardrobe::edit::add_clothes(at, &[drop]).unwrap();
+    or_wardrobe::ops::edit::add_clothes(at, &[drop]).unwrap();
     let w = Wardrobe::read(at).unwrap();
     assert!(
         w.garments.iter().all(|g| g

@@ -2,7 +2,7 @@
 //! `wardrobe.json` only where somebody wrote them, never part of a build, and what a search reads along with the
 //! garment's place, slot, name and the name the game gives its model.
 
-use or_wardrobe::edit::{apply, apply_all, Edit};
+use or_wardrobe::ops::edit::{apply, apply_all, Edit};
 use or_wardrobe::{
     allocate, build::layout, intake::facts::named_paths, plan, shop::search, Component, Facts,
     Garment, Ped, Skin, Slot, Variation, Wardrobe,
@@ -44,7 +44,7 @@ fn all(w: &mut Wardrobe, edit: Edit) {
 }
 
 /// `edit` to the garment at `index`.
-fn one(w: &mut Wardrobe, index: usize, edit: Edit) -> Result<(), or_wardrobe::edit::Error> {
+fn one(w: &mut Wardrobe, index: usize, edit: Edit) -> Result<(), or_wardrobe::ops::edit::Error> {
     let id = w.garments[index].id.clone();
     apply(w, &id, edit)
 }

@@ -1,6 +1,6 @@
 //! The edits of the places that dummies make: filling the holes of a slot and putting its dummies last, and adding an empty texture to a garment and putting its empty textures last, each one step of Undo.
 
-use or_wardrobe::{model::dummies, variations, Ped, Slot};
+use or_wardrobe::{model::dummies, ops::variations, Ped, Slot};
 
 use crate::state::AppState;
 

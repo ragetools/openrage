@@ -7,8 +7,8 @@
 use std::path::Path;
 
 use or_renderer::LineVertex;
-use or_wardrobe::edit::Edit;
 use or_wardrobe::model::alternate::Asset;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::shop::dress::Sets;
 use or_wardrobe::Ped;
 
@@ -38,7 +38,7 @@ fn with_an_alternate_for_the_jacket(f: &mut Fitted, alternate: &Path) {
     std::fs::create_dir_all(to.parent().unwrap()).unwrap();
     std::fs::copy(alternate, &to).unwrap();
     let jacket = f.jacket.clone();
-    or_wardrobe::edit::update(&pack, |w| {
+    or_wardrobe::ops::edit::update(&pack, |w| {
         let g = w.garments.iter_mut().find(|g| g.id == jacket).unwrap();
         g.alternates = vec!["models/jacket_alt.ydd".into()];
         Ok(())
@@ -149,7 +149,7 @@ fn the_view_from_the_head_sits_at_the_head_bone_and_wears_the_first_person_alter
     with_an_alternate_for_the_jacket(&mut f, &models[2]);
     let pack = f.state.wardrobe_pack().unwrap().folder.clone();
     let jacket = f.jacket.clone();
-    or_wardrobe::edit::update(&pack, |w| {
+    or_wardrobe::ops::edit::update(&pack, |w| {
         let g = w.garments.iter_mut().find(|g| g.id == jacket).unwrap();
         or_wardrobe::model::firstperson::set(g, Some(1))
     })

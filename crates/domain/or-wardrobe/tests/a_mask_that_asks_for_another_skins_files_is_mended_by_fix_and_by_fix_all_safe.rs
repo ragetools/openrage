@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use common::{garment, put_bytes, snapshot, FEET, JBIB, LOWR};
 use or_source::sample;
-use or_wardrobe::edit::{remedy, undo_revision, Watch};
-use or_wardrobe::fix::{all_safe, Step};
+use or_wardrobe::ops::edit::{remedy, undo_revision, Watch};
+use or_wardrobe::ops::fix::{all_safe, Step};
 use or_wardrobe::{allocate, check, inspect, Depth, Finding, Ped, Skin, Wardrobe};
 
 /// A race top that states 1 and 2, a universal pair of legs that states the skin bit, and shoes that state the match bit.

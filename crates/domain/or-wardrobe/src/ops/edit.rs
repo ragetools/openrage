@@ -21,7 +21,7 @@ use crate::intake::{self, content_digest, Scratch};
 use crate::model::names::{Ped, Skin, Slot};
 use crate::model::rules::{name_of, rule_of, Finding};
 use crate::model::{self, Carried, Garment, ShopEntry, Stated, Variation, Waiver, Wardrobe};
-use crate::redo::{undone, Redo};
+use crate::ops::redo::{undone, Redo};
 use crate::shop::{self, Offered, ShopReport};
 
 #[derive(Debug, thiserror::Error)]

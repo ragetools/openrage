@@ -237,7 +237,7 @@ pub enum Question {
         ids: Vec<String>,
         draft: BulkDraft,
         /// What `draft` would do, made when the draft changes and not again for each frame the window is drawn.
-        shown: Option<std::sync::Arc<or_wardrobe::bulk::DryRun>>,
+        shown: Option<std::sync::Arc<or_wardrobe::ops::bulk::DryRun>>,
     },
     /// A name to keep the query `query` of the clothing content `module` under; `error` is why the last name was refused.
     SaveQuery {

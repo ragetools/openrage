@@ -9,8 +9,8 @@ use common::{garment, ytd_of, JBIB};
 use or_io::codec::texture::GrcTextureFormat;
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::sample;
-use or_wardrobe::edit::{Revision, Watch};
-use or_wardrobe::fix::{all_safe, Report, Step, StepReport};
+use or_wardrobe::ops::edit::{Revision, Watch};
+use or_wardrobe::ops::fix::{all_safe, Report, Step, StepReport};
 use or_wardrobe::{Ped, Waiver, Wardrobe};
 
 type Texture = (&'static str, GrcTextureFormat, u32, u32, u32);

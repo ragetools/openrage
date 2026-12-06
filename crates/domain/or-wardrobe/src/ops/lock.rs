@@ -12,7 +12,7 @@ use std::path::Path;
 
 use or_project::snapshot::PRIVATE_DIR;
 
-use crate::backup::make_private;
+use crate::ops::backup::make_private;
 
 const FILE: &str = "lock";
 

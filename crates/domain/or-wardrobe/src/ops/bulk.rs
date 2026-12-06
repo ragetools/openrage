@@ -3,14 +3,14 @@
 //! The garments a query selects are the garments the edit acts on, and the edit is one the Garment panel makes to one
 //! garment ([`Edit`]). [`dry_run`] changes a copy of the pack and says, for each garment, what differs; [`apply`] writes the pack once
 //! and returns the [`Revision`] that takes all of it back. An edit that one garment refuses is refused for all of them, as
-//! [`crate::edit::apply_all`] does, and the dry run says which refused and why.
+//! [`crate::ops::edit::apply_all`] does, and the dry run says which refused and why.
 
 use std::path::Path;
 
-use crate::edit::{apply, apply_all, revise, Edit, Error, Revision};
 use crate::intake::facts::inspect;
 use crate::model::rules::name_of;
 use crate::model::Wardrobe;
+use crate::ops::edit::{apply, apply_all, revise, Edit, Error, Revision};
 use crate::shop::changes::garment_lines;
 use crate::shop::query::Query;
 use crate::Depth;

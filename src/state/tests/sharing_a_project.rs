@@ -375,7 +375,7 @@ mod the_zip {
                 b"tex",
             ),
         ];
-        or_wardrobe::edit::add_clothes(&root.join("clothing"), &dropped).expect("the garment");
+        or_wardrobe::ops::edit::add_clothes(&root.join("clothing"), &dropped).expect("the garment");
         write(&dir.join("downloads/lamp.ytd"), &ytd("lamp", 9));
         state.import_game_files(vec![dir.join("downloads/lamp.ytd")]);
         imported(&mut state);

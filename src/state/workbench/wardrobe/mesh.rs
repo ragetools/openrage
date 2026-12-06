@@ -7,8 +7,8 @@
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 
 use or_interchange::Bone;
-use or_wardrobe::edit::Watch;
-use or_wardrobe::mesh::{self, Examination, Op};
+use or_wardrobe::ops::edit::Watch;
+use or_wardrobe::ops::mesh::{self, Examination, Op};
 use or_wardrobe::Ped;
 
 use super::Done;
@@ -278,7 +278,7 @@ mod tests {
     fn a_mirror_refused_for_want_of_the_skeleton_says_where_the_skeleton_comes_from() {
         let refusal = mirror_scene(&mut skinned_without_a_skeleton(), None)
             .expect_err("a skin with no skeleton is refused");
-        let refused = [or_wardrobe::mesh::Refusal {
+        let refused = [or_wardrobe::ops::mesh::Refusal {
             file: "models/jacket.drawables.src".into(),
             why: format!("jacket: {refusal}"),
             needs_skeleton: matches!(refusal, MirrorError::NeedsSkeleton),

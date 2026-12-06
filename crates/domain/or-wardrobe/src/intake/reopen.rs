@@ -16,13 +16,13 @@ use or_project::built::{unpack, BuiltError, BuiltKind};
 use or_project::{Container, Module, Output, OutputKind, Project, PROJECT_EXTENSION};
 
 use crate::build::alloc::allocate;
-use crate::edit::{Copying, Error as EditError, Source, Watch};
 use crate::intake::facts::{inspect, Depth};
 use crate::intake::import::{self, LeftOut};
 use crate::intake::{self, Scratch};
 use crate::model::names::{self, Ped};
 use crate::model::rules::{check, name_of, Severity};
 use crate::model::Wardrobe;
+use crate::ops::edit::{Copying, Error as EditError, Source, Watch};
 
 /// The folder of the project that holds the clothing content.
 pub const CLOTHING: &str = "clothing";

@@ -10,13 +10,13 @@ use std::process::ExitCode;
 use std::str::FromStr;
 
 use or_project::{ModuleKind, Plan, Project};
-use or_wardrobe::edit::{self, Edit, Watch};
 use or_wardrobe::intake::reopen::Options;
-use or_wardrobe::lock::PackLock;
 use or_wardrobe::model::audio::AudioIdSlot;
 use or_wardrobe::model::behaviour::Behaviour;
 use or_wardrobe::model::flags::Flag;
 use or_wardrobe::model::mask::RenderFlag;
+use or_wardrobe::ops::edit::{self, Edit, Watch};
+use or_wardrobe::ops::lock::PackLock;
 use or_wardrobe::{Depth, Ped, Skin, Slot};
 use serde_json::{json, Map, Value};
 
@@ -78,7 +78,7 @@ pub(crate) fn pack_of(params: &Map<String, Value>) -> Result<(String, PathBuf, P
     };
     let folder = or_wardrobe::module_folder_to_edit(&project.path, &project.container, module)
         .map_err(|e| format!("content `{}`: {e}", module.id))?;
-    let lock = or_wardrobe::lock::acquire(&folder).map_err(|e| e.to_string())?;
+    let lock = or_wardrobe::ops::lock::acquire(&folder).map_err(|e| e.to_string())?;
     Ok((module.id.clone(), folder, lock))
 }
 
@@ -294,7 +294,7 @@ pub(crate) fn set(params: &Map<String, Value>) -> Result<Value, String> {
 pub(crate) fn fix(params: &Map<String, Value>) -> Result<Value, String> {
     let (id, folder, _lock) = pack_of(params)?;
     let (report, revision) =
-        or_wardrobe::fix::all_safe(&folder, &Watch::default()).map_err(|e| e.to_string())?;
+        or_wardrobe::ops::fix::all_safe(&folder, &Watch::default()).map_err(|e| e.to_string())?;
     Ok(json!({
         "module": id,
         "changed": revision.is_some(),
@@ -552,7 +552,7 @@ mod tests {
     /// A clothing pack called `name` in `dir/name` holding one jacket, made as dropping its two files makes it.
     fn pack(dir: &Path, name: &str) {
         let folder = dir.join(name);
-        or_wardrobe::edit::create(&folder, name).unwrap();
+        or_wardrobe::ops::edit::create(&folder, name).unwrap();
         let drop = dir.join(format!("{name}-drop"));
         std::fs::create_dir_all(&drop).unwrap();
         let c = format!("mp_m_freemode_01_mp_m_{name}");
@@ -560,7 +560,7 @@ mod tests {
         let texture = or_source::sample::textures_of(name);
         std::fs::write(drop.join(format!("{c}^jbib_000_u.ydd")), model).unwrap();
         std::fs::write(drop.join(format!("{c}^jbib_diff_000_a_uni.ytd")), texture).unwrap();
-        or_wardrobe::edit::add_clothes(&folder, &[drop]).unwrap();
+        or_wardrobe::ops::edit::add_clothes(&folder, &[drop]).unwrap();
     }
 
     /// A project of the packs `alpha` and `beta` with one build that divides between them, because it is over its ceiling of files.

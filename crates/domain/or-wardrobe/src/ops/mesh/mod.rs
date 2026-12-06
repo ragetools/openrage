@@ -24,12 +24,12 @@ use or_source::asset::{OriginKind, Source};
 use or_source::models::{self, Dictionary, Extraction, Rules};
 use serde::Serialize;
 
-use crate::edit::{garment_mut, write_with_revision, Copying, Error, Revision, Watch};
 use crate::intake::facts::{is_source, stays_inside};
 use crate::intake::import::protected;
 use crate::intake::Scratch;
 use crate::model::names::{Component, Slot};
 use crate::model::Wardrobe;
+use crate::ops::edit::{garment_mut, write_with_revision, Copying, Error, Revision, Watch};
 
 pub(crate) mod embedded;
 mod materials;

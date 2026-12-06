@@ -7,9 +7,9 @@
 //! some unit, is not measured: the preview raises the ped by a tenth of it, as other tools draw it
 //! (`dress::METRES_PER_HEEL_UNIT`).
 
-use crate::edit::Error;
 use crate::model::names::{Component, Slot};
 use crate::model::{Expression, Garment};
+use crate::ops::edit::Error;
 
 /// The expression a heel is stated as, which is also the index of the modifier that holds its value.
 pub const EXPRESSION: u32 = 4;

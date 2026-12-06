@@ -20,10 +20,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::build::alloc::Allocation;
 use crate::build::metadata::{hashed, text_of};
-use crate::edit::Error;
 use crate::intake::import::LeftOut;
 use crate::model::names::{Component, Ped, Prop, Slot};
 use crate::model::{new_id, Wardrobe};
+use crate::ops::edit::Error;
 
 /// The most switches the game collects for one garment.
 pub const MOST_FOR_ONE_ASSET: usize = or_io::meta::typed::MOST_SWITCHES_FOR_ONE_ASSET;

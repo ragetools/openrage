@@ -854,7 +854,7 @@ fn add_clothing(path: &Path) -> Result<ExitCode, Failure> {
     let at = folder.join(&id);
     or_project::links::refuse_write(&project.container, path, &at.join(or_wardrobe::FILE))
         .map_err(|e| Run(e.to_string()))?;
-    or_wardrobe::edit::create(&at, &pack).map_err(|e| Run(e.to_string()))?;
+    or_wardrobe::ops::edit::create(&at, &pack).map_err(|e| Run(e.to_string()))?;
     edit_container(path, |container| {
         container.modules.push(Module::clothing(&id, &id));
         for build in &mut container.outputs {

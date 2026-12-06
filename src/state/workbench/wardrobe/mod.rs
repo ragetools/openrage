@@ -20,9 +20,9 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::{Instant, SystemTime};
 
 use or_project::{Container, Contribution, Module, ModuleKind};
-use or_wardrobe::edit::{self, Added, Linked, Removed, Revision, Watch};
-use or_wardrobe::lock::PackLock;
 use or_wardrobe::model::rules::name_of;
+use or_wardrobe::ops::edit::{self, Added, Linked, Removed, Revision, Watch};
+use or_wardrobe::ops::lock::PackLock;
 use or_wardrobe::{Allocation, Depth, Finding, Planned, Redo, Wardrobe};
 
 use crate::state::front_door::spoken;
@@ -125,7 +125,7 @@ pub(super) fn read_packs(container: &Container, folder: &Path) -> (Vec<Pack>, Ve
                 contribution.problems.push(e.to_string());
                 handed.push(contribution);
                 let last_good =
-                    or_wardrobe::backup::last_good(&at).map(|(version, held)| LastGood {
+                    or_wardrobe::ops::backup::last_good(&at).map(|(version, held)| LastGood {
                         label: version.label,
                         at: version.at,
                         garments: held.garments.len(),
@@ -426,7 +426,7 @@ impl WardrobeWork {
     }
 
     /// Watched external-editor folder bindings belonging to `garment`.
-    pub fn bindings_for_garment(&self, garment: &str) -> Vec<&or_wardrobe::slots::Binding> {
+    pub fn bindings_for_garment(&self, garment: &str) -> Vec<&or_wardrobe::ops::slots::Binding> {
         self.textures
             .bindings()
             .iter()

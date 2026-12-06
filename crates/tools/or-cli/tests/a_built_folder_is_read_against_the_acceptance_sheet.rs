@@ -291,7 +291,7 @@ fn a_clothing_pack_project(dir: &Path, name: &str) -> PathBuf {
     use or_project::{Container, Module, Output, OutputKind, Project};
 
     let pack = dir.join("pack");
-    or_wardrobe::edit::create(&pack, name).unwrap();
+    or_wardrobe::ops::edit::create(&pack, name).unwrap();
     let drop = dir.join("drop");
     std::fs::create_dir_all(&drop).unwrap();
     let c = format!("mp_m_freemode_01_mp_m_{name}");
@@ -305,7 +305,7 @@ fn a_clothing_pack_project(dir: &Path, name: &str) -> PathBuf {
         or_source::sample::textures_of("jacket"),
     )
     .unwrap();
-    or_wardrobe::edit::add_clothes(&pack, &[drop]).unwrap();
+    or_wardrobe::ops::edit::add_clothes(&pack, &[drop]).unwrap();
     let container = Container {
         modules: vec![Module::clothing("wardrobe", "pack")],
         outputs: vec![Output::of(

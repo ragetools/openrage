@@ -136,7 +136,7 @@ fn the_header_keeps_its_places_whatever_the_last_change_was_and_whatever_the_fil
     let id = id_at(&shell, 1);
     shell.state.edit_garment(
         id,
-        or_wardrobe::edit::Edit::Label(Some("Red jacket".into())),
+        or_wardrobe::ops::edit::Edit::Label(Some("Red jacket".into())),
     );
     shell.until("the name", |s| shows(s, "Red jacket") && idle(s));
     shell.settled_sized(SMALLEST);
@@ -184,9 +184,10 @@ fn a_filter_lets_go_of_the_garments_picked_that_it_hides_and_the_panel_counts_wh
     }
     for place in [1, 4] {
         let id = id_at(&shell, place);
-        shell
-            .state
-            .edit_garment(id.clone(), or_wardrobe::edit::Edit::AddTag("wool".into()));
+        shell.state.edit_garment(
+            id.clone(),
+            or_wardrobe::ops::edit::Edit::AddTag("wool".into()),
+        );
         shell.until("the tag", |s| {
             idle(s)
                 && read(s)

@@ -9,8 +9,8 @@ use std::process::ExitCode;
 
 use or_project::{ModuleKind, Project};
 use or_source::optimise::Scale;
-use or_wardrobe::edit::Watch;
-use or_wardrobe::lock::PackLock;
+use or_wardrobe::ops::edit::Watch;
+use or_wardrobe::ops::lock::PackLock;
 use serde_json::{json, Value};
 
 use crate::project::{parse, Failure};
@@ -45,7 +45,7 @@ pub(crate) fn packs(
             let folder =
                 or_wardrobe::module_folder_to_edit(&project.path, &project.container, module)
                     .map_err(|e| Run(format!("content `{}`: {e}", module.id)))?;
-            let lock = or_wardrobe::lock::acquire(&folder).map_err(|e| Run(e.to_string()))?;
+            let lock = or_wardrobe::ops::lock::acquire(&folder).map_err(|e| Run(e.to_string()))?;
             Ok((module.id.clone(), folder, lock))
         })
         .collect()
@@ -65,7 +65,7 @@ pub fn fix(args: &[String]) -> Result<ExitCode, Failure> {
     let (positional, flags) = parse(&rest, &["--module"])?;
     let mut documents = Vec::new();
     for (id, folder, _lock) in packs(&positional, &flags)? {
-        let (report, revision) = or_wardrobe::fix::all_safe(&folder, &Watch::default())
+        let (report, revision) = or_wardrobe::ops::fix::all_safe(&folder, &Watch::default())
             .map_err(|e| Run(format!("content `{id}`: {e}")))?;
         if json_out {
             documents
@@ -107,12 +107,12 @@ pub fn textures(args: &[String]) -> Result<ExitCode, Failure> {
     for (id, folder, _lock) in packs(&positional, &flags)? {
         let wardrobe = or_wardrobe::Wardrobe::read(&folder)
             .map_err(|e| Run(format!("content `{id}`: {e}")))?;
-        let mut options = or_wardrobe::textures::safe_options(&wardrobe);
+        let mut options = or_wardrobe::ops::textures::safe_options(&wardrobe);
         options.format &= !no_format;
         options.mips &= !no_mips;
         options.power_of_two &= !no_pow2;
         options.scale = scale;
-        let (report, revision) = or_wardrobe::textures::optimise(
+        let (report, revision) = or_wardrobe::ops::textures::optimise(
             &folder,
             garments.as_deref(),
             &options,

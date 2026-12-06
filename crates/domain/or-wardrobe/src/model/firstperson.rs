@@ -13,11 +13,11 @@ use or_io::meta::{FirstPersonAlternate, FirstPersonAlternateData};
 
 use crate::build::alloc::Allocation;
 use crate::build::metadata::hashed;
-use crate::edit::Error;
 use crate::intake::import::LeftOut;
 use crate::model::mask::{self, Property};
 use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
+use crate::ops::edit::Error;
 
 /// The data file type a manifest registers the file with.
 pub const FILE_TYPE: &str = "PED_FIRST_PERSON_ALTERNATE_DATA";

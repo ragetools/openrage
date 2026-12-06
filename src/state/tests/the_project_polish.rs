@@ -323,7 +323,7 @@ fn a_dropped_folder_that_holds_content_proposes_that_content_and_each_answer_doe
 
     // A folder that is a clothing pack: the same two answers, and the second links nothing.
     let pack = dir.path().join("a_pack");
-    or_wardrobe::edit::create(&pack, "pack").unwrap();
+    or_wardrobe::ops::edit::create(&pack, "pack").unwrap();
     state.handle_os_drop(vec![pack.clone()], DropTarget::Project);
     assert!(matches!(
         state.workbench.asking,

@@ -1,7 +1,7 @@
 //! What the Wardrobe says it did: a drop in a sentence, the lines of it for the Log, and the garments an edit moved.
 
-use or_wardrobe::edit::{Added, Moved};
 use or_wardrobe::intake::import::{LeftOut, STRAY_PICTURE};
+use or_wardrobe::ops::edit::{Added, Moved};
 use or_wardrobe::shop::ShopReport;
 
 use crate::state::front_door::counted;

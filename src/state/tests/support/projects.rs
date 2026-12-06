@@ -14,7 +14,7 @@ pub(crate) fn a_built_pack(root: &Path, kind: OutputKind) -> PathBuf {
     // ⚠ The project is a folder of its own: a build is refused into the project's folder or inside it.
     let dir = &root.join("source");
     let pack = dir.join("source_pack");
-    or_wardrobe::edit::create(&pack, "demo").unwrap();
+    or_wardrobe::ops::edit::create(&pack, "demo").unwrap();
     let drop = dir.join("drop");
     std::fs::create_dir_all(&drop).unwrap();
     let c = "mp_m_freemode_01_mp_m_demo";
@@ -25,7 +25,7 @@ pub(crate) fn a_built_pack(root: &Path, kind: OutputKind) -> PathBuf {
         std::fs::write(drop.join(ydd), or_source::sample::drawables_of(&tag)).unwrap();
         std::fs::write(drop.join(ytd), or_source::sample::textures_of(&tag)).unwrap();
     }
-    or_wardrobe::edit::add_clothes(&pack, &[drop]).unwrap();
+    or_wardrobe::ops::edit::add_clothes(&pack, &[drop]).unwrap();
     // A file a clothing pack does not read, registered under a type, which a reopened project keeps under `files/`.
     let extension = if kind == OutputKind::OivPackage {
         "oiv"

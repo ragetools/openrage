@@ -6,7 +6,7 @@ mod common;
 use std::path::Path;
 
 use common::{garment, put_bytes, ydd, ytd, JBIB};
-use or_wardrobe::edit::{apply, waive, Edit};
+use or_wardrobe::ops::edit::{apply, waive, Edit};
 use or_wardrobe::{build::freeze, plan, Depth, Ped, Planned, Wardrobe};
 
 /// A pack of three unpinned jackets, written to `folder`.

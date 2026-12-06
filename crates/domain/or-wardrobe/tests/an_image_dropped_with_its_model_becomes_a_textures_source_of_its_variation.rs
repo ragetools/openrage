@@ -12,7 +12,7 @@ use or_io::codec::texture::GrcTextureFormat;
 use or_io::decl::File;
 use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::PgDictionary;
-use or_wardrobe::edit::{add_clothes, undo};
+use or_wardrobe::ops::edit::{add_clothes, undo};
 use or_wardrobe::Wardrobe;
 
 const C: &str = "mp_m_freemode_01_mp_m_x";

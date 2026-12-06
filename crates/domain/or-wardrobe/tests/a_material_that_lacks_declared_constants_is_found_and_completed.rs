@@ -16,8 +16,8 @@ use or_io::gta5::shaders::shader_defs::{
 };
 use or_io::gta5::{GtaDrawable, PgDictionary};
 use or_test_support::{Corpus, TARGET_GEN8};
-use or_wardrobe::edit::{undo_revision, Watch};
-use or_wardrobe::mesh::{run_many, Op};
+use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::mesh::{run_many, Op};
 use or_wardrobe::{allocate, check, inspect, Depth, Ped, Wardrobe};
 
 /// The shader database belongs to the process, so a test that installs or clears it takes this first and keeps it to its end.

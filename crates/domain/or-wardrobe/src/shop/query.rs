@@ -13,13 +13,13 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::build::alloc::Allocation;
-use crate::edit::Error;
 use crate::intake::facts::{is_source, stays_inside, Facts};
 use crate::intake::follow::{follow, Led};
 use crate::intake::measure::{source_drawables, Drawable, Measure};
 use crate::model::names::{Ped, Slot};
 use crate::model::rules::{name_of, Finding};
 use crate::model::Wardrobe;
+use crate::ops::edit::Error;
 
 /// The terms a query reads, in the order a sentence about them lists them.
 pub const TERMS: &str = "tag, group, ped, slot, polys, lod, is, duplicate-of and problem";

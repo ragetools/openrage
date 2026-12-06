@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 
 use or_project::reference::{asset_id, holder, Reference};
 use or_project::{project_folder, relative_inside};
-use or_wardrobe::edit::Linked;
-use or_wardrobe::{replace, variations};
+use or_wardrobe::ops::edit::Linked;
+use or_wardrobe::{ops::replace, ops::variations};
 
 use super::wardrobe::{variation_letter, Change, Done};
 use super::{AssetRow, Kept, Missing, Question};
@@ -587,7 +587,7 @@ impl AppState {
                     Wanting::Locate {
                         what: Missing::Texture(variation, named),
                         ..
-                    } => or_wardrobe::edit::locate_texture_to(
+                    } => or_wardrobe::ops::edit::locate_texture_to(
                         &folder, &id, *variation, named, &reference,
                     ),
                     _ => return Done::said(Err(tr!("There is nothing to point at that").into())),
@@ -610,8 +610,8 @@ impl AppState {
         self.wardrobe_job(
             tr!("Linking a cloth"),
             &module,
-            Box::new(
-                move || match or_wardrobe::edit::link_cloth_to(&folder, &id, &reference) {
+            Box::new(move || {
+                match or_wardrobe::ops::edit::link_cloth_to(&folder, &id, &reference) {
                     Ok(linked) => linked_said(
                         tr!(
                             "Linked the cloth {shown} to {name}",
@@ -621,8 +621,8 @@ impl AppState {
                         linked,
                     ),
                     Err(why) => Done::said(Err(why.to_string())),
-                },
-            ),
+                }
+            }),
         );
     }
 }

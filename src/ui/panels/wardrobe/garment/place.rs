@@ -2,7 +2,7 @@
 //!
 //! The ped and the slot are choices that a pick of several garments uses as well, so each is a function of its own.
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::{Garment, Ped, Skin, Slot};
 
 use super::{heading, Asked};

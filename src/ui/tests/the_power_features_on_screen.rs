@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::shop::query::SavedQuery;
 
 use crate::platform::file_dialogs;

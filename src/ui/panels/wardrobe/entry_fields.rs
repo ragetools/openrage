@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::shop::shop_edit::{self, Field, Forced};
 use or_wardrobe::{Component, Garment, Slot};
 

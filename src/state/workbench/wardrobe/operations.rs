@@ -7,8 +7,10 @@
 
 use std::path::{Path, PathBuf};
 
-use or_wardrobe::edit::{self, Edit, Toward};
-use or_wardrobe::{build::export, duplicate, intake::package, replace, variations, Ped, Slot};
+use or_wardrobe::ops::edit::{self, Edit, Toward};
+use or_wardrobe::{
+    build::export, intake::package, ops::duplicate, ops::replace, ops::variations, Ped, Slot,
+};
 
 use super::{variation_letter, Done};
 use crate::state::front_door::counted;

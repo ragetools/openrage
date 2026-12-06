@@ -1,14 +1,17 @@
 //! The Wardrobe engine: a clothing pack for the freemode peds as a model, and everything a build of it needs, with no UI.
 //!
-//! [`model`] is the pack as a person edits it, [`resolve`](intake::resolve) reads the names of files into it and [`edit`] is
-//! every change a screen makes to it, with [`replace`], [`duplicate`] and [`variations`] making the changes that
-//! put files in place and [`export`](build::export) writing them out, and [`fix`] and [`textures`] mending a whole pack at once, the first by the steps
-//! of Fix all safe and the second by making its textures lighter, each as one change that can be taken back;
-//! [`alloc`](build::alloc) gives each garment its place among the drawables of its slot; [`rules`](model::rules) says what is
-//! wrong, as data with codes, severities and waivers; [`metadata`](build::metadata) writes the `.ymt` and the shop
-//! metadata the places imply; [`plan`](build::plan) hands all of it to the plan of a build as a
-//! [`or_project::Contribution`]; [`verify`](build::verify) reads a build back; [`search`](shop::search) says what a garment is found by; and
-//! [`import`](intake::import) makes a pack of an existing resource's files. `openrage-cli wardrobe` runs it without the editor.
+//! [`model`] is the pack as a person edits it, [`resolve`](intake::resolve) reads the names of files into it
+//! and [`edit`](ops::edit) is every change a screen makes to it, with [`replace`](ops::replace),
+//! [`duplicate`](ops::duplicate) and [`variations`](ops::variations) making the changes that put files in place
+//! and [`export`](build::export) writing them out, and [`fix`](ops::fix) and [`textures`](ops::textures) mending
+//! a whole pack at once, the first by the steps of Fix all safe and the second by making its textures lighter,
+//! each as one change that can be taken back; [`alloc`](build::alloc) gives each garment its place among the
+//! drawables of its slot; [`rules`](model::rules) says what is wrong, as data with codes, severities and
+//! waivers; [`metadata`](build::metadata) writes the `.ymt` and the shop metadata the places imply;
+//! [`plan`](build::plan) hands all of it to the plan of a build as a [`or_project::Contribution`];
+//! [`verify`](build::verify) reads a build back; [`search`](shop::search) says what a garment is found by; and
+//! [`import`](intake::import) makes a pack of an existing resource's files. `openrage-cli wardrobe` runs it
+//! without the editor.
 //!
 //! ⚠ **Nothing here says a pack loads in game.** A build says that every file it wrote reloads
 //! through the readers, which is all that can be measured without running GTA V.
@@ -18,12 +21,6 @@ pub mod intake;
 pub mod model;
 pub mod ops;
 pub mod shop;
-
-pub(crate) use ops::repair;
-pub use ops::{
-    backup, budget, bulk, duplicate, edit, fix, lock, maps, mesh, redo, replace, slots, textures,
-    variations,
-};
 
 pub use build::alloc::{allocate, places_of, Allocation, Placed, Refused, MAX_PARTS, MAX_POSITION};
 pub use build::plan::{
@@ -40,4 +37,4 @@ pub use model::settings::Replace;
 pub use model::{
     Carried, Expression, Garment, Meta, Shop, ShopEntry, Stated, Variation, Waiver, Wardrobe, FILE,
 };
-pub use redo::{purge_held, redo, Redo};
+pub use ops::redo::{purge_held, redo, Redo};

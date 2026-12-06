@@ -6,13 +6,13 @@
 use or_io::meta::{CCreatureMetaData, CPedVariationInfo};
 
 use crate::build::metadata::hashed;
-use crate::edit::Error;
 use crate::model::audio::{self, AudioIdSlot};
 use crate::model::flags::{self, Flag};
 use crate::model::hair;
 use crate::model::mask::{self, Property, RenderFlag};
 use crate::model::names::Slot;
 use crate::model::Garment;
+use crate::ops::edit::Error;
 
 /// One change of behaviour.
 #[derive(Debug, Clone, PartialEq)]

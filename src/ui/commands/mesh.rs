@@ -1,6 +1,6 @@
 //! The commands of the mesh doctor: look at a garment's models, give them levels of detail, mend their rig, clean their weights and turn left and right over.
 
-use or_wardrobe::mesh::Op;
+use or_wardrobe::ops::mesh::Op;
 
 use super::table::{none_if, Action, Spec, BASE};
 use super::wardrobe::{a_garment_to_change, selected_id, the_garment};

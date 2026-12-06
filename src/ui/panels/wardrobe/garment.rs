@@ -5,7 +5,7 @@ mod tags;
 mod textures;
 mod trouble;
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::{shop, Garment, Ped};
 
 use super::behaviour;

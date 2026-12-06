@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::shop::query::{Query, Subject};
 use or_wardrobe::{shop::search, Garment, Ped, Slot, MAX_POSITION};
 
@@ -112,7 +112,7 @@ pub(super) struct Asked {
     /// The garment to copy to the other ped.
     pub duplicate: Option<(String, Ped)>,
     /// The garment to swap places with its neighbour, and which one.
-    pub moved: Option<(String, or_wardrobe::edit::Toward)>,
+    pub moved: Option<(String, or_wardrobe::ops::edit::Toward)>,
     /// What the menu of garments picked together asked for.
     pub group: Option<(Vec<String>, GroupAsk)>,
     /// What to put on the clipboard, and how a sentence says what it is.

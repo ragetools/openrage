@@ -1,6 +1,6 @@
 //! The third picture of A/B: the ped wearing the pack as its previous kept version stated it.
 
-use or_wardrobe::backup;
+use or_wardrobe::ops::backup;
 
 use crate::state::AppState;
 

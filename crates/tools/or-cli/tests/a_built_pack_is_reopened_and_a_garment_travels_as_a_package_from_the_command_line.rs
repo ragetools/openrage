@@ -22,7 +22,7 @@ fn text(path: &Path) -> &str {
 /// A project whose one clothing content holds the two jackets of a folder dropped on it, and which builds a singleplayer DLC.
 fn project(dir: &Path, name: &str) -> PathBuf {
     let pack = dir.join("pack");
-    or_wardrobe::edit::create(&pack, name).unwrap();
+    or_wardrobe::ops::edit::create(&pack, name).unwrap();
     let drop = dir.join("drop");
     std::fs::create_dir_all(&drop).unwrap();
     let c = format!("mp_m_freemode_01_mp_m_{name}");
@@ -39,7 +39,7 @@ fn project(dir: &Path, name: &str) -> PathBuf {
         )
         .unwrap();
     }
-    or_wardrobe::edit::add_clothes(&pack, &[drop]).unwrap();
+    or_wardrobe::ops::edit::add_clothes(&pack, &[drop]).unwrap();
     let container = Container {
         modules: vec![Module::clothing("wardrobe", "pack")],
         outputs: vec![Output::of(

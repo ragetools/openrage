@@ -18,8 +18,8 @@ use or_project::content::facts::{
     files_read, forget_under, remember_from, remembered_count, remembered_under,
 };
 
-use crate::backup::{make_private, private_dir};
-use crate::lock::held_elsewhere;
+use crate::ops::backup::{make_private, private_dir};
+use crate::ops::lock::held_elsewhere;
 
 const FILE: &str = "files.json";
 

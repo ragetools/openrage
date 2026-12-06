@@ -144,7 +144,7 @@ fn a_clothing_project(dir: &Path) -> (AppState, PathBuf) {
         write(&path, &body);
         dropped.push(path);
     }
-    or_wardrobe::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
+    or_wardrobe::ops::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
     let mut state = AppState::from_prefs(Prefs::default());
     state.documents.clear();
     state.active_document = None;

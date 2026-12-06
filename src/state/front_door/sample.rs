@@ -144,7 +144,7 @@ impl AppState {
                 .parent()
                 .map(|p| p.join("clothing"))
                 .ok_or(tr!("the sample has no folder"))?;
-            or_wardrobe::edit::add_clothes(&pack, &dropped).map_err(|e| e.to_string())?;
+            or_wardrobe::ops::edit::add_clothes(&pack, &dropped).map_err(|e| e.to_string())?;
             Ok::<(), String>(())
         })();
         let _ = std::fs::remove_dir_all(&scratch);

@@ -6,8 +6,8 @@ mod common;
 use std::path::Path;
 
 use common::{garment, ydd, ytd, JBIB};
-use or_wardrobe::edit::{add_clothes, undo};
 use or_wardrobe::model::dummies;
+use or_wardrobe::ops::edit::{add_clothes, undo};
 use or_wardrobe::{allocate, Garment, Ped, Wardrobe};
 
 const C: &str = "mp_m_freemode_01_mp_m_x";
@@ -224,7 +224,7 @@ fn a_drop_takes_a_dummys_place_when_the_pack_says_so_and_undo_puts_the_dummy_bac
 #[test]
 fn a_drop_that_replaces_a_dummy_keeps_the_ids_its_shop_metadata_states() {
     use common::demo::{self, M};
-    use or_wardrobe::edit;
+    use or_wardrobe::ops::edit;
 
     let dir = tempfile::tempdir().unwrap();
     let module = dir.path().join("clothing");
@@ -284,7 +284,7 @@ fn a_drop_to_a_pack_that_does_not_replace_dummies_takes_the_lowest_free_place_an
 #[test]
 fn a_pack_that_leaves_dummies_does_it_for_every_removal_and_putting_the_garment_back_lets_the_dummy_go(
 ) {
-    use or_wardrobe::edit::{apply, put_back, take_out, Edit};
+    use or_wardrobe::ops::edit::{apply, put_back, take_out, Edit};
 
     let mut w = Wardrobe::new("x");
     w.rules.dummies.leave_on_delete = true;

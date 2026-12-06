@@ -7,7 +7,7 @@ use std::path::Path;
 
 use common::{garment, JBIB};
 use or_project::{diff, Item};
-use or_wardrobe::edit::{reorder, Toward};
+use or_wardrobe::ops::edit::{reorder, Toward};
 use or_wardrobe::{allocate, inspect, plan, Depth, Ped, Wardrobe};
 
 fn name(n: u32) -> String {

@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use or_project::Project;
-use or_wardrobe::edit::Edit;
 use or_wardrobe::model::rules::name_of;
-use or_wardrobe::{bulk, shop::review, Depth, Wardrobe};
+use or_wardrobe::ops::edit::Edit;
+use or_wardrobe::{ops::bulk, shop::review, Depth, Wardrobe};
 use serde_json::{json, Map, Value};
 
 use crate::project::{parse, Failure};
@@ -191,7 +191,7 @@ pub fn review_of(args: &[String]) -> Result<ExitCode, Failure> {
     };
     let folder = folder_of(&project, id)?;
     if on.contains(&"--list") {
-        for version in or_wardrobe::backup::versions(&folder) {
+        for version in or_wardrobe::ops::backup::versions(&folder) {
             println!("{}  {}", version.n, version.label);
         }
         return Ok(ExitCode::SUCCESS);

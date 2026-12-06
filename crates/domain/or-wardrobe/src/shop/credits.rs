@@ -10,11 +10,11 @@ use std::path::{Path, PathBuf};
 
 use or_source::asset::{set_credit, Credit, Source};
 
-use crate::edit::Error;
 use crate::intake::facts::{is_source, stays_inside};
 use crate::intake::follow::{follow, Led};
 use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
+use crate::ops::edit::Error;
 
 /// The file a build writes the credits to, at the root of the resource.
 pub const FILE: &str = "credits.md";

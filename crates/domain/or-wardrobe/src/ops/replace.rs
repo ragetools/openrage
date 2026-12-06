@@ -10,9 +10,9 @@ use std::path::Path;
 
 use or_project::reference::Reference;
 
-use crate::edit::{garment_mut, Copying, Error, Revision};
 use crate::intake::{self, Scratch};
 use crate::model::Wardrobe;
+use crate::ops::edit::{garment_mut, Copying, Error, Revision};
 
 /// Name the copy `copying` made as the file of garment `id`, through `name`, and write the pack.
 fn pointed_at(

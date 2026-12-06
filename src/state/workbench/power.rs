@@ -7,8 +7,8 @@
 use std::path::PathBuf;
 
 use or_source::asset::Credit;
-use or_wardrobe::bulk::{dry_run, DryRun};
-use or_wardrobe::edit::{self, Edit};
+use or_wardrobe::ops::bulk::{dry_run, DryRun};
+use or_wardrobe::ops::edit::{self, Edit};
 use or_wardrobe::shop::credits::Stated;
 use or_wardrobe::shop::query;
 use or_wardrobe::shop::review::{between, Review};

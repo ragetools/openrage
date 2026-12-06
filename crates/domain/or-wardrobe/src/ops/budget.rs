@@ -12,9 +12,9 @@ use std::path::Path;
 use or_source::budget::{self, Change, Ladder, Measured, Options};
 use serde::Serialize;
 
-use crate::edit::{write_with_revision, Copying, Error, Revision, Watch};
 use crate::model::Wardrobe;
-use crate::textures::{garments_naming_texture, join, over_sources, Left};
+use crate::ops::edit::{write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::textures::{garments_naming_texture, join, over_sources, Left};
 
 /// One texture a plan changes: its ladder cut to what it is and what it would be.
 #[derive(Debug, Clone, PartialEq, Serialize)]

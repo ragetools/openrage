@@ -6,12 +6,12 @@
 
 use std::ops::RangeInclusive;
 
-use or_wardrobe::edit::Edit;
 use or_wardrobe::model::alternate::{AlternateSet, Asset};
 use or_wardrobe::model::audio::{self, AudioIdSlot};
 use or_wardrobe::model::behaviour::Behaviour;
 use or_wardrobe::model::flags::{self, Flag};
 use or_wardrobe::model::mask::{self, Property, RenderFlag};
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::{model::hair, model::heels, Component, Garment, Ped, Slot, Wardrobe};
 
 use super::garment::heading;

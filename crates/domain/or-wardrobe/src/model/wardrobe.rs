@@ -385,7 +385,7 @@ impl Wardrobe {
         Ok(found)
     }
 
-    /// Write the file into `folder`, replacing the one there, and keep what was written as a version ([`crate::backup`]).
+    /// Write the file into `folder`, replacing the one there, and keep what was written as a version ([`crate::ops::backup`]).
     pub fn write(&self, folder: &Path) -> Result<(), Error> {
         let path = folder.join(FILE);
         let shown = path.display().to_string();
@@ -397,7 +397,7 @@ impl Wardrobe {
         })?;
         // ⚠ A pack that is made has no earlier version to keep, and makes no private folder until the first change after it.
         if before.is_some() {
-            crate::backup::keep(folder, before.as_deref(), self, &text);
+            crate::ops::backup::keep(folder, before.as_deref(), self, &text);
         }
         Ok(())
     }

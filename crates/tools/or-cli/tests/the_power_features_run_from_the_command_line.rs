@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use or_project::{Container, Module, Output, OutputKind, Project};
-use or_wardrobe::edit::{update, Edit};
+use or_wardrobe::ops::edit::{update, Edit};
 use or_wardrobe::Wardrobe;
 
 fn wardrobe(args: &[&str]) -> ExitCode {
@@ -22,7 +22,7 @@ fn text(path: &Path) -> &str {
 /// A project whose one clothing content holds the three jackets of a folder dropped on it, the first two tagged `wool`.
 fn project(dir: &Path) -> PathBuf {
     let pack = dir.join("pack");
-    or_wardrobe::edit::create(&pack, "demo").unwrap();
+    or_wardrobe::ops::edit::create(&pack, "demo").unwrap();
     let drop = dir.join("drop");
     std::fs::create_dir_all(&drop).unwrap();
     let c = "mp_m_freemode_01_mp_m_demo";
@@ -39,7 +39,7 @@ fn project(dir: &Path) -> PathBuf {
         )
         .unwrap();
     }
-    or_wardrobe::edit::add_clothes(&pack, &[drop]).unwrap();
+    or_wardrobe::ops::edit::add_clothes(&pack, &[drop]).unwrap();
     let ids: Vec<String> = Wardrobe::read(&pack)
         .unwrap()
         .garments
@@ -48,7 +48,7 @@ fn project(dir: &Path) -> PathBuf {
         .collect();
     for id in &ids[..2] {
         update(&pack, |w| {
-            or_wardrobe::edit::apply(w, id, Edit::AddTag("wool".into()))
+            or_wardrobe::ops::edit::apply(w, id, Edit::AddTag("wool".into()))
         })
         .unwrap();
     }
@@ -123,7 +123,7 @@ fn a_bulk_edit_is_a_dry_run_until_it_is_applied_and_then_one_step() {
         ExitCode::SUCCESS
     );
     // The review sees it: the oldest version against the pack as it is.
-    let oldest = or_wardrobe::backup::versions(&pack)[0].n.to_string();
+    let oldest = or_wardrobe::ops::backup::versions(&pack)[0].n.to_string();
     assert_eq!(
         wardrobe(&["review", text(&path), "--list"]),
         ExitCode::SUCCESS

@@ -15,10 +15,10 @@ use or_source::maps::{companion, Kind};
 use or_source::textures::{self, ColourSpace, Encode, Entry, DIR, RULES};
 use serde::{Deserialize, Serialize};
 
-use crate::backup::{make_private, private_dir};
-use crate::edit::Error;
 use crate::intake::facts::{source_kind, stays_inside};
 use crate::model::Wardrobe;
+use crate::ops::backup::{make_private, private_dir};
+use crate::ops::edit::Error;
 
 const FILE: &str = "slots.json";
 

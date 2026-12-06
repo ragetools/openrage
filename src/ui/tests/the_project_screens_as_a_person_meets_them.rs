@@ -88,7 +88,7 @@ fn a_pack_shell(dir: &Path) -> Shell {
             &texture,
         ));
     }
-    or_wardrobe::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
+    or_wardrobe::ops::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
     let mut shell = Shell::new(ThemeChoice::Dark);
     shell.state.load_project_from(file);
     shell.state.active_workspace = Workspace::Project;

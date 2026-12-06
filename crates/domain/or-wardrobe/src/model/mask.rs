@@ -5,9 +5,9 @@
 //! is, and the `u` form otherwise. So a garment's skin and its mask state one fact twice, and
 //! [`default_for`] is the mask a garment that states none gets.
 
-use crate::edit::Error;
 use crate::model::names::{Skin, Slot};
 use crate::model::Garment;
+use crate::ops::edit::Error;
 
 macro_rules! bits {
     ($(#[$doc:meta])* $enum:ident { $($variant:ident = $bit:literal, $name:literal, $label:literal;)* }) => {

@@ -9,9 +9,9 @@
 //! name the engine gives them in [`Flag::name`] and are shown as a number, and an unknown bit
 //! survives every edit.
 
-use crate::edit::Error;
 use crate::model::names::Slot;
 use crate::model::Garment;
+use crate::ops::edit::Error;
 
 macro_rules! flags {
     ($($variant:ident = $bit:literal, $name:literal, $label:literal, $hint:literal;)*) => {

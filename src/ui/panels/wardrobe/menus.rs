@@ -1,7 +1,7 @@
 //! The menus of the list: one for a garment on its own, and one for garments picked together, which a heading's is as well.
 
-use or_wardrobe::edit::Toward;
 use or_wardrobe::model::rules::name_of;
+use or_wardrobe::ops::edit::Toward;
 use or_wardrobe::{shop::search, Garment, Ped, Slot};
 
 use super::list::{Asked, Frame, GroupAsk, PlaceAsk};

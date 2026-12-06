@@ -10,8 +10,8 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 use or_project::container::is_name;
 use or_project::BuiltError;
-use or_wardrobe::edit::{Error as EditError, Watch};
 use or_wardrobe::intake::reopen::{Error, Options, Reopened};
+use or_wardrobe::ops::edit::{Error as EditError, Watch};
 use or_wardrobe::{intake::gctproject, intake::reopen};
 
 use super::Question;

@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use common::{ydd, ytd};
-use or_wardrobe::edit::{add_clothes, undo};
+use or_wardrobe::ops::edit::{add_clothes, undo};
 use or_wardrobe::Wardrobe;
 
 mod common;

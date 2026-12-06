@@ -13,8 +13,8 @@ use std::path::Path;
 use or_project::OutputKind;
 use zip::ZipArchive;
 
-use crate::edit::Watch;
 use crate::intake::reopen::{Door, Error, Options, Reopened};
+use crate::ops::edit::Watch;
 
 /// What every byte of the file is XORed with.
 pub const XOR: u8 = 0x2B;

@@ -21,10 +21,10 @@ use or_source::asset::Source;
 use or_source::textures::{self, Extraction};
 
 use super::{join, levels_of, load, models_of, source_of, ModelReport, Op, Refusal, Report};
-use crate::edit::{garment_mut, write_with_revision, Copying, Error, Revision, Watch};
 use crate::intake::facts::is_source;
 use crate::intake::Scratch;
 use crate::model::Wardrobe;
+use crate::ops::edit::{garment_mut, write_with_revision, Copying, Error, Revision, Watch};
 
 /// The most of a texture a crop may keep: a crop of more is not worth the picture it asks a person to take on trust.
 pub const MOST_KEPT: f32 = 0.5;

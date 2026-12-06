@@ -9,9 +9,9 @@
 //! changed as one step of Undo.
 
 use crate::build::alloc::{allocate, Allocation, Placed};
-use crate::edit::Error;
 use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
+use crate::ops::edit::Error;
 
 /// The label a dummy made here carries, so the list shows what it is.
 pub const LABEL: &str = "Dummy";

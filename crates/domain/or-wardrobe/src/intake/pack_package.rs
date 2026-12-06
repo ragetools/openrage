@@ -13,11 +13,11 @@ use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, DateTime, ZipArchive, ZipWriter};
 
-use crate::edit::{Copying, Error};
 use crate::intake::facts::{named_paths, stays_inside};
 use crate::intake::package::gather;
 use crate::intake::Scratch;
 use crate::model::{Wardrobe, FILE};
+use crate::ops::edit::{Copying, Error};
 
 /// The extension of the file.
 pub const EXTENSION: &str = "openrage-pack";

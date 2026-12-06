@@ -10,10 +10,10 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::backup::{make_private, private_dir};
-use crate::edit::{files_of, Copying, Error};
 use crate::intake::facts::stays_inside;
 use crate::model::Wardrobe;
+use crate::ops::backup::{make_private, private_dir};
+use crate::ops::edit::{files_of, Copying, Error};
 
 const HELD: &str = "held";
 

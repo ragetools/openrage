@@ -9,7 +9,7 @@ mod common;
 use common::{garment, FEET, JBIB};
 use or_io::decl::File;
 use or_io::meta::{CCreatureMetaData, CPedVariationInfo};
-use or_wardrobe::edit::{apply, Edit};
+use or_wardrobe::ops::edit::{apply, Edit};
 use or_wardrobe::shop::dress::{dress, BaseOutfit, Choice, Wear, METRES_PER_HEEL_UNIT};
 use or_wardrobe::{inspect, model::heels, plan, Component, Depth, Ped, Wardrobe};
 

@@ -2,7 +2,7 @@
 //!
 //! ⚠ Thin by design: `or-wardrobe::slots` binds and delivers, `state.workbench.wardrobe.textures` watches the folders, and this asks.
 
-use or_wardrobe::slots::{Binding, MapSlot};
+use or_wardrobe::ops::slots::{Binding, MapSlot};
 use or_wardrobe::Garment;
 
 use crate::state::workbench::WardrobeWork;
