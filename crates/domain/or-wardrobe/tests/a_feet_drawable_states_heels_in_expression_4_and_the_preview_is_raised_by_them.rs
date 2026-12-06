@@ -9,8 +9,8 @@ mod common;
 use common::{garment, FEET, JBIB};
 use or_io::decl::File;
 use or_io::meta::{CCreatureMetaData, CPedVariationInfo};
-use or_wardrobe::dress::{dress, BaseOutfit, Choice, Wear, METRES_PER_HEEL_UNIT};
 use or_wardrobe::edit::{apply, Edit};
+use or_wardrobe::shop::dress::{dress, BaseOutfit, Choice, Wear, METRES_PER_HEEL_UNIT};
 use or_wardrobe::{heels, inspect, plan, Component, Depth, Ped, Wardrobe};
 
 const WHAT: &str = "a_feet_drawable_states_heels_in_expression_4_and_the_preview_is_raised_by_them";

@@ -8,8 +8,8 @@ use std::path::Path;
 
 use or_renderer::LineVertex;
 use or_wardrobe::alternate::Asset;
-use or_wardrobe::dress::Sets;
 use or_wardrobe::edit::Edit;
+use or_wardrobe::shop::dress::Sets;
 use or_wardrobe::Ped;
 
 use crate::state::tests::support::dressed_ped::{
@@ -234,7 +234,7 @@ fn a_ped_that_wears_heels_stands_on_a_floor_at_the_height_they_raise_it_to() {
     );
 
     f.state.edit_garment(shoes.clone(), Edit::Heels(Some(1.5)));
-    let lift = 1.5 * or_wardrobe::dress::METRES_PER_HEEL_UNIT;
+    let lift = 1.5 * or_wardrobe::shop::dress::METRES_PER_HEEL_UNIT;
     until_noted(&mut f.state, "the heels in the preview", |s| {
         s.workbench.wardrobe.dressed.lift == lift
     });

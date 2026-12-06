@@ -2,7 +2,7 @@
 //!
 //! `tag:wool slot:jbib polys>5000 -lod:missing` selects the garments that carry the tag, sit in the slot, draw more than 5000
 //! triangles at their high level of detail and do have a medium and a low one. A word with no key is a name searched for, its
-//! letters in order in one of the words [`crate::search::terms`] gives. Terms are ANDed, and a `-` in front of one turns it round.
+//! letters in order in one of the words [`crate::shop::search::terms`] gives. Terms are ANDed, and a `-` in front of one turns it round.
 //! A saved query is its text in `wardrobe.json`, so it follows the pack through Undo, History and Git, and it is read again each
 //! time it is asked, so what it selects is what the pack states now.
 
@@ -392,7 +392,7 @@ impl Query {
         if self.words.is_empty() && self.not_words.is_empty() {
             return true;
         }
-        let mut terms = crate::search::terms(subject.wardrobe, subject.allocation, index);
+        let mut terms = crate::shop::search::terms(subject.wardrobe, subject.allocation, index);
         if let Some(more) = subject.more_terms {
             terms.extend(more(index));
         }

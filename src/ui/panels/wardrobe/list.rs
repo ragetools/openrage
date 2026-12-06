@@ -4,8 +4,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use or_wardrobe::edit::Edit;
-use or_wardrobe::query::{Query, Subject};
-use or_wardrobe::{search, Garment, Ped, Slot, MAX_POSITION};
+use or_wardrobe::shop::query::{Query, Subject};
+use or_wardrobe::{shop::search, Garment, Ped, Slot, MAX_POSITION};
 
 use super::rows::rows;
 use super::words::{distinct_parts, ped_words, slot_order, slot_words};

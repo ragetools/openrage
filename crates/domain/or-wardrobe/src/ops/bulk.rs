@@ -7,12 +7,12 @@
 
 use std::path::Path;
 
-use crate::changes::garment_lines;
 use crate::edit::{apply, apply_all, revise, Edit, Error, Revision};
 use crate::facts::inspect;
 use crate::model::Wardrobe;
-use crate::query::Query;
 use crate::rules::name_of;
+use crate::shop::changes::garment_lines;
+use crate::shop::query::Query;
 use crate::Depth;
 
 /// One garment a bulk edit changes, and how.
@@ -117,7 +117,7 @@ pub fn ids_of(folder: &Path, text: &str) -> Result<Vec<String>, Error> {
     let wardrobe = Wardrobe::read(folder)?;
     let facts = inspect(folder, &wardrobe, Depth::Measure);
     let planned = crate::plan::plan(&wardrobe, &facts, "wardrobe", folder);
-    let subject = crate::query::Subject::new(
+    let subject = crate::shop::query::Subject::new(
         &wardrobe,
         &planned.allocation,
         &planned.findings,

@@ -44,9 +44,9 @@ pub struct Wardrobe {
     pub alternates: Vec<crate::alternate::AlternateSet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub waivers: Vec<Waiver>,
-    /// The queries the pack keeps by name, which the list offers as smart groups ([`crate::query`]).
+    /// The queries the pack keeps by name, which the list offers as smart groups ([`crate::shop::query`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub queries: Vec<crate::query::SavedQuery>,
+    pub queries: Vec<crate::shop::query::SavedQuery>,
     /// How the shop metadata is written; the default is OpenRage's.
     #[serde(default, skip_serializing_if = "Shop::is_default")]
     pub shop: Shop,

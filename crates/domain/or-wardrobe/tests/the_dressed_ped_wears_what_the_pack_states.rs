@@ -8,7 +8,7 @@ mod common;
 use common::{garment, FEET, JBIB, LOWR, P_HEAD};
 use or_io::decl::File;
 use or_io::meta::CPedVariationInfo;
-use or_wardrobe::dress::{dress, BaseOutfit, By, Choice, Dressing, Tone, Wear};
+use or_wardrobe::shop::dress::{dress, BaseOutfit, By, Choice, Dressing, Tone, Wear};
 use or_wardrobe::{Component, Ped, Wardrobe};
 
 const WHAT: &str = "the_dressed_ped_wears_what_the_pack_states";

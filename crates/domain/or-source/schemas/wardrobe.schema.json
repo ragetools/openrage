@@ -888,7 +888,7 @@
       "type": "string"
     },
     "queries": {
-      "description": "The queries the pack keeps by name, which the list offers as smart groups ([`crate::query`]).",
+      "description": "The queries the pack keeps by name, which the list offers as smart groups ([`crate::shop::query`]).",
       "items": {
         "$ref": "#/$defs/SavedQuery"
       },

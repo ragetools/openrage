@@ -2,7 +2,7 @@
 
 use glam::Mat4;
 use or_renderer::ShadingMode;
-use or_wardrobe::dress::BaseEdit;
+use or_wardrobe::shop::dress::BaseEdit;
 use or_wardrobe::{Component, Ped};
 
 use super::scene::{Counts, DressedScene};

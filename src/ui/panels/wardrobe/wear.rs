@@ -1,9 +1,9 @@
 //! The first two rows of the dressed ped's tools: who wears what (the ped, its skin, the outfit, the heels) and which version of the pack is shown.
 //!
-//! ⚠ **Thin by design.** What is worn is `or_wardrobe::dress`'s and the choices are `Dressed`'s; this lays them out in rows that keep
+//! ⚠ **Thin by design.** What is worn is `or_wardrobe::shop::dress`'s and the choices are `Dressed`'s; this lays them out in rows that keep
 //! their places, and hands what was asked for back to the state.
 
-use or_wardrobe::dress::Tone;
+use or_wardrobe::shop::dress::Tone;
 use or_wardrobe::Ped;
 
 use super::kit::{combo_with, framed, menu, segments, tip, Part};

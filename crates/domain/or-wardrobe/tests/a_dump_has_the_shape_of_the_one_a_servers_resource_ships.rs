@@ -11,8 +11,8 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use common::{garment, put_bytes, ydd, ytd, JBIB, LOWR, P_HEAD};
-use or_wardrobe::dump::{dump, Dump};
 use or_wardrobe::import::{import, Options};
+use or_wardrobe::shop::dump::{dump, Dump};
 use or_wardrobe::{allocate, inspect, plan, Depth, Garment, Ped, Wardrobe};
 use serde_json::Value;
 

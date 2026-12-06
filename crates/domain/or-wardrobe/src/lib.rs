@@ -7,7 +7,7 @@
 //! [`alloc`] gives each garment its place among the drawables of its slot; [`rules`] says what is
 //! wrong, as data with codes, severities and waivers; [`metadata`] writes the `.ymt` and the shop
 //! metadata the places imply; [`plan`] hands all of it to the plan of a build as a
-//! [`or_project::Contribution`]; [`verify`] reads a build back; [`search`] says what a garment is found by; and
+//! [`or_project::Contribution`]; [`verify`] reads a build back; [`search`](shop::search) says what a garment is found by; and
 //! [`import`] makes a pack of an existing resource's files. `openrage-cli wardrobe` runs it without the editor.
 //!
 //! ⚠ **Nothing here says a pack loads in game.** A build says that every file it wrote reloads
@@ -36,7 +36,6 @@ pub use ops::{
     backup, budget, bulk, duplicate, edit, fix, lock, maps, mesh, redo, replace, slots, textures,
     variations,
 };
-pub use shop::{changes, credits, dress, dump, query, review, search, shop_edit};
 
 pub use adopt::Clothing;
 pub use alloc::{allocate, places_of, Allocation, Placed, Refused, MAX_PARTS, MAX_POSITION};

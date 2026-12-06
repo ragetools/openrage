@@ -61,7 +61,7 @@ pub struct PackRead {
     pub drawables: u64,
     pub textures: u64,
     /// What the files say of each garment that a query asks of, in the pack's order.
-    pub counts: Vec<or_wardrobe::query::Counts>,
+    pub counts: Vec<or_wardrobe::shop::query::Counts>,
     /// What the files the plan writes for the pack come to, by garment and by slot.
     pub sizes: or_wardrobe::sizes::Sizes,
     /// The files and sources the garments name, once each, with where each leads.

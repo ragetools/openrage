@@ -7,7 +7,7 @@ mod common;
 use common::ytd;
 use or_source::sample::drawable_dictionary_with_levels as drawables;
 use or_wardrobe::measure::{measure, Measure};
-use or_wardrobe::query::{Query, Subject};
+use or_wardrobe::shop::query::{Query, Subject};
 use or_wardrobe::{inspect, plan, Depth, Wardrobe};
 
 #[test]

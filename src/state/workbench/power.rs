@@ -8,10 +8,10 @@ use std::path::PathBuf;
 
 use or_source::asset::Credit;
 use or_wardrobe::bulk::{dry_run, DryRun};
-use or_wardrobe::credits::Stated;
 use or_wardrobe::edit::{self, Edit};
-use or_wardrobe::query;
-use or_wardrobe::review::{between, Review};
+use or_wardrobe::shop::credits::Stated;
+use or_wardrobe::shop::query;
+use or_wardrobe::shop::review::{between, Review};
 use or_wardrobe::{Ped, Wardrobe};
 
 use super::wardrobe::Done;
@@ -306,7 +306,7 @@ impl AppState {
             .read
             .as_ref()
             .ok()
-            .map(|read| or_wardrobe::credits::entries(&read.wardrobe, &pack.folder))
+            .map(|read| or_wardrobe::shop::credits::entries(&read.wardrobe, &pack.folder))
             .and_then(|entries| {
                 let garment = self.shown_wardrobe(&module)?.garment(&id)?.clone();
                 let name = or_wardrobe::rules::name_of(&garment);
@@ -343,7 +343,12 @@ impl AppState {
             tr!("Crediting a garment"),
             &module,
             Box::new(move || {
-                match or_wardrobe::credits::state_for(&folder, &wardrobe, &id, &draft.credit()) {
+                match or_wardrobe::shop::credits::state_for(
+                    &folder,
+                    &wardrobe,
+                    &id,
+                    &draft.credit(),
+                ) {
                     Ok(Stated { set, left }) => {
                         let mut said = match set.len() {
                             0 => tr!(

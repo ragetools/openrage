@@ -84,7 +84,7 @@ pub struct Options {
     /// Text put in front of every collection name the build writes, none for none.
     pub prefix: String,
     pub dump: DumpKind,
-    /// A credits file at the root of the resource, listing who made each source the pack uses and on what terms ([`crate::credits`]).
+    /// A credits file at the root of the resource, listing who made each source the pack uses and on what terms ([`crate::shop::credits`]).
     pub credits: bool,
     /// Only the garments filed under one of these tags ship; the others keep their place as a drawable with no model, so the numbers of the rest do not move. None for all.
     pub include_tags: Vec<String>,

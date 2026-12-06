@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use or_project::Project;
 use or_wardrobe::edit::Edit;
 use or_wardrobe::rules::name_of;
-use or_wardrobe::{bulk, review, Depth, Wardrobe};
+use or_wardrobe::{bulk, shop::review, Depth, Wardrobe};
 use serde_json::{json, Map, Value};
 
 use crate::project::{parse, Failure};
@@ -262,7 +262,7 @@ pub fn credit_of(args: &[String]) -> Result<ExitCode, Failure> {
         url: said("--url"),
         licence: said("--licence"),
     };
-    let stated = or_wardrobe::credits::state_for(&folder, &wardrobe, garment, &credit)
+    let stated = or_wardrobe::shop::credits::state_for(&folder, &wardrobe, garment, &credit)
         .map_err(|e| Run(e.to_string()))?;
     println!("credited {}: {}", stated.set.len(), stated.set.join(", "));
     for left in &stated.left {

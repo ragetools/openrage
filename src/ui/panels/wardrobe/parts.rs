@@ -2,7 +2,7 @@
 //!
 //! ⚠ **Thin by design.** What a slot wears is `Dressed::base_edits`, which the scene reads; this lays the choices out.
 
-use or_wardrobe::dress::BaseEdit;
+use or_wardrobe::shop::dress::BaseEdit;
 use or_wardrobe::{Component, Ped, Slot};
 
 use super::kit::{framed, menu, tip};

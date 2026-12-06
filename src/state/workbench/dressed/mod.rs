@@ -1,6 +1,6 @@
 //! The dressed ped of the Wardrobe workspace: what is worn, the files that wear it, and the scene the viewport draws.
 //!
-//! ⚠ **The engine decides what is worn and this reads the files.** `or_wardrobe::dress` answers which
+//! ⚠ **The engine decides what is worn and this reads the files.** `or_wardrobe::shop::dress` answers which
 //! drawable and texture each slot wears; everything here is reading those files on a worker, one
 //! request at a time, and handing the viewport what it read. The ped's own drawables come from the
 //! mounted install, and without one the preview shows the garment alone.
@@ -16,7 +16,7 @@ use std::time::SystemTime;
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_renderer::OrbitCamera;
 use or_title::vfs::MountedGame;
-use or_wardrobe::dress::{self, BaseEdit, BaseOutfit, By, Choice, Dressing, Tone, Wear};
+use or_wardrobe::shop::dress::{self, BaseEdit, BaseOutfit, By, Choice, Dressing, Tone, Wear};
 use or_wardrobe::{Component, Ped, Prop};
 
 use super::wardrobe::select::in_pack;

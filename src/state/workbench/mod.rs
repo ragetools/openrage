@@ -252,7 +252,7 @@ pub enum Question {
         module: String,
         from: Option<u64>,
         to: Option<u64>,
-        shown: Option<std::sync::Arc<or_wardrobe::review::Review>>,
+        shown: Option<std::sync::Arc<or_wardrobe::shop::review::Review>>,
     },
     /// Who made the sources of garment `garment` of the clothing content `module`, and on what terms.
     Credit {

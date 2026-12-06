@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::process::ExitCode;
 
-use or_wardrobe::dump::{dump, JSON, LUA};
+use or_wardrobe::shop::dump::{dump, JSON, LUA};
 use or_wardrobe::Depth;
 
 use crate::project::{parse, Failure};

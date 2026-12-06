@@ -1,13 +1,13 @@
 //! The shop entry of one texture, in the Shop section of the Garment panel: its price, its restriction tags, its forced components, and the other elements it states kept as written.
 //!
-//! ⚠ Thin by design. Every control asks for one `Edit::Shop` (one step of Undo) and `or_wardrobe::shop_edit` decides what it
+//! ⚠ Thin by design. Every control asks for one `Edit::Shop` (one step of Undo) and `or_wardrobe::shop::shop_edit` decides what it
 //! may say; a refusal comes back as a toast from the edit. A lock hash, variant components and outfits are elements no staged
 //! shop file states, so they are edited as the XML they are written in.
 
 use std::collections::BTreeMap;
 
 use or_wardrobe::edit::Edit;
-use or_wardrobe::shop_edit::{self, Field, Forced};
+use or_wardrobe::shop::shop_edit::{self, Field, Forced};
 use or_wardrobe::{Component, Garment, Slot};
 
 use super::words::slot_words;

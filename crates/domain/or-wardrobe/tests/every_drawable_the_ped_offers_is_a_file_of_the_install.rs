@@ -17,7 +17,7 @@ use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
 use or_title::install::freemode;
 use or_title::{build_mounted_game, DlcCutoff, GtaInstall, MountedGame};
-use or_wardrobe::dress::{dress, BaseEdit, BaseOutfit, By, Choice, Tone};
+use or_wardrobe::shop::dress::{dress, BaseEdit, BaseOutfit, By, Choice, Tone};
 use or_wardrobe::{Component, Ped, Wardrobe};
 
 const WHAT: &str = "every_drawable_the_ped_offers_is_a_file_of_the_install";

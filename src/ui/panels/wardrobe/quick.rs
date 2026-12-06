@@ -52,7 +52,7 @@ fn about(state: &AppState) -> Option<About> {
         .collect();
     Some(About {
         name: or_wardrobe::rules::name_of(g),
-        game: or_wardrobe::search::game_name(&read.wardrobe, &read.allocation, at),
+        game: or_wardrobe::shop::search::game_name(&read.wardrobe, &read.allocation, at),
         seat,
         textures: g.variations.len(),
         worn,

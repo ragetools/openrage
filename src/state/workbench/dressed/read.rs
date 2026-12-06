@@ -7,7 +7,7 @@ use std::sync::Arc;
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_title::vfs::{build_mounted_game_with, DlcCutoff, MountedGame};
 use or_title::GtaInstall;
-use or_wardrobe::dress::BaseOutfit;
+use or_wardrobe::shop::dress::BaseOutfit;
 use or_wardrobe::Ped;
 use std::collections::BTreeMap;
 

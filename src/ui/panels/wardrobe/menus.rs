@@ -2,7 +2,7 @@
 
 use or_wardrobe::edit::Toward;
 use or_wardrobe::rules::name_of;
-use or_wardrobe::{search, Garment, Ped, Slot};
+use or_wardrobe::{shop::search, Garment, Ped, Slot};
 
 use super::list::{Asked, Frame, GroupAsk, PlaceAsk};
 use super::words::{ped_words, slot_words};

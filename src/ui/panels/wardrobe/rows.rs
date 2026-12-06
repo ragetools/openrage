@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use egui_phosphor::regular as icon;
-use or_wardrobe::search;
+use or_wardrobe::shop::search;
 
 use super::list::{Asked, Click, Frame, Heading, Line, View, ROW_HEIGHT};
 use super::words::cut_in_the_middle;

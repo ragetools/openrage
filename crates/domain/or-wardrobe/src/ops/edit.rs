@@ -302,8 +302,8 @@ pub enum Edit {
     Group(Option<String>),
     /// The wind scale the build states in its cloth, or none to ship the cloth as its file is ([`crate::wind`]).
     Wind(Option<f32>),
-    /// What the shop entry of one texture states, by the texture's number ([`crate::shop_edit`]).
-    Shop(usize, crate::shop_edit::Field),
+    /// What the shop entry of one texture states, by the texture's number ([`crate::shop::shop_edit`]).
+    Shop(usize, crate::shop::shop_edit::Field),
     /// Take it out of the pack; its files stay where they are.
     Remove,
 }
@@ -344,7 +344,7 @@ pub fn apply(wardrobe: &mut Wardrobe, id: &str, edit: Edit) -> Result<(), Error>
                 .filter(|g| !g.is_empty())
         }
         Edit::Wind(scale) => crate::wind::set(garment, scale)?,
-        Edit::Shop(texture, field) => crate::shop_edit::apply(garment, texture, field)?,
+        Edit::Shop(texture, field) => crate::shop::shop_edit::apply(garment, texture, field)?,
         // No use of `garment` follows on this arm, so the wardrobe is free to lend again.
         Edit::Remove => {
             let leave = wardrobe.rules.dummies.leave_on_delete;

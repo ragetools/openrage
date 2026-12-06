@@ -6,7 +6,7 @@ mod common;
 
 use common::{garment, JBIB, P_HEAD};
 use or_io::meta::{CPVComponentData, CPVDrawblData, CPVTextureData, CPedVariationInfo};
-use or_wardrobe::dress::{dress, BaseEdit, BaseOutfit, By, Choice, Dressing, Hidden, Wear};
+use or_wardrobe::shop::dress::{dress, BaseEdit, BaseOutfit, By, Choice, Dressing, Hidden, Wear};
 use or_wardrobe::{hair, Component, Ped, Skin, Wardrobe};
 
 /// A ped with four heads (race skin), three hairs and two torsos (universal skin), drawable 0 of each worn by default.

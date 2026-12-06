@@ -3,7 +3,7 @@
 //! No renderer, no install and no corpus: the ped's outfit is built here from the metadata's records, with the `texId` the freemode peds of an install state for their heads.
 
 use or_io::meta::{CPVComponentData, CPVDrawblData, CPVTextureData, CPedVariationInfo};
-use or_wardrobe::dress::{dress, BaseEdit, BaseOutfit, By, Choice, Tone};
+use or_wardrobe::shop::dress::{dress, BaseEdit, BaseOutfit, By, Choice, Tone};
 use or_wardrobe::{Component, Ped, Wardrobe};
 
 /// The `texId` a head of each tone states, in the order of [`Tone::ALL`]: the heads come two to a tone.

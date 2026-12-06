@@ -167,7 +167,7 @@ impl AppState {
     pub fn start_review_pictures(
         &mut self,
         out: PathBuf,
-        review: &or_wardrobe::review::Review,
+        review: &or_wardrobe::shop::review::Review,
         before: &or_wardrobe::Wardrobe,
         after: &or_wardrobe::Wardrobe,
     ) -> Result<(), String> {

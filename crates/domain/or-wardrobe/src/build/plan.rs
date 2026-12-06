@@ -107,7 +107,7 @@ pub struct Planned {
     pub allocation: Allocation,
     pub findings: Vec<Finding>,
     /// What the files say of each garment that a query asks of, in the pack's order.
-    pub counts: Vec<crate::query::Counts>,
+    pub counts: Vec<crate::shop::query::Counts>,
     /// Each file of the contribution that a garment's own files make, by its path, with the index of the garment: what a size map ranks by.
     pub owners: Vec<(String, usize)>,
     /// The files and sources the garments name, once each, and where each leads.
@@ -381,7 +381,7 @@ pub fn plan_for(
         &mut documents,
     );
     dump_files(wardrobe, allocation_of_metadata, build, &mut contribution);
-    crate::credits::contribute(wardrobe, folder, build, &mut contribution);
+    crate::shop::credits::contribute(wardrobe, folder, build, &mut contribution);
 
     contribution.figures = vec![
         Figure {
@@ -416,7 +416,7 @@ pub fn plan_for(
         .iter()
         .map(|p| item(wardrobe, p, facts))
         .collect();
-    let counts = crate::query::counts_of(wardrobe, facts, folder);
+    let counts = crate::shop::query::counts_of(wardrobe, facts, folder);
     let dependencies = crate::sizes::dependencies(wardrobe, folder, facts);
     Planned {
         contribution,
@@ -526,14 +526,14 @@ fn dump_files(
         );
         return;
     }
-    let dump = crate::dump::dump(wardrobe, allocation);
+    let dump = crate::shop::dump::dump(wardrobe, allocation);
     contribution.files.push(PlannedFile {
-        path: crate::dump::JSON.to_string(),
+        path: crate::shop::dump::JSON.to_string(),
         origin: Origin::Document(dump.json()),
     });
     if build.options.dump == DumpKind::Both {
         contribution.files.push(PlannedFile {
-            path: crate::dump::LUA.to_string(),
+            path: crate::shop::dump::LUA.to_string(),
             origin: Origin::Document(dump.lua()),
         });
     }
