@@ -67,6 +67,8 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderB
             ui.ctx().request_repaint();
         }
     }
+    let (eye, basis) = bridge.camera_basis();
+    state.sim.aim(eye, basis);
     bridge.refresh_particles(state);
 
     let channels = bridge.debug_channels_available();

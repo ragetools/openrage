@@ -86,6 +86,17 @@ impl SimSession {
         self.manager.clock.seek(t);
     }
 
+    /// Has every live effect face a camera at `eye` whose right, up and forward are `basis`.
+    pub fn aim(&mut self, eye: glam::Vec3, basis: [glam::Vec3; 3]) {
+        let [right, up, forward] = basis;
+        self.manager.env.camera_pos = eye;
+        let spawned = self.manager.spawned_effects.iter_mut();
+        for eff in self.manager.effect.iter_mut().chain(spawned) {
+            eff.set_camera_pos(eye);
+            eff.set_camera_basis(right, up, forward);
+        }
+    }
+
     pub fn needs_rebuild(&self, doc_id: DocumentId, target: &SerialisableTarget) -> bool {
         if self.pending_rebuild {
             return true;

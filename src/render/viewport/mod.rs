@@ -227,21 +227,17 @@ impl RenderBridge {
         self.renderer.set_game_light(sun_colour, ambient);
     }
 
-    pub fn refresh_particles(&mut self, state: &mut AppState) {
+    /// Where the camera is, and its right, up and forward, which particles are laid out to face.
+    pub fn camera_basis(&self) -> (glam::Vec3, [glam::Vec3; 3]) {
         let cam_eye = self.frame.camera.eye();
         let cam_forward = (self.frame.camera.target - cam_eye).normalize_or(glam::Vec3::Z);
         let world_up = or_renderer::OrbitCamera::WORLD_UP;
         let cam_right = cam_forward.cross(world_up).normalize_or(glam::Vec3::X);
         let cam_up = cam_right.cross(cam_forward).normalize_or(world_up);
-        state.sim.manager.env.camera_pos = cam_eye;
-        if let Some(eff) = state.sim.manager.effect.as_mut() {
-            eff.set_camera_pos(cam_eye);
-            eff.set_camera_basis(cam_right, cam_up, cam_forward);
-        }
-        for eff in state.sim.manager.spawned_effects.iter_mut() {
-            eff.set_camera_pos(cam_eye);
-            eff.set_camera_basis(cam_right, cam_up, cam_forward);
-        }
+        (cam_eye, [cam_right, cam_up, cam_forward])
+    }
+
+    pub fn refresh_particles(&mut self, state: &AppState) {
         use crate::state::Workspace;
         let want = state.active_workspace == Workspace::Particle;
         let asset = match (want, state.active_document()) {
