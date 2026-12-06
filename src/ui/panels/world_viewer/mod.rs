@@ -18,7 +18,6 @@ pub mod layers;
 mod map;
 mod places;
 pub(crate) mod plain;
-pub mod prefs;
 mod selection;
 mod shaded;
 mod side;
@@ -26,11 +25,11 @@ mod water;
 
 use crate::render::RenderBridge;
 use crate::state::gta6::world::gta6_world::worldview::{self, Viewer};
+use crate::state::prefs::world_viewer::WorldViewerPrefs;
 use crate::state::world_session::ray_through;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
 use crate::ui::theme;
-use prefs::WorldViewerPrefs;
 use side::draw_side as draw_own_side;
 
 /// The least the view is drawn when the dock is far too short.

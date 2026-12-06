@@ -544,6 +544,7 @@ impl RecentFile {
 }
 
 mod prefs_ago;
+pub mod world_viewer;
 pub use prefs_ago::ago;
 
 /// ⚠ Entry by entry, so one that does not read is one fewer; a path alone is a file on disk remembered before 6.
@@ -695,7 +696,7 @@ pub struct Prefs {
     pub language: Option<String>,
     /// The World screen's hour, weather, modes, level-of-detail scale and speed, as the person last left them.
     #[serde(default)]
-    pub world_viewer: crate::ui::panels::world_viewer::prefs::WorldViewerPrefs,
+    pub world_viewer: world_viewer::WorldViewerPrefs,
     /// Whether a launch has asked once to register the file associations.
     #[serde(default)]
     pub asked_file_associations: bool,

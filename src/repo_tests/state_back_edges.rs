@@ -42,10 +42,7 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "plugins/surface.rs",
         "the plugin panel's registration and the shortcuts",
     ),
-    (
-        "prefs/mod.rs",
-        "SavedLayouts, KeysSeen and WorldViewerPrefs",
-    ),
+    ("prefs/mod.rs", "SavedLayouts and KeysSeen"),
     (
         "workbench/strip.rs",
         "the task screens and the world viewer's offer",

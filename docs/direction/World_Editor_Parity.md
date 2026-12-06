@@ -408,7 +408,7 @@ Keys, hints, settings and the windows around the world. [World_Editor_UX_Design.
 
 ### The settings, page by page
 
-What NodeRunner's settings hold, against what OpenRage keeps today. The World screen's preferences are an hour, a weather, the modes, a scale of the levels of detail and a speed (`src/ui/panels/world_viewer/prefs.rs`).
+What NodeRunner's settings hold, against what OpenRage keeps today. The World screen's preferences are an hour, a weather, the modes, a scale of the levels of detail and a speed (`src/state/prefs/world_viewer.rs`).
 
 | Setting | In the tree today | Verdict | Row |
 |---|---|---|---|
