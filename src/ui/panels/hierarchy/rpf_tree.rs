@@ -32,7 +32,8 @@ pub(super) fn icon_name(name: &str, kind: Option<Rpf9Kind>) -> Option<String> {
 
 /// The name of a row as it is shown, with the build's platform letter substituted for any `#` the
 /// stored name carries, for any concrete RAGE platform extension already baked in (`n01.ybn` →
-/// `n01.zbn` on an Xbox Series build), and the kind's extension appended where the name has none.
+/// `n01.zbn` on an Xbox Series build), and the game's own extension for the kind appended where the
+/// name has none.
 pub(super) fn displayed_name(name: &str, kind: Option<Rpf9Kind>, letter: char) -> String {
     use or_io::container::rpf::substitute_platform_letter;
     let stated = substitute_platform_letter(name, letter);
@@ -40,7 +41,7 @@ pub(super) fn displayed_name(name: &str, kind: Option<Rpf9Kind>, letter: char) -
     if std::path::Path::new(&rewritten).extension().is_some() {
         return rewritten;
     }
-    match kind.and_then(|k| k.extension_for(letter)) {
+    match kind.and_then(|k| k.game_extension_for(letter)) {
         Some(ext) => format!("{rewritten}.{ext}"),
         None => rewritten,
     }

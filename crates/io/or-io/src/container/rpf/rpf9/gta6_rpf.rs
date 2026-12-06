@@ -126,9 +126,19 @@ pub struct Rpf9Kind {
     /// form: `#` stands for the build's platform letter (`y` PC, `x` Xbox, `p` PlayStation), so
     /// `#td` reads as `.ytd` on a Windows build. See [`Rpf9Kind::extension_for`].
     pub extension: Option<&'static str>,
+    /// What the game's executable calls the file, in the same form; the name a row is shown under,
+    /// where [`Rpf9Kind::extension`] is the GTA V-era name a preview is dispatched on.
+    pub game_extension: Option<&'static str>,
 }
 
 impl Rpf9Kind {
+    /// The game's own extension on a build whose platform letter is `letter`, e.g. `'z'` turns the
+    /// stored `#asd` into `"zasd"`.
+    pub fn game_extension_for(&self, letter: char) -> Option<String> {
+        self.game_extension
+            .map(|stub| substitute_platform_letter(stub, letter))
+    }
+
     /// This kind's extension on a build whose platform letter is `letter`, e.g. `'y'` turns the
     /// stored `#td` stub into `"ytd"`. An extension with no `#` (`rpf`, `mrf`, `gfx`, `dat`) is
     /// returned as it stands.
@@ -254,7 +264,12 @@ fn row_kind(entry: &Gta6Entry, type_code: Option<u32>, archive: bool) -> Option<
     }
     let label = super::gta6_kinds::Gta6Kind::of(entry.class, type_code)?.label();
     let extension = (EXTENSIONS.iter().find(|(l, _)| *l == label)).map(|(_, ext)| *ext);
-    Some(Rpf9Kind { label, extension })
+    let game_extension = super::gta6_kinds::game_extension(entry.class, type_code);
+    Some(Rpf9Kind {
+        label,
+        extension,
+        game_extension,
+    })
 }
 
 /// An opened RPF9's decrypted table and what its bodies are read with.

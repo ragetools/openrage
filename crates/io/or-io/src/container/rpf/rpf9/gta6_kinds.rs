@@ -216,3 +216,75 @@ pub fn entry_kinds(archive: &Gta6Archive) -> Vec<Cow<'static, str>> {
         })
         .collect()
 }
+
+/// The executable's extension for each code 0 to 18, in platform-independent form: `#` stands for
+/// the build's platform letter, and the table is indexed by a 24-byte row's class byte and a
+/// 20-byte row's type code alike.
+const GAME_EXTENSIONS_LOW: [&str; 19] = [
+    "rpf", "#mf", "#dr", "#ft", "#dd", "#td", "#bn", "#bd", "#pd", "#bs", "#sd", "#mt", "#sc",
+    "#cs", "#datb", "#bdr", "#bdd", "#bft", "#vert",
+];
+
+/// The same for codes 64 to 115; codes 19 to 63 have no entry. Code 92 has no platform letter in
+/// any build, and the game keeps `#nmd` under two codes (106 and 112).
+const GAME_EXTENSIONS_HIGH: [&str; 52] = [
+    "mrf", "cut", "gfx", "#cd", "#ld", "#pmd", "#pm", "#ed", "#pt", "#map", "#typ", "#ch", "#ldb",
+    "#jd", "#ad", "#nv", "#nvs", "#pl", "#nd", "#vr", "#wr", "#nh", "#fd", "#as", "#sm", "#script",
+    "#ascript", "#sma", "iasf", "#fc", "#lfc", "#cg", "#asd", "rdb", "#fbs", "#cps", "#sp", "#tsl",
+    "#mmd", "#fid", "#msk", "#hdat", "#nmd", "#smm", "#ascd", "#rd", "#smam", "#ldbmt", "#nmd",
+    "#kit", "#cgc", "#cov",
+];
+
+/// What the game calls a row's file, from the executable's table, in platform-independent form;
+/// `None` where the table has no code for it (a plain file's class byte, for one).
+pub fn game_extension(class: Option<u8>, type_code: Option<u32>) -> Option<&'static str> {
+    let code = match (class, type_code) {
+        (Some(class), _) => u32::from(class),
+        (None, Some(code)) => kind_code(code),
+        (None, None) => return None,
+    } as usize;
+    match code {
+        0..=18 => Some(GAME_EXTENSIONS_LOW[code]),
+        64..=115 => Some(GAME_EXTENSIONS_HIGH[code - 64]),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_row_takes_the_extension_the_executable_gives_its_code() {
+        assert_eq!(game_extension(Some(0x60), None), Some("#asd"));
+        assert_eq!(game_extension(None, Some(0x59)), Some("#script"));
+        assert_eq!(
+            game_extension(None, Some(0x59 | TYPE_DEFLATED_BIT)),
+            Some("#script")
+        );
+        assert_eq!(game_extension(Some(0x5D), None), Some("#fc"));
+        assert_eq!(game_extension(None, Some(0x6F)), Some("#ldbmt"));
+        assert_eq!(game_extension(Some(0x5C), None), Some("iasf"));
+        assert_eq!(game_extension(Some(0x00), None), Some("rpf"));
+        assert_eq!(game_extension(None, Some(0x12)), Some("#vert"));
+        assert_eq!(game_extension(None, Some(0x73)), Some("#cov"));
+    }
+
+    #[test]
+    fn a_code_the_table_leaves_out_has_no_extension() {
+        for code in [0x13, 0x3F, 0x74, 0xFF] {
+            assert_eq!(game_extension(Some(code), None), None, "{code:#x}");
+        }
+        assert_eq!(game_extension(None, None), None);
+    }
+
+    #[test]
+    fn every_named_kind_has_one() {
+        let named = (CLASSES.iter().filter(|(_, kind)| *kind != Gta6Kind::File))
+            .map(|(class, _)| (Some(*class), None))
+            .chain(TYPES.iter().map(|(code, _)| (None, Some(*code))));
+        for (class, code) in named {
+            assert!(game_extension(class, code).is_some(), "{class:?} {code:?}");
+        }
+    }
+}
