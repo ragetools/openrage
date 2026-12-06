@@ -2,8 +2,9 @@
 //! form each channel declares, for any vertex count but the one form whose high bits no writer
 //! can derive.
 
-use super::{chosen, elements, of_channel, u32_at, unorm10_word, Channel, GeometryEdit};
+use super::{chosen, elements, of_channel, unorm10_word, Channel, GeometryEdit};
 use super::{GeometryWriteError, Written};
+use crate::bytes::le;
 use crate::gta6::headerless::Vertices;
 
 /// Why a new vertex count is refused on a geometry whose blend indices take the 0x8C form.
@@ -102,7 +103,7 @@ pub(super) fn indices(
                     if *x >= 0x1000 {
                         return Err(refuse("an index passes the 4,095 its 12 bits hold"));
                     }
-                    let word = (u32_at(old, 4 * k) & !0xFFF) | u32::from(*x);
+                    let word = (le::read_u32(&old[4 * k..]) & !0xFFF) | u32::from(*x);
                     e[4 * k..4 * k + 4].copy_from_slice(&word.to_le_bytes());
                 }
             }

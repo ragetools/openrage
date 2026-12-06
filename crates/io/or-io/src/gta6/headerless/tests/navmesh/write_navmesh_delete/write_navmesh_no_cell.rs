@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// [`deletable`] as a body of no cell: mesh 0 wherever it named its own cell; link 0 from polygon 2
 /// to 1, link 1 from polygon 2 to none, link 2 from polygon 1 to 2, each filed under its from
@@ -9,7 +10,7 @@ fn no_cell() -> Image {
     img.u32(0xC8, 0);
     let edges = first_item(&img, built.adjacency);
     for j in 0..CORNERS.iter().map(|c| c.len()).sum::<usize>() {
-        if u32_at(&img.bytes, edges + 12 * j) == CELL {
+        if le::read_u32(&img.bytes[edges + 12 * j..]) == CELL {
             img.u32(edges + 12 * j, 0);
         }
     }

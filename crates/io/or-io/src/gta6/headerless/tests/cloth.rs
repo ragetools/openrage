@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 const OWNER: u32 = 0x7D8F_3DB3;
 
@@ -81,7 +82,7 @@ fn a_cloth_head_outside_the_measured_ones_is_refused() {
     };
     let mut img = edges_body();
     // An edge to a vertex past the count.
-    let edges = u64_at(&img.bytes, 0x38) as usize & 0x0FFF_FFFF;
+    let edges = le::read_u64(&img.bytes[0x38..]) as usize & 0x0FFF_FFFF;
     img.u16(edges, 5);
     assert!(refused(&img));
     for (at, byte) in [(0x1A, 4u8), (0x1A, 6), (0x18, 3), (0x1C, 0x11)] {

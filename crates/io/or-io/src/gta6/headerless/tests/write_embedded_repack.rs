@@ -1,5 +1,6 @@
 use super::head::embedded;
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 
 /// The word a key record states for [`TEXTURE_KEY`] once embedded.
@@ -110,7 +111,7 @@ fn what_the_re_pack_cannot_place_or_does_not_know_is_refused_and_changes_nothing
 
     // Two buffers of one start, which a re-pack would part.
     let (mut img, phys, parts) = drawable([1.0, 1.0, 0.0]);
-    let vertex_start = u64_at(&img.bytes, parts.vertex_buffer + 0x18) & 0x0FFF_FFFF;
+    let vertex_start = le::read_u64(&img.bytes[parts.vertex_buffer + 0x18..]) & 0x0FFF_FFFF;
     img.phys(parts.index_buffer + 0x18, vertex_start as usize);
     let why = refused(&mut mapped(&img, &phys), |s| {
         embed_texture(s, false, TEXTURE_KEY, WORD, &bc1(64, 64, 2))

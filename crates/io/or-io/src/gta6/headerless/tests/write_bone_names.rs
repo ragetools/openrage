@@ -1,5 +1,6 @@
 use super::skeleton::{skeleton_into, BONES};
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 
 /// A drawable whose skeleton is [`BONES`], its block map last; the sections and where the bones lie.
@@ -49,9 +50,9 @@ fn renamed_bones_read_back_by_their_new_names_and_keep_the_hashes_they_are_found
     assert_eq!(&v[old..old + text.len()], text.as_slice());
     assert_eq!(v.len(), old + text.len().next_multiple_of(16));
     let pointer = |bone: usize| records + 0x50 * bone + 0x30;
-    assert_eq!(u64_at(v, pointer(1)), 0x5000_0000 + old as u64);
+    assert_eq!(le::read_u64(&v[pointer(1)..]), 0x5000_0000 + old as u64);
     let second = old + longer.len() + 1;
-    assert_eq!(u64_at(v, pointer(2)), 0x5000_0000 + second as u64);
+    assert_eq!(le::read_u64(&v[pointer(2)..]), 0x5000_0000 + second as u64);
     for (at, (was, now)) in s.virtual_section.iter().zip(v).enumerate() {
         let moved = [pointer(1), pointer(2)]
             .iter()

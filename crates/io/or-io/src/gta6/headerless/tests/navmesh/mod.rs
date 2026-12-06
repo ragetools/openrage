@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 const CELL: u32 = 160 + 512 * 179;
 
@@ -86,8 +87,8 @@ fn navmesh() -> (Image, MeshParts) {
 
 /// The first item of the split array whose header is at `header`.
 fn first_item(img: &Image, header: usize) -> usize {
-    let table = u64_at(&img.bytes, header + 0x10) as usize & 0x0FFF_FFFF;
-    u64_at(&img.bytes, table) as usize & 0x0FFF_FFFF
+    let table = le::read_u64(&img.bytes[header + 0x10..]) as usize & 0x0FFF_FFFF;
+    le::read_u64(&img.bytes[table..]) as usize & 0x0FFF_FFFF
 }
 
 #[test]

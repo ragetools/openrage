@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 use crate::gta6::headerless::bytes::sections;
 
 /// A virtual section of 16-aligned records, its first 0x100 bytes a fragment's root.
@@ -82,10 +83,16 @@ fn a_vehicle_glass_block_reads_each_row_form_and_encodes_to_its_bytes() {
     // Three windows take four table slots, the last (0, 0); the first window follows the word
     // after the table.
     assert_eq!(&block[..4], b"HWGV");
-    assert_eq!(u32_at(&block, 8) as usize, block.len());
+    assert_eq!(le::read_u32(&block[8..]) as usize, block.len());
     let first = 12 + 8 * 4 + 4;
-    assert_eq!((u32_at(&block, 12), u32_at(&block, 16)), (3, first as u32));
-    assert_eq!((u32_at(&block, 36), u32_at(&block, 40)), (0, 0));
+    assert_eq!(
+        (le::read_u32(&block[12..]), le::read_u32(&block[16..])),
+        (3, first as u32)
+    );
+    assert_eq!(
+        (le::read_u32(&block[36..]), le::read_u32(&block[40..])),
+        (0, 0)
+    );
     assert_eq!(&block[first + 0x40..first + 0x44], b"CWGV");
     // The rows' offsets run from the end of the table: one byte, then 2 + 3 + 1 + 1 + 2, then 2.
     let table = first + WINDOW;

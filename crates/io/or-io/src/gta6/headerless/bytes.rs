@@ -3,6 +3,7 @@
 use std::cell::Cell;
 
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// The two sections, every array read from either spent from one budget of their bytes, and the
 /// read refused once that budget is spent: distinct arrays fit the sections once.
@@ -33,16 +34,8 @@ pub(super) fn sections<T>(
     }
 }
 
-pub(super) fn u32_at(b: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes([b[at], b[at + 1], b[at + 2], b[at + 3]])
-}
-
-pub(super) fn u64_at(b: &[u8], at: usize) -> u64 {
-    u64::from(u32_at(b, at)) | (u64::from(u32_at(b, at + 4)) << 32)
-}
-
 pub(super) fn f32_at(b: &[u8], at: usize) -> f32 {
-    f32::from_bits(u32_at(b, at))
+    f32::from_bits(le::read_u32(&b[at..]))
 }
 
 /// One section's bytes, every read bounded.
@@ -112,11 +105,11 @@ impl<'a> Bytes<'a> {
     }
 
     pub(super) fn u32(&self, what: &'static str, at: usize) -> Result<u32> {
-        Ok(u32_at(self.get(what, at, 4)?, 0))
+        Ok(le::read_u32(self.get(what, at, 4)?))
     }
 
     pub(super) fn u64(&self, what: &'static str, at: usize) -> Result<u64> {
-        Ok(u64_at(self.get(what, at, 8)?, 0))
+        Ok(le::read_u64(self.get(what, at, 8)?))
     }
 
     pub(super) fn f32(&self, what: &'static str, at: usize) -> Result<f32> {

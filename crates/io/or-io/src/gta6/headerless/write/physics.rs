@@ -3,7 +3,7 @@
 //! the reader would not read back is refused.
 
 use super::super::bound::COMPOSITE;
-use super::super::bytes::{sections, u64_at, Bytes};
+use super::super::bytes::{sections, Bytes};
 use super::super::{
     read_bound, read_drawable, read_drawable_with_bound, read_navmesh, Bound, BoundChild,
     BoundGeometry, ChildBound, Fragment, HeaderlessError, Result,
@@ -11,6 +11,7 @@ use super::super::{
 use super::bound_reshape::{put_child_flags, write_rewired};
 use super::bound_vertex::write_bound_vertices_at;
 use super::bvh::refit_composite;
+use crate::bytes::le;
 
 /// A polygon record's bytes.
 const POLYGON: usize = 44;
@@ -603,7 +604,7 @@ pub(super) fn items(v: Bytes, slot: usize, stride: usize) -> Result<Vec<usize>> 
     let rows = v.array(what, table, chunks, 16)?;
     let mut places = Vec::new();
     for (i, row) in rows.as_chunks::<16>().0.iter().enumerate() {
-        let n = usize::try_from(u64_at(row, 8)).unwrap_or(usize::MAX);
+        let n = usize::try_from(le::read_u64(&row[8..])).unwrap_or(usize::MAX);
         let chunk = v.to(what, table + 16 * i)?;
         v.array(what, chunk, n, stride)?;
         places.extend((0..n).map(|k| chunk + stride * k));

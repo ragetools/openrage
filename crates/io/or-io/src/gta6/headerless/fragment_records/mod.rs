@@ -2,10 +2,11 @@
 //! glass panes at 0x98, group pairs at 0x58 and 0x50, a lattice of cells at 0xA0 with its vehicle
 //! record at 0xE8; and its wheels, which are groups.
 
-use super::bytes::{f32_at, u32_at, u64_at, Bytes};
+use super::bytes::{f32_at, Bytes};
 use super::fragment::{apply, bind_worlds, Fragment, FragmentGroup, M3};
 use super::skeleton::Bone;
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// A window's header, before its shattermap.
 const WINDOW: usize = 0x70;
@@ -308,9 +309,9 @@ fn map_rows(b: &[u8], c: usize, width: u16, count: usize, map: usize) -> Result<
 fn vehicle_glass(v: Bytes, at: usize, children: usize) -> Result<VehicleGlass> {
     let head = v.get("vehicle glass", at, 12)?;
     let (stride, count) = (le16(head, 4), usize::from(le16(head, 6)));
-    let b = v.array("vehicle glass", at, u32_at(head, 8) as usize, 1)?;
+    let b = v.array("vehicle glass", at, le::read_u32(&head[8..]) as usize, 1)?;
     let slots = count + (count & 1);
-    let after_offsets = u32_at(take(b, 12 + 8 * slots, 4)?, 0);
+    let after_offsets = le::read_u32(take(b, 12 + 8 * slots, 4)?);
     let mut c = 12 + 8 * slots + 4;
     let mut windows = Vec::with_capacity(count.min(b.len() / WINDOW));
     for _ in 0..count {
@@ -385,15 +386,17 @@ fn panes(
         if !square {
             return no("a glass pane's width and height are not perpendicular edges");
         }
-        let lines = u32_at(r, 0x40) as usize;
+        let lines = le::read_u32(&r[0x40..]) as usize;
         if !(1..=15).contains(&lines) {
             return no("a glass pane does not have 1 to 15 outlines");
         }
-        let outlines: Vec<u32> = (0..lines).map(|j| u32_at(r, 0x44 + 4 * j)).collect();
+        let outlines: Vec<u32> = (0..lines)
+            .map(|j| le::read_u32(&r[0x44 + 4 * j..]))
+            .collect();
         if outlines.iter().any(|n| !(3..=64).contains(n)) {
             return no("a glass pane's outline has fewer than 3 or over 64 vertices");
         }
-        let owner = match u16::try_from(u32_at(r, 0x170)) {
+        let owner = match u16::try_from(le::read_u32(&r[0x170..])) {
             Ok(g) if usize::from(g) < groups.len() => Some(g),
             _ if lines == 1 => return no("a glass pane's owner is not a group of it"),
             _ => None,
@@ -451,8 +454,8 @@ fn group_links(v: Bytes, at: usize, groups: usize) -> Result<GroupLinks> {
     let mut links = Vec::with_capacity(usize::from(used));
     for (k, e) in bytes.as_chunks::<0x18>().0.iter().enumerate() {
         if k >= usize::from(used) {
-            let fill = u32_at(e, 0) == UNUSED_LINK.to_bits()
-                && u32_at(e, 4) == 1
+            let fill = le::read_u32(e) == UNUSED_LINK.to_bits()
+                && le::read_u32(&e[4..]) == 1
                 && e[8..].iter().all(|b| *b == 0);
             if !fill {
                 return no("an unused group link is not the fill every one holds");
@@ -499,8 +502,8 @@ fn lattice(v: Bytes, at: usize, bones: usize, vehicle: Option<usize>) -> Result<
     if (le16(head, 0), le16(head, 2)) != (0x2A3, form) {
         return no("its lattice's head is not 0x2A3, then 0 with 0xE8 set or 2");
     }
-    let stated = u32_at(head, 8) as usize;
-    if u32_at(head, 4) as usize != bones || u64_at(head, 0x18) != 0 {
+    let stated = le::read_u32(&head[8..]) as usize;
+    if le::read_u32(&head[4..]) as usize != bones || le::read_u64(&head[0x18..]) != 0 {
         return no("its lattice does not count the bones, or its +0x18 is set");
     }
     let mut slots = Vec::with_capacity(15);
@@ -534,7 +537,7 @@ fn lattice(v: Bytes, at: usize, bones: usize, vehicle: Option<usize>) -> Result<
         }
         let across = raw[c];
         let set = across.iter().filter(|x| **x != NONE).count();
-        if u32_at(e, 0x1C) as usize != set {
+        if le::read_u32(&e[0x1C..]) as usize != set {
             return no("a lattice cell's +0x1C does not count its neighbours");
         }
         for (f, x) in across.iter().enumerate() {
@@ -574,7 +577,7 @@ fn lattice(v: Bytes, at: usize, bones: usize, vehicle: Option<usize>) -> Result<
 /// vertices and its cells.
 fn vehicle_record(v: Bytes, at: usize, counts: [usize; 4]) -> Result<()> {
     let r = v.get("vehicle lattice record", at, 0xD0)?;
-    if u32_at(r, 0) != 0x3E9 || u64_at(r, 8) != 0 || r[0x40..].iter().any(|b| *b != 0) {
+    if le::read_u32(r) != 0x3E9 || le::read_u64(&r[8..]) != 0 || r[0x40..].iter().any(|b| *b != 0) {
         return no("its vehicle record at 0xE8 lacks the head and zeros it has");
     }
     let (units, bones, third) = (
@@ -590,7 +593,7 @@ fn vehicle_record(v: Bytes, at: usize, counts: [usize; 4]) -> Result<()> {
     }
     let head = v.array("vehicle lattice units", units_at, units.1, 16)?;
     v.array("vehicle lattice bones", bones_at, bones.1, 8)?;
-    if [0, 4, 8, 12].map(|o| u32_at(head, o) as usize) != counts {
+    if [0, 4, 8, 12].map(|o| le::read_u32(&head[o..]) as usize) != counts {
         return no("its vehicle record's first unit does not restate the lattice");
     }
     Ok(())

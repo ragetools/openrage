@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Role, Rpf9Sections};
 
 const AT: GeometryAt = GeometryAt {
@@ -12,7 +13,7 @@ const LIMIT: usize = 0x1_0000;
 const DENSITY: [f32; 4] = [1.5, 0.25, 0.0, 0.0];
 
 fn target(v: &[u8], at: usize) -> usize {
-    u64_at(v, at) as usize & 0x0FFF_FFFF
+    le::read_u64(&v[at..]) as usize & 0x0FFF_FFFF
 }
 
 fn u16_in(v: &[u8], at: usize) -> u16 {
@@ -20,7 +21,7 @@ fn u16_in(v: &[u8], at: usize) -> u16 {
 }
 
 fn f32_in(v: &[u8], at: usize) -> f32 {
-    f32::from_bits(u32_at(v, at))
+    f32::from_bits(le::read_u32(&v[at..]))
 }
 
 /// A `(0, 1)` range: one entry over one.
@@ -154,10 +155,14 @@ fn a_mesh_past_65_536_vertices_becomes_geometries_of_one_shader_cut_by_triangle(
     }
     let geometries = target(v, model + 0x08);
     let (g0, g1) = (target(v, geometries), target(v, geometries + 8));
-    assert_ne!(u64_at(v, g0 + 0x30), u64_at(v, g1 + 0x30), "a fresh digest");
+    assert_ne!(
+        le::read_u64(&v[g0 + 0x30..]),
+        le::read_u64(&v[g1 + 0x30..]),
+        "a fresh digest"
+    );
     assert_eq!(
-        u64_at(v, g0 + 0x28),
-        u64_at(v, g1 + 0x28),
+        le::read_u64(&v[g0 + 0x28..]),
+        le::read_u64(&v[g1 + 0x28..]),
         "the palette words copied"
     );
     let vb = target(v, g1 + 0x08);
@@ -174,7 +179,7 @@ fn a_mesh_past_65_536_vertices_becomes_geometries_of_one_shader_cut_by_triangle(
         "the index buffer's own view"
     );
     for view in [record + 0x20, ib + 0x40] {
-        assert_eq!(u64_at(v, view + 0x10), 0xFFFF_FFFF_FFFF_0214);
+        assert_eq!(le::read_u64(&v[view + 0x10..]), 0xFFFF_FFFF_FFFF_0214);
     }
 
     // The table: row 0 the density words carried, row 3 a range per geometry over row 4, row 4

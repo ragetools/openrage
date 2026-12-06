@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// Two triangles in the drawable's box, of weights one and three.
 const TRIANGLES: [[[f32; 3]; 3]; 2] = [
@@ -135,11 +136,11 @@ fn the_record_at_0xd0_reads_to_its_surfaces_triangles_and_weights() {
 fn surfaces_whose_tables_the_weights_do_not_give_are_refused_and_the_drawable_still_reads() {
     // Shares stated for weights one and three, where the triangles state three and one.
     let (mut img, phys, record) = with_record(WEIGHTS);
-    let entry = u64_at(
-        &img.bytes,
-        u64_at(&img.bytes, record + 0x30) as usize & 0x0FFF_FFFF,
+    let entry = le::read_u64(
+        &img.bytes[le::read_u64(&img.bytes[record + 0x30..]) as usize & 0x0FFF_FFFF..],
     );
-    let a = u64_at(&img.bytes, (entry as usize & 0x0FFF_FFFF) + 0x18) as usize & 0x0FFF_FFFF;
+    let a =
+        le::read_u64(&img.bytes[(entry as usize & 0x0FFF_FFFF) + 0x18..]) as usize & 0x0FFF_FFFF;
     for (t, w) in [(0, 3.0f32), (1, 1.0)] {
         for l in 0..4 {
             img.put(a + 0x70 * t + 0x60 + 4 * l, &w.to_le_bytes());

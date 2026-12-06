@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// The built bound with its box grown to hold its child moved, and the child moved.
 fn moved(edited: &mut Bound) {
@@ -28,7 +29,7 @@ fn a_child_moved_under_a_composite_bvh_fits_its_leaf_in_the_frame_of_the_grown_b
 
     // The frame GTA V's SetExtents gives the composite's new box.
     let vec3 = |at: usize| -> [f32; 3] {
-        std::array::from_fn(|a| f32::from_bits(u32_at(&bytes, at + 4 * a)))
+        std::array::from_fn(|a| f32::from_bits(le::read_u32(&bytes[at + 4 * a..])))
     };
     let (lo, hi) = ([0.0f32; 3], [4.0f32, 4.0, 2.0]);
     let centre: [f32; 3] = std::array::from_fn(|a| (lo[a] + hi[a]) / 2.0);

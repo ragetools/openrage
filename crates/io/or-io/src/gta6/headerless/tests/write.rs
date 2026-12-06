@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 const OTHER_KEY: u64 = 0x0FED_CBA9_8765_4321;
 
@@ -74,8 +75,8 @@ fn an_edit_that_moves_anything_is_refused_by_name() {
 
     // Both slots bound to one entry take one key only.
     let mut img = img;
-    let table = u64_at(&img.bytes, parts.shader + 0x10) as usize & 0x0FFF_FFFF;
-    let binding = u64_at(&img.bytes, table) as usize & 0x0FFF_FFFF;
+    let table = le::read_u64(&img.bytes[parts.shader + 0x10..]) as usize & 0x0FFF_FFFF;
+    let binding = le::read_u64(&img.bytes[table..]) as usize & 0x0FFF_FFFF;
     img.ptr(table + 8, binding);
     let read = read_drawable(&img.bytes, Some(&phys)).expect("the drawable reads");
     let mut shaders = read.shaders.clone();

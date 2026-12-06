@@ -2,6 +2,7 @@
 //! the body the parent lays out and copies of its rules appended to it.
 
 use super::*;
+use crate::bytes::le;
 
 const SECOND_EMITTER: &str = "test_spray_emit_two";
 const SECOND_PARTICLE: &str = "test_spray_two";
@@ -27,7 +28,7 @@ fn two(b: &mut Body, slot: usize, rules: [(&str, usize); 2]) {
         b.u32(codes + 4 * i, code);
         b.ptr(entries + 8 * i, at);
     }
-    let d = (u64_at(&b.v, slot) & 0x0FFF_FFFF) as usize;
+    let d = (le::read_u64(&b.v[slot..]) & 0x0FFF_FFFF) as usize;
     b.array(d + 0x20, codes, 2, 2);
     b.array(d + 0x30, entries, 2, 2);
 }

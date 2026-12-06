@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 use crate::gta6::headerless::write::bound_runs::runs_encoded;
 
 /// Two keys whose low halves ascend.
@@ -39,7 +40,7 @@ fn keyed(keys: &[u64], pairs: &[(u16, u16)]) -> (Rpf9Sections, usize, usize) {
 /// The (key index, run) pairs the geometry at `child` holds.
 fn pairs_of(s: &Rpf9Sections, child: usize) -> Vec<(u16, u16)> {
     let v = &s.virtual_section;
-    let words = u32_at(v, child + 0x144) as usize;
+    let words = le::read_u32(&v[child + 0x144..]) as usize;
     let at = target(v, child + 0x148);
     (0..words / 2)
         .map(|k| (u16_at(v, at + 4 * k), u16_at(v, at + 4 * k + 2)))
@@ -51,7 +52,7 @@ fn keys_of(s: &Rpf9Sections, child: usize) -> Vec<u64> {
     let v = &s.virtual_section;
     let count = usize::from(u16_at(v, child + 0x140));
     let at = target(v, child + 0x138);
-    (0..count).map(|k| u64_at(v, at + 8 * k)).collect()
+    (0..count).map(|k| le::read_u64(&v[at + 8 * k..])).collect()
 }
 
 #[test]
@@ -115,7 +116,13 @@ fn a_copied_geometry_child_holds_arrays_of_its_own() {
     reshape_bound_body(&mut s, BoundHolder::Bound, &op).expect("taken out where it stands");
     let v = &s.virtual_section;
     let copy = target(v, target(v, 0x70) + 8);
-    assert_eq!((u32_at(v, child + 0xD4), u32_at(v, copy + 0xD4)), (2, 1));
+    assert_eq!(
+        (
+            le::read_u32(&v[child + 0xD4..]),
+            le::read_u32(&v[copy + 0xD4..])
+        ),
+        (2, 1)
+    );
     assert_eq!(pairs_of(&s, child), [(0, 1), (1, 1)]);
     assert_eq!(keys_of(&s, child), KEYS);
     assert_eq!(pairs_of(&s, copy), [(0, 1)]);

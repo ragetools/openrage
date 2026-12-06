@@ -2,9 +2,10 @@
 //! entries the reader read; every other word of an entry is kept as it was read, but for a filter's
 //! signature, which a changed weight writes anew.
 
-use super::super::bytes::{sections, u32_at};
+use super::super::bytes::sections;
 use super::super::dictionary::entry_of;
 use super::super::{BoneRecord, FilterTrack, HeaderlessError, Result};
+use crate::bytes::le;
 
 const TRACK_LEN: usize = 48;
 const BONE_LEN: usize = 144;
@@ -40,7 +41,7 @@ pub fn write_filter_weights(
         let first = v.to("frame filter tracks", at + 0x28)?;
         let read = v.array("frame filter tracks", first, count, TRACK_LEN)?;
         for (held, edited) in read.as_chunks::<TRACK_LEN>().0.iter().zip(tracks) {
-            let word = |o: usize| u32_at(held, o);
+            let word = |o: usize| le::read_u32(&held[o..]);
             if (word(0), word(0x28), word(0x2C)) != (edited.track, edited.group, edited.word_2c) {
                 return Err(refuse(
                     "a track of the edit names another track, group or word at 0x2C than the filter's",
@@ -86,7 +87,7 @@ pub fn write_record_values(
         let first = v.to("animation record bones", at + 0x20)?;
         let read = v.array("animation record bones", first, count, BONE_LEN)?;
         for (held, edited) in read.as_chunks::<BONE_LEN>().0.iter().zip(bones) {
-            let word = |o: usize| u32_at(held, o);
+            let word = |o: usize| le::read_u32(&held[o..]);
             if (word(0x80), word(0x78), word(0x7C)) != (edited.bone, edited.kind, edited.flags) {
                 return Err(refuse(
                     "a bone of the edit names another bone, kind or flags than the record's",

@@ -4,10 +4,11 @@
 
 use std::collections::HashSet;
 
-use super::bytes::{sections, u32_at, Bytes};
+use super::bytes::{sections, Bytes};
 use super::streams::buffer;
 use super::texture::{object_at, DictionaryTexture};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// Stride, kind and flags of every measured tint palette's object.
 const CPU_TEXTURE: (u16, u16, u32) = (4, 8, 0x982);
@@ -176,7 +177,7 @@ fn embedded_textures(v: Bytes, p: Bytes, group: usize) -> Result<Vec<Result<Embe
             texture.name = format!("hash_{key:016X}");
             Ok(EmbeddedTexture {
                 key,
-                hash: u32_at(hashes, 4 * k),
+                hash: le::read_u32(&hashes[4 * k..]),
                 texture,
             })
         })
@@ -215,7 +216,7 @@ fn palette(v: Bytes, p: Bytes, at: usize) -> Result<TintPalette> {
         return Err(HeaderlessError::Constant {
             what: "tint palette word",
             at: (start + 4 * k) as u64,
-            found: u32_at(data, 4 * k).into(),
+            found: le::read_u32(&data[4 * k..]).into(),
         });
     }
     let key = v

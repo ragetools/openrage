@@ -6,8 +6,9 @@
 
 use std::collections::HashSet;
 
-use super::bytes::{sections, u32_at, u64_at, Bytes};
+use super::bytes::{sections, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 use crate::gta6::hash::fmix64;
 
 /// The table's offset: the groups follow the root.
@@ -82,8 +83,8 @@ fn octree_at(v: Bytes) -> Result<NavOctree> {
             if *tag == EMPTY {
                 continue;
             }
-            let key = u64_at(group, 16 + 16 * slot);
-            let node = u64_at(group, 24 + 16 * slot);
+            let key = le::read_u64(&group[16 + 16 * slot..]);
+            let node = le::read_u64(&group[24 + 16 * slot..]);
             if *tag >= EMPTY || fmix64(key) & 0x7F != u64::from(*tag) {
                 return Err(HeaderlessError::HashTag { key, tag: *tag });
             }
@@ -141,7 +142,7 @@ fn octree_at(v: Bytes) -> Result<NavOctree> {
     };
     for (node, key) in keys.iter().enumerate() {
         tree.depth = tree.depth.max((u64::BITS - 1 - key.leading_zeros()) / 3);
-        let word = u32_at(words, 4 * node);
+        let word = le::read_u32(&words[4 * node..]);
         let count = match (parents.contains(key), word & 0xFF) {
             (true, _) if word == INTERNAL => &mut tree.internal,
             (false, 0) if word == INTERNAL => &mut tree.placeholder,

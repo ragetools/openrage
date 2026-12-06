@@ -6,7 +6,7 @@
 //! and the vehicle glass's windows follow the children's new order.
 
 use super::super::bound::bound_at;
-use super::super::bytes::{sections, u64_at};
+use super::super::bytes::sections;
 use super::super::fragment::{apply, bind_worlds, mul, rotation, M3};
 use super::super::{
     read_drawable_with_bound, Bone, Bound, BoundChild, DrawableWithBound, Fragment, FragmentChild,
@@ -17,6 +17,7 @@ use super::bvh::{corners, union, Span, NODE};
 use super::physics::{
     local_box, put, put_vec3, refuse, write_bound_at, write_fragment, write_fragment_bound,
 };
+use crate::bytes::le;
 
 /// A fragment child record's bytes.
 const CHILD: usize = 0x50;
@@ -454,7 +455,7 @@ fn copied(v: &[u8], at: usize, len: usize) -> Result<Vec<u8>> {
 fn aimed_inside(v: &[u8], start: usize, len: usize) -> Result<()> {
     let end = start.saturating_add(len);
     for o in (0..v.len().saturating_sub(7)).step_by(8) {
-        let word = u64_at(v, o);
+        let word = le::read_u64(&v[o..]);
         let target = (word & 0x0FFF_FFFF) as usize;
         if word >> 32 == 0 && word >> 28 == 5 && target > start && target < end {
             return Err(refuse(

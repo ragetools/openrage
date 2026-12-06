@@ -1,5 +1,4 @@
 use super::bound::{BOUND_CHILD, COMPOSITE, GEOMETRY, PLAIN_GEOMETRY};
-use super::bytes::{u32_at, u64_at};
 use super::drawable::DRAWABLE_ROOT;
 use super::*;
 

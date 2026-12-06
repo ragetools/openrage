@@ -1,8 +1,9 @@
 //! A drawable's skeleton: its bones, each with its name, the name's hash an animation's DOF names
 //! it by, its parent and its local bind transform.
 
-use super::bytes::{f32_at, sections, u32_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 const BONE_LEN: usize = 0x50;
 const SKELETON_LEN: usize = 0x70;
@@ -62,7 +63,7 @@ pub(super) fn owner_at(v: Bytes, owner: SkeletonOwner) -> Result<usize> {
     let codes = v.get("codes", v.to("codes", 0x20)?, 4 * count)?;
     let entries = v.to("entries", 0x30)?;
     let i = (0..count)
-        .find(|&i| u32_at(codes, 4 * i) == code)
+        .find(|&i| le::read_u32(&codes[4 * i..]) == code)
         .ok_or(HeaderlessError::Layout {
             shape: "dictionary entry asked for",
             why: "no entry of the dictionary has its code",
@@ -104,7 +105,7 @@ pub fn read_dictionary_skeletons(virtual_section: &[u8]) -> Result<Vec<(u32, Ske
                 continue;
             }
             if let Some(at) = v.ptr("skeleton", drawable + 0x18)? {
-                skeletons.push((u32_at(codes, 4 * i), skeleton_at(v, at)?));
+                skeletons.push((le::read_u32(&codes[4 * i..]), skeleton_at(v, at)?));
             }
         }
         Ok(skeletons)
@@ -166,8 +167,8 @@ pub(super) fn skeleton_at(v: Bytes, at: usize) -> Result<Skeleton> {
             v.to("bone name", bones_at + i * BONE_LEN + 0x30)?,
         )?;
         // A renamed bone keeps the hash it is found by, so the hash is not checked against the name.
-        let hash = u32_at(record, 0x1C);
-        let parent_hash = u32_at(record, 0x2C);
+        let hash = le::read_u32(&record[0x1C..]);
+        let parent_hash = le::read_u32(&record[0x2C..]);
         bones.push(Bone {
             name,
             hash,

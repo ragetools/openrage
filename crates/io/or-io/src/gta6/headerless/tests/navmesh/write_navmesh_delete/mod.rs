@@ -1,5 +1,6 @@
 use std::io::Cursor;
 
+use crate::bytes::le;
 use crate::container::rpf::{read_rpf9_body, write_rpf9_resource, Rpf9Form, Rpf9Sections};
 
 use super::*;
@@ -157,7 +158,7 @@ fn sections_of(img: &Image) -> Rpf9Sections {
 
 /// The offset the virtual pointer at `at` aims at.
 fn target(v: &[u8], at: usize) -> usize {
-    (u64_at(v, at) & 0x0FFF_FFFF) as usize
+    (le::read_u64(&v[at..]) & 0x0FFF_FFFF) as usize
 }
 
 #[test]
@@ -200,18 +201,18 @@ fn a_deleted_polygon_s_records_go_the_rest_renumber_and_the_body_reads_back_loos
     let header = target(v, 0x98);
     let record = first_item(&list, header) + 44;
     assert_eq!(
-        u32_at(v, record + 0x28),
+        le::read_u32(&v[record + 0x28..]),
         0xA5A5_0002,
         "a word not known, kept"
     );
     let node = target(v, target(v, 0xA0) + 0x34);
     assert_eq!(
-        u64_at(v, target(v, node + 0x2C) + 0x08),
+        le::read_u64(&v[target(v, node + 0x2C) + 0x08..]),
         0,
         "an emptied leaf's null"
     );
     let total = 6 * 5 + 14 * 8 + 44 * 3 + 32 * 3;
-    assert_eq!(u32_at(v, 0xCC), total);
+    assert_eq!(le::read_u32(&v[0xCC..]), total);
     // Each array's 16-byte allocation shrinks to its new length: items before and after.
     let a16 = |n: usize| n.next_multiple_of(16);
     let shrunk: usize = [

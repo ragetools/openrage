@@ -2,8 +2,9 @@
 //! strands over a root mesh, simulation vertices and edges, shapes under part-name keys, one box
 //! collider, or elements and index pairs.
 
-use super::bytes::{f32_at, sections, u32_at, u64_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// The owner words a cloth head holds at 0x1C, whose names are not known.
 pub const OWNERS: [u32; 4] = [0, 0x7D8F_3DB3, 0xE8A2_A53C, 0xCB1B_5FDE];
@@ -116,7 +117,7 @@ pub fn read_cloth(virtual_section: &[u8], physical: Option<&[u8]>) -> Result<Clo
 
 fn cloth(v: Bytes, p: Bytes) -> Result<Cloth> {
     let head = v.get("cloth head", 0, 0x20)?;
-    let (flag, kind, owner) = (head[0x18], head[0x1A], u32_at(head, 0x1C));
+    let (flag, kind, owner) = (head[0x18], head[0x1A], le::read_u32(&head[0x1C..]));
     let root = match kind {
         1 => 0x240,
         2 => 0x7A0,
@@ -128,7 +129,7 @@ fn cloth(v: Bytes, p: Bytes) -> Result<Cloth> {
     let map = v.to("block map", 0x08)?;
     let blocks = v.get("block map", map, 0x10)?;
     let zero = |r: &[u8]| r.iter().all(|b| *b == 0);
-    if u64_at(head, 0) != 0 || !zero(&blocks[..8]) || !zero(&blocks[10..]) || blocks[8] == 0 {
+    if le::read_u64(head) != 0 || !zero(&blocks[..8]) || !zero(&blocks[10..]) || blocks[8] == 0 {
         return no("its first word or its block map is not the measured one");
     }
     if blocks[9] != u8::from(kind == 3) || map < root || v.len() < root + 0x10 {
@@ -193,7 +194,7 @@ fn edge(r: &[u8; 16]) -> ClothEdge {
         ],
         length: f32_at(r, 4),
         weight: f32_at(r, 8),
-        word: u32_at(r, 12),
+        word: le::read_u32(&r[12..]),
     }
 }
 
@@ -255,10 +256,13 @@ fn mesh(v: Bytes, p: Bytes) -> Result<ClothMesh> {
         u16::from_le_bytes([o[0xC], o[0xD]]),
         u16::from_le_bytes([o[0xE], o[0xF]]),
     );
-    if stated != (4, 8) || u32_at(o, 0x10) != 0x1380 || u64_at(o, 0x18) != 0x6000_0000 {
+    if stated != (4, 8)
+        || le::read_u32(&o[0x10..]) != 0x1380
+        || le::read_u64(&o[0x18..]) != 0x6000_0000
+    {
         return no("the record at 0x70 is not the raw buffer at the physical section's start");
     }
-    let bytes = 4 * u32_at(o, 8) as usize;
+    let bytes = 4 * le::read_u32(&o[8..]) as usize;
     let whole = p.get("raw buffer", 0, p.len())?;
     let fills = bytes <= whole.len()
         && (whole.len() - bytes < 16 || whole.len() % 0x1_0000 == 0)
@@ -274,7 +278,9 @@ fn mesh(v: Bytes, p: Bytes) -> Result<ClothMesh> {
         return no("its bone hashes' count and capacity differ, or it has none");
     }
     let hashes = v.array("bone hashes", v.to("bone hashes", 0xA0)?, count as usize, 4)?;
-    let bone_hashes: Vec<u32> = (0..count as usize).map(|k| u32_at(hashes, 4 * k)).collect();
+    let bone_hashes: Vec<u32> = (0..count as usize)
+        .map(|k| le::read_u32(&hashes[4 * k..]))
+        .collect();
     let mut sorted = bone_hashes.clone();
     sorted.sort_unstable();
     sorted.dedup();
@@ -292,8 +298,8 @@ fn mesh(v: Bytes, p: Bytes) -> Result<ClothMesh> {
         12,
     )?;
     let head = p.get("physical tables", 0, 0x60)?;
-    let vertex_arrays: [u32; 11] = std::array::from_fn(|k| u32_at(head, 4 * k));
-    let index_arrays: [u32; 8] = std::array::from_fn(|k| u32_at(head, 0x30 + 4 * k));
+    let vertex_arrays: [u32; 11] = std::array::from_fn(|k| le::read_u32(&head[4 * k..]));
+    let index_arrays: [u32; 8] = std::array::from_fn(|k| le::read_u32(&head[0x30 + 4 * k..]));
     let n = u16::from_le_bytes([head[0x58], head[0x59]]);
     let stated_triangles = u16::from_le_bytes([head[0x5A], head[0x5B]]);
     let mut offsets: Vec<usize> = (vertex_arrays.iter().chain(&index_arrays))
@@ -456,7 +462,7 @@ fn collider(v: Bytes) -> Result<ClothKind> {
     let half_extents: [f32; 3] = std::array::from_fn(|k| f32_at(extents, 4 * k));
     let (lo, hi) = (v.vec3("box minimum", 0x90)?, v.vec3("box maximum", 0xA0)?);
     let agree = |k: usize| (half_extents[k] - hi[k]).abs() < 1e-6 && (lo[k] + hi[k]).abs() < 1e-6;
-    if !(0..3).all(agree) || u32_at(extents, 12) != 6 {
+    if !(0..3).all(agree) || le::read_u32(&extents[12..]) != 6 {
         return no("its half extents are not its box's, or their kind is not 6");
     }
     let holds = |at: usize| -> Option<usize> {
@@ -495,9 +501,9 @@ fn shapes(v: Bytes) -> Result<ClothKind> {
         .map(|r| ClothShape {
             offset: vec4(r),
             rotation: vec4(&r[0x10..]),
-            bone_hash: u32_at(r, 0x28),
+            bone_hash: le::read_u32(&r[0x28..]),
             half_extents: std::array::from_fn(|k| f32_at(r, 0x50 + 4 * k)),
-            kind: u32_at(r, 0x5C),
+            kind: le::read_u32(&r[0x5C..]),
             box_min: std::array::from_fn(|k| f32_at(r, 0x60 + 4 * k)),
             box_max: std::array::from_fn(|k| f32_at(r, 0x70 + 4 * k)),
         })
@@ -537,13 +543,13 @@ fn shapes(v: Bytes) -> Result<ClothKind> {
                 }
                 continue;
             }
-            let (key, count) = (u32_at(slot, 0), u32_at(slot, 8));
+            let (key, count) = (le::read_u32(slot), le::read_u32(&slot[8..]));
             let home = (key as usize >> 7) & (groups - 1);
             let probed = crossed >= (g + groups - home) % groups;
             if control(g)[s] != (key & 0x7F) as u8 || !probed {
                 return no("a key's control byte is not its low seven bits, or it sits past a group with room");
             }
-            if u32_at(slot, 4) != 0 || count != u32_at(slot, 12) {
+            if le::read_u32(&slot[4..]) != 0 || count != le::read_u32(&slot[12..]) {
                 return no("a key's slot has a word set after its key, or two counts that differ");
             }
             let list = v.ptr(

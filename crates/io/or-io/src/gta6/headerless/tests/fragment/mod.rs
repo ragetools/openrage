@@ -1,5 +1,6 @@
 use super::skeleton::{skeleton_into, BONES};
 use super::*;
+use crate::bytes::le;
 use crate::gta6::hash::name_hash32;
 
 const HALF: f32 = std::f32::consts::FRAC_1_SQRT_2;
@@ -52,7 +53,7 @@ fn fragment() -> (Image, Vec<u8>, Parts) {
     img.ptr(root + 0xA8, name);
 
     let composite = bound_into(&mut img).root;
-    let pointer_of = |img: &Image, at: usize| u64_at(&img.bytes, at) as usize & 0x0FFF_FFFF;
+    let pointer_of = |img: &Image, at: usize| le::read_u64(&img.bytes[at..]) as usize & 0x0FFF_FFFF;
     let matrices = pointer_of(&img, composite + 0x78);
     for (r, row) in PLACED.iter().enumerate() {
         for (c, x) in row.iter().enumerate() {
@@ -111,7 +112,7 @@ fn fragment() -> (Image, Vec<u8>, Parts) {
         img.put(c + 0x2C, &MASSES[i].to_le_bytes());
     }
     let listed = pointer_of(&img, composite + 0x70);
-    let first = u64_at(&img.bytes, listed);
+    let first = le::read_u64(&img.bytes[listed..]);
     img.u64(children + 0x30, first);
     img.u64(children + 0x38, 0x13);
     img.u16(children + 0x4A, 0);

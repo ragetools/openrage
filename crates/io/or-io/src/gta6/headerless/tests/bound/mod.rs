@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 #[test]
 fn a_composite_reads_to_its_child_s_vertices_primitives_and_bvh() {
@@ -51,8 +52,8 @@ fn only_geometry(bytes: &[u8]) -> Result<BoundGeometry> {
 
 /// Where the built bound's one child lies.
 fn child_of(img: &Image, parts: &BoundParts) -> usize {
-    let children = u64_at(&img.bytes, parts.root + 0x70) as usize & 0x0FFF_FFFF;
-    u64_at(&img.bytes, children) as usize & 0x0FFF_FFFF
+    let children = le::read_u64(&img.bytes[parts.root + 0x70..]) as usize & 0x0FFF_FFFF;
+    le::read_u64(&img.bytes[children..]) as usize & 0x0FFF_FFFF
 }
 
 const CENTRE: [f32; 3] = [0.5, -1.25, 2.0];

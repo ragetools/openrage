@@ -2,12 +2,13 @@
 //! with a bound.
 
 use super::bound::{bound_at, drawable_bound_at, Bound};
-use super::bytes::{sections, u32_at, u64_at, Bytes};
+use super::bytes::{sections, Bytes};
 use super::fragment::{fragment_at, Fragment};
 use super::skeleton::{skeleton_at, Skeleton};
 use super::streams::{self, buffer, Vertices, INDEX_BUFFER, VERTEX_BUFFER};
 use super::surfaces::{surfaces_at, Surface};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 use crate::container::rpf::Rpf9Role;
 
 pub(super) const DRAWABLE_ROOT: usize = 0xE0;
@@ -501,7 +502,7 @@ fn shader(v: Bytes, at: usize) -> Result<(Shader, Places)> {
     let mut ends = vec![0usize; buffers];
     let mut fields = Vec::with_capacity(count);
     for (k, r) in records.as_chunks::<8>().0.iter().enumerate() {
-        let (hash, word) = (u32_at(r, 0), u32_at(r, 4));
+        let (hash, word) = (le::read_u32(r), le::read_u32(&r[4..]));
         let word_at = (infos + 12 + 8 * k) as u64;
         let (buffer, offset, size) = (
             ((word >> 2) & 0x3F) as usize,
@@ -691,7 +692,7 @@ fn palette(v: Bytes, model: usize, count: usize) -> Result<Palette> {
     };
     let mut hashes = v.get("palette", list, 4 * count).ok().map(|words| {
         (0..count)
-            .map(|k| u32_at(words, 4 * k))
+            .map(|k| le::read_u32(&words[4 * k..]))
             .collect::<Vec<u32>>()
     });
     // One mask word under a count of 1 holds at most bit 0. A first entry of 0 before ascending
@@ -702,7 +703,7 @@ fn palette(v: Bytes, model: usize, count: usize) -> Result<Palette> {
         return Ok(Palette::Hashes(hashes));
     }
     let words = v.get("palette mask", list, 4 * count.div_ceil(32))?;
-    let last = u32_at(words, words.len() - 4);
+    let last = le::read_u32(&words[words.len() - 4..]);
     if count.is_multiple_of(32) || last >> (count % 32) == 0 {
         return Ok(Palette::Own);
     }
@@ -760,7 +761,7 @@ fn geometry(
 pub(super) fn declaration(v: Bytes, at: usize, data_len: usize) -> Result<(u32, Vec<Channel>)> {
     let d = v.get("vertex declaration", at, 0x140)?;
     let refuse = |why| HeaderlessError::Declaration { at: at as u64, why };
-    let packed = u64_at(d, 0x138);
+    let packed = le::read_u64(&d[0x138..]);
     if packed & 1 == 0 {
         return Err(refuse("its structure-of-arrays bit is clear"));
     }
@@ -769,7 +770,7 @@ pub(super) fn declaration(v: Bytes, at: usize, data_len: usize) -> Result<(u32, 
         .filter(|&k| d[0x104 + k] != 0)
         .map(|k| Channel {
             index: k as u8,
-            offset: u32_at(d, 4 * k),
+            offset: le::read_u32(&d[4 * k..]),
             size: d[0xD0 + k],
             code: d[0x104 + k],
         })

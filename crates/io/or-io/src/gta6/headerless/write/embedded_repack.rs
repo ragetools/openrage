@@ -8,11 +8,12 @@ use std::cmp::Reverse;
 use std::collections::HashMap;
 
 use super::super::super::ttpf::Format;
-use super::super::bytes::{sections, u64_at, Bytes};
+use super::super::bytes::{sections, Bytes};
 use super::super::head::{buffer_objects, BufferKind};
 use super::super::{HeaderlessError, Result};
 use super::dictionary::ModelTexture;
 use super::material::based;
+use crate::bytes::le;
 use crate::container::rpf::{grow_section, Rpf9Form, Rpf9GrowError, Rpf9Section, Rpf9Sections};
 
 const VIRTUAL: u64 = 0x5000_0000;
@@ -261,7 +262,7 @@ pub fn key_word(virtual_section: &[u8], key: u64) -> Option<u32> {
     (0..v.len().saturating_sub(RECORD - 1))
         .step_by(16)
         .find_map(|header| {
-            let word = |o: usize| u64_at(v, header + o);
+            let word = |o: usize| le::read_u64(&v[header + o..]);
             let tagged = VIRTUAL + header as u64 + RECORD_TAG;
             (word(0) == RECORD_KIND && word(0x10) == tagged && word(0x18) == key)
                 .then(|| word(0x08) as u32)
@@ -323,7 +324,7 @@ fn check_referrers(v: &[u8], objects: &[Object], fresh: Option<usize>) -> Writte
         }
     }
     for at in (0..v.len().saturating_sub(7)).step_by(8) {
-        let word = u64_at(v, at);
+        let word = le::read_u64(&v[at..]);
         if word >> 32 != 0 || word >> 28 != PHYSICAL >> 28 {
             continue;
         }
@@ -435,7 +436,7 @@ fn repack(s: &mut Rpf9Sections, data: &[(usize, &[u8])], fresh: Option<usize>) -
 fn map_of(v: &[u8]) -> Written<usize> {
     let none =
         || refuse("the virtual section's word at 0x08 is no pointer to a block map inside it");
-    let word = v.get(8..16).map(|b| u64_at(b, 0)).ok_or_else(none)?;
+    let word = v.get(8..16).map(le::read_u64).ok_or_else(none)?;
     let map = (word & TARGET) as usize;
     match word >> 28 == VIRTUAL >> 28 && map + 16 <= v.len() {
         true => Ok(map),

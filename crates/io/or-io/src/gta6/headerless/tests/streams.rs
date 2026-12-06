@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// The built drawable's one geometry, read.
 fn geometry_of(img: &Image, phys: &[u8]) -> Result<Geometry> {
@@ -34,7 +35,7 @@ fn near(a: &[f32], b: &[f32]) -> bool {
 fn streams_that_do_not_follow_one_another_refuse_their_geometry() {
     let (mut img, phys, parts) = with_streams(vec![words(24, 0x1C, [0; 3])]);
     let at = parts.declaration + 4 * 24;
-    let moved = u32_at(&img.bytes, at) + 4;
+    let moved = le::read_u32(&img.bytes[at..]) + 4;
     img.u32(at, moved);
     assert!(matches!(
         geometry_of(&img, &phys),

@@ -3,9 +3,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::bytes::{u32_at, u64_at};
 use super::small::read_offset_table;
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// The high half of an item's pointer word, whose low half is the target item's offset plus 8.
 pub const OBJECT_POINTER_TAG: u32 = 0x7171_7171;
@@ -62,12 +62,12 @@ pub fn read_object_trees(body: &[u8]) -> Result<ObjectTrees> {
             return no("T3: an item is not a multiple of 16 bytes of at least 32");
         }
         let item = &body[at as usize..end as usize];
-        if u32_at(item, 0x0C) != 0 {
+        if le::read_u32(&item[0x0C..]) != 0 {
             return no("T4: an item's word at +0x0C is not zero");
         }
         let mut children = Vec::new();
         for k in (0..item.len()).step_by(8) {
-            let word = u64_at(item, k);
+            let word = le::read_u64(&item[k..]);
             if word as u32 == OBJECT_POINTER_TAG {
                 return no("T5: the pointer tag lies in a word's low half");
             }
@@ -89,9 +89,9 @@ pub fn read_object_trees(body: &[u8]) -> Result<ObjectTrees> {
         items.push(ObjectItem {
             offset: at,
             size,
-            key: u32_at(item, 0),
-            aux: u32_at(item, 4),
-            type_tag: u32_at(item, 8),
+            key: le::read_u32(item),
+            aux: le::read_u32(&item[4..]),
+            type_tag: le::read_u32(&item[8..]),
             children,
         });
     }

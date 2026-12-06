@@ -2,6 +2,7 @@
 //! grid with one array, a two-plane span grid, and the heads of a MoVE network at version 0x13
 //! and of an `EDUP` body.
 
+use crate::bytes::le;
 use crate::error::{Error, Result};
 use crate::height_map::HeightMap;
 
@@ -109,9 +110,9 @@ impl Gta6HeightMap {
         if header[..4] != *b"PAMH" || header[4] != 1 {
             return Err(refuse(WHAT, "the head is not `PAMH` and version 1".into()));
         }
-        let (cols, rows) = (u16_at(header, 12), u16_at(header, 14));
+        let (cols, rows) = (le::read_u16(&header[12..]), le::read_u16(&header[14..]));
         let cells = usize::from(cols) * usize::from(rows);
-        let data_len = u64::from(u32_at(header, 40));
+        let data_len = u64::from(le::read_u32(&header[40..]));
         let spans = usize::from(rows) * SPAN_LEN;
         if data_len != (spans + 2 * cells) as u64
             || bytes.len() as u64 != HEADER_LEN as u64 + data_len
@@ -126,7 +127,11 @@ impl Gta6HeightMap {
         }
         for row in 0..usize::from(rows) {
             let span = &bytes[HEADER_LEN + row * SPAN_LEN..][..SPAN_LEN];
-            let (start, count, offset) = (u16_at(span, 0), u16_at(span, 2), i32_at(span, 4));
+            let (start, count, offset) = (
+                le::read_u16(span),
+                le::read_u16(&span[2..]),
+                le::read_i32(&span[4..]),
+            );
             if start != 0 || count != cols || i64::from(offset) != (row * usize::from(cols)) as i64
             {
                 return Err(refuse(
@@ -237,14 +242,17 @@ impl Gta6HeightGrid {
         let header = bytes
             .get(..HEADER_LEN)
             .ok_or_else(|| short(WHAT, bytes.len()))?;
-        if header[..4] != *b"MHIU" || header[4..6] != [1, 0] || u16_at(header, 0x0A) != 0 {
+        if header[..4] != *b"MHIU" || header[4..6] != [1, 0] || le::read_u16(&header[0x0A..]) != 0 {
             return Err(refuse(
                 WHAT,
                 "the head is not `MHIU`, version 1, then zero bytes".into(),
             ));
         }
-        let (cols, rows) = (u16_at(header, 6), usize::from(u16_at(header, 8)));
-        let data_len = u64::from(u32_at(header, 0x24));
+        let (cols, rows) = (
+            le::read_u16(&header[6..]),
+            usize::from(le::read_u16(&header[8..])),
+        );
+        let data_len = u64::from(le::read_u32(&header[0x24..]));
         let spans = rows * SPAN_LEN;
         if bytes.len() as u64 != HEADER_LEN as u64 + data_len || (spans as u64) > data_len {
             return Err(refuse(
@@ -258,9 +266,9 @@ impl Gta6HeightGrid {
         for row in 0..rows {
             let span = &bytes[HEADER_LEN + row * SPAN_LEN..][..SPAN_LEN];
             let (start, count, offset) = (
-                u16_at(span, 0),
-                usize::from(u16_at(span, 2)),
-                i32_at(span, 4),
+                le::read_u16(span),
+                usize::from(le::read_u16(&span[2..])),
+                le::read_i32(&span[4..]),
             );
             let fits = if count == 0 {
                 start == 0 && offset == 0
@@ -294,7 +302,7 @@ impl Gta6HeightGrid {
             num_cols: cols,
             bounds_min: f32s(header, 0x0C),
             bounds_max: f32s(header, 0x18),
-            carried: u32_at(header, 0x28),
+            carried: le::read_u32(&header[0x28..]),
             rows: out,
         })
     }
@@ -475,8 +483,16 @@ impl SpanGrid {
                 "the head is not 01 00 01 02 with 128 x 128 twice".into(),
             ));
         }
-        let (kind, first, end) = (u32_at(head, 8), u16_at(head, 0x10), u16_at(head, 0x12));
-        let (a, b, len) = (u32_at(head, 0x14), u32_at(head, 0x18), u32_at(head, 0x1C));
+        let (kind, first, end) = (
+            le::read_u32(&head[8..]),
+            le::read_u16(&head[0x10..]),
+            le::read_u16(&head[0x12..]),
+        );
+        let (a, b, len) = (
+            le::read_u32(&head[0x14..]),
+            le::read_u32(&head[0x18..]),
+            le::read_u32(&head[0x1C..]),
+        );
         if kind > 3 || first > end || end > SPAN_GRID_SIDE {
             return Err(refuse(
                 WHAT,
@@ -522,9 +538,9 @@ impl SpanGrid {
         for row in 0..rows {
             let at = SPAN_GRID_HEAD + 16 * row;
             let span = |s: usize| GridSpan {
-                start: u16_at(bytes, at + 8 * s),
-                end: u16_at(bytes, at + 8 * s + 2),
-                offset: i32_at(bytes, at + 8 * s + 4),
+                start: le::read_u16(&bytes[at + 8 * s..]),
+                end: le::read_u16(&bytes[at + 8 * s + 2..]),
+                offset: le::read_i32(&bytes[at + 8 * s + 4..]),
             };
             let pair = [span(0), span(1)];
             for (s, span) in pair.iter().enumerate() {
@@ -672,7 +688,9 @@ impl MoveNetworkHead {
             ));
         }
         let hashes = |from: usize, n: usize| -> Vec<u32> {
-            (0..n).map(|i| u32_at(bytes, from + 4 * i)).collect()
+            (0..n)
+                .map(|i| le::read_u32(&bytes[from + 4 * i..]))
+                .collect()
         };
         let mut before_root = [0; 10];
         before_root.copy_from_slice(&bytes[at_ten..root]);
@@ -682,12 +700,17 @@ impl MoveNetworkHead {
             list_b: hashes(at_b + 4, b),
             word_after_b,
             list_d: (0..d)
-                .map(|i| (u32_at(bytes, at_x + 8 + 5 * i), bytes[at_x + 12 + 5 * i]))
+                .map(|i| {
+                    (
+                        le::read_u32(&bytes[at_x + 8 + 5 * i..]),
+                        bytes[at_x + 12 + 5 * i],
+                    )
+                })
                 .collect(),
             before_root,
-            root_type: u16_at(bytes, root),
-            root_index: u16_at(bytes, root + 2),
-            root_id: u32_at(bytes, root + 4),
+            root_type: le::read_u16(&bytes[root..]),
+            root_index: le::read_u16(&bytes[root + 2..]),
+            root_id: le::read_u32(&bytes[root + 4..]),
             rest: bytes[root + 8..].to_vec(),
         })
     }
@@ -747,7 +770,7 @@ impl EdupHead {
         if head[..4] != *b"EDUP" {
             return Err(refuse(WHAT, "the head is not `EDUP`".into()));
         }
-        let count = u32_at(head, 4);
+        let count = le::read_u32(&head[4..]);
         let payload_len = (bytes.len() - EDUP_HEAD) as u64;
         let stated_len = if count == 0 {
             let after = bytes.len().checked_sub(EDUP_HEAD + 4).ok_or_else(|| {
@@ -758,7 +781,7 @@ impl EdupHead {
                     ),
                 )
             })?;
-            let stated = u32_at(bytes, EDUP_HEAD);
+            let stated = le::read_u32(&bytes[EDUP_HEAD..]);
             if u64::from(stated) != after as u64 {
                 return Err(refuse(
                     WHAT,
@@ -782,20 +805,8 @@ fn count(n: usize) -> Result<u32> {
 }
 
 // The callers bound every offset by the body's length first.
-fn u16_at(bytes: &[u8], at: usize) -> u16 {
-    u16::from_le_bytes([bytes[at], bytes[at + 1]])
-}
-
-fn u32_at(bytes: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
-}
-
-fn i32_at(bytes: &[u8], at: usize) -> i32 {
-    u32_at(bytes, at) as i32
-}
-
 fn f32s(bytes: &[u8], at: usize) -> [f32; 3] {
-    [0, 4, 8].map(|i| f32::from_bits(u32_at(bytes, at + i)))
+    [0, 4, 8].map(|i| f32::from_bits(le::read_u32(&bytes[at + i..])))
 }
 
 fn short(what: &str, len: usize) -> Error {

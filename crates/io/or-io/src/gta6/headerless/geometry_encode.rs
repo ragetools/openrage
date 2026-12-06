@@ -3,8 +3,9 @@
 
 use std::f32::consts::TAU;
 
-use super::bytes::{f32_at, u32_at};
+use super::bytes::f32_at;
 use super::streams::frame;
+use crate::bytes::le;
 use crate::{f32_to_half, half_to_f32};
 
 /// Bits of a quantised position's lanes A, B and C.
@@ -41,7 +42,7 @@ impl Quantisation {
 
     /// The block at 0x60 of a vertex data header of 0x80 bytes; `None` for an axis word past 2.
     pub(super) fn read(header: &[u8]) -> Option<Self> {
-        let axis = u32_at(header, 0x6C);
+        let axis = le::read_u32(&header[0x6C..]);
         (axis < 3).then(|| Self {
             origin: std::array::from_fn(|l| f32_at(header, 0x60 + 4 * l)),
             step: std::array::from_fn(|l| f32_at(header, 0x70 + 4 * l)),

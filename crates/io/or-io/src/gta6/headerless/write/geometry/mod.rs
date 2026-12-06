@@ -6,7 +6,7 @@
 //! ⚠ The geometry's word at +0x30 is a digest of its content that nothing can derive; it is left
 //! as read.
 
-use super::super::bytes::{f32_at, sections, u32_at, u64_at};
+use super::super::bytes::{f32_at, sections};
 use super::super::dictionary::entry_of;
 use super::super::drawable::{drawable_at, Channel, Geometry};
 use super::super::geometry_encode::{
@@ -16,6 +16,7 @@ use super::super::geometry_encode::{
 use super::super::streams::{lanes, SLOT_CHANNELS};
 use super::super::HeaderlessError;
 use super::physics::put;
+use crate::bytes::le;
 use crate::container::rpf::{grow_section, Rpf9GrowError, Rpf9Role, Rpf9Section, Rpf9Sections};
 
 mod cut;
@@ -457,7 +458,7 @@ fn vertex_data(
     data[..header].copy_from_slice(head);
     if n != n_old {
         for (slot, channel) in SLOT_CHANNELS.iter().enumerate() {
-            let word = u32_at(&data, 4 * slot);
+            let word = le::read_u32(&data[4 * slot..]);
             let k = channel.and_then(|index| channels.iter().position(|c| c.index == index));
             if let (true, Some(k)) = (word != 0, k) {
                 let word = ((offsets[k] / 2) as u32) << 8 | (word & 0xFF);
@@ -534,7 +535,9 @@ fn vertex_data(
                     |i| v.normals.get(i) == Some(&normals[i]),
                     |i, e| {
                         // Bits 30 and 31 are kept as read; no reader gives them a meaning.
-                        let high = was.get(4 * i..4 * i + 4).map_or(0, |w| u32_at(w, 0) >> 30);
+                        let high = was
+                            .get(4 * i..4 * i + 4)
+                            .map_or(0, |w| le::read_u32(w) >> 30);
                         e.copy_from_slice(&unorm10_word(normals[i], high).to_le_bytes());
                         Ok(())
                     },
@@ -640,11 +643,7 @@ fn extremes(positions: &[[f32; 3]]) -> ([f32; 3], [f32; 3]) {
 /// word as read; its cone becomes 0, which culls from no direction.
 fn rebounded(old: &[u8], positions: &[[f64; 3]]) -> Written<Vec<u8>> {
     let bad = || Refused("its index data does not hold the meshlets its reader read");
-    let word = |k: usize| {
-        old.get(4 * k..4 * k + 4)
-            .map(|w| u32_at(w, 0))
-            .ok_or_else(bad)
-    };
+    let word = |k: usize| old.get(4 * k..4 * k + 4).map(le::read_u32).ok_or_else(bad);
     let (m, t, list) = (
         (word(0)? & 0xFFFF) as usize,
         word(1)? as usize,
@@ -687,7 +686,7 @@ fn refuse_shared(v: &[u8], target: usize, why: &'static str) -> Written<()> {
     let word = VIRTUAL_TAG + target as u64;
     let named = (0..v.len().saturating_sub(7))
         .step_by(8)
-        .filter(|&o| u64_at(v, o) == word)
+        .filter(|&o| le::read_u64(&v[o..]) == word)
         .count();
     match named > 1 {
         true => Err(Refused(why)),
@@ -816,7 +815,7 @@ fn place(
     let span = start..start + room;
     let v = &s.virtual_section;
     let shared = (0..v.len().saturating_sub(7)).step_by(8).any(|o| {
-        let word = u64_at(v, o);
+        let word = le::read_u64(&v[o..]);
         let target = (word & 0x0FFF_FFFF) as usize;
         o != object + 0x18 && word >> 28 == 6 && span.contains(&target)
     });

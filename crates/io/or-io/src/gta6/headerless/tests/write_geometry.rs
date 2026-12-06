@@ -2,6 +2,7 @@ use std::io::Cursor;
 
 use super::super::geometry_encode::{frame_word, pack_lanes as packed, Quantisation};
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{read_rpf9_body, write_rpf9_resource, Rpf9Form, Rpf9Sections};
 use crate::half_to_f32;
 
@@ -116,7 +117,7 @@ fn edit_of(g: &Geometry) -> GeometryEdit {
 }
 
 fn target(v: &[u8], at: usize) -> usize {
-    u64_at(v, at) as usize & 0x0FFF_FFFF
+    le::read_u64(&v[at..]) as usize & 0x0FFF_FFFF
 }
 
 /// The index data of the built geometry's index buffer, as words.
@@ -124,10 +125,10 @@ fn index_data(s: &Rpf9Sections, parts: &DrawableParts) -> Vec<u32> {
     let v = &s.virtual_section;
     let (at, words) = (
         target(v, parts.index_buffer + 0x18),
-        u32_at(v, parts.index_buffer + 0x08) as usize,
+        le::read_u32(&v[parts.index_buffer + 0x08..]) as usize,
     );
     (0..words)
-        .map(|k| u32_at(&s.physical, at + 4 * k))
+        .map(|k| le::read_u32(&s.physical[at + 4 * k..]))
         .collect()
 }
 
@@ -228,17 +229,20 @@ fn a_new_vertex_count_lays_its_streams_out_again_and_rebuilds_its_meshlets() {
     let mut next = 0x80;
     for (channel, size) in [(0, 8), (4, 4), (24, 4), (28, 8)] {
         assert_eq!(
-            u32_at(v, d + 4 * channel) as usize,
+            le::read_u32(&v[d + 4 * channel..]) as usize,
             next,
             "channel {channel}"
         );
         next = (next + size * 4usize).next_multiple_of(4);
     }
     // Channel 1 is unused: it takes channel 0's offset.
-    assert_eq!(u32_at(v, d + 4), 0x80);
-    assert_eq!(u64_at(v, d + 0x138), 1 | (8 + 4 + 4 + 8) << 2 | 4 << 10);
+    assert_eq!(le::read_u32(&v[d + 4..]), 0x80);
     assert_eq!(
-        u32_at(v, parts.vertex_buffer + 0x08) as usize,
+        le::read_u64(&v[d + 0x138..]),
+        1 | (8 + 4 + 4 + 8) << 2 | 4 << 10
+    );
+    assert_eq!(
+        le::read_u32(&v[parts.vertex_buffer + 0x08..]) as usize,
         next.div_ceil(4)
     );
 
@@ -254,7 +258,7 @@ fn a_new_vertex_count_lays_its_streams_out_again_and_rebuilds_its_meshlets() {
     let record = parts.geometry_box + 32;
     assert_eq!(target(v, record), parts.index_buffer);
     assert_eq!((v[record + 8], v[record + 0x0A]), (1, 2));
-    assert_eq!(u32_at(v, record + 0x0C), 4 << 8);
+    assert_eq!(le::read_u32(&v[record + 0x0C..]), 4 << 8);
 
     // Saved as a loose resource and read back, it reads as written.
     let file = write_rpf9_resource(&written).expect("written");
@@ -273,10 +277,10 @@ fn new_triangles_over_per_meshlet_words_and_a_vertex_past_the_count_are_refused_
     edit.triangles = vec![[0, 2, 1]];
     // Bit 30 of the first word, which the record states again in its bit 31.
     let at = parts.index_data;
-    let first = u32_at(&sections.physical, at) | 1 << 30;
+    let first = le::read_u32(&sections.physical[at..]) | 1 << 30;
     sections.physical[at..at + 4].copy_from_slice(&first.to_le_bytes());
     let record = parts.geometry_box + 32;
-    let counts = u32_at(&sections.virtual_section, record + 0x0C) | 1 << 31;
+    let counts = le::read_u32(&sections.virtual_section[record + 0x0C..]) | 1 << 31;
     sections.virtual_section[record + 0x0C..record + 0x10].copy_from_slice(&counts.to_le_bytes());
     geometry_in(&sections);
     let mut written = sections.clone();

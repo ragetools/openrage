@@ -1,10 +1,11 @@
 //! The dictionary: ascending codes and the entries they key, each the 32-bit hash of its name where
 //! the entry carries one.
 
-use super::bytes::{f32_at, sections, u32_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::drawable::{drawable_at, is_drawable_root, Drawable};
 use super::texture::{is_texture, texture_at, DictionaryTexture};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 use crate::gta6::hash::name_hash32;
 
 #[derive(Debug)]
@@ -183,10 +184,10 @@ fn entry_at(v: Bytes, p: Bytes, at: usize) -> Result<Entry> {
             let tracks = elements(v, "frame filter tracks", at + 0x28, count.into(), 48)?;
             let tracks = (tracks.as_chunks::<48>().0.iter())
                 .map(|t| FilterTrack {
-                    track: u32_at(t, 0x00),
+                    track: le::read_u32(&t[0x00..]),
                     weight: f32_at(t, 0x04),
-                    group: u32_at(t, 0x28),
-                    word_2c: u32_at(t, 0x2C),
+                    group: le::read_u32(&t[0x28..]),
+                    word_2c: le::read_u32(&t[0x2C..]),
                 })
                 .collect();
             return Ok(Entry::FrameFilter { name, tracks });
@@ -206,9 +207,9 @@ fn entry_at(v: Bytes, p: Bytes, at: usize) -> Result<Entry> {
                 });
             }
             records.push(BoneRecord {
-                bone: u32_at(b, 0x80),
-                kind: u32_at(b, 0x78),
-                flags: u32_at(b, 0x7C),
+                bone: le::read_u32(&b[0x80..]),
+                kind: le::read_u32(&b[0x78..]),
+                flags: le::read_u32(&b[0x7C..]),
                 values: std::array::from_fn(|f| f32_at(b, 0x0C + 4 * f)),
             });
         }

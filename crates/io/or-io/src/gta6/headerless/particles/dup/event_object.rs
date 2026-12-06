@@ -3,6 +3,7 @@
 //! records and its data each laid out anew.
 
 use super::*;
+use crate::bytes::le;
 
 const WHAT: &str = "event object";
 /// The word that addresses virtual offset 0.
@@ -97,7 +98,7 @@ fn object(v: &Bytes, from: usize, ev: &Event) -> Result<Option<Object>> {
         "an event's +0x60 object sets its last two bytes",
     )?;
     let pointer = |w: &[u8; 8]| {
-        let w = u64_at(w, 0);
+        let w = le::read_u64(w);
         w >> 32 == 0 && matches!(w >> 28, 5 | 6)
     };
     let mut words =
@@ -123,8 +124,8 @@ fn object(v: &Bytes, from: usize, ev: &Event) -> Result<Option<Object>> {
     )?;
     let record = v.get(WHAT, b + 0x50, 0x20)?;
     need(
-        u64_at(record, 0) | u64_at(record, 8) | u64_at(record, 0x18) == 0
-            && u64_at(record, 0x10) == RECORD,
+        le::read_u64(record) | le::read_u64(&record[8..]) | le::read_u64(&record[0x18..]) == 0
+            && le::read_u64(&record[0x10..]) == RECORD,
         "an event's +0x60 buffer object is not followed by the record its +0x28 names",
     )?;
     let text = v.to(WHAT, b + 0x30)?;

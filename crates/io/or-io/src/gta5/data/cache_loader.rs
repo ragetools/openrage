@@ -4,6 +4,7 @@
 //! `gta5_cache_y.dat` covers the base game and each DLC pack ships its own
 //! `<pack>_<hash>_cache_y.dat`; both are the same layout.
 
+use crate::bytes::le;
 use crate::error::{Error, Result};
 
 /// The only layout version read: every shipped file states 46.
@@ -115,9 +116,9 @@ impl FwMapDataCacheEntry {
             )));
         }
         Ok(Self {
-            name_hash: u32_at(b, 0),
-            parent_name_hash: u32_at(b, 4),
-            content_flags: u32_at(b, 8),
+            name_hash: le::read_u32(b),
+            parent_name_hash: le::read_u32(&b[4..]),
+            content_flags: le::read_u32(&b[8..]),
             str_min: vec3_at(b, 12),
             str_max: vec3_at(b, 24),
             phy_min: vec3_at(b, 36),
@@ -149,11 +150,11 @@ impl CInteriorProxyCacheEntry {
 
     fn read(b: &[u8]) -> Result<Self> {
         Ok(Self {
-            group_id: u32_at(b, 0),
-            floor_id: u32_at(b, 4),
-            num_exit_portals: u32_at(b, 8),
-            proxy_name_hash: u32_at(b, 12),
-            map_data_store_name_hash: u32_at(b, 16),
+            group_id: le::read_u32(b),
+            floor_id: le::read_u32(&b[4..]),
+            num_exit_portals: le::read_u32(&b[8..]),
+            proxy_name_hash: le::read_u32(&b[12..]),
+            map_data_store_name_hash: le::read_u32(&b[16..]),
             pos: vec3_at(b, 20),
             quat: [f32_at(b, 32), f32_at(b, 36), f32_at(b, 40), f32_at(b, 44)],
             bbox_min: vec3_at(b, 48),
@@ -185,7 +186,7 @@ impl BoundsStoreCacheEntry {
 
     fn read(b: &[u8]) -> Result<Self> {
         Ok(Self {
-            hash_key: u32_at(b, 0),
+            hash_key: le::read_u32(b),
             min: vec3_at(b, 4),
             max: vec3_at(b, 16),
             asset_type: b[28],
@@ -366,7 +367,7 @@ fn read_module<'a>(bytes: &'a [u8], at: &mut usize, name: &str) -> Result<&'a [u
     expect(bytes, at, b"\n")?;
     let len = bytes
         .get(*at..*at + 4)
-        .map(|b| u32_at(b, 0) as usize)
+        .map(|b| le::read_u32(b) as usize)
         .ok_or_else(|| refuse(format!("{name}: the size is cut off")))?;
     *at += 4;
     let records = bytes
@@ -406,12 +407,8 @@ fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
     haystack.windows(needle.len()).position(|w| w == needle)
 }
 
-fn u32_at(b: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes(b[at..at + 4].try_into().expect("four bytes"))
-}
-
 fn f32_at(b: &[u8], at: usize) -> f32 {
-    f32::from_bits(u32_at(b, at))
+    f32::from_bits(le::read_u32(&b[at..]))
 }
 
 fn vec3_at(b: &[u8], at: usize) -> [f32; 3] {
@@ -485,7 +482,7 @@ mod tests {
         let modules = HEADER_LEN + dates.len();
         assert_eq!(&bytes[HEADER_LEN..modules], dates);
         assert_eq!(&bytes[modules..][..24], b"<module>\nfwMapDataStore\n");
-        assert_eq!(u32_at(&bytes, modules + 24), 64);
+        assert_eq!(le::read_u32(&bytes[modules + 24..]), 64);
         assert_eq!(
             bytes.len(),
             modules + 3 * 20 + "fwMapDataStoreCInteriorProxyBoundsStore".len() + 3 * 4 + 200

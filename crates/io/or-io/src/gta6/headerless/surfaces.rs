@@ -1,8 +1,9 @@
 //! The dictionary-shaped record a drawable points at from 0xD0: codes, and per code a surface of
 //! triangles with a weight each and the tables that pick a triangle by its share of the weight.
 
-use super::bytes::{f32_at, u32_at, Bytes};
+use super::bytes::{f32_at, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 const TRIANGLE: usize = 0x70;
 const ENTRY: usize = 0xB0;
@@ -30,15 +31,21 @@ pub(super) fn surfaces_at(v: Bytes, at: usize) -> Result<Vec<Surface>> {
     let r = v.get("record at 0xD0", at, 0x40)?;
     let count = u16::from_le_bytes([r[0x28], r[0x29]]);
     let twins = [0x2A, 0x38, 0x3A].map(|o| u16::from_le_bytes([r[o], r[o + 1]]));
-    if r[..0x18].iter().any(|b| *b != 0) || (u32_at(r, 0x18), u32_at(r, 0x1C)) != (1, 0) {
+    if r[..0x18].iter().any(|b| *b != 0)
+        || (le::read_u32(&r[0x18..]), le::read_u32(&r[0x1C..])) != (1, 0)
+    {
         return no("its head is not zero and a count of one reference");
     }
-    if count == 0 || twins != [count; 3] || u32_at(r, 0x2C) != 0 || u32_at(r, 0x3C) != 0 {
+    if count == 0
+        || twins != [count; 3]
+        || le::read_u32(&r[0x2C..]) != 0
+        || le::read_u32(&r[0x3C..]) != 0
+    {
         return no("its codes and entries are not one count stated four times");
     }
     let count = usize::from(count);
     let codes = v.array("codes", v.to("codes", at + 0x20)?, count, 4)?;
-    let codes: Vec<u32> = (0..count).map(|k| u32_at(codes, 4 * k)).collect();
+    let codes: Vec<u32> = (0..count).map(|k| le::read_u32(&codes[4 * k..])).collect();
     if codes.windows(2).any(|w| w[0] >= w[1]) {
         return no("its codes do not ascend");
     }
@@ -66,8 +73,11 @@ fn array<'a>(v: Bytes<'a>, at: usize, stride: usize) -> Result<(usize, &'a [u8])
 fn surface(v: Bytes, at: usize, code: u32) -> Result<Surface> {
     let e = v.get("entry", at, ENTRY)?;
     let zero = |r: std::ops::Range<usize>| e[r].iter().all(|b| *b == 0);
-    let word = u32_at(e, 0xA0);
-    if !zero(0..0x10) || (u32_at(e, 0x10), u32_at(e, 0x14)) != (1, 0) || !zero(0x70..0x80) {
+    let word = le::read_u32(&e[0xA0..]);
+    if !zero(0..0x10)
+        || (le::read_u32(&e[0x10..]), le::read_u32(&e[0x14..])) != (1, 0)
+        || !zero(0x70..0x80)
+    {
         return no("an entry's head is not zero and a one, or its bytes at +0x70 are set");
     }
     if !matches!(word, 0x100 | 0x101)
@@ -99,7 +109,7 @@ fn surface(v: Bytes, at: usize, code: u32) -> Result<Surface> {
                 lo[l] - 1e-3 * reach <= x && x <= hi[l] + 1e-3 * reach
             })
         });
-        let w: [u32; 4] = std::array::from_fn(|l| u32_at(t, 0x60 + 4 * l));
+        let w: [u32; 4] = std::array::from_fn(|l| le::read_u32(&t[0x60 + 4 * l..]));
         if !inside || w.iter().any(|x| *x != w[0]) {
             return no("a triangle leaves its entry's box, or its four weight lanes differ");
         }
@@ -111,7 +121,7 @@ fn surface(v: Bytes, at: usize, code: u32) -> Result<Surface> {
     }
     let cumulative: Vec<f32> = (0..=n).map(|k| f32_at(c, 4 * k)).collect();
     let inverse: Vec<f32> = (0..n).map(|k| f32_at(d, 4 * k)).collect();
-    let buckets: Vec<u32> = (0..=4 * n).map(|k| u32_at(table, 4 * k)).collect();
+    let buckets: Vec<u32> = (0..=4 * n).map(|k| le::read_u32(&table[4 * k..])).collect();
     tables_hold(&weights, &cumulative, &inverse, &buckets)?;
     Ok(Surface {
         code,

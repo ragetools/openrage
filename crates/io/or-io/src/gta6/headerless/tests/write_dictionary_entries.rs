@@ -1,6 +1,7 @@
 use super::write_filter_tracks::mapped;
 use super::write_filters::{bones, filters_and_record, tracks};
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::Rpf9Sections;
 use crate::gta6::hash::name_hash32;
 
@@ -20,11 +21,12 @@ fn entries(sections: &Rpf9Sections) -> Vec<(u32, String, usize)> {
 fn object(sections: &Rpf9Sections, code: u32) -> usize {
     let v = &sections.virtual_section;
     let count = usize::from(u16::from_le_bytes([v[0x28], v[0x29]]));
-    let codes = (u64_at(v, 0x20) & 0x0FFF_FFFF) as usize;
+    let codes = (le::read_u64(&v[0x20..]) & 0x0FFF_FFFF) as usize;
     let at = (0..count)
-        .position(|i| u32_at(v, codes + 4 * i) == code)
+        .position(|i| le::read_u32(&v[codes + 4 * i..]) == code)
         .expect("the entry");
-    (u64_at(v, (u64_at(v, 0x30) & 0x0FFF_FFFF) as usize + 8 * at) & 0x0FFF_FFFF) as usize
+    (le::read_u64(&v[(le::read_u64(&v[0x30..]) & 0x0FFF_FFFF) as usize + 8 * at..]) & 0x0FFF_FFFF)
+        as usize
 }
 
 #[test]
@@ -58,8 +60,8 @@ fn a_copied_entry_takes_its_key_in_order_and_carries_its_source_s_bytes() {
     // The copy's signature and every byte of its elements are its source's.
     let (source, copy) = (object(&copied, filter), object(&copied, key));
     let v = &copied.virtual_section;
-    assert_eq!(u32_at(v, copy + 0x0C), 0x1357);
-    let elements = |at: usize| (u64_at(v, at + 0x28) & 0x0FFF_FFFF) as usize;
+    assert_eq!(le::read_u32(&v[copy + 0x0C..]), 0x1357);
+    let elements = |at: usize| (le::read_u64(&v[at + 0x28..]) & 0x0FFF_FFFF) as usize;
     let bytes = |at: usize| v[elements(at)..elements(at) + 3 * 48].to_vec();
     assert_ne!(elements(source), elements(copy));
     assert_eq!(bytes(source), bytes(copy));

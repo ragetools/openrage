@@ -4,9 +4,10 @@
 
 use std::collections::HashSet;
 
-use super::bytes::{sections, u32_at, u64_at, Bytes};
+use super::bytes::{sections, Bytes};
 use super::streams::{buffer, VERTEX_BUFFER};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// The control byte of an empty slot.
 const EMPTY: u8 = 0x80;
@@ -50,11 +51,11 @@ pub fn read_keyed_blob_descriptor(
             return no("it holds a physical section, which no measured descriptor has");
         }
         let head = v.get("descriptor root", 0, ROOT)?;
-        let len = u32_at(head, 0x10);
-        if len == 0 || len != u32_at(head, 0x14) {
+        let len = le::read_u32(&head[0x10..]);
+        if len == 0 || len != le::read_u32(&head[0x14..]) {
             return no("its stream's length at 0x10 is zero or differs from its capacity at 0x14");
         }
-        if u64_at(head, 0x18) != 0x5000_0000 + ROOT as u64 {
+        if le::read_u64(&head[0x18..]) != 0x5000_0000 + ROOT as u64 {
             return no("its stream pointer at 0x18 does not address 0x60");
         }
         if head[0x20..0x30]
@@ -64,7 +65,7 @@ pub fn read_keyed_blob_descriptor(
         {
             return no("its bytes at 0x20 to 0x2F or 0x54 to 0x5F are not zero");
         }
-        let words: [u32; 6] = std::array::from_fn(|k| u32_at(head, 0x30 + 4 * k));
+        let words: [u32; 6] = std::array::from_fn(|k| le::read_u32(&head[0x30 + 4 * k..]));
         let up = |w: u32| u64::from(w).next_multiple_of(16);
         if u64::from(words[3]) != up(words[2]) {
             return no("its word at 0x3C is not the word at 0x38 rounded up to 16");
@@ -72,7 +73,7 @@ pub fn read_keyed_blob_descriptor(
         if !words[5].is_multiple_of(16) || words[5] < words[4] {
             return no("its word at 0x44 is not a multiple of 16 at or above the word at 0x40");
         }
-        let key = u64_at(head, 0x48);
+        let key = le::read_u64(&head[0x48..]);
         if key == 0 {
             return no("its key at 0x48 is zero");
         }
@@ -232,7 +233,7 @@ fn table(v: Bytes, header: usize, slot: usize) -> Result<Option<Table>> {
                 }
                 continue;
             }
-            let key = u64_at(held, 0);
+            let key = le::read_u64(held);
             if u64::from(*tag) != key & 0x7F {
                 return no("a full slot's control byte is not its key's low seven bits");
             }
@@ -324,7 +325,7 @@ pub fn read_offset_table(body: &[u8]) -> Result<OffsetTable> {
         if head[..0x14].iter().chain(&head[0x18..]).any(|b| *b != 0) {
             return no("its head holds a word other than the count at 0x14");
         }
-        let count = u32_at(head, 0x14) as usize;
+        let count = le::read_u32(&head[0x14..]) as usize;
         if count == 0 {
             return no("its count at 0x14 is zero");
         }
