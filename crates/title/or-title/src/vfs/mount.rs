@@ -66,12 +66,19 @@ impl Vfs {
         self.mounts.get(&key).map(|v| v.len()).unwrap_or(0)
     }
 
+    /// The newest device's copy of the file; `None` when that device holds it and cannot read it.
+    ///
+    /// ⚠ A device that holds a path answers for it alone: falling through on a failed read would
+    /// serve an older layer's file under the name [`locate`](Self::locate) gives the newer one.
     pub fn open(&self, vfs_path: &str) -> Option<Vec<u8>> {
         let parsed = VfsPath::parse(vfs_path)?;
         let stack = self.resolve_mount(parsed.mount())?;
         for device in stack.iter().rev() {
             if let Some(bytes) = device.open(parsed.rest()) {
                 return Some(bytes);
+            }
+            if device.exists(parsed.rest()) {
+                return None;
             }
         }
         None
@@ -84,10 +91,15 @@ impl Vfs {
     pub fn open_head(&self, vfs_path: &str, limit: usize) -> Option<Vec<u8>> {
         let parsed = VfsPath::parse(vfs_path)?;
         let stack = self.resolve_mount(parsed.mount())?;
-        stack
-            .iter()
-            .rev()
-            .find_map(|device| device.open_head(parsed.rest(), limit))
+        for device in stack.iter().rev() {
+            if let Some(bytes) = device.open_head(parsed.rest(), limit) {
+                return Some(bytes);
+            }
+            if device.exists(parsed.rest()) {
+                return None;
+            }
+        }
+        None
     }
 
     pub fn locate(&self, vfs_path: &str) -> Option<String> {
@@ -293,6 +305,41 @@ mod tests {
         );
         assert!(vfs.open_head("common:/data/none.dat", 4).is_none());
         assert!(vfs.open_head("update:/data/x.dat", 4).is_none());
+    }
+
+    /// A device that holds a path and cannot read it, as an archive whose entry fails to decrypt or inflate.
+    #[derive(Debug)]
+    struct Unreadable(&'static str);
+
+    impl FileDevice for Unreadable {
+        fn open(&self, _relative_path: &str) -> Option<Vec<u8>> {
+            None
+        }
+
+        fn exists(&self, relative_path: &str) -> bool {
+            relative_path.trim_start_matches('/') == self.0
+        }
+    }
+
+    #[test]
+    fn a_file_the_newest_device_holds_and_cannot_read_is_not_served_from_an_older_one() {
+        let mut vfs = Vfs::new();
+        vfs.mount(
+            "common:",
+            Arc::new(InMemDevice::new(&[
+                ("data/x.dat", b"from-base"),
+                ("data/only-base.dat", b"only-base"),
+            ])),
+        );
+        vfs.mount("common:", Arc::new(Unreadable("data/x.dat")));
+
+        assert!(vfs.open("common:/data/x.dat").is_none());
+        assert!(vfs.open_head("common:/data/x.dat", 4).is_none());
+        assert_eq!(
+            vfs.open("common:/data/only-base.dat").unwrap(),
+            b"only-base",
+            "a path the newest device does not hold still falls through"
+        );
     }
 
     #[test]
