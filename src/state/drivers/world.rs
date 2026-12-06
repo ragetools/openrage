@@ -1,6 +1,5 @@
 use or_particle_model::rules::EvolutionList;
-use or_simulation::{behaviours::ConstantWaterField, PtfxManager};
-use std::sync::Arc;
+use or_simulation::PtfxManager;
 
 pub const FIRE_EVOLUTION_NAMES: &[&str] = &[
     "fire",
@@ -90,11 +89,11 @@ impl WorldPhysicsDriver {
         match self.water_z {
             Some(z) => {
                 manager.env.water_z_camera = z;
-                manager.set_water_field(Some(Arc::new(ConstantWaterField { surface_z: z })));
+                manager.set_water_surface_z(Some(z));
             }
             None => {
                 manager.env.water_z_camera = 0.0;
-                manager.set_water_field(None);
+                manager.set_water_surface_z(None);
             }
         }
     }

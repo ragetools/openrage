@@ -10378,6 +10378,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "Rückgängig gemacht: {labels}"
 msgstr[1] "{count} Schritte rückgängig gemacht: {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "Rückgängig gemacht, aber der Rückgängig-Eintrag wurde nicht gelöscht: {e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "Rückgängig gemacht: {restored} Wert(e) wiederhergestellt"
 

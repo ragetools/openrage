@@ -10387,6 +10387,9 @@ msgstr[0] "Отменён {count} шаг: {labels}"
 msgstr[1] "Отменено {count} шага: {labels}"
 msgstr[2] "Отменено {count} шагов: {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "Отменено, но запись для отмены не удалена: {e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "Отменено: восстановлено значений: {restored}"
 

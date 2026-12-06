@@ -29,7 +29,7 @@ pub use domain_sample::DomainInst;
 pub use effect_history::{EffectHistory, EffectHistoryEntry};
 pub use effect_inst::EffectInst;
 pub use emitter_inst::{EmitterInst, EmitterRules};
-pub use kfp::{KeyframeMode, KfpClock};
+pub use kfp::KeyframeMode;
 pub use manager::{PtfxManager, WorldEnvironment};
 pub use point::{GpuParticleInstance, PointBuffer, PointFlags};
 pub use random::RandomTable;
@@ -38,4 +38,3 @@ pub use sinks::{
     AudioEvent, AudioSink, FogLighting, FogVolumeInfo, FogVolumeSink, LightInfo, LightSink,
     PtfxSinks,
 };
-pub use time::SimClock;

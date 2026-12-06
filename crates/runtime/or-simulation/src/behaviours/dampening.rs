@@ -1,5 +1,5 @@
 use crate::behaviour::{order, BehaviourImpl, BehaviourParams};
-use crate::kfp::{bias_value_kpd, KfpClock};
+use crate::kfp::{bias_value_kpd, KeyframeMode};
 use crate::point::{PointBuffer, PointFlags};
 use glam::{Mat3, Vec3, Vec4};
 use or_io::gta5::particle::ReferenceSpace;
@@ -58,7 +58,7 @@ impl BehaviourImpl for Dampening {
         let damp_kfp = params
             .query_kfp_at(
                 &params.emitter_rule.dampening_scalar_kfp,
-                KfpClock::Emitter,
+                KeyframeMode::Emitter,
                 life,
             )
             .x;

@@ -1,6 +1,5 @@
 use crate::behaviours::{
-    DecalPoolBatch, DecalPoolDecal, DecalPoolEmit, LiquidBatch, LiquidEmit, LiquidPool, WaterField,
-    WindField,
+    DecalPoolBatch, DecalPoolDecal, DecalPoolEmit, LiquidBatch, LiquidEmit, LiquidPool, WindField,
 };
 use crate::collision::BvhCollider;
 use crate::effect_inst::EffectInst;
@@ -8,7 +7,7 @@ use crate::emitter_inst::EmitterInst;
 use crate::point::PointBuffer;
 use crate::random::RandomTable;
 use crate::random_table::PtxRandomTable;
-use crate::time::SimClock;
+use crate::time::Transport;
 use glam::{Mat4, Vec3};
 use or_io::decl::OwnedOrKeyed;
 use or_io::gta5::particle::PtxFxList;
@@ -74,7 +73,7 @@ impl Default for WorldEnvironment {
 }
 
 pub struct PtfxManager {
-    pub clock: SimClock,
+    pub clock: Transport,
     pub random: RandomTable,
     pub ptx_random_table: PtxRandomTable,
     pub env: WorldEnvironment,
@@ -87,7 +86,7 @@ pub struct PtfxManager {
     snapshot_accum: f32,
     pub last_seek_replayed_steps: u32,
     pub collision_bvh: Option<Arc<BvhCollider>>,
-    pub water_field: Option<Arc<dyn WaterField + Send + Sync>>,
+    pub water_surface_z: Option<f32>,
     pub wind_field: Option<Arc<dyn WindField + Send + Sync>>,
     pub wall_time_seconds: f32,
     pub sink_fog_volume: Option<Arc<dyn crate::sinks::FogVolumeSink>>,
@@ -201,7 +200,7 @@ pub struct WorldHooks<'a> {
     pub collision_bvh: Option<&'a crate::collision::BvhCollider>,
     pub wind_field: Option<&'a (dyn crate::behaviours::WindField + Send + Sync)>,
     pub wall_time_seconds: f32,
-    pub water_field: Option<&'a (dyn WaterField + Send + Sync)>,
+    pub water_surface_z: Option<f32>,
     pub water_z_camera: f32,
     pub air_resistance: f32,
     pub lod_distance_override: Option<f32>,
@@ -217,7 +216,7 @@ impl Default for WorldHooks<'_> {
             collision_bvh: None,
             wind_field: None,
             wall_time_seconds: 0.0,
-            water_field: None,
+            water_surface_z: None,
             water_z_camera: 0.0,
             air_resistance: 1.0,
             lod_distance_override: None,
@@ -234,7 +233,7 @@ macro_rules! world_hooks {
             gravity: $m.env.gravity,
             wind_velocity: $m.env.wind_velocity,
             collision_bvh: $m.collision_bvh.as_deref(),
-            water_field: $m.water_field.as_deref(),
+            water_surface_z: $m.water_surface_z,
             wind_field: $m.wind_field.as_deref(),
             wall_time_seconds: $m.wall_time_seconds,
             water_z_camera: $m.env.water_z_camera,
@@ -258,7 +257,7 @@ impl Default for PtfxManager {
 impl PtfxManager {
     pub fn new() -> Self {
         Self {
-            clock: SimClock::default(),
+            clock: Transport::default(),
             random: RandomTable::new(),
             ptx_random_table: PtxRandomTable::default(),
             env: WorldEnvironment::default(),
@@ -271,7 +270,7 @@ impl PtfxManager {
             snapshot_accum: 0.0,
             last_seek_replayed_steps: 0,
             collision_bvh: None,
-            water_field: None,
+            water_surface_z: None,
             wind_field: None,
             wall_time_seconds: 0.0,
             sink_fog_volume: None,
@@ -289,8 +288,8 @@ impl PtfxManager {
         self.collision_bvh = bvh;
     }
 
-    pub fn set_water_field(&mut self, field: Option<Arc<dyn WaterField + Send + Sync>>) {
-        self.water_field = field;
+    pub fn set_water_surface_z(&mut self, z: Option<f32>) {
+        self.water_surface_z = z;
     }
 
     pub fn set_asset_snapshot(&mut self, asset: PtxFxList) {

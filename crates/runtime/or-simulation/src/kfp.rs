@@ -452,7 +452,6 @@ pub enum KeyframeMode {
     Emitter,
 }
 
-pub type KfpClock = KeyframeMode;
 #[inline]
 pub fn key_time_for_mode(
     mode: KeyframeMode,

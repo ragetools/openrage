@@ -115,7 +115,7 @@ impl<'a> BehaviourParams<'a> {
     }
 
     #[inline]
-    pub fn clock_time(&self, clock: crate::kfp::KfpClock, point_life: f32) -> f32 {
+    pub fn clock_time(&self, clock: crate::kfp::KeyframeMode, point_life: f32) -> f32 {
         crate::kfp::key_time_for_mode(
             clock,
             point_life,
@@ -127,25 +127,25 @@ impl<'a> BehaviourParams<'a> {
     pub fn query_kfp_at(
         &self,
         kfp: &or_io::gta5::particle::PtxKeyframeProp,
-        clock: crate::kfp::KfpClock,
+        clock: crate::kfp::KeyframeMode,
         point_life: f32,
     ) -> glam::Vec4 {
         let t = self.clock_time(clock, point_life);
         self.query_kfp(kfp, t)
     }
 
+    /// The height of the water under a particle: the one surface the host states, else the height at the camera.
     #[inline]
-    pub fn water_z_at(&self, pos: glam::Vec3) -> f32 {
-        match self.world.water_field {
-            Some(f) => f.water_z_at(pos),
-            None => self.world.water_z_camera,
-        }
+    pub fn water_z_at_point(&self) -> f32 {
+        self.world
+            .water_surface_z
+            .unwrap_or(self.world.water_z_camera)
     }
 
     pub fn query_kpd_at(
         &self,
         kpd: &Option<or_particle_model::KeyframePropData>,
-        clock: crate::kfp::KfpClock,
+        clock: crate::kfp::KeyframeMode,
         point_life: f32,
         default_value: glam::Vec4,
     ) -> glam::Vec4 {
@@ -191,7 +191,7 @@ impl<'a> BehaviourParams<'a> {
         buf: &crate::point::PointBuffer,
         idx: usize,
         kpd: &Option<or_particle_model::KeyframePropData>,
-        clock: crate::kfp::KfpClock,
+        clock: crate::kfp::KeyframeMode,
         point_life: f32,
         default_value: glam::Vec4,
     ) -> glam::Vec4 {
@@ -204,7 +204,7 @@ impl<'a> BehaviourParams<'a> {
         buf: &crate::point::PointBuffer,
         idx: usize,
         kfp: &or_io::gta5::particle::PtxKeyframeProp,
-        clock: crate::kfp::KfpClock,
+        clock: crate::kfp::KeyframeMode,
         point_life: f32,
     ) -> glam::Vec4 {
         let t = self.clock_time(clock, point_life);

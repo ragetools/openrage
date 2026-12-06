@@ -41,12 +41,12 @@ impl ZCulling {
         Self { data }
     }
 
-    fn cull_z_at(&self, idx: usize, buf: &PointBuffer, params: &BehaviourParams<'_>) -> f32 {
+    fn cull_z_at(&self, params: &BehaviourParams<'_>) -> f32 {
         match self.data.reference_space {
             ReferenceSpace::EFFECT => params.effect_matrix.w_axis.z,
             ReferenceSpace::EMITTER => params.emitter_matrix.w_axis.z,
             ReferenceSpace::WATER_Z_CAMERA => params.world.water_z_camera,
-            ReferenceSpace::WATER_Z_POINT => params.water_z_at(buf.curr_pos[idx]),
+            ReferenceSpace::WATER_Z_POINT => params.water_z_at_point(),
             _ => 0.0,
         }
     }
@@ -65,7 +65,7 @@ impl ZCulling {
         let height = height_kfp.x + (height_kfp.y - height_kfp.x) * bias_h;
         let fade_dist = (fade_kfp.x + (fade_kfp.y - fade_kfp.x) * bias_f).max(0.0);
 
-        let cull_z = self.cull_z_at(idx, buf, params) + height;
+        let cull_z = self.cull_z_at(params) + height;
         let point_z = buf.curr_pos[idx].z;
 
         let in_danger = if mode.under_is_danger() {

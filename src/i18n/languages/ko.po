@@ -10378,6 +10378,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "단계 {count}개를 실행 취소했습니다: {labels}"
 msgstr[1] "단계 {count}개를 실행 취소했습니다: {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "실행 취소되었지만 실행 취소 기록이 지워지지 않았습니다: {e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "실행 취소됨: 값 {restored}개 복원됨"
 

@@ -10378,6 +10378,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "Annullato: {labels}"
 msgstr[1] "{count} passaggi annullati: {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "Annullato, ma il record di annullamento non è stato cancellato: {e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "Annullato: valori ripristinati: {restored}"
 

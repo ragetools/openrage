@@ -1,5 +1,5 @@
 use crate::behaviour::{order, BehaviourImpl, BehaviourParams, DrawKind};
-use crate::kfp::{bias_value_kpd, key_time_for_mode, KeyframeMode, KfpClock};
+use crate::kfp::{bias_value_kpd, key_time_for_mode, KeyframeMode};
 use crate::point::PointBuffer;
 use glam::Vec4;
 use or_particle_model::behaviour::SizeBehaviour;
@@ -99,7 +99,7 @@ impl BehaviourImpl for Size {
         let size_kfp = params
             .query_kfp_at(
                 &params.emitter_rule.size_scalar_kfp,
-                KfpClock::Emitter,
+                KeyframeMode::Emitter,
                 buf.life_ratio[idx],
             )
             .x;

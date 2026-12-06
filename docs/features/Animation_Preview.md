@@ -8,7 +8,7 @@ Writing edited channel data back is [YCD_Channel_Encoding.md](YCD_Channel_Encodi
 
 | Path | Holds |
 |---|---|
-| `crates/foundation/or-transport/src/lib.rs` | `Transport`, the playback clock type; `or-simulation`'s `SimClock` is an alias for it |
+| `crates/foundation/or-transport/src/lib.rs` | `Transport`, the playback clock type, which `or-simulation` runs on too |
 | `crates/runtime/or-anim/src/skeleton.rs` | `Skeleton` (the engine's `crSkeletonData`): bones in topological order, a tag-to-index map, bind and inverse-bind matrices |
 | `crates/runtime/or-anim/src/pose.rs` | `Pose` (the engine's `crFrame`): local transforms, forward kinematics, skinning matrices |
 | `crates/runtime/or-anim/src/binding.rs`, `crates/runtime/or-anim/src/resolve.rs` | `ClipBinding`, which resolves DOF bone tags once, and `BindingReport`; `bind`, `rank_skeletons` and `BoundClip` |

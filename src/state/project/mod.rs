@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use or_project::{resolve_member, store_path, Container};
+use or_project::{store_path, Container, Member, ProjectError, ProjectFinding};
 use serde_json::{Map, Value};
 
 use super::document::DocumentKind;
@@ -155,43 +155,22 @@ pub fn save_project(path: &Path, project: &ProjectFile) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Read a project file's bytes.
+/// Read a project file's bytes: [`or_project::Project::decode`] reads the schema and the members,
+/// and this the keys only the editor reads.
 ///
 /// `cwd` is what a schema-1 relative path was relative to: that schema wrote
 /// whatever path the process held, so the folder cannot be assumed for it.
 pub fn decode(bytes: &[u8], project_path: &Path, cwd: &Path) -> std::io::Result<LoadedProject> {
-    let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
-    let value: Value = serde_json::from_slice(bytes)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
-    let Value::Object(mut top) = value else {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::InvalidData,
-            tr!("a project file is a JSON object"),
-        ));
-    };
-    let mut findings = Vec::new();
-
-    let schema = match top.get("schema") {
-        None => 1,
-        Some(v) => match v.as_u64().and_then(|n| u32::try_from(n).ok()) {
-            Some(n) => n,
-            None => {
-                findings.push(tr!(
-                    "`schema` is {v}, not a number; read as schema 1",
-                    v = v
-                ));
-                1
-            }
-        },
-    };
-    if schema > PROJECT_SCHEMA {
-        findings.push(tr!(
-            "written by a newer OpenRage (schema {schema}); saving writes schema \
-             {project_schema} and keeps the fields this version does not read",
-            schema = schema,
-            project_schema = PROJECT_SCHEMA
-        ));
-    }
+    let read = or_project::Project::decode(bytes, project_path, cwd).map_err(|e| {
+        let why = match e {
+            ProjectError::NotAnObject => tr!("a project file is a JSON object").to_string(),
+            other => other.to_string(),
+        };
+        std::io::Error::new(std::io::ErrorKind::InvalidData, why)
+    })?;
+    let mut findings: Vec<String> = read.findings.iter().map(finding_text).collect();
+    let schema = read.schema;
+    let mut top = read.top;
 
     let workspace = match top.get("workspace") {
         None => Workspace::default(),
@@ -219,28 +198,13 @@ pub fn decode(bytes: &[u8], project_path: &Path, cwd: &Path) -> std::io::Result<
         },
     };
 
-    let folder = project_folder(project_path);
-    let mut documents = Vec::new();
     // ⚠ Stored indices count every entry, and an unreadable one is skipped,
     // so each stored index maps to its entry's place in `documents`.
-    let mut kept: Vec<Option<usize>> = Vec::new();
-    match top.get("documents") {
-        None | Some(Value::Null) => {}
-        Some(Value::Array(entries)) => {
-            for (i, entry) in entries.iter().enumerate() {
-                let doc = decode_document(i, entry, schema, &folder, cwd, &mut findings);
-                kept.push(doc.map(|doc| {
-                    documents.push(doc);
-                    documents.len() - 1
-                }));
-            }
-        }
-        Some(v) => findings.push(tr!(
-            "`documents` is {v}, not a list; the project holds none",
-            v = v
-        )),
-    }
-    let kept_at = |i: usize| kept.get(i).copied().flatten();
+    let stored: Vec<usize> = read.members.iter().map(|m| m.index).collect();
+    let documents: Vec<ProjectDocument> = (read.members.into_iter())
+        .map(|member| document(member, &mut findings))
+        .collect();
+    let kept_at = |i: usize| stored.iter().position(|&at| at == i);
     let active = active.and_then(kept_at);
 
     // Schema 2 wrote only the open tabs, so each of its documents was open.
@@ -291,7 +255,6 @@ pub fn decode(bytes: &[u8], project_path: &Path, cwd: &Path) -> std::io::Result<
         }
     };
 
-    let container = Container::read(&top, &mut findings);
     top.retain(|key, _| !KNOWN_TOP.contains(&key.as_str()));
     Ok(LoadedProject {
         project: ProjectFile {
@@ -300,7 +263,7 @@ pub fn decode(bytes: &[u8], project_path: &Path, cwd: &Path) -> std::io::Result<
             open,
             documents,
             shown,
-            container,
+            container: read.container,
             extra: top,
         },
         schema,
@@ -308,34 +271,51 @@ pub fn decode(bytes: &[u8], project_path: &Path, cwd: &Path) -> std::io::Result<
     })
 }
 
-fn decode_document(
-    index: usize,
-    entry: &Value,
-    schema: u32,
-    folder: &Path,
-    cwd: &Path,
-    findings: &mut Vec<String>,
-) -> Option<ProjectDocument> {
-    let Value::Object(fields) = entry else {
-        findings.push(tr!(
+/// What a part of the file that could not be read says, in the interface's language.
+fn finding_text(finding: &ProjectFinding) -> String {
+    match finding {
+        ProjectFinding::SchemaNotANumber(v) => {
+            tr!("`schema` is {v}, not a number; read as schema 1", v = v)
+        }
+        ProjectFinding::NewerSchema(schema) => tr!(
+            "written by a newer OpenRage (schema {schema}); saving writes schema \
+             {project_schema} and keeps the fields this version does not read",
+            schema = schema,
+            project_schema = PROJECT_SCHEMA
+        ),
+        ProjectFinding::DocumentsNotAList(v) => tr!(
+            "`documents` is {v}, not a list; the project holds none",
+            v = v
+        ),
+        ProjectFinding::EntryNotAnObject { index, entry } => tr!(
             "document {index} is {entry}, not an entry; skipped",
             index = index,
             entry = entry
-        ));
-        return None;
-    };
-    let Some(stored) = fields.get("path").and_then(Value::as_str) else {
-        findings.push(tr!(
+        ),
+        ProjectFinding::NoPath { index } => tr!(
             "document {index} has no readable `path`; skipped",
             index = index
-        ));
-        return None;
-    };
-    let path = resolve_member(stored, schema, folder, cwd);
+        ),
+        ProjectFinding::Container(why) => why.clone(),
+    }
+}
 
+/// A member as the editor holds it: its kind read as a [`DocumentKind`], and the keys this build
+/// does not read carried.
+fn document(member: Member, findings: &mut Vec<String>) -> ProjectDocument {
+    let Member {
+        path,
+        index,
+        mut fields,
+        ..
+    } = member;
     let kind = match fields.get("kind") {
         None | Some(Value::Null) => None,
         Some(v) => serde_json::from_value(v.clone()).ok().or_else(|| {
+            let stored = fields
+                .get("path")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
             findings.push(tr!(
                 "document {index} (`{stored}`) has kind {v}, which this build does \
                  not know; it is read from the extension instead",
@@ -346,10 +326,12 @@ fn decode_document(
             None
         }),
     };
-
-    let mut extra = fields.clone();
-    extra.retain(|key, _| !KNOWN_DOCUMENT.contains(&key.as_str()));
-    Some(ProjectDocument { path, kind, extra })
+    fields.retain(|key, _| !KNOWN_DOCUMENT.contains(&key.as_str()));
+    ProjectDocument {
+        path,
+        kind,
+        extra: fields,
+    }
 }
 
 /// The key of a member entry that states the id of the source folder it names.
@@ -444,6 +426,21 @@ mod tests {
         assert_eq!(written["camera_per_document"], json!(true));
         assert_eq!(written["documents"][0]["camera"], json!({ "yaw": 0.5 }));
         assert_eq!(written["documents"][0]["path"], json!("a.ydr"));
+    }
+
+    #[test]
+    fn a_newer_schema_says_the_same_through_the_app_and_or_project() {
+        let file = Path::new("p.openrage-proj");
+        let text = json!({ "schema": PROJECT_SCHEMA + 1, "documents": [] }).to_string();
+        let app = decode(text.as_bytes(), file, Path::new("."))
+            .unwrap()
+            .findings;
+        let library = or_project::Project::decode(text.as_bytes(), file, Path::new("."))
+            .unwrap()
+            .findings;
+        let library: Vec<String> = library.iter().map(ToString::to_string).collect();
+        assert_eq!(app.len(), 1, "{app:?}");
+        assert_eq!(app, library);
     }
 
     #[test]

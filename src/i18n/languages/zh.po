@@ -10378,6 +10378,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "已撤消 {count} 个步骤：{labels}"
 msgstr[1] "已撤消 {count} 个步骤：{labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "已撤消，但未清除撤消记录：{e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "已撤消：已还原 {restored} 个值"
 

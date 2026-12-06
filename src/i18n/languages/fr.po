@@ -10405,6 +10405,9 @@ msgid_plural "Undone {count} steps: {labels}"
 msgstr[0] "Annulé : {labels}"
 msgstr[1] "{count} étapes annulées : {labels}"
 
+msgid "Undone, but the undo record was not cleared: {e}"
+msgstr "Annulé, mais la trace d'annulation n'a pas été effacée : {e}"
+
 msgid "Undone: {restored} value(s) restored"
 msgstr "Annulé : {restored} valeur(s) restaurée(s)"
 

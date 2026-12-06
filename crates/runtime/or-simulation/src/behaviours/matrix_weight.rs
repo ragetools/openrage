@@ -1,5 +1,5 @@
 use crate::behaviour::{order, BehaviourImpl, BehaviourParams};
-use crate::kfp::{bias_value_kpd, KfpClock};
+use crate::kfp::{bias_value_kpd, KeyframeMode};
 use crate::point::PointBuffer;
 use glam::{Vec3, Vec4};
 use or_io::gta5::particle::ReferenceSpace;
@@ -38,7 +38,7 @@ impl BehaviourImpl for MatrixWeight {
         let emit_w_kfp = params
             .query_kfp_at(
                 &params.emitter_rule.matrix_weight_scalar_kfp,
-                KfpClock::Emitter,
+                KeyframeMode::Emitter,
                 buf.life_ratio[idx],
             )
             .x;
