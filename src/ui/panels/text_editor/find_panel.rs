@@ -249,10 +249,7 @@ fn jump_to_result(
 ) {
     app_state.set_active_document(c.doc_id);
     let handle = load_state(ctx, c.doc_id);
-    let mut guard = match handle.lock() {
-        Ok(g) => g,
-        Err(_) => return,
-    };
+    let mut guard = crate::state::jobs::lock(&handle);
     guard.find.visible = true;
     guard.find.mode = FindMode::Find;
     guard.find.query = find.query.clone();

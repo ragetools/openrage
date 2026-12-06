@@ -146,10 +146,9 @@ impl TextureCache {
 
     /// Keep the tiles the workers finished.
     fn take_in_tiles(&mut self, ctx: &egui::Context) {
-        let done: Vec<_> = match self.tiles.rx.lock() {
-            Ok(rx) => rx.try_iter().collect(),
-            Err(_) => Vec::new(),
-        };
+        let done: Vec<_> = crate::state::jobs::lock(&self.tiles.rx)
+            .try_iter()
+            .collect();
         for (key, epoch, picture) in done {
             self.tiles.running = self.tiles.running.saturating_sub(1);
             if epoch != self.tiles.epoch {

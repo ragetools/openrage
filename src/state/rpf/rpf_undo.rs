@@ -50,9 +50,7 @@ impl RpfEditSession {
             {
                 archives.extend(self.archives.remove(&archive).map(|slot| (archive, slot)));
             }
-            if let Ok(mut cache) = self.cache.lock() {
-                cache.pop(&next);
-            }
+            crate::state::jobs::lock(&self.cache).pop(&next);
             stack.extend(&node.children);
             nodes.push(node);
         }

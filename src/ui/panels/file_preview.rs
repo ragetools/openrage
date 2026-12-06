@@ -74,10 +74,7 @@ impl PreviewCache {
         let Some(reading) = &self.reading else {
             return;
         };
-        let landed = match reading.lock() {
-            Ok(rx) => rx.try_recv(),
-            Err(_) => Err(TryRecvError::Disconnected),
-        };
+        let landed = crate::state::jobs::lock(reading).try_recv();
         match landed {
             Ok(read) => self.preview = Some(read),
             Err(TryRecvError::Empty) => return,

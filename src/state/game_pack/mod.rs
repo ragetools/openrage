@@ -286,9 +286,7 @@ impl Job {
     /// Stop the helper, which ends its output and so the thread that reads it.
     fn cancel(&mut self) {
         self.cancelled = true;
-        if let Ok(mut child) = self.child.lock() {
-            let _ = child.kill();
-        }
+        let _ = crate::state::jobs::lock(&self.child).kill();
     }
 }
 
