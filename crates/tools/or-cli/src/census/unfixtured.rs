@@ -141,7 +141,7 @@ impl Census {
 
     fn bound(&mut self, source: &str, bound: &PhBoundAny) {
         self.bounds_reached += 1;
-        let tag = crate::inspect::bound_header(bound).r#type;
+        let tag = bound.header().r#type;
         *self.bound_tags.entry(tag.raw()).or_default() += 1;
         if tag.raw() == BoundType::Plane.to_raw() {
             Self::note_carrier(&mut self.plane_carriers, source.to_string());

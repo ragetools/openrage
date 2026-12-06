@@ -1,13 +1,14 @@
 //! Events, emitter rules, particle rules and behaviours copied past the section's end.
 
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 const PARTICLE_COPY: &str = "test_spray_copy";
 
 /// The body as block-mapped sections whose map counts one virtual block and, where `physical` is
 /// not empty, one physical block.
 fn mapped(mut v: Vec<u8>, physical: Vec<u8>) -> Rpf9Sections {
-    let map = (u64_at(&v, 8) & 0x0FFF_FFFF) as usize;
+    let map = (le::read_u64(&v[8..]) & 0x0FFF_FFFF) as usize;
     v[map + 8] = 1;
     v[map + 9] = u8::from(!physical.is_empty());
     Rpf9Sections {
@@ -87,7 +88,7 @@ fn a_particle_rule_duplicated_has_its_own_behaviours_and_gpu_buffers() {
         assert_eq!(a.class_bit, b.class_bit);
         assert_eq!(a.kfps, b.kfps);
     }
-    assert_eq!(u32_at(&s.virtual_section, c.at as usize + 0x10), 1);
+    assert_eq!(le::read_u32(&s.virtual_section[c.at as usize + 0x10..]), 1);
     let fired = &list.effects[0].events[0];
     assert_eq!(list.particles[fired.particle].name, PARTICLE);
 
@@ -105,7 +106,7 @@ fn a_particle_rule_duplicated_has_its_own_behaviours_and_gpu_buffers() {
     assert_eq!(&s.physical[..physical.len()], &physical[..]);
     // What was there changed only in the particle dictionary's heads.
     let mut kept = s.virtual_section[..old.len()].to_vec();
-    let d = (u64_at(&old, 0x38) & 0x0FFF_FFFF) as usize;
+    let d = (le::read_u64(&old[0x38..]) & 0x0FFF_FFFF) as usize;
     kept[d + 0x20..d + 0x40].copy_from_slice(&old[d + 0x20..d + 0x40]);
     assert_eq!(kept, old);
 

@@ -212,36 +212,6 @@ fn type_name(bound: &PhBoundAny) -> &'static str {
     }
 }
 
-fn header(bound: &PhBoundAny) -> &PhBound {
-    match bound {
-        PhBoundAny::PhBoundSphere(b) => &b.base,
-        PhBoundAny::PhBoundCapsule(b) => &b.base,
-        PhBoundAny::PhBoundBox(b) => &b.base,
-        PhBoundAny::PhBoundGeometry(b) => &b.base,
-        PhBoundAny::PhBoundBVH(b) => &b.base.base,
-        PhBoundAny::PhBoundComposite(b) => &b.base,
-        PhBoundAny::PhBoundDisc(b) => &b.base,
-        PhBoundAny::PhBoundCylinder(b) => &b.base,
-        PhBoundAny::PhBoundPlane(b) => &b.base,
-        PhBoundAny::Base(b) => b,
-    }
-}
-
-fn header_mut(bound: &mut PhBoundAny) -> &mut PhBound {
-    match bound {
-        PhBoundAny::PhBoundSphere(b) => &mut b.base,
-        PhBoundAny::PhBoundCapsule(b) => &mut b.base,
-        PhBoundAny::PhBoundBox(b) => &mut b.base,
-        PhBoundAny::PhBoundGeometry(b) => &mut b.base,
-        PhBoundAny::PhBoundBVH(b) => &mut b.base.base,
-        PhBoundAny::PhBoundComposite(b) => &mut b.base,
-        PhBoundAny::PhBoundDisc(b) => &mut b.base,
-        PhBoundAny::PhBoundCylinder(b) => &mut b.base,
-        PhBoundAny::PhBoundPlane(b) => &mut b.base,
-        PhBoundAny::Base(b) => b,
-    }
-}
-
 /// The members every bound states, which are its header's.
 const HEADER: [&str; 12] = [
     "type",
@@ -280,7 +250,7 @@ const CHILD: [&str; 9] = [
 ];
 
 fn header_document(bound: &PhBoundAny) -> Map<String, Value> {
-    let h = header(bound);
+    let h = bound.header();
     let mut o = Map::new();
     o.insert("type".into(), type_name(bound).into());
     o.insert("flags".into(), h.flags.into());
@@ -778,7 +748,7 @@ fn set_children(
                     (v, Some(base)) => {
                         let bound = at.field("bound", |at| set_bound(v, base, &name, reading, at))?;
                         let ((was_min, was_max), (min, max)) =
-                            (box_of(header(base)), box_of(header(&bound)));
+                            (box_of(base.header()), box_of(bound.header()));
                         if (0..3).any(|a| min[a] < was_min[a] || max[a] > was_max[a]) {
                             outgrown.push(i);
                         }
@@ -1606,8 +1576,8 @@ fn set_bound(
     }
     set_header(
         o,
-        header(was),
-        header_mut(&mut bound),
+        was.header(),
+        bound.header_mut(),
         address,
         &mut reading.report,
         at,

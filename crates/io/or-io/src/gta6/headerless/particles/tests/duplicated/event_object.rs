@@ -1,6 +1,7 @@
 //! An event copied with the object its +0x60 names.
 
 use super::*;
+use crate::bytes::le;
 
 /// The words at +0x38 to +0x4F of a buffer object of two 128-byte rows.
 const TAIL: [u8; 24] = [
@@ -63,7 +64,7 @@ fn with_object(bits: &[(usize, u8)]) -> (Rpf9Sections, Places, Object) {
 }
 
 fn place(v: &[u8], at: usize) -> usize {
-    (u64_at(v, at) & 0x0FFF_FFFF) as usize
+    (le::read_u64(&v[at..]) & 0x0FFF_FFFF) as usize
 }
 
 #[test]
@@ -89,7 +90,7 @@ fn an_effect_is_duplicated_with_objects_and_buffers_of_its_own() {
     assert!(buffer >= old.len(), "its own buffer object");
     let text = place(v, buffer + 0x30);
     assert!(text >= old.len(), "its own name record");
-    let data = (u64_at(v, buffer + 0x18) & 0x0FFF_FFFF) as usize;
+    let data = (le::read_u64(&v[buffer + 0x18..]) & 0x0FFF_FFFF) as usize;
     assert!(data >= physical.len(), "{data:#x}");
     assert_eq!(&s.physical[data..data + 0x100], &physical[..]);
 

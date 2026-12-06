@@ -4,8 +4,9 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
-use super::bytes::{f32_at, sections, u32_at, u64_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 use crate::gta6::hash::name_hash32;
 
 /// The root's size: the first record after it starts here.
@@ -533,8 +534,8 @@ fn registry(v: &Bytes) -> Result<Vec<(u32, u32)>> {
     let (to, count, _) = array(v, WHAT, r + 8, true)?;
     let raw = v.array(WHAT, to, count, 0x10)?;
     let entries: Vec<(u32, u32)> = (raw.as_chunks::<0x10>().0.iter())
-        .filter(|e| u64_at(&e[..], 0) == 0)
-        .map(|e| (u32_at(e, 8), u32_at(e, 0xC)))
+        .filter(|e| le::read_u64(&e[..]) == 0)
+        .map(|e| (le::read_u32(&e[8..]), le::read_u32(&e[0xC..])))
         .collect();
     need(
         entries.len() == count,
@@ -944,9 +945,9 @@ fn scalars(v: &Bytes, at: usize) -> Result<SpawnedScalars> {
     Ok(SpawnedScalars {
         duration: f32_at(b, 0),
         playback_rate: f32_at(b, 4),
-        colour_tint: u32_at(b, 8),
+        colour_tint: le::read_u32(&b[8..]),
         zoom: f32_at(b, 0xC),
-        flags: u32_at(b, 0x10),
+        flags: le::read_u32(&b[0x10..]),
     })
 }
 
@@ -1069,9 +1070,9 @@ fn particle(
         ],
         behaviours: Vec::new(),
         class_bits,
-        texture_keys: std::array::from_fn(|i| u64_at(keys, 8 * i)),
+        texture_keys: std::array::from_fn(|i| le::read_u64(&keys[8 * i..])),
         shader_words: (words.as_chunks::<8>().0.iter())
-            .map(|w| (u32_at(w, 0), u32_at(w, 4)))
+            .map(|w| (le::read_u32(w), le::read_u32(&w[4..])))
             .collect(),
         shader_hash: v.u32(WHAT, at + 0x3A8)?,
         drawables,

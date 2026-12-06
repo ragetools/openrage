@@ -13,10 +13,11 @@ use std::collections::HashMap;
 use super::super::material::based;
 use super::per_geometry::layout_holds;
 use super::{
-    extremes, floats, locate, place, put, put_box, read_box, rebox, sections, u64_at, union,
+    extremes, floats, locate, place, put, put_box, read_box, rebox, sections, union,
     write_geometry, Corners, GeometryAt, GeometryEdit, GeometryWriteError, GeometryWritten,
     HeaderlessError, Located, Written, MAX_VERTICES, VIRTUAL_TAG,
 };
+use crate::bytes::le;
 use crate::container::rpf::{grow_section, Rpf9Role, Rpf9Section, Rpf9Sections};
 use crate::gta6::hash::name_hash64;
 
@@ -135,7 +136,7 @@ pub fn write_geometry_cut(
     let vertex_buffer = bytes_at(v, found.vertex_buffer, 0x50)?.to_vec();
     let index_buffer = bytes_at(v, found.index_buffer, 0x40)?.to_vec();
     let mut digests = (walked.models.iter().flatten())
-        .map(|&g| bytes_at(v, g + 0x30, 8).map(|b| u64_at(b, 0)))
+        .map(|&g| bytes_at(v, g + 0x30, 8).map(le::read_u64))
         .collect::<Written<Vec<u64>>>()?;
 
     let mut added = Vec::with_capacity(k);

@@ -154,9 +154,7 @@ pub(crate) mod bound_rows {
 
     pub(crate) fn ybn(req: &GeometryRequest<'_>) -> Option<(Vec3, f32)> {
         match &req.doc.payload {
-            DocPayload::Resource(or_io::Asset::Bounds(bound)) => {
-                bound_world_sphere(crate::render::bound_meshes::header(bound))
-            }
+            DocPayload::Resource(or_io::Asset::Bounds(bound)) => bound_world_sphere(bound.header()),
             _ => None,
         }
     }
@@ -305,8 +303,7 @@ mod tests {
         let data = std::fs::read(&path).expect("read fixture");
         let bound =
             <or_io::gta5::PhBoundAny as or_io::gta5::File>::from_bytes(&data).expect("parse ybn");
-        let (centre, radius) =
-            bound_world_sphere(crate::render::bound_meshes::header(&bound)).expect("bounds");
+        let (centre, radius) = bound_world_sphere(bound.header()).expect("bounds");
         assert!(radius > 1.0, "radius too small: {radius}");
         assert!(
             centre.length() > 100.0,

@@ -1,6 +1,7 @@
 use std::io::Cursor;
 
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{read_rpf9_body, write_rpf9_resource, Rpf9Form, Rpf9Sections};
 
 const V: u64 = 0x5000_0000;
@@ -68,7 +69,7 @@ fn loose(s: &Rpf9Sections) -> Rpf9Sections {
 }
 
 fn target(v: &[u8], at: usize) -> usize {
-    u64_at(v, at) as usize & 0x0FFF_FFFF
+    le::read_u64(&v[at..]) as usize & 0x0FFF_FFFF
 }
 
 #[test]
@@ -101,26 +102,32 @@ fn a_shader_laid_out_anew_goes_at_the_virtual_section_s_end_and_reads_back_as_ed
     let block_len = table + 8 * 2 - block;
     let v = &s.virtual_section;
     assert_eq!(v.len(), block + block_len.next_multiple_of(16));
-    assert_eq!(u32_at(v, at), SHADER_HASH ^ 0x10);
-    assert_eq!(u64_at(v, at + 0x20), V + old as u64);
-    assert_eq!(u64_at(v, at + 0x08), V + block as u64);
-    assert_eq!(u64_at(v, at + 0x10), V + table as u64);
+    assert_eq!(le::read_u32(&v[at..]), SHADER_HASH ^ 0x10);
+    assert_eq!(le::read_u64(&v[at + 0x20..]), V + old as u64);
+    assert_eq!(le::read_u64(&v[at + 0x08..]), V + block as u64);
+    assert_eq!(le::read_u64(&v[at + 0x10..]), V + table as u64);
     let length = u16::from_le_bytes([v[at + 0x3A], v[at + 0x3B]]);
     assert_eq!(usize::from(length), block_len + 32);
     assert_eq!(&v[old..old + 8], &[2, 2, 0, 0, count as u8, 0, 0, 8][..]);
-    assert_eq!(u64_at(v, block), V + (block + 16) as u64);
-    assert_eq!(u64_at(v, block + 8), V + (block + 16 + sizes[0]) as u64);
-    // The kept slot keeps its binding; the added one binds nothing.
-    let binding = u64_at(&img.bytes, target(&img.bytes, at + 0x10));
-    assert_eq!((u64_at(v, table), u64_at(v, table + 8)), (binding, 0));
+    assert_eq!(le::read_u64(&v[block..]), V + (block + 16) as u64);
     assert_eq!(
-        (u32_at(v, old + 16), u32_at(v, old + 20)),
+        le::read_u64(&v[block + 8..]),
+        V + (block + 16 + sizes[0]) as u64
+    );
+    // The kept slot keeps its binding; the added one binds nothing.
+    let binding = le::read_u64(&img.bytes[target(&img.bytes, at + 0x10)..]);
+    assert_eq!(
+        (le::read_u64(&v[table..]), le::read_u64(&v[table + 8..])),
+        (binding, 0)
+    );
+    assert_eq!(
+        (le::read_u32(&v[old + 16..]), le::read_u32(&v[old + 20..])),
         (ADDED_TEXTURE, 4)
     );
     let last = old + 8 + 8 * (count - 1);
     let packed = 3 | 1 << 2 | 16 << 8 | 4 << 22;
     assert_eq!(
-        (u32_at(v, last), u32_at(v, last + 4)),
+        (le::read_u32(&v[last..]), le::read_u32(&v[last + 4..])),
         (ADDED_CONSTANT, packed)
     );
     assert!(

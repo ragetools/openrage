@@ -7,9 +7,10 @@
 //! A changed filter takes the signature at 0x0C its elements give, 0 when it holds none; a
 //! record's word at 0x68 follows from no rule anyone found and is kept as read.
 
-use super::super::bytes::{sections, u32_at, Bytes};
+use super::super::bytes::{sections, Bytes};
 use super::super::dictionary::entry_of;
 use super::super::{BoneRecord, FilterTrack, HeaderlessError};
+use crate::bytes::le;
 use crate::container::rpf::{grow_section, Rpf9GrowError, Rpf9Section, Rpf9Sections};
 
 /// Where the virtual section is addressed from.
@@ -91,7 +92,13 @@ pub fn write_filter_tracks(
     tracks: &[FilterTrack],
 ) -> Result<(), ElementsError> {
     let read = read_entry(&sections.virtual_section, code, &FILTER)?;
-    let named = |e: &[u8]| (u32_at(e, 0), u32_at(e, 0x28), u32_at(e, 0x2C));
+    let named = |e: &[u8]| {
+        (
+            le::read_u32(e),
+            le::read_u32(&e[0x28..]),
+            le::read_u32(&e[0x2C..]),
+        )
+    };
     let bases = bases(&read, tracks.len(), |i, e| {
         named(e) == (tracks[i].track, tracks[i].group, tracks[i].word_2c)
     });
@@ -102,7 +109,11 @@ pub fn write_filter_tracks(
                 "a track's weight is a finite number",
             ));
         }
-        if t.word_2c > 2 && base.as_deref().is_none_or(|b| u32_at(b, 0x2C) != t.word_2c) {
+        if t.word_2c > 2
+            && base
+                .as_deref()
+                .is_none_or(|b| le::read_u32(&b[0x2C..]) != t.word_2c)
+        {
             return Err(ElementsError::Refused(
                 "a track's mode at 0x2C is 0, 1 or 2, the only ones any filter holds",
             ));
@@ -216,7 +227,13 @@ pub fn write_record_bones(
         ));
     }
     let read = read_entry(&sections.virtual_section, code, &RECORD)?;
-    let named = |e: &[u8]| (u32_at(e, 0x80), u32_at(e, 0x78), u32_at(e, 0x7C));
+    let named = |e: &[u8]| {
+        (
+            le::read_u32(&e[0x80..]),
+            le::read_u32(&e[0x78..]),
+            le::read_u32(&e[0x7C..]),
+        )
+    };
     let bases = bases(&read, bones.len(), |i, e| {
         named(e) == (bones[i].bone, bones[i].kind, bones[i].flags)
     });

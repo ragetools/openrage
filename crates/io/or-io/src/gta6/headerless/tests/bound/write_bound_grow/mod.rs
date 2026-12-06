@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 
 /// The built child's vertex quantum: its box is 2 m either side of the origin.
@@ -29,7 +30,7 @@ fn node(b: &[u8], nodes: usize, i: usize) -> [i16; 6] {
 }
 
 fn target(b: &[u8], at: usize) -> usize {
-    u64_at(b, at) as usize & 0x0FFF_FFFF
+    le::read_u64(&b[at..]) as usize & 0x0FFF_FFFF
 }
 
 fn triangle(img: &mut Image, at: usize, vertices: [u16; 3], neighbours: [u16; 3], edges: [u8; 3]) {
@@ -138,7 +139,7 @@ fn a_deleted_primitive_leaves_its_neighbour_open_and_its_emptied_leaf_goes() {
         FIRST_LEAF,
         "the sibling takes its parent's place"
     );
-    assert_eq!(u32_at(&s.virtual_section, child + 0xD4), 1);
+    assert_eq!(le::read_u32(&s.virtual_section[child + 0xD4..]), 1);
 
     let before = s.virtual_section.clone();
     write_bound(&mut s.virtual_section, &edited).expect("nothing is left to write");

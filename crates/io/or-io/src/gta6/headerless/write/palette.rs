@@ -3,13 +3,14 @@
 //! every blend index of the model's geometries follows its bone; a bone mask takes each bone's bit
 //! in place.
 
-use super::super::bytes::{sections, u32_at, u64_at};
+use super::super::bytes::sections;
 use super::super::dictionary::entry_of;
 use super::super::drawable::{drawable_at, Model, Palette};
 use super::super::HeaderlessError;
 use super::geometry::{write_geometry, GeometryAt, GeometryEdit, GeometryWriteError};
 use super::material::based;
 use super::physics::put;
+use crate::bytes::le;
 use crate::container::rpf::{grow_section, Rpf9Role, Rpf9Section, Rpf9Sections};
 
 const VIRTUAL_TAG: u64 = 0x5000_0000;
@@ -101,7 +102,7 @@ fn count_of(v: &[u8], model: usize, geometries: &[usize]) -> Written<usize> {
 /// Where the list the model's +0x28 points at lies; `None` for a null pointer.
 fn list_of(v: &[u8], model: usize) -> Written<Option<usize>> {
     let word = (v.get(model + 0x28..model + 0x30))
-        .map(|b| u64_at(b, 0))
+        .map(le::read_u64)
         .ok_or(Refused("its model lies past the virtual section"))?;
     match word {
         0 => Ok(None),
@@ -123,7 +124,7 @@ fn set_bits(v: &mut [u8], model: usize, geometries: &[usize], bones: &[u16]) -> 
         }
         let at = list + 4 * (b / 32);
         let word = (v.get(at..at + 4))
-            .map(|w| u32_at(w, 0))
+            .map(le::read_u32)
             .ok_or(Refused("its bone mask lies past the virtual section"))?;
         put(v, at, &(word | 1 << (b % 32)).to_le_bytes())?;
     }

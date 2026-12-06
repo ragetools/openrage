@@ -3,10 +3,11 @@
 //! deleted; a vertex edit leaves them. And a geometry child's record, type 5 or 4, copied with
 //! every array it names laid out anew.
 
+use crate::bytes::le;
 use crate::container::rpf::Rpf9Sections;
 
 use super::super::bound::{child_bound, BOUND_CHILD, GEOMETRY, PLAIN_GEOMETRY};
-use super::super::bytes::{sections, u64_at, Bytes};
+use super::super::bytes::{sections, Bytes};
 use super::super::{BoundGeometry, ChildBound, HeaderlessError, Result};
 use super::bound_grow::{room, BoundGrowError};
 use super::bvh::NODE;
@@ -452,7 +453,7 @@ fn parts(v: &[u8], at: usize, kind: u8) -> Result<(Vec<u8>, Vec<Piece>)> {
 /// Refused where a word of `bytes` other than those at `known` aims at either section.
 fn named_only(bytes: &[u8], known: &[usize]) -> Result<()> {
     for o in (0..bytes.len().saturating_sub(7)).step_by(8) {
-        let word = u64_at(bytes, o);
+        let word = le::read_u64(&bytes[o..]);
         if word >> 32 == 0 && matches!((word as u32) >> 28, 5 | 6) && !known.contains(&o) {
             return Err(refuse(SHARED));
         }

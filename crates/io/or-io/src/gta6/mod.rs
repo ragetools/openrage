@@ -1,7 +1,9 @@
 //! GTA VI's formats, read as ordinary code.
 //!
 //! GTA VI has no source here to name a field by, so a name says the role the field was measured to
-//! play. Reading comes first: a `.ttpf` texture pack is the one GTA VI file written.
+//! play. Reading comes first, and these are written too: headerless bodies, `.ttpf` texture packs,
+//! text tables, saves, animations and map bodies; `container::rpf::rpf9` writes patched and rebuilt
+//! archives.
 
 pub mod accel;
 // Its blocks decode through GTA V's channel codec, which `gta5` builds.
@@ -52,8 +54,6 @@ mod tiling_prospero;
 #[cfg(feature = "gta5")]
 pub mod timecycle;
 pub mod ttpf;
-#[cfg(feature = "authoring")]
-pub mod ttpf_author;
 pub mod ui_tree;
 #[cfg(all(feature = "gta5", feature = "meta"))]
 pub mod water;

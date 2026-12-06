@@ -865,10 +865,10 @@ fn cmd_replace(args: &[String]) -> Result<(), String> {
     let index = index_of(&pack, texture)
         .ok_or_else(|| format!("no texture '{texture}' in {}", input.display()))?;
     // A coded cube's, array's or volume's other slices would be kept from a read that is not exact.
-    if let Some(refused) = or_io::gta6::ttpf_author::coded_refusal(&pack, index) {
+    if let Some(refused) = or_io::gta6::ttpf::author::coded_refusal(&pack, index) {
         return Err(refused.to_string());
     }
-    let coded = or_io::gta6::ttpf_author::bcpack_kind(&pack, index);
+    let coded = or_io::gta6::ttpf::author::bcpack_kind(&pack, index);
     let image = or_io::authoring::texture_import::load(Path::new(image))
         .map_err(|e| format!("{image}: {e}"))?;
     let was = pack.entries[index];

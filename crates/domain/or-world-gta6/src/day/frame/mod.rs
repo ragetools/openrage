@@ -4,6 +4,7 @@
 use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::Vec3;
+use or_io::half_to_f32;
 
 /// The floats of a timecycle frame: one a variable, the variable table's entries and one past them.
 pub const FRAME_FLOATS: usize = 1408;
@@ -270,23 +271,6 @@ fn bounce_out(t: f32) -> f32 {
         let u: f32 = t - 2.625 / 2.75;
         scale * u * u + BOUNCE_LAST_ADDEND
     }
-}
-
-/// An IEEE half from its bits, as f32.
-pub fn half_to_f32(bits: u16) -> f32 {
-    let wide: u32 = bits as u32;
-    let sign: u32 = (wide & 0x8000) << 16;
-    let exponent: u32 = (wide >> 10) & 0x1f;
-    let mantissa: u32 = wide & 0x3ff;
-    if exponent == 0 {
-        // Zero or subnormal: mantissa · 2^-24.
-        let magnitude: f32 = mantissa as f32 * f32::from_bits(0x3380_0000);
-        return if sign != 0 { -magnitude } else { magnitude };
-    }
-    if exponent == 0x1f {
-        return f32::from_bits(sign | 0x7f80_0000 | (mantissa << 13));
-    }
-    f32::from_bits(sign | ((exponent + 112) << 23) | (mantissa << 13))
 }
 
 /// The IEEE half nearest `value`, ties to even; past the half's range it is infinite.

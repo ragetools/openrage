@@ -1,13 +1,14 @@
 //! An effect rule duplicated past the section's end under a new name.
 
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 
 const COPY: &str = "ent_test_spray_copy";
 
 /// The body as block-mapped sections whose map counts the one virtual block it is cut into.
 fn mapped(mut v: Vec<u8>) -> Rpf9Sections {
-    let map = (u64_at(&v, 8) & 0x0FFF_FFFF) as usize;
+    let map = (le::read_u64(&v[8..]) & 0x0FFF_FFFF) as usize;
     v[map + 8] = 1;
     Rpf9Sections {
         form: Rpf9Form::BlockMapped,

@@ -6,8 +6,9 @@
 //! word, a structure's words +0x130 to +0x13C, and its nodes past +0x140, which are the console
 //! driver's.
 
-use super::bytes::{f32_at, sections, u32_at, u64_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// The root's header, before its arrays.
 const HEADER: usize = 0x50;
@@ -196,7 +197,10 @@ fn instances_at(v: Bytes, p: Bytes) -> Result<Instances> {
                 transform[k].to_bits().into(),
             ));
         }
-        let (size, word) = (u32_at(words, 8 * i), u32_at(words, 8 * i + 4));
+        let (size, word) = (
+            le::read_u32(&words[8 * i..]),
+            le::read_u32(&words[8 * i + 4..]),
+        );
         if !size.is_multiple_of(256) {
             return Err(constant(
                 "record size, a multiple of 256,",
@@ -273,7 +277,7 @@ fn structure(p: Bytes, at: usize, size: usize) -> Result<Structure> {
         }
     };
     zero(0, 0x20)?;
-    let serialized = u64_at(bytes, 0x20);
+    let serialized = le::read_u64(&bytes[0x20..]);
     if !serialized.is_multiple_of(64)
         || serialized > size as u64
         || (serialized as usize).next_multiple_of(256) != size
@@ -284,7 +288,7 @@ fn structure(p: Bytes, at: usize, size: usize) -> Result<Structure> {
             serialized,
         ));
     }
-    let deserialized = u64_at(bytes, 0x28);
+    let deserialized = le::read_u64(&bytes[0x28..]);
     if deserialized.checked_add(0x100) != Some(serialized) {
         return Err(constant(
             "deserialized size, 0x100 below the serialized size,",
@@ -294,7 +298,7 @@ fn structure(p: Bytes, at: usize, size: usize) -> Result<Structure> {
     }
     zero(0x30, 0x100)?;
     zero(serialized as usize, size)?;
-    let format = u32_at(bytes, 0x100);
+    let format = le::read_u32(&bytes[0x100..]);
     if format != FORMAT_WORD {
         return Err(constant(
             "structure's format word",
@@ -302,7 +306,7 @@ fn structure(p: Bytes, at: usize, size: usize) -> Result<Structure> {
             format.into(),
         ));
     }
-    let (count, primitives) = (u32_at(bytes, 0x104), u32_at(bytes, 0x10C));
+    let (count, primitives) = (le::read_u32(&bytes[0x104..]), le::read_u32(&bytes[0x10C..]));
     if primitives == 0 || primitives >= count {
         return Err(disagree(
             "structure's primitive count and the count above it",
@@ -320,7 +324,7 @@ fn structure(p: Bytes, at: usize, size: usize) -> Result<Structure> {
             u64::from(box_min[0].to_bits()),
         ));
     }
-    let offset_128 = u32_at(bytes, 0x128);
+    let offset_128 = le::read_u32(&bytes[0x128..]);
     if offset_128 == 0 || !offset_128.is_multiple_of(128) || u64::from(offset_128) > deserialized {
         return Err(constant(
             "structure's +0x128, a multiple of 128 within its deserialized size,",
@@ -331,11 +335,11 @@ fn structure(p: Bytes, at: usize, size: usize) -> Result<Structure> {
     Ok(Structure {
         serialized_size: serialized,
         count,
-        word_108: u32_at(bytes, 0x108),
+        word_108: le::read_u32(&bytes[0x108..]),
         primitives,
         box_min,
         box_max,
         offset_128,
-        words_130: std::array::from_fn(|k| u32_at(bytes, 0x130 + 4 * k)),
+        words_130: std::array::from_fn(|k| le::read_u32(&bytes[0x130 + 4 * k..])),
     })
 }

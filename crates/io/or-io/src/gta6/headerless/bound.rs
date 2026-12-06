@@ -1,7 +1,8 @@
 //! The composite bound, its geometry children and the primitive bounds a composite may hold.
 
-use super::bytes::{f32_at, sections, u32_at, u64_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// The bound type byte a composite carries.
 pub(super) const COMPOSITE: u8 = 6;
@@ -276,7 +277,7 @@ pub(super) fn bound_at(v: Bytes, at: usize) -> Result<Bound> {
             .map(|child| child_bound(v, child));
         children.push(BoundChild {
             matrix: std::array::from_fn(row),
-            flags: flags.map(|f| [u64_at(f, 16 * i), u64_at(f, 16 * i + 8)]),
+            flags: flags.map(|f| [le::read_u64(&f[16 * i..]), le::read_u64(&f[16 * i + 8..])]),
             material_id: read.as_ref().and_then(|r| r.as_ref().ok()?.1),
             bound: read.map(|r| r.map(|(shape, _)| shape)),
         });
@@ -406,7 +407,7 @@ pub(super) fn child_bound(v: Bytes, at: usize) -> Result<(ChildBound, Option<u64
             found: kind,
         });
     }
-    let material = u64::from(u32_at(r, 0x4C)) | u64::from(u32_at(r, 0x5C)) << 32;
+    let material = u64::from(le::read_u32(&r[0x4C..])) | u64::from(le::read_u32(&r[0x5C..])) << 32;
     Ok((shape, Some(unset_bit_15(material, at + 0x4C)?)))
 }
 

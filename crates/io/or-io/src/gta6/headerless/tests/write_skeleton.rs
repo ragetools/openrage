@@ -1,6 +1,7 @@
 use super::super::bytes::f32_at;
 use super::skeleton::{skeleton_into, BONES};
 use super::*;
+use crate::bytes::le;
 
 /// A drawable whose skeleton is [`BONES`], with local matrices at 0x38 whose w lanes hold words
 /// of their own; the image, and where the bones, their inverse binds and their locals lie.
@@ -19,7 +20,7 @@ fn drawable() -> (Image, usize, usize, usize) {
         }
     }
     img.ptr(skeleton + 0x38, locals);
-    let inverses = u64_at(&img.bytes, skeleton + 0x30) as usize - 0x5000_0000;
+    let inverses = le::read_u64(&img.bytes[skeleton + 0x30..]) as usize - 0x5000_0000;
     (img, records, inverses, locals)
 }
 

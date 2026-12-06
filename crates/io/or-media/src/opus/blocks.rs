@@ -4,7 +4,7 @@
 use or_io::awc::opus::{OpusStream, OPUS_FRAME};
 use or_io::awc::AwcFile;
 
-use super::{decode_ticked, encode_ticked, ticks, Settings, Watch, PADDING, RATE};
+use super::{decode_ticked, encode_ticked, ticks, KeepGoing, Settings, PADDING, RATE};
 use crate::MediaError;
 
 /// `file` with multi-channel Opus source `stream` encoded from a WAV's PCM16 bytes, whose
@@ -16,7 +16,7 @@ pub(super) fn replaced(
     rate: u32,
     channels: u16,
     scale: f64,
-    watch: Watch<'_>,
+    watch: KeepGoing<'_>,
 ) -> Result<AwcFile, MediaError> {
     let refuse = |why: String| Err(MediaError::Encode(why));
     let old = (file.opus_streams(stream)).map_err(|e| MediaError::Encode(e.to_string()))?;

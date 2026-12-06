@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// The built child's vertex quantum: its box is 2 m either side of the origin.
 const STEP: f32 = 2.0 / 32767.0;
@@ -74,7 +75,7 @@ fn two_triangles() -> (Image, usize, usize) {
         [open, open, 0],
         [0xFF, 0xFF, BUILT_BYTE],
     );
-    let bvh = u64_at(&img.bytes, child + 0x130) as usize & 0x0FFF_FFFF;
+    let bvh = le::read_u64(&img.bytes[child + 0x130..]) as usize & 0x0FFF_FFFF;
     img.vec3(bvh + 0x30, [PER_METRE; 3]);
     let nodes = img.alloc(48);
     img.u16(nodes + 0xC, 3);

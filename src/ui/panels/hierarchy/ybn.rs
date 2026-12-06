@@ -133,8 +133,5 @@ pub(super) fn bound_stats(bound: &PhBoundAny) -> String {
     if let PhBoundAny::PhBoundComposite(c) = bound {
         return format!("{} child bounds", c.bounds.len());
     }
-    format!(
-        "radius {:.3}",
-        crate::render::bound_meshes::header(bound).radius_around_centroid
-    )
+    format!("radius {:.3}", bound.header().radius_around_centroid)
 }

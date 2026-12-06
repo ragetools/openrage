@@ -1,8 +1,9 @@
 use super::*;
+use crate::bytes::le;
 
 /// Where a pointer at `at` of `img` aims.
 fn aimed(img: &Image, at: usize) -> usize {
-    u64_at(&img.bytes, at) as usize & 0x0FFF_FFFF
+    le::read_u64(&img.bytes[at..]) as usize & 0x0FFF_FFFF
 }
 
 fn composite_of(img: &Image, root: usize) -> usize {
@@ -29,7 +30,7 @@ fn two_groups() -> (Image, Vec<u8>, usize, usize) {
     let (mut img, phys, parts) = fragment();
     img.u64(parts.root + 0xF0, 0);
     let composite = composite_of(&img, parts.root);
-    let geometry = u64_at(&img.bytes, aimed(&img, composite + 0x70));
+    let geometry = le::read_u64(&img.bytes[aimed(&img, composite + 0x70)..]);
     let sphere = sphere_into(&mut img, [0.0; 3]);
     let pointers = img.alloc(16);
     img.u64(pointers, geometry);

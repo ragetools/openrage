@@ -117,7 +117,7 @@ impl Drop for OpusJob {
     }
 }
 
-fn run(work: Work, watch: or_media::opus::Watch<'_>) -> Result<Made, String> {
+fn run(work: Work, watch: or_media::opus::KeepGoing<'_>) -> Result<Made, String> {
     match work {
         Work::Decode { groups, wav } => {
             let pcm = or_media::awc::opus_pcm(&groups, watch).map_err(|e| e.to_string())?;

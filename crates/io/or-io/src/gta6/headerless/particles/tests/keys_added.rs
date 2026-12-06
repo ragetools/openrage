@@ -1,11 +1,12 @@
 //! Keys added to a list's keyframed values, each value's keys written past the section's end.
 
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 
 /// The body as block-mapped sections whose map counts the one virtual block it is cut into.
 fn mapped(mut v: Vec<u8>) -> Rpf9Sections {
-    let map = (u64_at(&v, 8) & 0x0FFF_FFFF) as usize;
+    let map = (le::read_u64(&v[8..]) & 0x0FFF_FFFF) as usize;
     v[map + 8] = 1;
     Rpf9Sections {
         form: Rpf9Form::BlockMapped,
@@ -29,7 +30,7 @@ fn a_key_added_takes_an_array_past_the_end_and_the_keys_after_it_their_steps_aga
     add_particle_keys(&mut s, &list).expect("it adds");
 
     let place = at.emitter + 0x48;
-    let to = (u64_at(&s.virtual_section, place + 8) & 0x0FFF_FFFF) as usize;
+    let to = (le::read_u64(&s.virtual_section[place + 8..]) & 0x0FFF_FFFF) as usize;
     assert!(to >= old, "the keys lie past the old end");
     // Only the value's pointer and counts changed in what was there; its old keys stay unread.
     let mut kept = s.virtual_section[..old].to_vec();

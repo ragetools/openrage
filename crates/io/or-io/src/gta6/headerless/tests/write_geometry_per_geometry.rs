@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Role, Rpf9Sections};
 
 const AT: GeometryAt = GeometryAt {
@@ -13,7 +14,7 @@ const UVS: [[f32; 2]; 3] = [[0.0, 0.0], [0.5, 0.0], [0.0, 0.5]];
 const DENSITY: [f32; 4] = [4.0 * 16.0 * 1.02, 7.0, 7.0, 7.0];
 
 fn target(v: &[u8], at: usize) -> usize {
-    u64_at(v, at) as usize & 0x0FFF_FFFF
+    le::read_u64(&v[at..]) as usize & 0x0FFF_FFFF
 }
 
 fn u16_in(v: &[u8], at: usize) -> u16 {
@@ -21,7 +22,7 @@ fn u16_in(v: &[u8], at: usize) -> u16 {
 }
 
 fn f32_in(v: &[u8], at: usize) -> f32 {
-    f32::from_bits(u32_at(v, at))
+    f32::from_bits(le::read_u32(&v[at..]))
 }
 
 /// A `(first, end)` range.

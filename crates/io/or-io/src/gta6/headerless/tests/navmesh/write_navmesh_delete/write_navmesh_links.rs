@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// [`deletable`] as the body of the cell east of it: its edges name its own polygons, its links 0
 /// and 1 run between polygons 2 and 1 of the cell west of it, link 2 from its polygon 7 into 1.
@@ -8,7 +9,7 @@ fn east() -> Image {
     img.u32(0xC8, OTHER);
     let edges = first_item(&img, built.adjacency);
     for j in 0..CORNERS.iter().map(|c| c.len()).sum::<usize>() {
-        if u32_at(&img.bytes, edges + 12 * j) == CELL {
+        if le::read_u32(&img.bytes[edges + 12 * j..]) == CELL {
             img.u32(edges + 12 * j, OTHER);
         }
     }
@@ -77,9 +78,9 @@ fn a_neighbouring_body_s_link_into_a_deleted_polygon_goes_and_its_lists_shrink()
     let runs: Vec<_> = read.polygons.iter().map(|p| p.link_run()).collect();
     assert_eq!(runs, [0..1, 1..2, 2..2, 2..2]);
     let v = &s.virtual_section;
-    assert_eq!((u32_at(v, 0xD4), u32_at(v, 0xD8)), (2, 2));
+    assert_eq!((le::read_u32(&v[0xD4..]), le::read_u32(&v[0xD8..])), (2, 2));
     let total = 6 * read.vertices.len() + 14 * read.indices.len() + 44 * 4 + 32 * 2;
-    assert_eq!(u32_at(v, 0xCC) as usize, total);
+    assert_eq!(le::read_u32(&v[0xCC..]) as usize, total);
     assert_eq!(v.len(), len - 32, "one link's 32 bytes given back");
     reads_back_loose(&s);
 }

@@ -1,12 +1,13 @@
 use super::dictionary::texture_into;
 use super::*;
+use crate::bytes::le;
 
 /// The hash the built embedded dictionary lists for its texture.
 const HASH: u32 = 0x1B04_679F;
 
 /// Where the shader group of the built drawable lies.
 fn group_of(img: &Image, parts: &DrawableParts) -> usize {
-    u64_at(&img.bytes, parts.root + 0x10) as usize & 0x0FFF_FFFF
+    le::read_u64(&img.bytes[parts.root + 0x10..]) as usize & 0x0FFF_FFFF
 }
 
 /// A 128×64 BC1 texture of two levels at p+0, its tail tile all 0xBB and its top tile all 0xAA,

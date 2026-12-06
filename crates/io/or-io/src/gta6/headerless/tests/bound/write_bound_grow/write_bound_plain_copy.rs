@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// The built type-4 child's shrunk vertices, its two octants' indices and its +0x108 values.
 const SHRUNK: [i16; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -142,8 +143,8 @@ fn a_type_4_geometry_child_is_copied_with_arrays_of_its_own() {
     assert_eq!(v[a..a + 32], v[b..b + 32]);
     assert_eq!(v[a + 96..a + 116], v[b + 96..b + 116]);
     for i in 0..8 {
-        match u64_at(v, a + 32 + 8 * i) {
-            0 => assert_eq!(u64_at(v, b + 32 + 8 * i), 0, "octant {i}"),
+        match le::read_u64(&v[a + 32 + 8 * i..]) {
+            0 => assert_eq!(le::read_u64(&v[b + 32 + 8 * i..]), 0, "octant {i}"),
             _ => assert_eq!(
                 target(v, b + 32 + 8 * i) - b,
                 target(v, a + 32 + 8 * i) - a,

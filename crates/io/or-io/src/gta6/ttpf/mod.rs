@@ -12,6 +12,7 @@ use super::bcpack::{self, BcPackError};
 use super::platform::{PlatformFacts, TexelOrder};
 use super::tiling::{chain, chain_lengths, volume_chain, Layout, Level, Tile};
 use super::tiling_prospero;
+use crate::bytes::le;
 use crate::codec::texture::{DxgiFormat, GrcTextureFormat, TextureSource};
 use crate::platform::Platform;
 
@@ -338,9 +339,9 @@ pub struct Entry {
 
 impl Entry {
     fn parse(bytes: &[u8], key: u64) -> Self {
-        let size = u32_at(bytes, 0);
-        let layout = u32_at(bytes, 4);
-        let (w8, w12) = (u32_at(bytes, 8), u32_at(bytes, 12));
+        let size = le::read_u32(bytes);
+        let layout = le::read_u32(&bytes[4..]);
+        let (w8, w12) = (le::read_u32(&bytes[8..]), le::read_u32(&bytes[12..]));
         let packed = u64::from(w8 >> 21) | u64::from(w12 & 0x1FF) << 11;
         Self {
             on_disk: bytes.iter().any(|&b| b != 0),
@@ -589,8 +590,8 @@ impl TexturePack {
                 }
                 // Byte 0x0C carries the virtual size from bit 32 up.
                 let header = Header {
-                    row_count: u32_at(&head, 4),
-                    virtual_size: u64::from(u32_at(&head, 8)) | u64::from(head[0x0C]) << 32,
+                    row_count: le::read_u32(&head[4..]),
+                    virtual_size: u64::from(le::read_u32(&head[8..])) | u64::from(head[0x0C]) << 32,
                 };
                 if header.row_count < 3 {
                     return Err(malformed(format!(
@@ -607,7 +608,7 @@ impl TexturePack {
                     .0
                     .iter()
                     .enumerate()
-                    .map(|(i, row)| parse_row(i, u32_at(row, 0), u32_at(row, 4)))
+                    .map(|(i, row)| parse_row(i, le::read_u32(row), le::read_u32(&row[4..])))
                     .collect::<Result<Vec<_>, _>>()?;
                 check_rows(&rows, &header, table_end, on_disk)?;
 
@@ -1376,10 +1377,6 @@ pub(super) fn malformed(why: String) -> TtpfError {
     TtpfError::Malformed(why)
 }
 
-fn u32_at(bytes: &[u8], at: usize) -> u32 {
-    u32::from_le_bytes([bytes[at], bytes[at + 1], bytes[at + 2], bytes[at + 3]])
-}
-
 /// `len` bytes at `at`; the caller has checked that they are on disk, which bounds `len`.
 fn read_at(file: &mut File, path: &Path, at: u64, len: u64) -> Result<Vec<u8>, TtpfError> {
     let mut bytes = vec![0; len as usize];
@@ -1407,14 +1404,14 @@ fn read_directory(
     if head[..4] != DIRECTORY_MAGIC {
         return Err(malformed("row 0 does not start with ETPF".into()));
     }
-    let version = u32_at(&head, 4) >> 8;
+    let version = le::read_u32(&head[4..]) >> 8;
     if version != DIRECTORY_VERSION {
         return Err(malformed(format!(
             "the directory's version is {version:#x}; only {DIRECTORY_VERSION:#x} is measured"
         )));
     }
-    let count = u64::from(u32_at(&head, 8));
-    let pool = u64::from(u32_at(&head, 12));
+    let count = u64::from(le::read_u32(&head[8..]));
+    let pool = u64::from(le::read_u32(&head[12..]));
     let stated = HEADER_LEN + 2 * ENTRY_LEN * count + pool;
     if stated > room {
         return Err(malformed(format!(
@@ -1555,6 +1552,8 @@ fn is_sparse(metadata: &std::fs::Metadata) -> bool {
     }
 }
 
+#[cfg(feature = "authoring")]
+pub mod author;
 mod calibrate;
 pub use calibrate::{
     calibrate_packs, calibrate_packs_from, coverage, keep_checked, probe_packs, score_packs,

@@ -6,10 +6,11 @@ use std::fs::File;
 use std::ops::Range;
 
 use super::super::{
-    malformed, u32_at, Entry, Format, Row, TexturePack, TtpfError, ENTRY_LEN, HEADER_LEN,
-    KIND_ZLIB, ROW_LEN, TEXTURE_LIMIT,
+    malformed, Entry, Format, Row, TexturePack, TtpfError, ENTRY_LEN, HEADER_LEN, KIND_ZLIB,
+    ROW_LEN, TEXTURE_LIMIT,
 };
 use super::{moved_to_page, place, start_at, zlib, Rule, SaveLayout, OFFSET_LIMIT, TOP_ROW};
+use crate::bytes::le;
 use crate::codec::texture::{DxgiFormat, GrcTextureFormat};
 use crate::gta6::tiling::{chain, chain_lengths, place_planes, Level, Tile};
 
@@ -626,12 +627,12 @@ fn restate(words: &mut [u8], entry: &Entry) {
     let w0 = (entry.width - 1) | (entry.height - 1) << 14 | u32::from(entry.mip_count) << 28;
     // Bit 26 marks a cube in tile mode 0.
     let cube = u32::from(entry.dimension == 2);
-    let w4 = u32_at(words, 4) & !(0x3FF | 3 << 24 | cube << 26)
+    let w4 = le::read_u32(&words[4..]) & !(0x3FF | 3 << 24 | cube << 26)
         | u32::from(entry.format_code)
         | u32::from(entry.tile_mode) << 24
         | (cube & u32::from(entry.tile_mode == 0)) << 26;
     let w8 = entry.page | packed << 21;
-    let w12 = u32_at(words, 12) & !(0x1FF | 3 << 19 | 0x7FF << 21)
+    let w12 = le::read_u32(&words[12..]) & !(0x1FF | 3 << 19 | 0x7FF << 21)
         | packed >> 11
         | u32::from(entry.small_rows) << 19
         | u32::from(entry.align_pages) << 21;

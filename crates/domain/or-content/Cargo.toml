@@ -20,4 +20,3 @@ or-source.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-or-test-support.workspace = true

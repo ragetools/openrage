@@ -9,8 +9,9 @@
 
 use std::collections::BTreeSet;
 
-use super::bytes::{f32_at, sections, u32_at, u64_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 
 /// The bytes of one split array chunk: every chunk but the last holds `CHUNK / stride` items.
 const CHUNK: usize = 16384;
@@ -467,10 +468,10 @@ fn navmesh_at(v: Bytes) -> Result<NavMesh> {
     }
     let edges = (edge_bytes.as_chunks::<12>().0.iter())
         .map(|e| NavEdge {
-            mesh: u32_at(e, 0),
+            mesh: le::read_u32(e),
             polygon: u16::from_le_bytes([e[4], e[5]]),
             word_06: u16::from_le_bytes([e[6], e[7]]),
-            flags: u32_at(e, 8),
+            flags: le::read_u32(&e[8..]),
         })
         .collect::<Vec<_>>();
     for e in &edges {
@@ -492,18 +493,18 @@ fn navmesh_at(v: Bytes) -> Result<NavMesh> {
     let mut first = 0;
     let polygons = (polygon_bytes.as_chunks::<44>().0.iter())
         .map(|p| {
-            let packed = u32_at(p, 4);
+            let packed = le::read_u32(&p[4..]);
             let polygon = NavPolygon {
                 first: packed >> 4,
                 corners: (packed & 0xF) as u8,
-                flags: u32_at(p, 8),
+                flags: le::read_u32(&p[8..]),
                 min_max: std::array::from_fn(|k| {
                     i16::from_le_bytes([p[0xC + 2 * k], p[0xD + 2 * k]])
                 }),
-                side_flags: u32_at(p, 0x18),
+                side_flags: le::read_u32(&p[0x18..]),
                 centroid: [p[0x1C], p[0x1D]],
                 steepness: p[0x25],
-                word_20: u32_at(p, 0x20),
+                word_20: le::read_u32(&p[0x20..]),
             };
             agree(
                 "polygon's first index and the corners before it",
@@ -551,10 +552,10 @@ fn navmesh_at(v: Bytes) -> Result<NavMesh> {
                 to: q(6),
                 from_polygon: u16::from_le_bytes([l[0xC], l[0xD]]),
                 to_polygon: u16::from_le_bytes([l[0xE], l[0xF]]),
-                from_mesh: u32_at(l, 0x10),
-                to_mesh: u32_at(l, 0x14),
-                word_18: u32_at(l, 0x18),
-                heading: u32_at(l, 0x1C),
+                from_mesh: le::read_u32(&l[0x10..]),
+                to_mesh: le::read_u32(&l[0x14..]),
+                word_18: le::read_u32(&l[0x18..]),
+                heading: le::read_u32(&l[0x1C..]),
             }
         })
         .collect();
@@ -590,7 +591,7 @@ fn navmesh_at(v: Bytes) -> Result<NavMesh> {
         .0
         .iter())
     .map(|f| Footprint {
-        key: u64_at(f, 0),
+        key: le::read_u64(f),
         position: std::array::from_fn(|a| f32_at(f, 8 + 4 * a)),
         kind: u16::from_le_bytes([f[0x14], f[0x15]]),
         outline: std::array::from_fn(|k| {
@@ -662,9 +663,9 @@ fn split(v: Bytes, what: &'static str, slot: usize, stride: usize) -> Result<Vec
         agree(
             "split array chunk's start and the items before it",
             items.len() / stride,
-            u32_at(starts, 4 * i),
+            le::read_u32(&starts[4 * i..]),
         )?;
-        let n = u64_at(row, 8);
+        let n = le::read_u64(&row[8..]);
         if n > capacity || (i + 1 < chunks && n != capacity) {
             return Err(HeaderlessError::Disagree {
                 what: "split array chunk's count and the capacity its stride gives",

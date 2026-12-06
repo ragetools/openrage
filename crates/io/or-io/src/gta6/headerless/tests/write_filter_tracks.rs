@@ -1,5 +1,6 @@
 use super::write_filters::{bones, filters_and_record, read_back, tracks};
 use super::*;
+use crate::bytes::le;
 use crate::container::rpf::{Rpf9Form, Rpf9Sections};
 use crate::gta6::hash::name_hash32;
 
@@ -22,8 +23,10 @@ fn unnamed(sections: &Rpf9Sections) -> Vec<u32> {
     let v = &sections.virtual_section;
     // The filter is the entry after the 0x40-byte root; its elements' pointer is at +0x28.
     let count = usize::from(u16::from_le_bytes([v[0x70], v[0x71]]));
-    let first = (u64_at(v, 0x68) & 0x0FFF_FFFF) as usize;
-    (0..count).map(|i| u32_at(v, first + 48 * i + 8)).collect()
+    let first = (le::read_u64(&v[0x68..]) & 0x0FFF_FFFF) as usize;
+    (0..count)
+        .map(|i| le::read_u32(&v[first + 48 * i + 8..]))
+        .collect()
 }
 
 #[test]
@@ -59,7 +62,7 @@ fn a_filter_track_removed_or_copied_moves_what_follows_it_and_reads_back() {
     let mut none = sections.clone();
     write_filter_tracks(&mut none, code, &[]).expect("written");
     assert_eq!(none.virtual_section.len(), len - 3 * 48);
-    assert_eq!(u64_at(&none.virtual_section, 0x68), 0);
+    assert_eq!(le::read_u64(&none.virtual_section[0x68..]), 0);
     assert_eq!(read_back(&none.virtual_section), (Vec::new(), bones));
 }
 

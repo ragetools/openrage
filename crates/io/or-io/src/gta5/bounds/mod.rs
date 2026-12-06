@@ -35,6 +35,40 @@ macro_rules! each_bound {
     };
 }
 
+impl PhBoundAny {
+    /// The header every bound starts with.
+    pub fn header(&self) -> &PhBound {
+        match self {
+            PhBoundAny::PhBoundSphere(b) => &b.base,
+            PhBoundAny::PhBoundCapsule(b) => &b.base,
+            PhBoundAny::PhBoundBox(b) => &b.base,
+            PhBoundAny::PhBoundGeometry(b) => &b.base,
+            PhBoundAny::PhBoundBVH(b) => &b.base.base,
+            PhBoundAny::PhBoundComposite(b) => &b.base,
+            PhBoundAny::PhBoundDisc(b) => &b.base,
+            PhBoundAny::PhBoundCylinder(b) => &b.base,
+            PhBoundAny::PhBoundPlane(b) => &b.base,
+            PhBoundAny::Base(b) => b,
+        }
+    }
+
+    /// [`header`](Self::header), to edit.
+    pub fn header_mut(&mut self) -> &mut PhBound {
+        match self {
+            PhBoundAny::PhBoundSphere(b) => &mut b.base,
+            PhBoundAny::PhBoundCapsule(b) => &mut b.base,
+            PhBoundAny::PhBoundBox(b) => &mut b.base,
+            PhBoundAny::PhBoundGeometry(b) => &mut b.base,
+            PhBoundAny::PhBoundBVH(b) => &mut b.base.base,
+            PhBoundAny::PhBoundComposite(b) => &mut b.base,
+            PhBoundAny::PhBoundDisc(b) => &mut b.base,
+            PhBoundAny::PhBoundCylinder(b) => &mut b.base,
+            PhBoundAny::PhBoundPlane(b) => &mut b.base,
+            PhBoundAny::Base(b) => b,
+        }
+    }
+}
+
 impl HasOrigin for PhBoundAny {
     fn origin(&self) -> &Origin {
         each_bound!(self, b => b.origin())

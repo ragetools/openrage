@@ -20,7 +20,6 @@ use or_io::gta5::{
 };
 use or_io::Generation;
 
-pub(crate) use crate::format_summary::bound_header;
 use crate::format_summary::{
     active_lods, animation_count, cloth_report, entries_of, fragment_bones, has_models,
     truncate_name,
@@ -93,7 +92,7 @@ impl Totals {
 
     fn bound(&mut self, bound: &PhBoundAny) {
         self.bounds += 1;
-        let kind = format!("{:?}", bound_header(bound).r#type);
+        let kind = format!("{:?}", bound.header().r#type);
         *self.bound_types.entry(kind).or_insert(0) += 1;
     }
 
@@ -246,7 +245,7 @@ fn ydr_rows<T: DrawableTarget>(drawable: &GtaDrawable<T>, totals: &mut Totals) -
         rows.push(format!("│  Lights: {}", drawable.lights.len()));
     }
     if let Some(bound) = drawable.bound.as_deref() {
-        rows.push(format!("│  Bound: {:?}", bound_header(bound).r#type));
+        rows.push(format!("│  Bound: {:?}", bound.header().r#type));
     }
     rows
 }
@@ -404,7 +403,7 @@ fn ybn_stats(_path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<Strin
     let bound = PhBoundAny::from_bytes(data).map_err(|e| e.to_string())?;
     totals.bound(&bound);
 
-    let mut rows = vec![format!("│  Bound type: {:?}", bound_header(&bound).r#type)];
+    let mut rows = vec![format!("│  Bound type: {:?}", bound.header().r#type)];
     if let PhBoundAny::PhBoundComposite(c) = &bound {
         rows.push(format!("│  Children: {}", c.bounds.len()));
     }
@@ -822,7 +821,7 @@ fn print_owned_bound(bound: &PhBoundAny, indent: usize) {
         print_owned_composite(c, indent);
         return;
     }
-    print_owned_header(bound_header(bound), &pad);
+    print_owned_header(bound.header(), &pad);
     let geometry = match bound {
         PhBoundAny::PhBoundGeometry(g) => Some(g),
         PhBoundAny::PhBoundBVH(b) => Some(&b.base),
@@ -1895,7 +1894,7 @@ where
         println!("│  Lights: {}", drawable.lights.len());
     }
     if let Some(bound) = drawable.bound.as_deref() {
-        println!("│  Bound type: {:?}", bound_header(bound).r#type);
+        println!("│  Bound type: {:?}", bound.header().r#type);
         if let PhBoundAny::PhBoundComposite(c) = bound {
             println!("│  Bound children: {}", c.bounds.len());
         }
@@ -1985,7 +1984,7 @@ where
             println!("│      lights: {}", d.lights.len());
         }
         if let Some(bound) = d.bound.as_deref() {
-            println!("│      bound: {:?}", bound_header(bound).r#type);
+            println!("│      bound: {:?}", bound.header().r#type);
         }
     }
 
@@ -2118,7 +2117,7 @@ fn bound_geometry(bound: &PhBoundAny) -> Option<&or_io::gta5::PhBoundGeometry> {
 
 fn cmd_pointers_ybn(data: &[u8]) -> Result<(), String> {
     let bound = PhBoundAny::from_bytes(data).map_err(|e| format!("Failed to parse: {}", e))?;
-    let header = bound_header(&bound);
+    let header = bound.header();
 
     println!("│  Bound type: {:?}", header.r#type);
     println!("│  Radius: {:.4}", header.radius_around_centroid);
@@ -2136,7 +2135,7 @@ fn cmd_pointers_ybn(data: &[u8]) -> Result<(), String> {
         println!("│  Children: {}", composite.bounds.len());
         for (i, slot) in composite.bounds.iter().take(10).enumerate() {
             match slot {
-                Some(child) => println!("│    [{}] {:?}", i, bound_header(child).r#type),
+                Some(child) => println!("│    [{}] {:?}", i, child.header().r#type),
                 None => println!("│    [{}] (empty slot)", i),
             }
         }

@@ -4,9 +4,10 @@
 
 use std::f32::consts::TAU;
 
-use super::bytes::{f32_at, sections, u32_at, Bytes};
+use super::bytes::{f32_at, sections, Bytes};
 use super::drawable::Channel;
 use super::{HeaderlessError, Result};
+use crate::bytes::le;
 use crate::gta6::hash::name_hash32;
 
 /// Stride, kind and flags of every measured vertex buffer object.
@@ -105,12 +106,12 @@ pub(super) fn slot_table(data: &[u8], channels: &[Channel]) -> Result<()> {
     let head = data
         .get(..0x60)
         .ok_or(refuse("the vertex data is shorter than its slot table"))?;
-    if u32_at(head, 0x5C) != 0x200 {
+    if le::read_u32(&head[0x5C..]) != 0x200 {
         return Err(refuse("the word after its slots is not 0x200"));
     }
     let mut stated = 0;
     for (slot, channel) in SLOT_CHANNELS.iter().enumerate() {
-        let word = u32_at(head, 4 * slot);
+        let word = le::read_u32(&head[4 * slot..]);
         if word == 0 {
             continue;
         }
@@ -141,7 +142,7 @@ pub(super) fn slot_table(data: &[u8], channels: &[Channel]) -> Result<()> {
 
 /// The three lanes of an 8-byte quantised element: bytes 3, 2, 1; bytes 5, 4, 0; bytes 7, 6.
 pub(super) fn lanes(e: &[u8]) -> [u32; 3] {
-    let (lo, hi) = (u32_at(e, 0), u32_at(e, 4));
+    let (lo, hi) = (le::read_u32(e), le::read_u32(&e[4..]));
     [lo >> 8, ((hi & 0xFFFF) << 8) | (lo & 0xFF), hi >> 16]
 }
 
@@ -182,7 +183,7 @@ pub(super) fn positions(
             let origin: [f64; 3] = std::array::from_fn(|l| f64::from(f32_at(header, 0x60 + 4 * l)));
             let step: [f64; 3] = std::array::from_fn(|l| f64::from(f32_at(header, 0x70 + 4 * l)));
             // The axis each lane gives, by the block's word at 0x6C.
-            let axes = match u32_at(header, 0x6C) {
+            let axes = match le::read_u32(&header[0x6C..]) {
                 0 => [2, 1, 0],
                 1 => [2, 0, 1],
                 2 => [0, 1, 2],
@@ -287,7 +288,7 @@ pub(super) fn vertices(data: &[u8], channels: &[Channel], count: u32) -> Vertice
         let elements = || {
             data[c.offset as usize..c.offset as usize + size * count as usize].chunks_exact(size)
         };
-        let words = || elements().map(|e| u32_at(e, 0));
+        let words = || elements().map(le::read_u32);
         match (index, c.code, c.size) {
             (0, ..) => {}
             (4, 0x29, 4) => {
@@ -322,7 +323,9 @@ pub(super) fn vertices(data: &[u8], channels: &[Channel], count: u32) -> Vertice
                 out.joints.push((
                     index,
                     elements()
-                        .map(|e| std::array::from_fn(|k| (u32_at(e, 4 * k) & 0xFFF) as u16))
+                        .map(|e| {
+                            std::array::from_fn(|k| (le::read_u32(&e[4 * k..]) & 0xFFF) as u16)
+                        })
                         .collect(),
                 ));
                 out.skipped.push((
@@ -559,7 +562,7 @@ pub fn read_morph_target(virtual_section: &[u8], physical: Option<&[u8]>) -> Res
         let head = data
             .get(..0x20)
             .ok_or(refuse("the deltas are shorter than their 0x20-byte head"))?;
-        if u32_at(head, 0) != 1 || u32_at(head, 0x1C) != 0 {
+        if le::read_u32(head) != 1 || le::read_u32(&head[0x1C..]) != 0 {
             return Err(refuse(
                 "the deltas' head does not hold 1 at 0 and 0 at 0x1C",
             ));

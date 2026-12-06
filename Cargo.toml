@@ -130,7 +130,8 @@ rayon = "1.10"
 # The executables' allocator: the system one makes threads wait on each other past about 16.
 mimalloc = "0.1"
 bincode = "1.3"
-# Opus decode and encode for GTA VI's `.awc` streams, in `or-media` only; pinned exactly.
+# Opus decode and encode for GTA VI's `.awc` streams, in `or-media` only. Pinned exactly because
+# LICENSE-third-party.md names this version: change the two together.
 ropus = "=0.12.18"
 
 # UI Framework - egui for immediate-mode GUI

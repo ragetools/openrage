@@ -1,4 +1,5 @@
 use super::*;
+use crate::bytes::le;
 
 /// The built child's vertex quantum: its box is 2 m either side of the origin.
 const STEP: f32 = 2.0 / 32767.0;
@@ -49,7 +50,7 @@ fn movable_in(mut img: Image, parts: &BoundParts) -> Movable {
     img.vec3(child + 0xA0, [0.0; 3]);
     img.put(child + 0x2C, &MARGIN.to_le_bytes());
     img.put(child + 0x14, &1.5f32.to_le_bytes());
-    let vertices = u64_at(&img.bytes, child + 0xB0) as usize & 0x0FFF_FFFF;
+    let vertices = le::read_u64(&img.bytes[child + 0xB0..]) as usize & 0x0FFF_FFFF;
     for (i, v) in TRIANGLE_AT.iter().enumerate() {
         for (a, x) in v.iter().enumerate() {
             img.u16(vertices + 6 * i + 2 * a, quantum(*x) as u16);
@@ -57,7 +58,7 @@ fn movable_in(mut img: Image, parts: &BoundParts) -> Movable {
     }
     img.u16(parts.primitives + 16, 2);
     img.put(parts.primitives + 16 + 4, &0.25f32.to_le_bytes());
-    let bvh = u64_at(&img.bytes, child + 0x130) as usize & 0x0FFF_FFFF;
+    let bvh = le::read_u64(&img.bytes[child + 0x130..]) as usize & 0x0FFF_FFFF;
     img.vec3(bvh + 0x30, [PER_METRE; 3]);
     let nodes = img.alloc(48);
     img.u16(nodes + 0xC, 3);
@@ -88,7 +89,7 @@ fn moved(bytes: &[u8], vertex: usize, to: [f32; 3]) -> Bound {
 }
 
 fn vec3_at(b: &[u8], at: usize) -> [f32; 3] {
-    std::array::from_fn(|a| f32::from_bits(u32_at(b, at + 4 * a)))
+    std::array::from_fn(|a| f32::from_bits(le::read_u32(&b[at + 4 * a..])))
 }
 
 #[test]
@@ -139,7 +140,7 @@ fn a_move_out_of_the_box_grows_it_and_every_vertex_leaf_and_the_composite_follow
     }
 
     // The BVH's frame is the grown box's, and both leaves are fitted again in it.
-    let bvh = u64_at(b, m.child + 0x130) as usize & 0x0FFF_FFFF;
+    let bvh = le::read_u64(&b[m.child + 0x130..]) as usize & 0x0FFF_FFFF;
     let per_metre: [f32; 3] = [65534.0 / (max_x - -2.0), 65534.0 / 4.0, 65534.0 / 4.0];
     assert_eq!(vec3_at(b, bvh), [-2.0; 3]);
     assert_eq!(vec3_at(b, bvh + 0x10), [max_x, 2.0, 2.0]);
@@ -168,7 +169,7 @@ fn a_move_out_of_the_box_grows_it_and_every_vertex_leaf_and_the_composite_follow
     // The radius reaches every vertex stored again, with the margin.
     let reach = |p: &[f32; 3]| p.iter().map(|x| x.powi(2)).sum::<f32>().sqrt() + MARGIN;
     let radius = now.iter().map(reach).fold(1.5, f32::max);
-    assert_eq!(f32::from_bits(u32_at(b, m.child + 0x14)), radius);
+    assert_eq!(f32::from_bits(le::read_u32(&b[m.child + 0x14..])), radius);
 
     // The composite's box holds the grown child, and its radius reaches the child's far corners.
     let composite = read_bound(b).expect("the bound reads back");

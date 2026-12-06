@@ -22,8 +22,7 @@ use or_io::height_map::HeightMap;
 use or_io::mrf::MvNetworkDef;
 
 use crate::format_summary::{
-    animation_count, bound_header, cloth_report, effect_names, entries_of, fragment_bones,
-    has_models,
+    animation_count, cloth_report, effect_names, entries_of, fragment_bones, has_models,
 };
 use crate::texture::Listing;
 
@@ -326,7 +325,7 @@ where
 
 fn verify_ybn(data: &[u8]) -> Result<Verdict, String> {
     let bound = PhBoundAny::from_bytes(data).map_err(parse_failed)?;
-    let kind = format!("{:?}", bound_header(&bound).r#type);
+    let kind = format!("{:?}", bound.header().r#type);
     Ok((
         json!({ "boundType": kind }),
         format!("type: {kind}"),

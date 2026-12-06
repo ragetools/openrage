@@ -6,11 +6,12 @@
 //! ⚠ Every based word of the virtual section is taken for a pointer: in drawables, fragments and
 //! dictionaries no word of that shape that a reader types is data.
 
-use super::super::bytes::{sections, u64_at, Bytes};
+use super::super::bytes::{sections, Bytes};
 use super::super::dictionary::entry_of;
 use super::super::drawable::{drawable_at, is_drawable_root, shaders_at, Drawable};
 use super::super::{HeaderlessError, ParameterValue, Result, Shader};
 use super::write_shaders;
+use crate::bytes::le;
 use crate::container::rpf::{grow_section, Rpf9GrowError, Rpf9Role, Rpf9Section, Rpf9Sections};
 
 /// The base of a virtual-section pointer.
@@ -322,7 +323,7 @@ fn plan(index: usize, h: &Held, edited: &Shader) -> std::result::Result<Plan, &'
 }
 
 fn word_at(v: &[u8], at: usize) -> Option<u64> {
-    Some(u64_at(v.get(at..at.checked_add(8)?)?, 0))
+    Some(le::read_u64(v.get(at..at.checked_add(8)?)?))
 }
 
 /// The entry the binding word `binding` points at and the header of its key record, where the
@@ -604,7 +605,7 @@ pub(super) fn based(s: &Rpf9Sections) -> Vec<usize> {
     (0..v.len().saturating_sub(7))
         .step_by(8)
         .filter(|&o| {
-            let word = u64_at(v, o);
+            let word = le::read_u64(&v[o..]);
             let target = (word & TARGET) as usize;
             word >> 32 == 0
                 && match word >> 28 {
