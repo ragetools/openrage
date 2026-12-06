@@ -6,6 +6,7 @@ use crate::dxil::container::{Container, ContainerError, PsvResourceKind};
 use crate::dxil::plan::hash_name;
 use crate::dxil::{translate, Naming, Refusal, Register, ResourceClass, Translated};
 use crate::rdna_bind::{self, Unbound};
+use crate::ShaderError;
 use or_io::gta5::shaders::sgd5::{Sgd5Program, Sgd5Table};
 use or_io::gta5::shaders::sgd5_pack::constant_buffers;
 use sha1::{Digest, Sha1};
@@ -55,21 +56,22 @@ pub struct Gta6Program {
 }
 
 /// `program` translated from its DEFLATE stream `stream`, read alone; `Err` where it does not
-/// inflate. `effect` is the first table of an effect that runs it, which states the hash a
-/// drawable names each of a native program's parameters by.
+/// inflate, or is longer than one is read to ([`ShaderError::StreamTooLong`]). `effect` is the
+/// first table of an effect that runs it, which states the hash a drawable names each of a
+/// native program's parameters by.
 pub fn translate_gta6_program(
     program: &Sgd5Program,
     stream: &[u8],
     effect: Option<&Sgd5Table>,
-) -> Result<Gta6Program, String> {
+) -> Result<Gta6Program, ShaderError> {
     if stream.len() > MAX_STREAM {
-        return Err(format!(
-            "program `{}` states a {}-byte stream, past the {MAX_STREAM} bytes one is read to",
-            program.name,
-            stream.len()
-        ));
+        return Err(ShaderError::StreamTooLong {
+            name: program.name.clone(),
+            len: stream.len(),
+            max: MAX_STREAM,
+        });
     }
-    let container = program.inflate(stream).map_err(|e| e.to_string())?;
+    let container = program.inflate(stream)?;
     let inputs = Container::read(&container).and_then(|c| c.inputs());
     let skinned = inputs.is_ok_and(|inputs| {
         (inputs.iter()).any(|e| e.semantic.eq_ignore_ascii_case("BLENDINDICES"))

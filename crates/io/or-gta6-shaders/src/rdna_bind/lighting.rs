@@ -13,7 +13,7 @@ use super::shading::{Fed, Feed, Unfed};
 use super::{join, numbered, place, Join, Native, Place, Record};
 use crate::dxil::ShaderKind;
 use crate::rdna::{IndexSource, Loc, Lowered, Options, Resource, ResourceKind};
-use crate::rdna_cache::Cached;
+use crate::ShaderError;
 
 /// A target written whole, the two channels of the second target, and the first export target
 /// that is no colour target.
@@ -373,13 +373,12 @@ pub(super) const VIEW_LIGHTING_READ: &[(u32, u32)] = &[
 /// `native`, a lighting pass's pixel program, lowered through the kept translations with the
 /// kind of each texture it loads texels of stated: unsigned integers for [`INTEGERS`], floats
 /// for the rest. `Err` is the refusal as it is said.
-pub fn lower(native: &Native, table: &Sgd5Table) -> Result<Lowered, String> {
-    let translate = |options: &Options| match &*super::kept::translations()
-        .get_or_translate(&native.program, options)
-        .0
-    {
-        Cached::Translated(lowered) => Ok((**lowered).clone()),
-        Cached::Refused { message, .. } => Err(message.clone()),
+pub fn lower(native: &Native, table: &Sgd5Table) -> Result<Lowered, ShaderError> {
+    let translate = |options: &Options| {
+        (super::kept::translations()
+            .get_or_translate(&native.program, options)
+            .0)
+            .lowered()
     };
     let mut options = Options::default();
     let lowered = translate(&options)?;
@@ -443,20 +442,24 @@ const KIND_BITS: u32 = 31;
 /// of another kind, before the translated program runs, which is left as it is.
 // The editor's own selection: the game draws each kind over the tiles a compute pass lists for
 // it, at a depth its engine tests, and neither that pass nor that state is the editor's.
-pub fn guard(module: &mut naga::Module, feeds: &[Fed], lights: &Lights) -> Result<(), String> {
+pub fn guard(module: &mut naga::Module, feeds: &[Fed], lights: &Lights) -> Result<(), ShaderError> {
     use naga::{BinaryOperator as Op, Expression as E, Literal, ScalarKind, Span, Statement};
     let colour = (feeds.iter())
         .find(|fed| fed.feed == Feed::Frame(Frame::Target(0)))
-        .ok_or("the stage binds no colour target to tell a pixel's kind by")?;
+        .ok_or(ShaderError::Unguarded(
+            "the stage binds no colour target to tell a pixel's kind by",
+        ))?;
     let (texture, _) = (module.global_variables.iter())
         .find(|(_, global)| {
             (global.binding.as_ref())
                 .is_some_and(|at| (at.group, at.binding) == (colour.group, colour.binding))
         })
-        .ok_or("the colour target's binding is not the module's")?;
+        .ok_or(ShaderError::Unguarded(
+            "the colour target's binding is not the module's",
+        ))?;
     let entry = (module.entry_points.iter_mut())
         .find(|entry| entry.stage == naga::ShaderStage::Fragment)
-        .ok_or("the module has no pixel stage")?;
+        .ok_or(ShaderError::Unguarded("the module has no pixel stage"))?;
     let function = &mut entry.function;
     let position = (function.arguments.iter())
         .position(|argument| {
@@ -465,7 +468,7 @@ pub fn guard(module: &mut naga::Module, feeds: &[Fed], lights: &Lights) -> Resul
                 Some(naga::Binding::BuiltIn(naga::BuiltIn::Position { .. }))
             )
         })
-        .ok_or("the pixel stage takes no position")?;
+        .ok_or(ShaderError::Unguarded("the pixel stage takes no position"))?;
     let mut add = |expression: E| function.expressions.append(expression, Span::UNDEFINED);
     // What no statement emits: the argument, the texture and the numbers.
     let at = add(E::FunctionArgument(position as u32));

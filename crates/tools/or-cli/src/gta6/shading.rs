@@ -157,7 +157,7 @@ pub(crate) fn cmd_scan_shading(args: &[String]) -> Result<(), String> {
         let started = std::time::Instant::now();
         let tables = [&first.variables, &pixel.variables];
         match translate_gta6_shading(&a, &b, tables, &effect.parameters, hardware) {
-            Err(why) => report_untranslated_pass(&why, &a, &b, tables),
+            Err(why) => report_untranslated_pass(&why.to_string(), &a, &b, tables),
             Ok(pass) => report_translated_pass(
                 &pass,
                 started.elapsed(),
@@ -369,7 +369,8 @@ fn report_translated_pass(
             or_gta6_shaders::rdna_bind::shading::stores_and_branches(&stage.module);
         println!("  {word}: {stores} stores, {branches} branches");
         if let Some(folder) = wgsl {
-            let text = or_gta6_shaders::rdna_bind::shading::wgsl(&stage.module)?;
+            let text = or_gta6_shaders::rdna_bind::shading::wgsl(&stage.module)
+                .map_err(|why| why.to_string())?;
             let file = folder.join(format!("{effect_name}-{first_name}-{word}.wgsl"));
             std::fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
             let written = [("hlsl", hlsl(&stage.module)), ("metal", msl(&stage.module))];
@@ -672,7 +673,7 @@ pub(crate) fn cmd_scan_effect_use(args: &[String]) -> Result<(), String> {
                 });
                 match translated {
                     Ok(Ok(pass)) => passes.push(pass),
-                    Ok(Err(why)) => refused = refused.or(Some(why)),
+                    Ok(Err(why)) => refused = refused.or(Some(why.to_string())),
                     Err(_) => {
                         let why = format!("the translation of {} panicked", first.name);
                         refused = refused.or(Some(why));

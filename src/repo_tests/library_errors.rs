@@ -9,6 +9,7 @@ use or_test_support::rust_files;
 /// The library crates held to it; each declares its own error enum.
 const ROOTS: &[&str] = &[
     "crates/io/or-io/src",
+    "crates/io/or-gta6-shaders/src",
     "crates/title/or-title/src",
     "crates/domain/or-maps/src",
     "crates/domain/or-project/src",

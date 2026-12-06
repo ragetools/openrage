@@ -277,12 +277,12 @@ pub fn translate_with(program: &Program, options: &Options) -> Result<Lowered, R
 }
 
 /// Whether naga's validator takes a translated module, with every capability allowed; `Err` is a fault of the lowering.
-pub fn check(module: &naga::Module) -> Result<(), String> {
+pub fn check(module: &naga::Module) -> Result<(), crate::ShaderError> {
     use naga::valid::{Capabilities, ValidationFlags, Validator};
     Validator::new(ValidationFlags::all(), Capabilities::all())
         .validate(module)
         .map(|_| ())
-        .map_err(|e| e.into_inner().to_string())
+        .map_err(crate::ShaderError::invalid)
 }
 
 #[cfg(test)]

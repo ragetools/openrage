@@ -37,6 +37,7 @@ pub(super) fn in_technique<T: Translate>(
     };
     let placed = |pass: Gta6ShadingPass, pixel: &Sgd5Program| {
         or_gta6_shaders::shading_pass::in_technique(pass, name, &pixel.name)
+            .map_err(|why| why.to_string())
     };
     // Made from the last, so that each holds the one after it.
     let mut later = None;

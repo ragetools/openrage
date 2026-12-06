@@ -1093,8 +1093,12 @@ fn joined(
     let linked = link::link(&mut vertex, &mut pixel, options)
         .map_err(|why| format!("the stages do not join: {why}"))?;
     for module in [&vertex, &pixel] {
-        rdna::check(module)
-            .map_err(|why| format!("naga refuses a joined module: {}", one_line(&why)))?;
+        rdna::check(module).map_err(|why| {
+            format!(
+                "naga refuses a joined module: {}",
+                one_line(&why.to_string())
+            )
+        })?;
     }
     Ok((Stages::Render(vertex, Some(pixel)), linked))
 }
@@ -1108,7 +1112,8 @@ fn refusal(error: &RdnaError) -> String {
 }
 
 fn checked(module: &naga::Module) -> Result<(), String> {
-    rdna::check(module).map_err(|why| format!("naga refuses the module: {}", one_line(&why)))
+    rdna::check(module)
+        .map_err(|why| format!("naga refuses the module: {}", one_line(&why.to_string())))
 }
 
 /// `module` alone as a pipeline: a pixel module gets a vertex stage that feeds every input it takes.
@@ -1131,8 +1136,12 @@ pub fn alone(mut module: naga::Module, subgroups: bool) -> Result<Ready, String>
             // One the translator did not write is left as it is.
             if let Ok(packed) = link::pack(&mut module) {
                 locations = packed.locations;
-                rdna::check(&module)
-                    .map_err(|why| format!("naga refuses a packed module: {}", one_line(&why)))?;
+                rdna::check(&module).map_err(|why| {
+                    format!(
+                        "naga refuses a packed module: {}",
+                        one_line(&why.to_string())
+                    )
+                })?;
             }
             let partner = matching_vertex_shader(&module, &module.entry_points[0])
                 .and_then(|source| {
@@ -1590,8 +1599,12 @@ fn fed_pair(
     let linked = link::link(&mut vertex, &mut pixel, &link::Options::default())
         .map_err(|why| format!("the stages do not join: {why}"))?;
     for module in [&vertex, &pixel] {
-        rdna::check(module)
-            .map_err(|why| format!("naga refuses a joined module: {}", one_line(&why)))?;
+        rdna::check(module).map_err(|why| {
+            format!(
+                "naga refuses a joined module: {}",
+                one_line(&why.to_string())
+            )
+        })?;
     }
     let stages = Stages::Render(vertex, Some(pixel));
     // The binder has placed each stage's arrays in their own groups already.

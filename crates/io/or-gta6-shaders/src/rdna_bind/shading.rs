@@ -1385,16 +1385,19 @@ fn fed(
 }
 
 /// `module` as WGSL, for a person to read what a program does with a binding.
-pub fn wgsl(module: &naga::Module) -> Result<String, String> {
+pub fn wgsl(module: &naga::Module) -> Result<String, crate::ShaderError> {
     use naga::valid::{Capabilities, ValidationFlags, Validator};
     if super::walk_file::holds_ray_query(module) {
-        return Err(super::walk_file::NO_WGSL_OF_A_QUERY.to_owned());
+        return Err(crate::ShaderError::RayQuery);
     }
     let info = Validator::new(ValidationFlags::all(), Capabilities::all())
         .validate(module)
-        .map_err(|e| format!("{e:?}"))?;
-    naga::back::wgsl::write_string(module, &info, naga::back::wgsl::WriterFlags::empty())
-        .map_err(|e| e.to_string())
+        .map_err(crate::ShaderError::invalid)?;
+    Ok(naga::back::wgsl::write_string(
+        module,
+        &info,
+        naga::back::wgsl::WriterFlags::empty(),
+    )?)
 }
 
 /// The number `index` states: a literal, or a sum of them.

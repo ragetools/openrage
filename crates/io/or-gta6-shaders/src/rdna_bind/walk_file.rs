@@ -12,8 +12,8 @@ use or_io::gta6::accel::{Cull, Opacity, Walk};
 
 use super::kept::translations;
 use crate::rdna::{self, Options, Region};
-use crate::rdna_cache::Cached;
 use crate::rdna_corpus::Corpus;
+use crate::ShaderError;
 
 /// The variable that names the walk files, as a list of paths.
 pub const WALKS: &str = "OPENRAGE_RDNA_WALKS";
@@ -41,6 +41,37 @@ pub struct LoweredWalk {
     pub loops_not_shown_to_end: u32,
 }
 
+/// Why no walk is read of the walk files named.
+#[derive(Debug, thiserror::Error)]
+pub enum WalkError {
+    #[error("{}: {source}", file.display())]
+    Read {
+        file: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("no walk file is named: {WALKS} is not set")]
+    Unnamed,
+    #[error("no walk file named is of a lane's walk that ends at its first hit ({WALKS})")]
+    NoShadowWalk,
+    #[error("the walk's file states no {0}")]
+    Unstated(&'static str),
+    #[error("the walk's file states {0} as no number")]
+    NoNumber(&'static str),
+    #[error("the walk's own code decides a triangle that is not opaque by a table the pass does not fill")]
+    CommitsByTable,
+    #[error("the corpus holds no program {0}")]
+    NoProgram(u32),
+    #[error("the program holds no block {0}")]
+    NoBlock(usize),
+    #[error("the walk's program is no compute program")]
+    NotCompute,
+    #[error("the walk keeps its wave whole, which a lane an invocation does not run")]
+    WholeWave,
+    #[error("the lowering states no register of the walk")]
+    NoRegister,
+}
+
 /// What one walk file states.
 struct Stated(BTreeMap<String, String>);
 
@@ -52,8 +83,11 @@ fn number(text: &str) -> Option<u32> {
 }
 
 impl Stated {
-    fn read(file: &Path) -> Result<Self, String> {
-        let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
+    fn read(file: &Path) -> Result<Self, WalkError> {
+        let text = std::fs::read_to_string(file).map_err(|source| WalkError::Read {
+            file: file.to_owned(),
+            source,
+        })?;
         let lines = text
             .lines()
             .filter(|line| !line.trim_start().starts_with('#'));
@@ -64,13 +98,12 @@ impl Stated {
         Ok(Self(words))
     }
 
-    fn text(&self, key: &str) -> Result<&str, String> {
-        (self.0.get(key).map(String::as_str))
-            .ok_or_else(|| format!("the walk's file states no {key}"))
+    fn text(&self, key: &'static str) -> Result<&str, WalkError> {
+        (self.0.get(key).map(String::as_str)).ok_or(WalkError::Unstated(key))
     }
 
-    fn number(&self, key: &str) -> Result<u32, String> {
-        number(self.text(key)?).ok_or_else(|| format!("the walk's file states {key} as no number"))
+    fn number(&self, key: &'static str) -> Result<u32, WalkError> {
+        number(self.text(key)?).ok_or(WalkError::NoNumber(key))
     }
 
     fn is(&self, key: &str, value: &str) -> bool {
@@ -98,12 +131,12 @@ pub fn holds_ray_query(module: &naga::Module) -> bool {
 }
 
 /// The first walk a lane walks alone that ends at its first hit, of the file `named`, else of those [`WALKS`] lists; with `query`, its test of a node asks the device's ray query.
-pub fn shadow_walk(named: Option<&Path>, query: bool) -> Result<LoweredWalk, String> {
+pub fn shadow_walk(named: Option<&Path>, query: bool) -> Result<LoweredWalk, ShaderError> {
     let files: Vec<PathBuf> = match named {
         Some(file) => vec![file.to_owned()],
         None => match std::env::var_os(WALKS) {
             Some(list) => std::env::split_paths(&list).collect(),
-            None => return Err(format!("no walk file is named: {WALKS} is not set")),
+            None => return Err(WalkError::Unnamed.into()),
         },
     };
     for file in files {
@@ -112,14 +145,12 @@ pub fn shadow_walk(named: Option<&Path>, query: bool) -> Result<LoweredWalk, Str
             return lowered(&stated, file, query);
         }
     }
-    Err(format!(
-        "no walk file named is of a lane's walk that ends at its first hit ({WALKS})"
-    ))
+    Err(WalkError::NoShadowWalk.into())
 }
 
 /// What the walk `stated` is lowered with: the arena, its region, and the device's query where `query`.
-fn walk_options(stated: &Stated, query: bool) -> Result<Options, String> {
-    let left: Result<Vec<String>, String> = (LEFT.iter())
+fn walk_options(stated: &Stated, query: bool) -> Result<Options, WalkError> {
+    let left: Result<Vec<String>, WalkError> = (LEFT.iter())
         .map(|what| stated.text(what).map(str::to_owned))
         .collect();
     Ok(Options {
@@ -134,42 +165,40 @@ fn walk_options(stated: &Stated, query: bool) -> Result<Options, String> {
     })
 }
 
-fn lowered(stated: &Stated, file: PathBuf, query: bool) -> Result<LoweredWalk, String> {
+fn lowered(stated: &Stated, file: PathBuf, query: bool) -> Result<LoweredWalk, ShaderError> {
     if !stated.is("commits", "all") {
-        return Err("the walk's own code decides a triangle that is not opaque by a table the pass does not fill".into());
+        return Err(WalkError::CommitsByTable.into());
     }
     let index = stated.number("program")?;
     let corpus = Path::new(stated.text("corpus")?);
-    let mut corpus = Corpus::open(corpus).map_err(|e| format!("{}: {e}", corpus.display()))?;
-    let bytes = (corpus.program(index as usize))
-        .map_err(|e| e.to_string())?
-        .ok_or_else(|| format!("the corpus holds no program {index}"))?;
+    let read = |source| WalkError::Read {
+        file: corpus.to_owned(),
+        source,
+    };
+    let mut opened = Corpus::open(corpus).map_err(read)?;
+    let bytes = (opened.program(index as usize))
+        .map_err(read)?
+        .ok_or(WalkError::NoProgram(index))?;
     let block = match stated.0.contains_key("block") {
         true => stated.number("block")? as usize,
         false => 0,
     };
-    let mut programs = rdna::unwrap(&bytes).map_err(|e| e.to_string())?;
+    let mut programs = rdna::unwrap(&bytes)?;
     if block >= programs.len() {
-        return Err(format!("the program holds no block {block}"));
+        return Err(WalkError::NoBlock(block).into());
     }
     let program = programs.swap_remove(block);
-    let launch = program
-        .launch
-        .ok_or("the walk's program is no compute program")?;
+    let launch = program.launch.ok_or(WalkError::NotCompute)?;
     let options = walk_options(stated, query)?;
-    let lowered = match &*translations().get_or_translate(&program, &options).0 {
-        Cached::Translated(lowered) => (**lowered).clone(),
-        Cached::Refused { message, .. } => return Err(message.clone()),
-    };
+    let lowered = translations()
+        .get_or_translate(&program, &options)
+        .0
+        .lowered()?;
     if lowered.subgroups {
-        return Err(
-            "the walk keeps its wave whole, which a lane an invocation does not run".into(),
-        );
+        return Err(WalkError::WholeWave.into());
     }
     let loops_not_shown_to_end = lowered.loops_not_shown_to_end();
-    let registers = lowered
-        .region
-        .ok_or("the lowering states no register of the walk")?;
+    let registers = lowered.region.ok_or(WalkError::NoRegister)?;
     let roles: BTreeMap<&str, &str> = (stated.0.get("given").map_or("", String::as_str))
         .split_whitespace()
         .filter_map(|pair| pair.split_once(':'))
@@ -233,9 +262,9 @@ mod tests {
         let first = write("first.walk", "first_hit = true\ncommits = table\n");
         assert!(stated(&first));
         // Taken, and refused by what its own code commits, before any corpus is read.
-        let why = shadow_walk(Some(&first), false).unwrap_err();
+        let why = shadow_walk(Some(&first), false).unwrap_err().to_string();
         assert!(why.contains("table"), "{why}");
-        let why = shadow_walk(Some(&closest), true).unwrap_err();
+        let why = shadow_walk(Some(&closest), true).unwrap_err().to_string();
         assert!(why.contains(WALKS), "{why}");
         assert_eq!(number("0x7fc"), Some(0x7FC));
         assert_eq!(number("236"), Some(236));

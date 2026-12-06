@@ -48,13 +48,17 @@ pub struct Watched {
 // where `discard`, a fragment entry point then discards. `Err` where `caps` is not one a loop.
 // A capped vertex or mesh invocation finishes with what it holds: every loop it enters after is
 // left at its first turn, so it ends, and a wrong place for a vertex costs a wrong triangle.
-pub fn watch(module: &mut naga::Module, caps: &[u32], discard: bool) -> Result<Watched, String> {
+pub fn watch(
+    module: &mut naga::Module,
+    caps: &[u32],
+    discard: bool,
+) -> Result<Watched, crate::ShaderError> {
     let found = super::loops::loops(module);
     if found != caps.len() {
-        return Err(format!(
-            "the stage holds {found} loops where {} were judged",
-            caps.len()
-        ));
+        return Err(crate::ShaderError::Loops {
+            found,
+            judged: caps.len(),
+        });
     }
     if caps.is_empty() {
         return Ok(Watched::default());

@@ -59,16 +59,18 @@ pub(crate) fn cmd_scan_frame_pass(args: &[String]) -> Result<(), String> {
     let container = Sgd5File::from_bytes(&bytes, platform)
         .map_err(|e| format!("the SGD5 container at {offset:#X} does not read: {e}"))?;
     if let Some(name) = step {
-        let program = gta6_step_program(&container, &name)?;
+        let program = gta6_step_program(&container, &name).map_err(|why| why.to_string())?;
         println!("  step          {}", program.name);
         let stream = bytes.get(program.stream.clone());
         let inflated = stream.and_then(|stream| program.inflate(stream).ok());
         let inflated = inflated.ok_or("the program does not inflate")?;
-        let stage = translate_gta6_compute_step(&inflated, &program.variables, hardware)?;
+        let stage = translate_gta6_compute_step(&inflated, &program.variables, hardware)
+            .map_err(|why| why.to_string())?;
         return said_stage("compute", &stage, folder.as_deref(), &name);
     }
     if let Some(name) = post {
-        let [(vertex, effect), (pixel, _)] = gta6_post_programs(&container, &name)?;
+        let [(vertex, effect), (pixel, _)] =
+            gta6_post_programs(&container, &name).map_err(|why| why.to_string())?;
         println!("  pass          {} + {}", vertex.name, pixel.name);
         let inflated = |program: &Sgd5Program| {
             let stream = bytes.get(program.stream.clone())?;
@@ -78,11 +80,13 @@ pub(crate) fn cmd_scan_frame_pass(args: &[String]) -> Result<(), String> {
             return Err("a program does not inflate".to_string());
         };
         let tables = [&vertex.variables, &pixel.variables];
-        let pass = translate_gta6_draw_step(&a, &b, tables, [effect, effect], hardware)?;
+        let pass = translate_gta6_draw_step(&a, &b, tables, [effect, effect], hardware)
+            .map_err(|why| why.to_string())?;
         said_stage("vertex", &pass.vertex, folder.as_deref(), &name)?;
         return said_stage("pixel", &pass.pixel, folder.as_deref(), &name);
     }
-    let [(vertex, screen), (pixel, lit)] = gta6_frame_programs(&container, kind)?;
+    let [(vertex, screen), (pixel, lit)] =
+        gta6_frame_programs(&container, kind).map_err(|why| why.to_string())?;
     println!("  pass          {} + {}", vertex.name, pixel.name);
     let inflated = |program: &Sgd5Program| {
         let stream = bytes.get(program.stream.clone())?;
@@ -108,7 +112,8 @@ pub(crate) fn cmd_scan_frame_pass(args: &[String]) -> Result<(), String> {
                     );
                 }
             }
-        })?;
+        })
+        .map_err(|why| why.to_string())?;
     println!("  lighting      translated in {:?}", started.elapsed());
     for (word, stage) in [("vertex", &pass.vertex), ("pixel", &pass.pixel)] {
         said_stage(
@@ -136,7 +141,8 @@ fn said_stage(
         stage.approximations
     );
     if let Some(folder) = folder {
-        let text = or_gta6_shaders::rdna_bind::shading::wgsl(&stage.module)?;
+        let text = or_gta6_shaders::rdna_bind::shading::wgsl(&stage.module)
+            .map_err(|why| why.to_string())?;
         let file = folder.join(format!("{stem}-{word}.wgsl"));
         std::fs::write(&file, text).map_err(|e| format!("{}: {e}", file.display()))?;
     }

@@ -165,28 +165,31 @@ fn programs(archive: &Path) -> Result<Programs, String> {
         let standard = match or_gta6_shaders::frame_pass::gta6_frame_programs(&container, 0) {
             Ok(programs) => programs,
             Err(refusal) => {
-                why = refusal;
+                why = refusal.to_string();
                 continue;
             }
         };
         let mut kinds = BTreeMap::new();
         for kind in LIT_KINDS {
             let [_, pixel] =
-                or_gta6_shaders::frame_pass::gta6_frame_programs(&container, kind as usize)?;
+                or_gta6_shaders::frame_pass::gta6_frame_programs(&container, kind as usize)
+                    .map_err(|why| why.to_string())?;
             kinds.insert(kind, read(pixel)?);
         }
         let mut tables = Vec::new();
         for table in [Gta6Table::Falloff, Gta6Table::EnvironmentFit] {
-            let program = or_gta6_shaders::frame_pass::gta6_table_program(&container, table)?;
+            let program = or_gta6_shaders::frame_pass::gta6_table_program(&container, table)
+                .map_err(|why| why.to_string())?;
             tables.push((table, read(program)?));
         }
         let step = |name: &str| -> Result<Program, String> {
-            let program = or_gta6_shaders::frame_pass::gta6_step_program(&container, name)?;
+            let program = or_gta6_shaders::frame_pass::gta6_step_program(&container, name)
+                .map_err(|why| why.to_string())?;
             read((program, &program.variables))
         };
         let pass = |name: &str| -> Result<[Program; 2], String> {
-            let [vertex, pixel] =
-                or_gta6_shaders::frame_pass::gta6_post_programs(&container, name)?;
+            let [vertex, pixel] = or_gta6_shaders::frame_pass::gta6_post_programs(&container, name)
+                .map_err(|why| why.to_string())?;
             Ok([read(vertex)?, read(pixel)?])
         };
         return Ok(Programs {
@@ -214,7 +217,8 @@ fn stages_of(programs: &Programs, kind: u32, hardware: bool) -> Result<FrameLigh
         [&vertex.effect, &pixel.effect],
         &Gta6Lights::of(kind, &LIT_KINDS),
         hardware,
-    )?;
+    )
+    .map_err(|why| why.to_string())?;
     let mut fed = BTreeMap::new();
     feeds(&pass.vertex, &mut fed);
     feeds(&pass.pixel, &mut fed);
@@ -233,7 +237,8 @@ fn tone_stages(programs: &Programs, hardware: bool) -> Result<FrameToneStages, S
             &program.container,
             &program.table,
             hardware,
-        )?;
+        )
+        .map_err(|why| why.to_string())?;
         let mut fed = BTreeMap::new();
         feeds(&stage, &mut fed);
         Ok(FrameComputeStages {
@@ -248,7 +253,8 @@ fn tone_stages(programs: &Programs, hardware: bool) -> Result<FrameToneStages, S
             [&vertex.table, &pixel.table],
             [&vertex.effect, &pixel.effect],
             hardware,
-        )?;
+        )
+        .map_err(|why| why.to_string())?;
         let mut fed = BTreeMap::new();
         feeds(&pass.vertex, &mut fed);
         feeds(&pass.pixel, &mut fed);
@@ -284,7 +290,8 @@ fn table_stages(programs: &Programs, hardware: bool) -> Result<FrameTableStages,
             &program.table,
             &program.effect,
             hardware,
-        )?;
+        )
+        .map_err(|why| why.to_string())?;
         Ok(Some((Arc::new(producer), stage.module)))
     };
     Ok(FrameTableStages {

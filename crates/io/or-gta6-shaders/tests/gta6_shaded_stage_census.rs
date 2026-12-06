@@ -16,6 +16,7 @@ use or_gta6_shaders::shading_pass::{
     is_gta6_shading_pass, translate_gta6_mesh_stage, translate_gta6_pixel_stage, view_passes,
     Gta6PixelStage,
 };
+use or_gta6_shaders::ShaderError;
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Content, Rpf9Role, Rpf9Scan};
 use or_io::gta5::shaders::sgd5::{Sgd5Effect, Sgd5File, Sgd5Program};
 use or_io::gta5::shaders::sgd5_pack::vertex_pixel_passes;
@@ -181,8 +182,11 @@ fn containers(archive: &Path, wanted: &BTreeSet<u32>) -> Vec<(Vec<u8>, Sgd5File)
 }
 
 /// `f`, with a panic said as a refusal of its own.
-fn guarded<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(PANICKED.to_string()))
+fn guarded<T>(f: impl FnOnce() -> Result<T, ShaderError>) -> Result<T, String> {
+    match catch_unwind(AssertUnwindSafe(f)) {
+        Ok(done) => done.map_err(|why| why.to_string()),
+        Err(_) => Err(PANICKED.to_string()),
+    }
 }
 
 /// `effect`'s stages counted into `tally` as the app translates them for Shaded.
