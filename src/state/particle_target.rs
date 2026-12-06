@@ -1,14 +1,13 @@
 //! A particle list at either target, found in the payload that holds it.
 
 use or_io::decl::{Gen8, Gen9};
-use or_io::gta5::PtxFxList;
+use or_io::gta5::{DrawableTarget, PtxFxList};
 
 use super::textures::Lookup;
 use super::DocPayload;
-use crate::render::meshes::Material;
 
 /// A target a `.ypt` is declared at: what its list is read from, and where a payload keeps it.
-pub(crate) trait ParticleTarget: Material + Lookup + Clone + 'static {
+pub(crate) trait ParticleTarget: DrawableTarget + Lookup + Clone + 'static {
     /// Whether `tick_sim` builds a simulation from a list at this target.
     const SIMULATED: bool;
 

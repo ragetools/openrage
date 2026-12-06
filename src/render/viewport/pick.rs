@@ -3,12 +3,12 @@
 
 use glam::{Vec2, Vec3};
 use or_io::decl::{Gen8, Gen9};
-use or_io::gta5::{CrSkeletonData, RmcDrawable};
+use or_io::gta5::{CrSkeletonData, DrawableTarget, RmcDrawable};
 use or_plugin::Pick;
 use or_renderer::{LineVertex, OrbitCamera};
 
 use super::pick_lines::{bone_under, bound_mesh_under, bound_under, navmesh_under};
-use crate::render::meshes::{drawable_parts, level_drawn, Material, MeshUpload};
+use crate::render::meshes::{drawable_parts, level_drawn, MeshUpload};
 use crate::state::preview_scene::Picked;
 use crate::state::selection_lookup::{
     ydd_selected_entry_hash, ydd_selected_entry_index, ypt_drawable_for_selection,
@@ -327,7 +327,7 @@ pub fn levels(state: &AppState) -> Vec<(usize, f32)> {
 
 /// The geometry of `doc`'s `drawable` nearest along `ray` of the level the viewport draws, posed as
 /// it poses it.
-fn nearest_part<T: Material>(
+fn nearest_part<T: DrawableTarget>(
     drawable: &RmcDrawable<T>,
     doc: DocumentId,
     named: Named,
@@ -447,7 +447,7 @@ fn nearest_corner(upload: &MeshUpload, ray: &Ray, t: f32, polygon: usize) -> u32
 /// that a corner whose vertex is not in the buffer is dropped from the index list, so the triangles
 /// after it count one fewer; the vertex indices are always the buffer's.
 pub fn pick_under(state: &AppState, ray: &Ray) -> Option<Pick> {
-    fn nearest<T: Material>(
+    fn nearest<T: DrawableTarget>(
         drawable: &RmcDrawable<T>,
         state: &AppState,
         ray: &Ray,

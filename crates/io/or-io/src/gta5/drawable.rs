@@ -37,6 +37,17 @@ pub trait DrawableTarget: TargetMarker {
     /// The hash of the effect a shader draws with.
     fn effect_hash(shader: &Self::InstanceData) -> u32;
 
+    /// The bucket a shader is drawn in.
+    fn draw_bucket(shader: &Self::InstanceData) -> u8;
+
+    /// The name each texture slot of a shader binds through `group`, in slot order; a slot that binds none is left out.
+    fn bound_names<'a>(
+        shader: &'a Self::InstanceData,
+        group: &'a GrmShaderGroup<Self>,
+    ) -> Vec<&'a str>
+    where
+        Self: Sized;
+
     /// A texture's name.
     fn texture_name(texture: &Self::Texture) -> &str;
 
@@ -86,6 +97,17 @@ impl DrawableTarget for Gen8 {
 
     fn effect_hash(shader: &gen8::GrcInstanceData) -> u32 {
         shader.basis_hash.get()
+    }
+
+    fn draw_bucket(shader: &gen8::GrcInstanceData) -> u8 {
+        shader.draw_bucket
+    }
+
+    fn bound_names<'a>(
+        shader: &'a gen8::GrcInstanceData,
+        group: &'a GrmShaderGroup<Gen8>,
+    ) -> Vec<&'a str> {
+        (shader.textures().filter_map(|slot| group.slot_name(slot))).collect()
     }
 
     fn texture_name(texture: &GrcTexture) -> &str {
@@ -138,6 +160,17 @@ impl DrawableTarget for Gen9 {
 
     fn effect_hash(shader: &gen9::GrcInstanceDataG9) -> u32 {
         shader.name.get()
+    }
+
+    fn draw_bucket(shader: &gen9::GrcInstanceDataG9) -> u8 {
+        shader.draw_bucket
+    }
+
+    fn bound_names<'a>(
+        shader: &'a gen9::GrcInstanceDataG9,
+        group: &'a GrmShaderGroup<Gen9>,
+    ) -> Vec<&'a str> {
+        (shader.textures().filter_map(|slot| group.slot_name(slot))).collect()
     }
 
     fn texture_name(texture: &super::texture_dict::gen9::GrcTextureG9) -> &str {

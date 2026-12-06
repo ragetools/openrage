@@ -30,7 +30,6 @@ pub enum Parameter<'a> {
 
 /// What an extraction reads of a target's materials and textures.
 pub trait Extracted: DrawableTarget + Sized {
-    fn draw_bucket(shader: &Self::InstanceData) -> u8;
     /// Each texture and constant parameter, by its name hash, in the material's order.
     fn parameters<'a>(
         shader: &'a Self::InstanceData,
@@ -41,10 +40,6 @@ pub trait Extracted: DrawableTarget + Sized {
 }
 
 impl Extracted for Gen8 {
-    fn draw_bucket(shader: &gen8::GrcInstanceData) -> u8 {
-        shader.draw_bucket
-    }
-
     fn parameters<'a>(
         shader: &'a gen8::GrcInstanceData,
         group: &'a GrmShaderGroup<Gen8>,
@@ -72,10 +67,6 @@ impl Extracted for Gen8 {
 }
 
 impl Extracted for Gen9 {
-    fn draw_bucket(shader: &gen9::GrcInstanceDataG9) -> u8 {
-        shader.draw_bucket
-    }
-
     /// Samplers and the kind-1 parameters are left out: neither is a value glTF carries.
     fn parameters<'a>(
         shader: &'a gen9::GrcInstanceDataG9,

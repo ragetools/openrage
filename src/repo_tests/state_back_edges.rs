@@ -72,7 +72,6 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "gta6/world/gta6_world/worldview/texture/mod.rs",
         "CpuTexture",
     ),
-    ("particle_target.rs", "the mesh Material"),
     ("rpf/rpf9_scan/payload.rs", "the GTA VI cloth reader"),
     ("viewport_camera.rs", "the viewport's bounds"),
     (

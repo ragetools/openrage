@@ -2,10 +2,7 @@
 //! the first thing the inspector shows of it.
 
 use or_io::codec::mesh::VertexSource;
-use or_io::decl::{Gen8, Gen9};
-use or_io::gta5::{
-    CLightAttr, DrawableTarget, GrmShaderGroup, GtaFragType, PhBoundAny, RmcDrawable,
-};
+use or_io::gta5::{CLightAttr, DrawableTarget, GtaFragType, PhBoundAny, RmcDrawable};
 
 use super::*;
 
@@ -122,35 +119,8 @@ fn texture_facts(sizes: impl Iterator<Item = usize>) -> Facts {
     ]
 }
 
-/// The textures a target's shader samples.
-pub(super) trait Shaded: DrawableTarget + Sized {
-    fn textures(group: &GrmShaderGroup<Self>, shader: &Self::InstanceData) -> Vec<String>;
-}
-
-impl Shaded for Gen8 {
-    fn textures(
-        group: &GrmShaderGroup<Gen8>,
-        shader: &or_io::gta5::gen8::GrcInstanceData,
-    ) -> Vec<String> {
-        (shader.textures().filter_map(|slot| group.slot_name(slot)))
-            .map(str::to_string)
-            .collect()
-    }
-}
-
-impl Shaded for Gen9 {
-    fn textures(
-        group: &GrmShaderGroup<Gen9>,
-        shader: &or_io::gta5::gen9::GrcInstanceDataG9,
-    ) -> Vec<String> {
-        (shader.textures().filter_map(|slot| group.slot_name(slot)))
-            .map(str::to_string)
-            .collect()
-    }
-}
-
 /// A drawable's levels of detail, shaders and their textures, size, rig, lights and collision.
-pub(super) fn drawable_facts<T: Shaded>(
+pub(super) fn drawable_facts<T: DrawableTarget>(
     drawable: &RmcDrawable<T>,
     lights: &[CLightAttr],
     bound: Option<&PhBoundAny>,
@@ -181,13 +151,13 @@ pub(super) fn drawable_facts<T: Shaded>(
     // A shader, then each texture it samples on a row of its own.
     for shader in shaders {
         let mut label = format!("  {}", shader_name(T::effect_hash(shader)));
-        let textures = group.map(|g| T::textures(g, shader)).unwrap_or_default();
+        let textures = group.map(|g| T::bound_names(shader, g)).unwrap_or_default();
         if textures.is_empty() {
             facts.push((label, "no textures".into()));
             continue;
         }
         for texture in textures {
-            facts.push((std::mem::take(&mut label), texture));
+            facts.push((std::mem::take(&mut label), texture.to_string()));
         }
     }
 
@@ -211,7 +181,7 @@ pub(super) fn drawable_facts<T: Shaded>(
 }
 
 /// A fragment's drawable, then its other drawables, physics parts, glass and cloth.
-fn fragment_facts<T: Shaded>(fragment: &GtaFragType<T>) -> Facts {
+fn fragment_facts<T: DrawableTarget>(fragment: &GtaFragType<T>) -> Facts {
     let mut facts = match fragment.common_drawable.as_deref() {
         Some(d) => drawable_facts(&d.base, &fragment.lights, d.bound.as_deref()),
         None => vec![("Drawable".into(), "none".into())],

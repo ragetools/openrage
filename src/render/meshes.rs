@@ -1,8 +1,7 @@
 use or_anim::SkinnedMesh;
 use or_io::codec::mesh::{GrcDataSize, GrcFvfChannel, VertexReader, VertexSource};
-use or_io::decl::{Gen8, Gen9};
 use or_io::gta5::{
-    gen8, gen9, DrawableTarget, FragType, GrmShaderGroup, GtaDrawable, PgDictionary, RmcDrawable,
+    DrawableTarget, FragType, GrmShaderGroup, GtaDrawable, PgDictionary, RmcDrawable,
 };
 
 use crate::state::debug_channel::{offered_by, DebugChannel};
@@ -13,6 +12,47 @@ use crate::state::selection_lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
 use crate::state::{AppState, DocPayload, MeshSource, SelectionKey};
+
+/// A drawable, a dictionary of drawables or a fragment, borrowed as its own target's type.
+pub(crate) enum Model<'a, T: DrawableTarget> {
+    Drawable(&'a GtaDrawable<T>),
+    Dict(&'a PgDictionary<GtaDrawable<T>>),
+    Fragment(&'a or_io::gta5::GtaFragType<T>),
+}
+
+/// `$body` with `$model` the [`Model`] an `or_io::Asset` holds, once for each target; `$other` for an asset that holds none.
+macro_rules! on_model {
+    ($asset:expr, $model:ident => $body:expr, else $other:expr) => {
+        match $asset {
+            or_io::Asset::Drawable(d) => {
+                let $model = $crate::render::meshes::Model::Drawable(d);
+                $body
+            }
+            or_io::Asset::DrawableGen9(d) => {
+                let $model = $crate::render::meshes::Model::Drawable(d);
+                $body
+            }
+            or_io::Asset::DrawableDict(d) => {
+                let $model = $crate::render::meshes::Model::Dict(d);
+                $body
+            }
+            or_io::Asset::DrawableDictGen9(d) => {
+                let $model = $crate::render::meshes::Model::Dict(d);
+                $body
+            }
+            or_io::Asset::Fragment(f) => {
+                let $model = $crate::render::meshes::Model::Fragment(f);
+                $body
+            }
+            or_io::Asset::FragmentGen9(f) => {
+                let $model = $crate::render::meshes::Model::Fragment(f);
+                $body
+            }
+            _ => $other,
+        }
+    };
+}
+pub(crate) use on_model;
 
 pub struct MeshUpload {
     pub vertices: Vec<MeshVertex>,
@@ -154,8 +194,7 @@ pub(crate) fn meshes_of_asset_in(
     lod: usize,
     channel: Option<DebugChannel>,
 ) -> Vec<MeshUpload> {
-    use or_io::Asset;
-    fn drawn<T: Material>(
+    fn drawn<T: DrawableTarget>(
         drawable: &RmcDrawable<T>,
         lod: usize,
         channel: Option<DebugChannel>,
@@ -165,23 +204,15 @@ pub(crate) fn meshes_of_asset_in(
             .map(|(_, upload)| upload)
             .collect()
     }
-    match asset {
-        Asset::Drawable(d) => drawn(&d.base, lod, channel),
-        Asset::DrawableGen9(d) => drawn(&d.base, lod, channel),
-        Asset::DrawableDict(dict) => (dict.entries.iter().flatten())
+    on_model!(asset, model => match model {
+        Model::Drawable(d) => drawn(&d.base, lod, channel),
+        Model::Dict(dict) => (dict.entries.iter().flatten())
             .flat_map(|d| drawn(&d.base, lod, channel))
             .collect(),
-        Asset::DrawableDictGen9(dict) => (dict.entries.iter().flatten())
-            .flat_map(|d| drawn(&d.base, lod, channel))
-            .collect(),
-        Asset::Fragment(frag) => (frag.common_drawable.as_deref())
+        Model::Fragment(frag) => (frag.common_drawable.as_deref())
             .map(|d| drawn(&d.base, lod, channel))
             .unwrap_or_default(),
-        Asset::FragmentGen9(frag) => (frag.common_drawable.as_deref())
-            .map(|d| drawn(&d.base, lod, channel))
-            .unwrap_or_default(),
-        _ => Vec::new(),
-    }
+    }, else Vec::new())
 }
 
 /// What builds a tile's meshes on a worker thread.
@@ -197,8 +228,7 @@ pub(crate) fn tile_job(
     lod: usize,
     channel: Option<DebugChannel>,
 ) -> Option<TileJob> {
-    use or_io::Asset;
-    fn drawn<T: Material>(
+    fn drawn<T: DrawableTarget>(
         drawable: &RmcDrawable<T>,
         lod: usize,
         channel: Option<DebugChannel>,
@@ -209,7 +239,7 @@ pub(crate) fn tile_job(
         let drawable = drawable.clone();
         Box::new(move || drawable_meshes(&drawable, lod, channel))
     }
-    fn fragment<T: Material>(
+    fn fragment<T: DrawableTarget>(
         fragment: &FragType<T>,
         lod: usize,
         channel: Option<DebugChannel>,
@@ -224,19 +254,11 @@ pub(crate) fn tile_job(
         return None;
     };
     let entry = || ydd_selected_entry_index(payload, selection);
-    Some(match asset {
-        Asset::Drawable(d) => drawn(&d.base, lod, channel),
-        Asset::DrawableGen9(d) => drawn(&d.base, lod, channel),
-        Asset::DrawableDict(dict) => {
-            drawn(&dict.entries.get(entry()?)?.as_deref()?.base, lod, channel)
-        }
-        Asset::DrawableDictGen9(dict) => {
-            drawn(&dict.entries.get(entry()?)?.as_deref()?.base, lod, channel)
-        }
-        Asset::Fragment(frag) => fragment(frag, lod, channel),
-        Asset::FragmentGen9(frag) => fragment(frag, lod, channel),
-        _ => return None,
-    })
+    Some(on_model!(asset, model => match model {
+        Model::Drawable(d) => drawn(&d.base, lod, channel),
+        Model::Dict(dict) => drawn(&dict.entries.get(entry()?)?.as_deref()?.base, lod, channel),
+        Model::Fragment(frag) => fragment(frag, lod, channel),
+    }, else return None))
 }
 
 pub(crate) mod rows {
@@ -328,7 +350,7 @@ pub(crate) mod rows {
 
     /// The entry `index` of a drawable dictionary, or every entry when `None`.
     fn dictionary_meshes(req: &GeometryRequest<'_>, index: Option<usize>) -> Vec<MeshUpload> {
-        fn chosen<T: Material>(
+        fn chosen<T: DrawableTarget>(
             dict: &PgDictionary<GtaDrawable<T>>,
             index: Option<usize>,
             (lod, channel): (usize, Option<DebugChannel>),
@@ -536,59 +558,18 @@ pub fn build_meshes_from_ypt_drawable(
         .map_or_else(Vec::new, |mesh| drawable_meshes(mesh, 0, None))
 }
 
-/// What an upload names of a material, per target.
-pub(crate) trait Material: DrawableTarget + Sized {
-    /// The first texture the material binds, lowercase, by the name its group binds it by.
-    fn diffuse_texture_name(
-        shader: &Self::InstanceData,
-        group: &GrmShaderGroup<Self>,
-    ) -> Option<String>;
-
-    /// Every texture the material binds, by the name its group binds it by; a slot that binds none is left out.
-    fn bound_names<'a>(
-        shader: &'a Self::InstanceData,
-        group: &'a GrmShaderGroup<Self>,
-    ) -> Vec<&'a str>;
-}
-
-impl Material for Gen8 {
-    fn diffuse_texture_name(
-        shader: &gen8::GrcInstanceData,
-        group: &GrmShaderGroup<Gen8>,
-    ) -> Option<String> {
-        first_named(shader.textures().filter_map(|slot| group.slot_name(slot)))
-    }
-
-    fn bound_names<'a>(
-        shader: &'a gen8::GrcInstanceData,
-        group: &'a GrmShaderGroup<Gen8>,
-    ) -> Vec<&'a str> {
-        (shader.textures().filter_map(|slot| group.slot_name(slot))).collect()
-    }
-}
-
-impl Material for Gen9 {
-    fn diffuse_texture_name(
-        shader: &gen9::GrcInstanceDataG9,
-        group: &GrmShaderGroup<Gen9>,
-    ) -> Option<String> {
-        first_named(shader.textures().filter_map(|slot| group.slot_name(slot)))
-    }
-
-    fn bound_names<'a>(
-        shader: &'a gen9::GrcInstanceDataG9,
-        group: &'a GrmShaderGroup<Gen9>,
-    ) -> Vec<&'a str> {
-        (shader.textures().filter_map(|slot| group.slot_name(slot))).collect()
-    }
-}
-
-fn first_named<'a>(mut names: impl Iterator<Item = &'a str>) -> Option<String> {
-    names.find_map(|name| (!name.is_empty()).then(|| name.to_ascii_lowercase()))
+/// The first texture a shader binds through `group` by a name, lowercase.
+fn diffuse_texture_name<T: DrawableTarget>(
+    shader: &T::InstanceData,
+    group: &GrmShaderGroup<T>,
+) -> Option<String> {
+    (T::bound_names(shader, group).into_iter())
+        .find(|name| !name.is_empty())
+        .map(str::to_ascii_lowercase)
 }
 
 /// The meshes a drawable draws at level `lod`, or at its first where it has no models at `lod`.
-fn drawable_meshes<T: Material>(
+fn drawable_meshes<T: DrawableTarget>(
     drawable: &RmcDrawable<T>,
     lod: usize,
     selected_channel: Option<DebugChannel>,
@@ -600,7 +581,7 @@ fn drawable_meshes<T: Material>(
 }
 
 /// The meshes a fragment draws at level `lod`: its body's, then its wheels', so a body geometry keeps its index.
-fn fragment_meshes<T: Material>(
+fn fragment_meshes<T: DrawableTarget>(
     fragment: &FragType<T>,
     lod: usize,
     channel: Option<DebugChannel>,
@@ -614,7 +595,7 @@ fn fragment_meshes<T: Material>(
 }
 
 /// The meshes of a vehicle's wheels at level `lod`, each carried to its wheel bone of `body`'s skeleton.
-fn wheel_meshes<T: Material>(
+fn wheel_meshes<T: DrawableTarget>(
     fragment: &FragType<T>,
     body: &RmcDrawable<T>,
     lod: usize,
@@ -652,7 +633,7 @@ pub(crate) fn level_drawn<T: DrawableTarget>(drawable: &RmcDrawable<T>, chosen: 
 }
 
 /// The mesh each geometry of level `lod` draws, by its model's and its own index.
-pub(crate) fn drawable_parts<T: Material>(
+pub(crate) fn drawable_parts<T: DrawableTarget>(
     drawable: &RmcDrawable<T>,
     lod: usize,
     selected_channel: Option<DebugChannel>,
@@ -666,7 +647,7 @@ pub(crate) fn drawable_parts<T: Material>(
 }
 
 /// As [`drawable_parts`], its shaders indexing `group`, which a fragment's child drawable (it ships none) takes from the fragment.
-fn drawable_parts_in<T: Material>(
+fn drawable_parts_in<T: DrawableTarget>(
     drawable: &RmcDrawable<T>,
     group: Option<&GrmShaderGroup<T>>,
     lod: usize,
@@ -687,7 +668,7 @@ fn drawable_parts_in<T: Material>(
                 .shader_indices
                 .get(geom_idx)
                 .and_then(|&i| group?.shaders.get(usize::from(i)));
-            let texture_name = shader.and_then(|s| T::diffuse_texture_name(s, group?));
+            let texture_name = shader.and_then(|s| diffuse_texture_name(&**s, group?));
             let upload = geometry_upload(
                 &*geom.vertex_buffer,
                 T::indices(&geom.index_buffer),
@@ -914,7 +895,7 @@ mod as_recorded {
         }
     }
 
-    fn drawn<T: super::Material>(ext: &str, bytes: &[u8]) -> Result<Vec<Drawn>, String>
+    fn drawn<T: or_io::gta5::DrawableTarget>(ext: &str, bytes: &[u8]) -> Result<Vec<Drawn>, String>
     where
         GtaDrawable<T>: File,
         GtaFragType<T>: File,
@@ -1044,6 +1025,7 @@ mod tests {
 mod wheels {
     use super::*;
     use glam::Vec3;
+    use or_io::decl::Gen8;
     use or_io::gta5::{File, GtaFragType};
     use or_renderer::game_shaders::drawable::wheel_placements;
     use or_test_support::{shared_corpus_root, Corpus, TARGET_GEN8};
