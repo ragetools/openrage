@@ -59,8 +59,8 @@ mod tests {
     use or_renderer::OrbitCamera;
 
     use super::*;
-    use crate::render::viewport::pick::select_under;
     use crate::state::gta6::physics::gta6_bound::{polygon_rows, selected_child};
+    use crate::state::tests::support::picking::select_under;
     use crate::state::{Document, Prefs};
 
     /// A ray through the middle of a viewport whose camera is `distance` from `at` along `from`.

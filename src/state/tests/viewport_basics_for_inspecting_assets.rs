@@ -10,8 +10,9 @@ use or_renderer::{OrbitCamera, ShadingMode};
 use or_test_support::{skip_corpus, Corpus, TARGET_GEN8, TARGET_GEN9};
 
 use crate::render::meshes::{drawable_parts, MeshUpload};
-use crate::render::viewport::pick::{select_under, Ray};
+use crate::render::viewport::pick::Ray;
 use crate::state::prefs::{load_prefs_from, save_prefs_to, Prefs};
+use crate::state::tests::support::picking::select_under;
 use crate::state::tests::support::viewer::{opened, the_outline_shows};
 use crate::state::CameraInputs;
 use crate::state::{AppState, SelectionKey};

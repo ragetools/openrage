@@ -1,7 +1,7 @@
 //! Scenes the viewport picks in, and the rays and clicks sent at them.
 
 use crate::render::bound_meshes::shapes::{box_bound, composite, sphere};
-use crate::render::viewport::pick::Ray;
+use crate::render::viewport::pick::{landed_under, Ray};
 use crate::state::prefs::Prefs;
 use crate::state::tests::support::animation::{a_clip_over_the_rig, rigged, CLIP};
 use crate::state::textures::FRAGMENT_ENTRY_HASH;
@@ -16,6 +16,20 @@ use or_io::gta5::{
     GtaFragType, PgDictionary, PhBoundAny, RmcLod,
 };
 use or_renderer::OrbitCamera;
+
+/// A click along `ray`, as the viewport takes it: what it lands on, applied to the state.
+pub(crate) fn select_under(state: &mut AppState, ray: &Ray) {
+    if let Some(landed) = landed_under(state, ray, false) {
+        state.apply_pick(landed);
+    }
+}
+
+/// As [`select_under`] with Alt held, which picks the model that holds a geometry.
+pub(crate) fn select_model_under(state: &mut AppState, ray: &Ray) {
+    if let Some(landed) = landed_under(state, ray, true) {
+        state.apply_pick(landed);
+    }
+}
 
 /// The hash a dictionary here holds its one entry under.
 pub(crate) const HASH: u32 = 0x1234_5678;

@@ -5,11 +5,11 @@
 use glam::Vec3;
 use or_io::decl::Gen8;
 
-use crate::render::viewport::pick::{select_model_under, select_under};
 use crate::state::tests::support::animation::CLIP;
 use crate::state::tests::support::picking::{
     click_on_the_bone, previewing, previewing_a_triangle, ray, Holder,
 };
+use crate::state::tests::support::picking::{select_model_under, select_under};
 use crate::state::tests::support::viewer::the_outline_shows;
 use crate::state::{AppState, DocumentId, SelectionKey, Workspace};
 use crate::ui::panels::viewport::draw_viewport_overlay;

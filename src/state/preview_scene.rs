@@ -11,6 +11,7 @@ use or_io::gta5::CrSkeletonData;
 
 use super::document::{DocPayload, DocumentId};
 use super::selection::SelectionKey;
+use super::AppState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SkeletonSource {
@@ -61,6 +62,59 @@ pub struct Picked {
     pub label: String,
     /// The Outline row of `document` that names it.
     pub row: SelectionKey,
+}
+
+/// What a click in the viewport landed on, for [`AppState::apply_pick`] to act on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Landed {
+    /// A row of the active document, which is selected and revealed in the Outline.
+    Row(DocumentId, SelectionKey),
+    /// A row of a document other than the active one, which is noted and not selected: the Outline lists the active document alone.
+    Elsewhere(Picked),
+    /// Nothing: each document the click reached keeps the row it is drawn only because that row is selected, and is cleared where it has none.
+    Nothing(Vec<(DocumentId, Option<SelectionKey>)>),
+}
+
+impl AppState {
+    /// Acts on what a click in the viewport landed on.
+    pub fn apply_pick(&mut self, landed: Landed) {
+        self.preview_scene.picked = None;
+        match landed {
+            Landed::Row(doc, row) => self.reveal_picked_row(doc, row),
+            Landed::Elsewhere(picked) => self.preview_scene.picked = Some(picked),
+            Landed::Nothing(kept) => {
+                for (doc, row) in kept {
+                    match row {
+                        Some(row) => self.reveal_picked_row(doc, row),
+                        None => self.selection.clear(doc),
+                    }
+                }
+            }
+        }
+    }
+
+    /// Opens the document the Animation preview's last pick is in, with the picked row selected and shown in its Outline.
+    ///
+    /// ⚠ A click only holds the pick: the Outline follows the clip dictionary there, and a click that
+    /// took it to the rig would take the user off the clip list on every pick.
+    pub fn open_picked(&mut self) {
+        let Some(picked) = self.preview_scene.picked.clone() else {
+            return;
+        };
+        if self.document(picked.document).is_none() {
+            return;
+        }
+        self.set_active_document(picked.document);
+        self.reveal_picked_row(picked.document, picked.row);
+        let workspace = self.active_workspace;
+        (self.workspace_docks).reveal(workspace, super::panel_ids::OUTLINE);
+    }
+
+    /// Selects `row` of `doc` and has the Outline scroll to it.
+    fn reveal_picked_row(&mut self, doc: DocumentId, row: SelectionKey) {
+        self.selection.select(doc, row);
+        self.navigation.pending_outline_reveal = Some((doc, row));
+    }
 }
 
 #[derive(Debug, Clone)]
