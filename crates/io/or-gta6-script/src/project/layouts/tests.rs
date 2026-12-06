@@ -1755,6 +1755,67 @@ fn concrete_array_fields_settle_from_new_array_and_array_intrinsics_despite_blin
 }
 
 #[test]
+fn a_field_whose_elements_are_read_whole_holds_an_array_of_values_of_their_cells() {
+    let whole = |name: &str, args: Vec<Expr>, returns: Option<u32>| Expr::Call {
+        callee: Callee::Intrinsic {
+            name: name.to_owned(),
+            ty: None,
+            wrapper: None,
+        },
+        args,
+        returns,
+    };
+    let read = |offset: u32, cells: u32| {
+        whole(
+            "array_get_value",
+            vec![load(Scalar::U64, local(0), offset), local(1)],
+            Some(cells),
+        )
+    };
+    let write = |offset: u32, cells: usize| {
+        let mut args = vec![load(Scalar::U64, local(0), offset), int(0)];
+        args.extend((0..cells).map(|_| int(0)));
+        Stmt::Eval(whole("array_set_slots", args, None))
+    };
+    let body = vec![
+        set(Var::Local(0), made()),
+        set(Var::Local(1), int(0)),
+        // f_8: read through a local copy and written, two cells each time.
+        set(Var::Local(2), load(Scalar::U64, local(0), 8)),
+        set(
+            Var::Local(3),
+            whole("array_get_value", vec![local(2), local(1)], Some(2)),
+        ),
+        write(8, 2),
+        // f_10: read at two widths.
+        set(Var::Local(3), read(0x10, 2)),
+        set(Var::Local(3), read(0x10, 3)),
+        // f_18: one cell read whole, a reference or an integer alike.
+        set(Var::Local(3), read(0x18, 1)),
+        // f_20: read whole and read as a float.
+        set(Var::Local(3), read(0x20, 2)),
+        set(
+            Var::Local(3),
+            whole(
+                "array_get_f32",
+                vec![load(Scalar::U64, local(0), 0x20), int(0)],
+                Some(1),
+            ),
+        ),
+    ];
+    let project = read_twice(classes(), &[function(0x40, body)]);
+    let kind = |offset: u32| project.field(MADE, offset).map(|f| f.kind.clone());
+    assert_eq!(
+        kind(8),
+        Some(Kind::Array(Box::new(Kind::Aggregate(2)))),
+        "{project:#?}"
+    );
+    assert_eq!(kind(0x10), Some(Kind::Pointer));
+    assert_eq!(kind(0x18), Some(Kind::Pointer));
+    assert_eq!(kind(0x20), Some(Kind::Pointer));
+}
+
+#[test]
 fn stack_value_local_enumerator_stores_record_held_type_and_resolve_f0() {
     use crate::class::Role;
     use crate::ir::VarInfo;

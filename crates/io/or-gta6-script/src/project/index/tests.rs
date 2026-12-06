@@ -248,6 +248,50 @@ fn a_global_is_the_cell_every_access_of_it_takes_at_one_width() {
 }
 
 #[test]
+fn a_static_whose_elements_are_read_as_one_kind_holds_an_array_of_it() {
+    let fixed = |offset| Var::Global {
+        program: 7,
+        offset,
+        statics: true,
+    };
+    let element = |name: &str, offset, returns| Expr::Call {
+        callee: Callee::Intrinsic {
+            name: name.to_owned(),
+            ty: None,
+            wrapper: None,
+        },
+        args: vec![Expr::Var(fixed(offset)), Expr::Const(Const::i32(0))],
+        returns,
+    };
+    let stmts = vec![
+        // Read as `int` twice: an `int[]`.
+        taken(0, element("array_get_i32", 0x10, Some(1))),
+        taken(1, element("array_get_i32", 0x10, Some(1))),
+        // Read as `int` and as `float`: a reference and no more.
+        taken(2, element("array_get_i32", 0x18, Some(1))),
+        taken(3, element("array_get_f32", 0x18, Some(1))),
+        // Read whole at two cells: a value of two cells each.
+        taken(4, element("array_get_value", 0x20, Some(2))),
+        // Its length alone says nothing of its elements.
+        taken(5, element("array_length", 0x28, Some(1))),
+    ];
+    let mut part = part(vec![row(7, &[])]);
+    called(&mut part, &function(7, stmts));
+    let project = merge(vec![part]);
+    let seven = &project.programs[&7];
+    let array = |of: Kind| Kind::Array(Box::new(of));
+    let cells = [
+        cell(0x10, 8, array(Kind::I32)),
+        cell(0x18, 8, Kind::Pointer),
+        cell(0x20, 8, array(Kind::Aggregate(2))),
+        cell(0x28, 8, Kind::Pointer),
+    ];
+    assert_eq!(seven.static_cells, cells);
+    assert_eq!(seven.statics.get(&0x10), Some(&array(Kind::I32)));
+    assert_eq!(project.cells, Cells::default());
+}
+
+#[test]
 fn a_file_written_before_cells_were_kept_still_reads() {
     let old = br#"{"version":1,"project":{"programs":{"7":{"program":7,"imports":[],"types":{},"globals":{"16":"Pointer"},"statics":{},"strings":{}}},"types":{"1099511627776":{"byte_size":4,"flags":72,"home":7,"base":null,"interfaces":[],"slots":{},"generic":null,"constants":[1,2],"returns":{}}},"fields":{},"signatures":{},"calls":{},"members":{}}}"#;
     let project = load(old).expect("a file of this version reads");

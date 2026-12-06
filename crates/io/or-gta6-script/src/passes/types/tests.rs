@@ -1754,3 +1754,64 @@ fn a_local_given_only_truths_and_handed_on_as_an_int_is_a_truth() {
         Kind::I32
     );
 }
+
+#[test]
+fn an_array_of_elements_of_several_cells_is_an_array_of_as_many_cells() {
+    let stmts = vec![
+        // Four cells read whole, four written whole: an array of four cells.
+        set(0, intrinsic("array_get_value", vec![param(0), int(0)], 4)),
+        Stmt::Eval(intrinsic(
+            "array_set_slots",
+            vec![param(0), int(1), int(1), int(2), int(3), int(4)],
+            0,
+        )),
+        // Two writes of two widths: no one element.
+        Stmt::Eval(intrinsic(
+            "array_set_slots",
+            vec![param(1), int(0), int(1), int(2)],
+            0,
+        )),
+        Stmt::Eval(intrinsic(
+            "array_set_slots",
+            vec![param(1), int(0), int(1), int(2), int(3)],
+            0,
+        )),
+        // One cell read as a value: none of several cells.
+        set(1, intrinsic("array_get_value", vec![param(2), int(0)], 1)),
+    ];
+    let f = typed_in(stmts, Project::empty());
+    assert_eq!(
+        kind_of(&f, Var::Param(0)),
+        Kind::Array(Box::new(Kind::Aggregate(4)))
+    );
+    assert_eq!(kind_of(&f, Var::Param(1)), Kind::Unknown);
+    assert_eq!(kind_of(&f, Var::Param(2)), Kind::Unknown);
+}
+
+#[test]
+fn a_value_of_cells_its_head_does_not_count_stored_whole_is_as_many_cells_as_was_read_into_it() {
+    let temp = Var::Value { at: 0x40, index: 0 };
+    let stmts = vec![
+        Stmt::Assign {
+            target: temp,
+            value: intrinsic("array_get_value", vec![param(0), int(0)], 3),
+        },
+        Stmt::Eval(intrinsic(
+            "array_set_slots",
+            vec![param(0), int(1), Expr::Var(temp)],
+            0,
+        )),
+    ];
+    let mut f = function(stmts);
+    f.head.vars.insert(temp, VarInfo::new(Width::Cells));
+    let names = Names::default();
+    run_in(
+        &mut f,
+        &kinded(&names, Project::empty()),
+        &mut Stats::default(),
+    );
+    assert_eq!(
+        kind_of(&f, Var::Param(0)),
+        Kind::Array(Box::new(Kind::Aggregate(3)))
+    );
+}

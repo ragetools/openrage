@@ -168,6 +168,9 @@ fn operation(name: &str) -> Callee {
 /// The operation that yields the token of its type: `typeof(T)`.
 pub(crate) const TYPE_TOKEN: &str = "typeof";
 
+/// The address of the value the cells on top of the stack hold, which the operation is handed a copy of; the cells stay where they are.
+pub(crate) const STACK_VALUE: &str = "stack_value_address";
+
 /// The operation that casts to its type and faults where the object is none of it: `(T)x`.
 pub(crate) const CAST: &str = "cast";
 

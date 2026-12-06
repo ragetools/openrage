@@ -479,6 +479,52 @@ fn a_call_through_a_slot_whose_kept_line_hands_back_objects_hands_back_their_nea
 }
 
 #[test]
+fn a_result_handed_on_from_a_slot_stated_to_hand_back_a_task_is_a_task() {
+    // What the line hands back is said once its functions are settled, after the results are read.
+    let mut functions = returning_line(6);
+    functions[0] = function("VmValue", 0x10, 2, "return Native.DEMO.GET(0);");
+    functions[1] = function("VmValue", 0x20, 2, "return Native.DEMO.GET(1);");
+    let mut project = parts(&functions);
+    a_line_types(&mut project, 6);
+    settle(&mut project);
+    assert!(!matches!(result(&project, 0x30), Kind::Object(_)));
+    let task = Kind::Object("System.Threading.Tasks.Task".to_owned());
+    for at in [0x10, 0x20] {
+        project.slot_results.insert(key(at), task.clone());
+    }
+    by_calls(&mut project);
+    assert_eq!(result(&project, 0x30), task);
+    // A parameter handed the task keeps what it was.
+    assert!(!handed(&project, 0x40).contains(&0));
+}
+
+#[test]
+fn a_cell_most_calls_hand_what_a_typed_line_hands_back_is_likely_of_its_type() {
+    let through = format!(
+        "func_000050(Virtual.type_00000001000000C1.Method_6({}, 0UL)); return;",
+        new(0xC1)
+    );
+    let mut functions = returning_line(6);
+    functions.push(takes(0x50, 1));
+    for at in [0x200, 0x210, 0x220, 0x230] {
+        functions.push(function("void", at, 0, &through));
+    }
+    // What a native hands back may be anything: no proof is left of the cell.
+    functions.push(function(
+        "void",
+        0x240,
+        0,
+        "func_000050(Native.DEMO.GET(0)); return;",
+    ));
+    let mut project = parts(&functions);
+    a_line_types(&mut project, 6);
+    typed_with(&mut project, true);
+    assert_eq!(project.slot_results.get(&key(0x10)), Some(&object(0xA1)));
+    assert!(!handed(&project, 0x50).contains(&0));
+    assert_eq!(likely(&project, 0x50, 0), Some(object(0xA1)));
+}
+
+#[test]
 fn a_typing_again_takes_back_what_the_one_before_gave_a_result_and_a_line() {
     let mut functions = returning_line(6);
     functions.push(function("VmValue", 0x50, 1, "return load_u64(p0, 0x10);"));
@@ -886,17 +932,22 @@ fn explains_what_the_calls_hand_a_parameter_cell_once_the_fields_are_settled() {
         .filter_map(|path| std::fs::read(path).ok())
         .collect();
     let tables = index::tables(bodies.iter().map(Vec::as_slice));
-    let parts = index::parts(&paths);
-    let mut project = index::merge(parts.into_iter().filter_map(Result::ok).collect());
-    for _ in 0..index::READINGS {
-        let typed = {
-            let reading = index::for_reading(&project);
-            crate::par::map(bodies.iter().collect(), |body: &Vec<u8>| {
-                index::typed_part(body, &tables, &reading).ok()
-            })
-        };
-        index::refine(&mut project, typed.into_iter().flatten().collect());
-    }
+    // On a pool as an export reads, where the crate is built with `rayon`.
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let project = crate::par::pooled(threads, || {
+        let parts = index::parts(&paths);
+        let mut project = index::merge(parts.into_iter().filter_map(Result::ok).collect());
+        for _ in 0..index::READINGS {
+            let typed = {
+                let reading = index::for_reading(&project);
+                crate::par::map(bodies.iter().collect(), |body: &Vec<u8>| {
+                    index::typed_part(body, &tables, &reading).ok()
+                })
+            };
+            index::refine(&mut project, typed.into_iter().flatten().collect());
+        }
+        project
+    });
     for one in asked.split(',') {
         let mut parts = one.split(':').map(|part| u32::from_str_radix(part, 16));
         let (Some(Ok(program)), Some(Ok(at)), Some(Ok(cell))) =
@@ -2005,6 +2056,43 @@ fn a_proved_script_object_global_or_static_propagates_to_callees_while_untyped_g
     assert_eq!(param(project, 0x30, 0), object(2));
     assert_eq!(param(project, 0x40, 0), Kind::Unknown);
     assert_eq!(param(project, 0x50, 0), Kind::Unknown);
+}
+
+#[test]
+fn a_cell_handed_a_static_typed_an_array_of_numbers_is_likely_that_array() {
+    let at_static = |offset: u32| {
+        Expr::Var(Var::Global {
+            program: 1,
+            offset,
+            statics: true,
+        })
+    };
+    let fns = [
+        built(0x10, 1, vec![]),
+        built(0x20, 1, vec![]),
+        built(0x100, 0, vec![called(0x10, vec![at_static(0x40)])]),
+        built(0x110, 0, vec![called(0x10, vec![at_static(0x40)])]),
+        // A static of no kind says nothing of the cell.
+        built(0x120, 0, vec![called(0x20, vec![at_static(0x48)])]),
+    ];
+    let mut project = Project::default();
+    let info = project.programs.entry(1).or_default();
+    info.program = 1;
+    let ints = Kind::Array(Box::new(Kind::I32));
+    info.statics.insert(0x40, ints.clone());
+    project.arguments.compiled.insert(1);
+    for f in &fns {
+        let first = first_read(f);
+        of_function_read(&mut project, f, first);
+    }
+    let project = solved(&mut project);
+    assert_eq!(
+        param(project, 0x10, 0),
+        Kind::Unknown,
+        "an array is no proof"
+    );
+    assert_eq!(likely(project, 0x10, 0), Some(ints));
+    assert_eq!(likely(project, 0x20, 0), None);
 }
 
 #[test]

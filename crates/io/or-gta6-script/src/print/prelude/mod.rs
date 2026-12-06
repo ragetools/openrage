@@ -485,6 +485,7 @@ fn classify_arg(raw: &str) -> ArgShape {
         || raw.starts_with("addr(")
         || raw.starts_with("byte_offset(")
         || raw.starts_with("stack_address(")
+        || raw.starts_with("stack_value_address(")
         || raw.starts_with("stack_alloc_zeroed(")
         || starts_with_pointer_cast(raw)
     {
@@ -783,6 +784,7 @@ const HELPERS: &str = r#"    public static AnyEnumerator GetEnumerator(this obje
     public static Cell addr(ref void* v) => default;
     public static Cell* stack_alloc_zeroed(int count, int align) => default;
     public static Cell* stack_address(int offset) => default;
+    public static Cell* stack_value_address(params Cell[] cells) => default;
     public static Cell* byte_offset(Cell at, Cell by) => default;
     public static Cell* byte_offset(object at, Cell by) => default;
     public static Cell byte_offset_cell(Cell a, int o) => default;
