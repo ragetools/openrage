@@ -107,7 +107,7 @@ pub fn of_listing(text: &str) -> Result<Project, ProjectError> {
         // The facts are read off the code as the first two passes leave it: values whole, kinds known.
         passes::values::run_in(&mut f, &cx, &mut stats);
         passes::types::run_in(&mut f, &cx, &mut stats);
-        gather(&mut project, &f, first);
+        gather(&mut project, &f, first, &Names::default());
     }
     Ok(project)
 }
@@ -172,7 +172,7 @@ pub fn tables<'a>(bodies: impl IntoIterator<Item = &'a [u8]> + Clone) -> Tables 
 }
 
 /// The times every program is read again with the settled project, each [`typed_part`] then [`refine`]: what one reading types is a base the next reads through.
-pub const READINGS: usize = 2;
+pub const READINGS: usize = 3;
 
 /// What one compiled program's code shows of the fields of the types a settled `project` proves its variables and receivers of: a part for [`refine`].
 // ⚠ Read with the kinds the project gives: the first part of a program was read with none.
@@ -446,22 +446,29 @@ pub fn of_program(bytes: &[u8]) -> Result<Project, ProjectError> {
 /// The part of a project one compiled program gives, with the tables of the programs it is installed with.
 pub fn of_program_in(bytes: &[u8], tables: &Tables) -> Result<Project, ProjectError> {
     let mut program = Program::read(bytes)?;
-    Ok(of_program_inner(&mut program, tables, None))
+    Ok(of_program_inner(
+        &mut program,
+        tables,
+        None,
+        &Names::default(),
+    ))
 }
 
-/// [`of_program_in`] on an already-parsed `program`, reusing a precomputed [`lift::Index`].
+/// [`of_program_in`] on an already-parsed `program`, reusing a precomputed [`lift::Index`], with the lists `lists` gives naming the runtime's calls.
 pub fn of_program_in_program(
     program: &mut Program,
     tables: &Tables,
     index: &lift::Index,
+    lists: &Names,
 ) -> Project {
-    of_program_inner(program, tables, Some(index))
+    of_program_inner(program, tables, Some(index), lists)
 }
 
 fn of_program_inner(
     program: &mut Program,
     tables: &Tables,
     index: Option<&lift::Index>,
+    lists: &Names,
 ) -> Project {
     tables.start(program);
     let mut project = Project::default();
@@ -505,7 +512,7 @@ fn of_program_inner(
         let ((), next) = crate::par::join(
             || {
                 for (row, one) in std::mem::take(&mut read) {
-                    told(&mut project, program, tables, row, one);
+                    told(&mut project, program, tables, row, one, lists);
                 }
             },
             || crate::par::map(run, work),
@@ -536,6 +543,7 @@ fn told(
     tables: &Tables,
     row: &FunctionRow,
     read: Result<ReadFunction, lift::LiftError>,
+    lists: &Names,
 ) {
     // A function that does not lift shows nothing: what the tables state of it stands, and the rest of the program is read.
     let Ok((rows, reached, f, first)) = read else {
@@ -567,7 +575,7 @@ fn told(
     if let Some((key, cells)) = reached {
         project.reach.insert(key, cells);
     }
-    gather(project, &f, first);
+    gather(project, &f, first, lists);
 }
 
 /// The part of a program whose own part is refused or faults: its code may call any function of it and of the programs it imports, through any slot, and any native; `None` where its bytes are no program.
@@ -685,11 +693,11 @@ fn named_by(program: &Program, tables: &Project, row: &FunctionRow) -> Option<Na
     Some(named)
 }
 
-/// Adds what one function's code shows to each table; `first` is what [`signatures::first_read`] read of it before any pass.
-fn gather(project: &mut Project, f: &cfg::Function, first: signatures::FirstRead) {
+/// Adds what one function's code shows to each table; `first` is what [`signatures::first_read`] read of it before any pass, and `lists` name the runtime's calls.
+fn gather(project: &mut Project, f: &cfg::Function, first: signatures::FirstRead, lists: &Names) {
     types::of_function(project, f);
     layouts::of_function(project, f);
-    signatures::of_function_read(project, f, first);
+    signatures::of_function_named(project, f, first, lists);
     passes::classes::of_function(project, f);
     called(project, f);
 }
@@ -929,6 +937,14 @@ pub fn view(project: &Project, program: u32) -> Project {
         slots_typed: project.slots_typed.iter().copied().filter(reads).collect(),
         widened_by_calls: cut(&project.widened_by_calls, reads),
         likely: cut(&project.likely, reads),
+        likely_fields: (project.likely_fields.iter())
+            .filter(|(owner, _, _)| holds(owner))
+            .copied()
+            .collect(),
+        likely_rows: (project.likely_rows.iter())
+            .filter(|(ty, _)| holds(ty))
+            .cloned()
+            .collect(),
         natives_stated: BTreeMap::new(),
         classes_state: None,
     }

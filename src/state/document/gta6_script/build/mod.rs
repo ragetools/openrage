@@ -243,6 +243,7 @@ fn pooled_project_of(
             &mut program,
             &tables,
             &table_index,
+            built.names,
         ))
     });
     drop(table_index);

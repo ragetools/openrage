@@ -72,7 +72,7 @@ moves it to another level. Its first lines say which of the two it ran.
 
 At `source`, `--profile` says which readings are written. `source`, the default, also writes the
 likely readings: a reading of a value's bits or of its use (`floats`, `tests`, `hash-values`,
-`widened-ints`), a parameter's type read from most of its calls (`likely-params`), a slot's name read from its shape or its interface's order (`slot-likely`), a variable's name
+`widened-ints`), a parameter's type read from most of its calls, and a reference field's from what is read through it (`likely-params`), a slot's name read from its shape or its interface's order (`slot-likely`), a variable's name
 derived from what it is handed, given or used as (`role-names`, `native-params`, `stated-roles`,
 `across-names`, `shape-names`), a variable of an
 iterator's or an `async` method's frame handed whole to calls taken to be filled by them, as the
@@ -130,7 +130,8 @@ was.
   `T`, and bytes taken out of a whole variable
   are its field, read as the unsigned number they make up. A parameter every call of which, from
   functions that every call names, passes an `int` widened by its sign is read as an `int`;
-  where nothing in the function reads it as a kind, `widened-ints` writes it `int`, the likely
+  where nothing in the function reads it as a kind and no call hands it a constant that reads as a
+  float, `widened-ints` writes it `int`, the likely
   reading of how its cell is filled (a float's four bytes are moved alike), and with the reading
   off it stays a cell. A
   parameter of one cell every call of which hands an object of one line of script types, or
@@ -366,7 +367,7 @@ was.
   null changes nothing, one of an object of a proved type adds that type, one of what is not
   proved leaves every field there untyped; so does an address at or below it handed on but to a
   native, and a copy of bytes over it. `script
-  export` reads every program's code twice more once the project is settled, each time with
+  export` reads every program's code three times more once the project is settled, each time with
   what the reading before typed, so that the accesses through such variables and through a
   member's receiver add to the layouts too. A reference field no call types that code reaches
   through, itself, through a variable assigned it once, or through a parameter it is handed to,

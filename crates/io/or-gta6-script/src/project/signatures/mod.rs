@@ -111,6 +111,18 @@ pub fn of_function(project: &mut Project, f: &cfg::Function) {
 
 /// [`of_function`] of `f` as the passes left it, with what [`first_read`] read of it before them.
 pub fn of_function_read(project: &mut Project, f: &cfg::Function, first: FirstRead) {
+    of_function_named(project, f, first, &Names::default());
+}
+
+/// [`of_function_read`] with the lists `names` gives: a call of the runtime's library a list names hands back an object of the class its library declares.
+// ⚠ The list's word, as each reading of the runtime's calls takes it: a call named wrongly is of
+// another member, whose result this says nothing of.
+pub fn of_function_named(
+    project: &mut Project,
+    f: &cfg::Function,
+    first: FirstRead,
+    names: &Names,
+) {
     let FirstRead(first) = first;
     let head = &f.head;
     let key = FunctionKey::new(head.program, head.at);
@@ -144,8 +156,7 @@ pub fn of_function_read(project: &mut Project, f: &cfg::Function, first: FirstRe
         &first.ref_counts,
         &first.singles,
     );
-    let names = Names::default();
-    let reader = Reader::of(f, &names, &body);
+    let reader = Reader::of(f, names, &body);
     let mut result = Kind::Unknown;
     if head.returns == Returns::Cell {
         let found = returned(f, &reader);
@@ -334,7 +345,7 @@ pub fn settle(project: &mut Project) {
     shared::alone(project, &open);
     shared::passed(project, &open, &shared);
     shared::overridden(project, &shared);
-    boxed_alike(project, &shared);
+    boxed_alike(project);
     shared::slot_results(project, &shared);
     shared::slot_params(project, &open, &shared);
     shared::widened(project, &open, &shared);
@@ -364,12 +375,12 @@ pub fn settle(project: &mut Project) {
     project.blind_natives = false;
 }
 
-/// Takes the result `object` back from each function of a line of slots some other function of which hands back another kind, or none.
+/// Takes the result `object` back from each function of a line C# declares alike some other function of which hands back another kind, or none.
 // ⚠ An override declares what the method it overrides declares: one function of a line alone
 // said to hand back an object is a head no other of the line agrees with.
-fn boxed_alike(project: &mut Project, shared: &Shared) {
+fn boxed_alike(project: &mut Project) {
     let object = Kind::Object(OBJECT.to_owned());
-    for members in shared::lines(shared).values() {
+    for members in shared::declared_lines(project).values() {
         let boxed = |key: &FunctionKey| {
             let held = project.signatures.get(key);
             held.is_some_and(|held| held.returns == 1 && held.result == object)
@@ -559,7 +570,9 @@ pub(crate) fn typed_param_wides(f: &cfg::Function, base: &Project) -> Vec<(u32, 
 pub fn switched(project: &mut Project, options: &Options) {
     // ⚠ A likely type may name a type outside its home that nothing else does.
     let likely = options.on(Pass::LikelyParams) && options.on(Pass::Interproc);
-    if arguments::switch_likely(project, likely) && likely {
+    let params = arguments::switch_likely(project, likely);
+    let fields = super::layouts::switch_likely(project, likely);
+    if (params || fields) && likely {
         super::outside::close(project);
     }
     let plain = !options.on(Pass::Interproc) || !options.on(Pass::CallKinds);
@@ -1217,7 +1230,9 @@ impl Reader<'_> {
                 found
             }
             Expr::Call {
-                callee, returns, ..
+                callee,
+                args,
+                returns,
             } => match key_of(self.head.program, callee) {
                 Some(key) if matches!(returns, None | Some(1)) => Found {
                     from: BTreeSet::from([key]),
@@ -1227,10 +1242,13 @@ impl Reader<'_> {
                 None if boxes(callee) && matches!(returns, None | Some(1)) => {
                     Found::of(Kind::Object(OBJECT.to_owned()))
                 }
-                // The runtime's own operations say how they widen what they yield.
-                None => match yielded_shape(self.names, callee, *returns) {
-                    Kind::Unknown => Found::dead(),
-                    shape => Found::of(shape),
+                None => match library_object(self.names, callee, args.len()) {
+                    Some(kind) if matches!(returns, None | Some(1)) => Found::of(kind),
+                    // The runtime's own operations say how they widen what they yield.
+                    _ => match yielded_shape(self.names, callee, *returns) {
+                        Kind::Unknown => Found::dead(),
+                        shape => Found::of(shape),
+                    },
                 },
             },
             // Four bytes and eight are loaded as they lie, whatever they are.
@@ -1315,6 +1333,16 @@ fn boxes(callee: &Callee) -> bool {
         return false;
     };
     name.starts_with("box<") || name == "box_at" || name.starts_with("box_at<")
+}
+
+/// The object of a class of the runtime's library a call of its member `callee` with `args` arguments hands back, where the list that names the member says which member it is and the library declares every overload of it to return that class.
+// A number's or a truth's cell is widened as the runtime leaves it, which its library does not say.
+fn library_object(names: &Names, callee: &Callee, args: usize) -> Option<Kind> {
+    let Callee::Builtin { path, ty, method } = callee else {
+        return None;
+    };
+    let path = names.builtin(*ty, *method).unwrap_or(path);
+    crate::passes::sugar_runtime::result(path, args).filter(|kind| matches!(kind, Kind::Object(_)))
 }
 
 /// What an argument's reading says of a parameter: nothing where nothing is known, and no kind this may state where it is an integer.

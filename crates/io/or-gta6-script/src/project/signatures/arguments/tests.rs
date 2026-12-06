@@ -1666,6 +1666,142 @@ fn a_function_only_bound_as_an_instance_delegate_closes_cell_0_and_keeps_cell_1_
     assert_eq!(param(&raw_case, 0x100, 0), Kind::Unknown);
 }
 
+/// A function of program 1 at `at`, of `params` parameters, that runs `stmts` and returns.
+fn built(at: u32, params: u32, stmts: Vec<Stmt>) -> crate::cfg::Function {
+    use crate::cfg::{Block, Cfg, Function, Terminator};
+    use crate::ir::{Head, Returns};
+    Function {
+        head: Head {
+            value_types: Default::default(),
+            program: 1,
+            at,
+            name: format!("func_{at:06X}"),
+            returns: Returns::Void,
+            params,
+            locals: 1,
+            vars: BTreeMap::new(),
+            incomplete: None,
+        },
+        cfg: Cfg {
+            blocks: vec![Block {
+                at: None,
+                stmts,
+                term: Terminator::Return(None),
+            }],
+        },
+    }
+}
+
+/// A call of the function of program 1 at `at`.
+fn called(at: u32, args: Vec<Expr>) -> Stmt {
+    Stmt::Eval(Expr::Call {
+        callee: Callee::Local {
+            at,
+            name: format!("func_{at:06X}"),
+        },
+        args,
+        returns: None,
+    })
+}
+
+/// A type of reference of the invented number `n`.
+fn vm_type(n: u32) -> crate::ir::VmType {
+    crate::ir::VmType {
+        name: invented(u64::from(n)).to_string(),
+        byte_size: 24,
+        id: n,
+        flags: 0,
+    }
+}
+
+/// What the functions `fns` show, each read as it is, with the invented types `types` and the calls settled.
+fn solved_built(fns: &[crate::cfg::Function], types: &[(u64, Option<u64>)]) -> Project {
+    let mut project = Project::default();
+    classes(&mut project, types);
+    project.arguments.compiled.insert(1);
+    for f in fns {
+        let first = first_read(f);
+        of_function_read(&mut project, f, first);
+    }
+    solved(&mut project);
+    project
+}
+
+#[test]
+fn the_cell_a_delegate_binds_objects_of_no_common_type_to_is_likely_an_object() {
+    const DELEGATE: u32 = 0x8000_0002;
+    let del_ty = crate::ir::VmType {
+        name: TypeKey(u64::from(DELEGATE)).to_string(),
+        byte_size: 48,
+        id: DELEGATE,
+        flags: 0,
+    };
+    let ctor = Callee::Builtin {
+        path: format!("type_{DELEGATE:08X}.Method_0"),
+        ty: DELEGATE & 0xFF,
+        method: 0,
+    };
+    // Binds a delegate of the function at 0x100 to a new object of type `n`.
+    let binder = |at: u32, n: u32| {
+        let bind = Expr::Call {
+            callee: ctor.clone(),
+            args: vec![
+                Expr::Var(Var::Local(0)),
+                Expr::NewObject(vm_type(n)),
+                Expr::FunctionRef {
+                    program: 1,
+                    at: 0x100,
+                },
+            ],
+            returns: None,
+        };
+        let made = Stmt::Assign {
+            target: Var::Local(0),
+            value: Expr::NewObject(del_ty.clone()),
+        };
+        built(at, 0, vec![made, Stmt::Eval(bind)])
+    };
+    // The function never reads the cell.
+    let mut fns = vec![built(0x100, 1, vec![])];
+    for (n, class) in [1u32, 2, 3, 4].into_iter().enumerate() {
+        let at = n as u32 * 0x10;
+        fns.push(binder(0x200 + at, class));
+        let made = Expr::NewObject(vm_type(class));
+        fns.push(built(0x300 + at, 0, vec![called(0x100, vec![made])]));
+    }
+    // One caller hands on what its own callers hand it.
+    let on = called(0x100, vec![Expr::Var(Var::Param(0))]);
+    fns.push(built(0x400, 1, vec![on]));
+    let project = solved_built(&fns, &[(1, None), (2, None), (3, None), (4, None)]);
+    let object = Kind::Object("System.Object".to_owned());
+    assert_ne!(param(&project, 0x100, 0), object);
+    assert_eq!(likely(&project, 0x100, 0), Some(object));
+}
+
+#[test]
+fn a_cell_handed_arrays_the_callers_make_is_likely_an_array_of_their_elements() {
+    let make = |at: u32| {
+        let new = Stmt::Assign {
+            target: Var::Local(0),
+            value: Expr::NewArray {
+                ty: vm_type(0xC1),
+                len: Box::new(Expr::Const(Const::i32(2))),
+                wrapper: "NewArray_type_00000001000000C1".to_owned(),
+            },
+        };
+        built(
+            at,
+            0,
+            vec![new, called(0x10, vec![Expr::Var(Var::Local(0))])],
+        )
+    };
+    let fns = [built(0x10, 1, vec![]), make(0x100), make(0x110)];
+    let project = solved_built(&fns, &[(0xC1, None)]);
+    let array = Kind::Array(Box::new(object(0xC1)));
+    assert_ne!(param(&project, 0x10, 0), array);
+    assert_eq!(likely(&project, 0x10, 0), Some(array));
+}
+
 #[test]
 fn a_flagged_function_ref_is_masked_to_its_24_bit_offset() {
     use crate::cfg::{Block, Cfg, Function};
@@ -2599,6 +2735,33 @@ fn a_cell_most_callers_hand_objects_and_one_hands_anything_is_likely_of_their_ne
     by_calls(&mut on);
     assert_eq!(param(&on, 0x10, 0), Kind::Pointer);
     assert_eq!(likely(&on, 0x10, 0), Some(object(0xC1)));
+}
+
+#[test]
+fn a_cell_the_calls_hand_constants_that_read_as_floats_is_likely_a_float_the_signature_leaves_out()
+{
+    // 0.015, -1.0 and 110.0 as the four bytes of a float, pushed as an `int`'s are.
+    let functions = [
+        takes(0x10, 1),
+        takes(0x20, 1),
+        takes(0x30, 1),
+        function("void", 0x100, 0, "func_000010(1014350479); return;"),
+        function("void", 0x110, 0, "func_000010(0); return;"),
+        function("void", 0x120, 0, "func_000020(-1082130432); return;"),
+        function("void", 0x130, 0, "func_000020(1121714176); return;"),
+        // A number no float's bits are is an integer: the cell is no float.
+        function("void", 0x140, 0, "func_000030(1014350479); return;"),
+        function("void", 0x150, 0, "func_000030(5); return;"),
+    ];
+    let mut project = parts(&functions);
+    let project = solved(&mut project);
+    assert_eq!(likely(project, 0x10, 0), Some(Kind::F32));
+    assert_eq!(likely(project, 0x20, 0), Some(Kind::F32));
+    assert_eq!(likely(project, 0x30, 0), None);
+    // The kinds pass gives the float where nothing reads the cell: the signature keeps no kind.
+    let mut on = project.clone();
+    switched(&mut on, &Options::default());
+    assert_eq!(param(&on, 0x10, 0), Kind::Unknown);
 }
 
 #[test]

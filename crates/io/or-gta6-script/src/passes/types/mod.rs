@@ -113,6 +113,8 @@ struct Around<'a> {
     returned: Lat,
     /// The parameter cells every call of the function passes an `int` widened by its sign, where `interproc` is on.
     widened: Option<&'a BTreeSet<u32>>,
+    /// The likely kinds the project reads of the function's parameter cells by what the calls hand them, a float among them, where `interproc` is on.
+    likely: Option<&'a BTreeMap<u32, crate::project::Likely>>,
     /// The parameter cells the project types by every call of the function, where `interproc` is on: each widened as its signature's kind.
     handed: Option<(&'a BTreeSet<u32>, &'a Signature)>,
     /// Of those, the cells typed only on a natives list's word.
@@ -135,6 +137,7 @@ impl<'a> Around<'a> {
             runtime: cx.options.on(Pass::Runtime),
             returned: Lat::None,
             widened: None,
+            likely: None,
             handed: None,
             stated: None,
             natives: cx.options.on(Pass::NativeTypes),
@@ -143,6 +146,7 @@ impl<'a> Around<'a> {
         if around.interproc {
             let own = FunctionKey::new(head.program, head.at);
             around.widened = cx.project.widened.get(&own);
+            around.likely = cx.project.likely.get(&own);
             let signature = cx.project.signatures.get(&own);
             if cx.options.on(Pass::CallKinds) {
                 around.handed = cx.project.handed.get(&own).zip(signature);
@@ -1095,9 +1099,10 @@ fn yields(
 
 /// The header's word on [`Pass::WidenedInts`].
 pub(crate) const WIDENED_INTS: &str = "int p where every call hands p four bytes widened by \
-    their sign, as an int's are, and nothing in the function reads p as another kind, is the int \
-    those bytes most likely are: a reading of how the cell is filled and no proof, since a float's \
-    four bytes are moved alike; off with --no widened-ints";
+    their sign, as an int's are, nothing in the function reads p as another kind and no call hands \
+    p a constant that reads as a float, is the int those bytes most likely are: a reading of how \
+    the cell is filled and no proof, since a float's four bytes are moved alike; off with --no \
+    widened-ints";
 
 /// Whether a cell widened as a value of `from` reads as the same value through `to`.
 pub(crate) fn widens(from: &Kind, to: &Kind) -> bool {
@@ -1945,7 +1950,14 @@ impl Typing<'_> {
         let read = &self.facts.read;
         let wide = |var: &Var| read.get(var).is_none_or(|bytes| *bytes >= 4);
         let silent = |var: &Var| matches!(self.known.get(var), None | Some(Lat::None));
-        let likely: Vec<Var> = (cells.iter().map(|cell| Var::Param(*cell)))
+        // ⚠ Nor one some call hands a constant that reads as a float: the call is written with the
+        // float, which no `int` takes.
+        let float = |cell: &u32| {
+            let likely = self.around.likely.and_then(|cells| cells.get(cell));
+            likely.is_some_and(|likely| likely.kind == Kind::F32)
+        };
+        let likely: Vec<Var> = (cells.iter().filter(|cell| !float(cell)))
+            .map(|cell| Var::Param(*cell))
             .filter(|var| self.typed(*var) && self.sealed(*var) && silent(var))
             .filter(|var| !referred(var) && wide(var))
             .collect();

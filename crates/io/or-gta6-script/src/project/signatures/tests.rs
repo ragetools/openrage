@@ -17,6 +17,10 @@ const DECLARATIONS: &str = r#"
                 public static VmValue op_Equality(VmValue p0, VmValue p1, VmValue p2, VmValue p3) => Vm.Builtin(3, 1, 1, p0, p1, p2, p3)[0];
             }
         }
+        public static class type_8000002E
+        {
+            public static VmValue Method_12() => Vm.Builtin(46, 12, 1)[0];
+        }
     }
     public static class Imports
     {
@@ -81,7 +85,11 @@ pub(crate) fn function(ty: &str, at: u32, params: u32, body: &str) -> String {
 
 /// What the functions of the listings show, each read as the indexer reads it, with nothing carried along the calls yet.
 fn parts_of(listings: &[String]) -> Project {
-    let names = Names::default();
+    parts_named(listings, &Names::default())
+}
+
+/// The same, where the functions are read with the lists `names` gives.
+fn parts_named(listings: &[String], names: &Names) -> Project {
     let mut stats = Stats::default();
     let mut project = Project::default();
     for text in listings {
@@ -90,9 +98,9 @@ fn parts_of(listings: &[String]) -> Project {
             let read = read.expect("the function reads");
             let mut f = cfg::lower(read).expect("the function lowers");
             let first = first_read(&f);
-            values::run(&mut f, &names, &mut stats);
-            types::run(&mut f, &names, &mut stats);
-            of_function_read(&mut project, &f, first);
+            values::run(&mut f, names, &mut stats);
+            types::run(&mut f, names, &mut stats);
+            of_function_named(&mut project, &f, first, names);
         }
     }
     project
@@ -842,6 +850,56 @@ fn a_function_every_return_of_which_is_a_value_in_a_box_hands_back_an_object() {
 }
 
 #[test]
+fn a_box_one_implementer_of_an_interface_of_the_runtime_hands_back_stays_an_object() {
+    // `GetEnumerator` of a dictionary boxes its enumerator; another type's hands back what nothing knows.
+    let boxed = "return Vm.Intrinsic(\"box<type_00000001000000C1>\", 1, p0)[0];";
+    let functions = [
+        function("VmValue", 0x10, 1, boxed),
+        function("VmValue", 0x20, 2, "return p1;"),
+        function("VmValue", 0x30, 1, boxed),
+        function("VmValue", 0x40, 2, "return p1;"),
+        function("VmValue", 0x50, 1, boxed),
+        function("VmValue", 0x60, 2, "return p1;"),
+    ];
+    let mut project = parts_of(&[listing(1, &functions)]);
+    let ty = |n: u64| TypeKey(0x0000_0001_0000_0000 | n);
+    let implemented = |at: [u32; 2]| BTreeMap::from([(0, at.into_iter().map(key).collect())]);
+    // `IEnumerable` itself, an instance of a generic interface of the runtime, and one of the script.
+    let runtime = TypeKey(0x8000_0053);
+    project
+        .implemented
+        .insert(runtime, implemented([0x10, 0x20]));
+    let instance = TypeFacts {
+        generic: Some((TypeKey(0x8000_0054), vec![ty(9)])),
+        ..TypeFacts::default()
+    };
+    project.types.insert(ty(7), instance);
+    project.implemented.insert(ty(7), implemented([0x30, 0x40]));
+    project.types.insert(ty(8), TypeFacts::default());
+    project.implemented.insert(ty(8), implemented([0x50, 0x60]));
+    for (n, at) in [
+        (1, 0x10),
+        (2, 0x20),
+        (3, 0x30),
+        (4, 0x40),
+        (5, 0x50),
+        (6, 0x60),
+    ] {
+        project.types.insert(ty(n), fills(None, at));
+    }
+    settle(&mut project);
+
+    // A class implements an interface of the runtime for it alone, beside its own `GetEnumerator`.
+    let object = Kind::Object("System.Object".to_owned());
+    assert_eq!(result(&project, 0x10), object);
+    assert_eq!(result(&project, 0x30), object);
+    // An implementer of the script's interface declares what the interface declares.
+    assert_eq!(result(&project, 0x50), Kind::Unknown);
+    // A call through the slot may reach either.
+    assert_eq!(project.slot_results.get(&key(0x10)), None);
+}
+
+#[test]
 fn a_box_beside_objects_is_an_object_and_beside_a_pointer_a_pointer() {
     let object = || Found::of(Kind::Object("System.Object".to_owned()));
     let of = |name: &str| Found::of(Kind::Object(name.to_owned()));
@@ -862,4 +920,32 @@ fn a_box_beside_objects_is_an_object_and_beside_a_pointer_a_pointer() {
     );
     found.join(&Found::of(Kind::Pointer));
     assert_eq!(found.kind, Some(Kind::Pointer));
+}
+
+#[test]
+fn a_call_of_the_library_a_list_names_hands_back_an_object_of_the_class_it_declares() {
+    // `return System.Threading.Tasks.Task.CompletedTask;` of a method of a task that runs nothing.
+    let functions = [
+        function(
+            "VmValue",
+            0x10,
+            1,
+            "return Builtins.type_8000002E.Method_12();",
+        ),
+        function("VmValue", 0x20, 1, "return func_000010(p0);"),
+    ];
+    let listings = [listing(1, &functions)];
+    let mut project = parts_of(&listings);
+    settle(&mut project);
+    assert_eq!(result(&project, 0x10), Kind::Unknown);
+
+    let mut names = Names::default();
+    let path = "System.Threading.Tasks.Task.get_CompletedTask";
+    names.builtins.insert((0x2E, 12), path.to_owned());
+    let mut project = parts_named(&listings, &names);
+    settle(&mut project);
+    let task = Kind::Object("System.Threading.Tasks.Task".to_owned());
+    assert_eq!(result(&project, 0x10), task);
+    // A function that hands it on hands back the same.
+    assert_eq!(result(&project, 0x20), task);
 }

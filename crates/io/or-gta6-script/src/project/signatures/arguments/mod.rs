@@ -51,6 +51,8 @@ const ELEMENT: &str = "array_get_u64";
 const ELEMENTS: &str = "array_get_";
 /// The cell of a [`Sent`] that marks a call whose arguments do not all state their cells.
 const UNSAID: u32 = u32::MAX;
+/// The flags of a type whose values are held in place, as a type's table states them.
+const VALUE: u32 = 0x1C;
 /// The runtime's type every class's line runs up to.
 const OBJECT: TypeKey = TypeKey(0x8000_0000);
 /// The slots of the runtime's object type: a class that adds no virtual method has a table of these alone, each the runtime's own method.
@@ -75,6 +77,8 @@ pub(super) enum To {
 pub(super) enum Source {
     /// An object the code makes of this type.
     Made(TypeKey),
+    /// An array the code makes of elements of this type: references, or values of `cells` cells held in place where `cells` is not zero.
+    Array { ty: String, cells: u32 },
     /// The caller's own parameter cell, as its caller handed it.
     Param(u32),
     /// The one cell a call of this function hands back.
@@ -1091,6 +1095,13 @@ impl<'f> Reading<'f> {
                 self.sources_with(els, reaching, d)?,
             ),
             Expr::NewObject(ty) => one(Source::Made(TypeKey::of(ty)?)),
+            Expr::NewArray { ty, .. } => one(Source::Array {
+                ty: ty.name.clone(),
+                cells: match ty.flags & VALUE != 0 {
+                    true => ty.byte_size.div_ceil(8).max(1),
+                    false => 0,
+                },
+            }),
             Expr::Var(var @ Var::Param(n)) => {
                 let whole = self.is_one_cell(*var);
                 (whole && !self.changed.contains(n)).then(|| BTreeSet::from([Source::Param(*n)]))
@@ -3436,6 +3447,16 @@ impl Round<'_> {
         let object = |ty: TypeKey| object(project, ty).then(|| Kind::Object(ty.to_string()));
         match source {
             Source::Made(ty) | Source::Cast(ty) => object(*ty),
+            Source::Array { ty, cells } => {
+                let element = match *cells {
+                    0 => Kind::Object(ty.clone()),
+                    cells => Kind::Value {
+                        ty: ty.clone(),
+                        cells,
+                    },
+                };
+                Some(Kind::Array(Box::new(element)))
+            }
             Source::Is(plain) => Some(plain.kind()),
             Source::Wide(_) | Source::Number(..) => None,
             // ⚠ A call fits the list's word only where its arguments fill the cells the list says.
@@ -3695,7 +3716,7 @@ impl Round<'_> {
         typed
     }
 
-    /// The script type, or the array of one, each open parameter cell of a function no slot holds is likely of, by what the calls that say hand it: `typed` holds what the rounds proved and what the likely round before read.
+    /// The script type, the array of one or the float each open parameter cell of a function no slot holds is likely of, by what the calls that say hand it: `typed` holds what the rounds proved and what the likely round before read.
     fn likely(&self) -> BTreeMap<(FunctionKey, u32), Kind> {
         let project = self.project;
         let arguments = self.arguments;
@@ -3703,8 +3724,10 @@ impl Round<'_> {
         let mut read = BTreeMap::new();
         for (place, held) in arguments.cells.iter().chain(&arguments.dim) {
             let (key, cell) = *place;
+            // ⚠ A function a delegate binds an object to takes at cell 0 what the binds and the
+            // calls hand it, every way in: only its other cells may be handed anything.
             let shut = arguments.members.contains_key(&key)
-                || arguments.receiver_only_open.contains(&key)
+                || (arguments.receiver_only_open.contains(&key) && cell != 0)
                 || arguments.changed.contains(place)
                 || self.receiver(&key, cell).is_some()
                 || open_cell(project, &key, cell).is_none();
@@ -3770,6 +3793,58 @@ impl Round<'_> {
             };
             if let Some(kind) = kind {
                 read.insert(*place, kind);
+            }
+        }
+        read.extend(self.floats());
+        read
+    }
+
+    /// The open parameter cells of no kind of a function no slot holds that the calls likely hand a float: some hands a constant whose bits read as one, and none an integer or a value of another kind.
+    // ⚠ A reading of the bits: a float's four bytes are pushed as an `int`'s are. No signature is
+    // given it (`switch_likely`): it only keeps the kinds pass from reading the cell as an `int`.
+    fn floats(&self) -> BTreeMap<(FunctionKey, u32), Kind> {
+        let arguments = self.arguments;
+        let mut read = BTreeMap::new();
+        for (place, held) in arguments.cells.iter().chain(&arguments.dim) {
+            let (key, cell) = *place;
+            let shut = arguments.members.contains_key(&key)
+                || arguments.receiver_only_open.contains(&key)
+                || arguments.changed.contains(place)
+                || self.receiver(&key, cell).is_some()
+                || open_cell(self.project, &key, cell) != Some(Kind::Unknown);
+            if shut {
+                continue;
+            }
+            let (mut floats, mut unknown) = (0usize, held.dark);
+            let mut refuted = false;
+            for (caller, source) in held.from.iter().chain(&held.loose) {
+                if let Source::Number(bits, _) = source {
+                    match bits {
+                        0 => {}
+                        bits if float_constant(*bits) => floats += 1,
+                        _ => refuted = true,
+                    }
+                    continue;
+                }
+                match self.value(caller, source) {
+                    Value::Known(found, width) => {
+                        let float = found.kind == Some(Kind::F32);
+                        refuted |= !float || width.is_some_and(|width| width != Plain::F32);
+                    }
+                    Value::Nodes(nodes) => {
+                        for node in nodes {
+                            match self.typed.get(&node) {
+                                Some(Kind::F32) => {}
+                                Some(_) => refuted = true,
+                                None => unknown += 1,
+                            }
+                        }
+                    }
+                    Value::Vague => unknown += 1,
+                }
+            }
+            if !refuted && floats >= 1 && floats >= unknown * LIKELY_ENOUGH {
+                read.insert(*place, Kind::F32);
             }
         }
         read
@@ -4328,6 +4403,11 @@ pub(super) fn switch_likely(project: &mut Project, on: bool) -> bool {
             continue;
         };
         for (cell, likely) in cells {
+            // ⚠ A float the calls likely hand is no kind of the cell: the function's own code may
+            // read its bits as an `int`, or hand the whole cell on.
+            if likely.kind == Kind::F32 {
+                continue;
+            }
             let param = param_at(held, *cell).and_then(|n| held.params.get_mut(n));
             let Some(param) = param.filter(|param| param.cells == 1) else {
                 continue;
@@ -4344,6 +4424,26 @@ pub(super) fn switch_likely(project: &mut Project, on: bool) -> bool {
     }
     changed
 }
+
+/// Whether a constant cell is the bits of a float a script states, widened as an `int` of them: a round one, or one a few decimal digits write, as the printer reads a constant of no kind.
+fn float_constant(bits: i64) -> bool {
+    let low = bits as u32;
+    let widened = bits == i64::from(low) || bits == i64::from(low as i32);
+    let exponent = (low >> 23) & 0xFF;
+    if !widened || !(100..=150).contains(&exponent) {
+        return false;
+    }
+    if low & 0x7FF == 0 {
+        return true;
+    }
+    // The shortest digits that give the float back: `0.3`, `1.91`, never a tail of noise.
+    let written = format!("{:?}", f32::from_bits(low).abs());
+    let digits = written.trim_start_matches(['0', '.']).replace('.', "");
+    !written.contains('e') && digits.trim_end_matches('0').len() <= FLOAT_DIGITS
+}
+
+/// The decimal digits a float constant is written by at most, to be read as one.
+const FLOAT_DIGITS: usize = 4;
 
 /// The most rounds [`likely_by_calls`] reads the cells again with what the round before read.
 const LIKELY_ROUNDS: usize = 8;
@@ -4608,6 +4708,7 @@ pub(crate) fn census(project: &Project) -> BTreeMap<String, u64> {
         for (caller, source) in &held.from {
             let kind = match source {
                 Source::Made(_) => "made",
+                Source::Array { .. } => "array",
                 Source::Param(_) => "param",
                 Source::Result(_) => "result",
                 Source::Slot(..) => "slot",
