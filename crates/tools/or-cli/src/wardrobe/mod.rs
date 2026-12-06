@@ -17,7 +17,9 @@ use or_wardrobe::import::{self, Options};
 use or_wardrobe::{Depth, Finding, Severity};
 use serde_json::{json, Value};
 
-use crate::project::{exit_code_of, parse, planned as planned_plans, root_of, Failure};
+use crate::project::{
+    exit_code_of, hold_project, parse, planned as planned_plans, root_of, Failure,
+};
 use Failure::{Run, Usage};
 
 pub fn run(args: &[String]) -> ExitCode {
@@ -259,6 +261,7 @@ fn plan_of(args: &[String]) -> Result<ExitCode, Failure> {
 fn build_of(args: &[String]) -> Result<ExitCode, Failure> {
     let (positional, flags) = parse(args, &["--build", "--out", "--shader-defs"])?;
     let (project, plans) = planned_plans(&positional, &flags)?;
+    let _lock = hold_project(Path::new(&positional[0]))?;
     let root = root_of(&positional[0], &flags);
     // The database is asked for only by an output that moves files to a target, as `project build` does.
     let remap = match plans.iter().any(|plan| plan.target.is_some()) {

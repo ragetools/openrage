@@ -67,6 +67,7 @@ fn import_to(args: &[String], out: &mut impl Write) -> Result<ExitCode, Failure>
     }
     let project_path = Path::new(project);
     let loaded = Project::load(project_path).map_err(|e| Run(format!("{project}: {e}")))?;
+    let _lock = crate::project::hold_project(project_path)?;
     for finding in &loaded.findings {
         eprintln!("warning: {finding}");
     }
@@ -313,5 +314,25 @@ mod tests {
             text.contains("0 made, 1 already a source, 1 kept as a compiled file, 1 refused"),
             "{text}"
         );
+    }
+
+    /// A window holds the lock of the project it has open, so an import meanwhile is refused, naming the project, and writes no source.
+    #[test]
+    fn an_import_is_refused_while_a_window_holds_the_project() {
+        let work = tempfile::tempdir().unwrap();
+        let project = project(work.path());
+        let input = work.path().join("bark_set.ytd");
+        std::fs::write(&input, ytd(3)).unwrap();
+        let held =
+            or_project::lock::acquire(Path::new(&project), &work.path().join("config/locks"))
+                .unwrap();
+        assert!(held.is_held(), "this system gives no lock to test with");
+
+        let (code, _) = printed(&[&project, &input.to_string_lossy()]);
+        assert!(
+            matches!(&code, Err(Run(why)) if why.contains("another OpenRage window has harbor.openrage-proj open")),
+            "the import went ahead"
+        );
+        assert!(!work.path().join("sources").exists());
     }
 }
