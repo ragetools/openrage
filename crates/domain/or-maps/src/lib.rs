@@ -70,8 +70,8 @@ pub use facts::{
 pub use layout::{stream_path, MAP_LINE, STREAM, TYPE_FILE};
 pub use model::{MapSet, Maps, Waiver, FILE};
 pub use plan::{
-    contribution, contribution_for, contributions, module_folder, module_folder_to_edit, planned,
-    planned_in, Planned, Shape,
+    contribution, contribution_for, module_folder, module_folder_to_edit, planned, planned_in,
+    Planned, Shape,
 };
 pub use rules::{check, rule_of, Finding, Known, Place, Rule, Severity, RULES};
 pub use scene::{scene, Placed, Scene};

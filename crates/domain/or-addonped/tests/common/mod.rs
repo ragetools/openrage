@@ -86,6 +86,7 @@ pub fn container(take: &[&str]) -> Container {
 
 /// The plan of the one output, with the contribution of every addon ped module.
 pub fn plan(container: &Container, folder: &Path) -> Plan {
-    let contributions = or_addonped::contributions(container, folder);
+    let contributions =
+        or_project::content::contributions(&[&or_addonped::AddonPed], container, folder, &[]);
     or_project::plan_with(container, "fivem", folder, &contributions).expect("the output exists")
 }

@@ -29,7 +29,5 @@ pub use adopt::WeaponPack;
 pub use facts::{inspect, Depth, Fact, Facts, SourceFact};
 pub use layout::{data_file_type, DATA_FILE_TYPES, DATA_FOLDER};
 pub use model::{Waiver, Weapon, Weapons, FILE};
-pub use plan::{
-    contribution, contributions, module_folder, module_folder_to_edit, planned, Planned,
-};
+pub use plan::{contribution, module_folder, module_folder_to_edit, planned, Planned};
 pub use rules::{check, rule_of, Finding, Rule, Severity, RULES};

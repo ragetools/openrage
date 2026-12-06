@@ -8,8 +8,7 @@ use std::path::{Path, PathBuf};
 
 use or_project::content::folder::{self, FolderError};
 use or_project::{
-    Claim, Container, Contribution, Figure, Item, ManifestEntry, Module, ModuleKind, Origin,
-    PlannedFile,
+    Claim, Container, Contribution, Figure, Item, ManifestEntry, Module, Origin, PlannedFile,
 };
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -185,14 +184,4 @@ pub fn contribution(project_folder: &Path, module: &Module) -> Contribution {
             contribution
         }
     }
-}
-
-/// What every addon ped module of `container` hands over: all of them, because the names the game resolves once are one namespace for the whole project.
-pub fn contributions(container: &Container, project_folder: &Path) -> Vec<Contribution> {
-    container
-        .modules
-        .iter()
-        .filter(|m| m.kind == ModuleKind::AddonPed)
-        .map(|m| contribution(project_folder, m))
-        .collect()
 }

@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use or_particles::import::{add_files, Incoming};
 use or_particles::model::Particles;
 use or_particles::verify::verify;
-use or_particles::{contributions, inspect, Depth};
+use or_particles::{inspect, Depth};
 use or_project::{build, BuildOptions, Container, Module, Origin, Output, OutputKind, Plan};
 
 /// The module folder `dir/fx` holding two sources, `fx_a.particles.src` and `fx_b.particles.src`.
@@ -46,7 +46,8 @@ fn container(kind: OutputKind) -> Container {
 }
 
 fn plan(container: &Container, folder: &Path) -> Plan {
-    let contributions = or_particles::contributions(container, folder);
+    let contributions =
+        or_project::content::contributions(&[&or_particles::ParticlePack], container, folder, &[]);
     or_project::plan_with(container, "fivem", folder, &contributions).expect("the output exists")
 }
 
@@ -115,7 +116,12 @@ fn a_singleplayer_dlc_cell_is_derived_from_what_the_content_hands_over() {
     let dir = tempfile::tempdir().unwrap();
     module(dir.path());
     let container = container(OutputKind::FivemResource);
-    let handed = contributions(&container, dir.path());
+    let handed = or_project::content::contributions(
+        &[&or_particles::ParticlePack],
+        &container,
+        dir.path(),
+        &[],
+    );
     assert_eq!(handed.len(), 1);
     assert_eq!(
         or_project::cannot_ship(&handed[0], &OutputKind::FivemResource),
