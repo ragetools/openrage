@@ -35,10 +35,6 @@ pub const MODS_FOLDER: &str = "mods";
 pub const MANIFEST_FILE: &str = "install.xml";
 /// The folder-name suffix that keeps a mod from applying.
 pub const DISABLED_SUFFIX: &str = ".disabled";
-/// The legacy sidecar suffix earlier versions of in-place apply kept originals under. Current
-/// in-place applies keep originals transactionally under `.openrage/originals/`; [`apply`]
-/// migrates legacy `.orp` sidecars into `.openrage/originals/` and [`revert`] still restores them.
-pub const BACKUP_SUFFIX: &str = engine::LEGACY_BACKUP_SUFFIX;
 
 /// One `FileReplacement` of a manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -311,6 +307,19 @@ struct PlannedArchive {
     rows: Vec<(ResolvedEntry, PatchPlan)>,
 }
 
+/// Every archive the enabled mods name, planned before any is written.
+#[derive(Default)]
+struct Plan {
+    conflicts: Vec<String>,
+    /// The rows that do not fit in place; any one refuses the apply.
+    failures: Vec<String>,
+    /// The lines of the archives an in-place apply leaves as they are.
+    unchanged: Vec<String>,
+    /// The recorded originals of those archives, carried into the new state.
+    kept: BTreeMap<String, Kept>,
+    archives: Vec<PlannedArchive>,
+}
+
 /// Apply the enabled mods of `mods` to the build at `build_root`: every row of every mod is planned
 /// against its archive before any archive is written, a row two mods name is taken by the later
 /// mod, and in-place applies run through the transactional `.openrage/` backup, journal, and
@@ -330,40 +339,78 @@ pub fn apply(
     target: &ApplyTarget,
 ) -> Result<ApplyReport> {
     let in_place = matches!(target, ApplyTarget::InPlace);
-    let old = if in_place {
-        engine::recover(build_root).map_err(mod_err)?;
-        engine::clear_leftovers(build_root);
-        let old = engine::read_state(build_root).map_err(mod_err)?;
-        engine::no_unlisted(build_root, &old).map_err(mod_err)?;
-        for kept in old.archives.values() {
-            engine::check_installed(build_root, kept).map_err(mod_err)?;
-        }
-        old
-    } else {
-        engine::read_state(build_root).unwrap_or_default()
-    };
-
+    let old = prepare(build_root, in_place)?;
     let enabled: Vec<&ModFolder> = mods.iter().filter(|m| m.enabled).collect();
-    let mut lines = Vec::new();
-    if enabled.is_empty() {
-        // No early return: an in-place apply still takes out the mods no longer enabled.
-        lines.push("no enabled mods".into());
-    } else {
-        lines.push(format!(
-            "{} mod(s): {}",
-            enabled.len(),
-            enabled
-                .iter()
-                .map(|m| m.name.as_str())
-                .collect::<Vec<_>>()
-                .join(", ")
-        ));
-    }
+    let mut lines = vec![mods_line(&enabled)];
+    let plan = plan_archives(build_root, &enabled, &old, keys, resolver, in_place)?;
 
-    // Group replacements by case-folded archive key, preserving archive spelling from `.openrage/`
-    // where already tracked so kept originals stay under one path.
-    let mut by_archive: BTreeMap<String, ArchiveGroup<'_>> = BTreeMap::new();
-    for module in &enabled {
+    lines.extend(plan.conflicts);
+    if !plan.failures.is_empty() {
+        lines.extend(plan.failures);
+        lines.push(
+            "nothing was written: a row that does not fit needs a rebuilt archive, which the game \
+             refuses"
+                .into(),
+        );
+        return Ok(ApplyReport {
+            lines,
+            written: false,
+            refused: true,
+        });
+    }
+    lines.extend(plan.unchanged);
+
+    match target {
+        ApplyTarget::Folder(dir) => write_to_folder(dir, keys, plan.archives, lines),
+        ApplyTarget::InPlace => {
+            let state = State {
+                format: STATE_FORMAT.to_owned(),
+                order: enabled.iter().map(|m| m.name.clone()).collect(),
+                archives: plan.kept,
+            };
+            write_in_place(build_root, keys, plan.archives, old, state, lines)
+        }
+    }
+}
+
+/// The build's recorded state. An in-place apply first recovers an interrupted commit, clears what
+/// one left, and checks every kept original against what is installed.
+fn prepare(build_root: &Path, in_place: bool) -> Result<State> {
+    if !in_place {
+        return Ok(engine::read_state(build_root).unwrap_or_default());
+    }
+    engine::recover(build_root).map_err(mod_err)?;
+    engine::clear_leftovers(build_root);
+    let old = engine::read_state(build_root).map_err(mod_err)?;
+    engine::no_unlisted(build_root, &old).map_err(mod_err)?;
+    for kept in old.archives.values() {
+        engine::check_installed(build_root, kept).map_err(mod_err)?;
+    }
+    Ok(old)
+}
+
+/// The report's first line: the enabled mods by name.
+fn mods_line(enabled: &[&ModFolder]) -> String {
+    if enabled.is_empty() {
+        // Not a reason to stop: an in-place apply still takes out the mods no longer enabled.
+        return "no enabled mods".into();
+    }
+    format!(
+        "{} mod(s): {}",
+        enabled.len(),
+        enabled
+            .iter()
+            .map(|m| m.name.as_str())
+            .collect::<Vec<_>>()
+            .join(", ")
+    )
+}
+
+/// The replacements of the enabled mods by case-folded archive key, each archive spelled as
+/// `.openrage/` already tracks it so its kept original stays under one path.
+fn group<'a>(enabled: &[&'a ModFolder], old: &State) -> BTreeMap<String, ArchiveGroup<'a>> {
+    let mut by_archive: BTreeMap<String, ArchiveGroup<'a>> = BTreeMap::new();
+    for module in enabled {
         for replacement in &module.manifest.replacements {
             let key = archive_key(&replacement.archive);
             let group = by_archive.entry(key.clone()).or_insert_with(|| {
@@ -379,40 +426,30 @@ pub fn apply(
             group.rows.push((module, replacement));
         }
     }
+    by_archive
+}
 
-    let mut state = State {
-        format: STATE_FORMAT.to_owned(),
-        order: enabled.iter().map(|m| m.name.clone()).collect(),
-        archives: BTreeMap::new(),
-    };
-    let mut conflicts = Vec::new();
-    let mut unchanged_lines = Vec::new();
-    let mut planned_archives: Vec<PlannedArchive> = Vec::new();
-    let mut failures: Vec<String> = Vec::new();
-
+/// Every archive the enabled mods name, its rows resolved and planned against its pristine bytes.
+fn plan_archives(
+    build_root: &Path,
+    enabled: &[&ModFolder],
+    old: &State,
+    keys: &GtaViKeys,
+    resolver: &NameResolver,
+    in_place: bool,
+) -> Result<Plan> {
+    let mut plan = Plan::default();
     for (
         key,
         ArchiveGroup {
             spelling: archive,
             rows,
         },
-    ) in by_archive
+    ) in group(enabled, old)
     {
         let in_place_path = build_root.join(&archive);
         let previous = old.archives.get(&key);
-        let (source, source_path) = match previous {
-            Some(_) if kept_path(build_root, &archive).is_file() => {
-                (OriginalSource::Kept, kept_path(build_root, &archive))
-            }
-            _ => {
-                let legacy = beside(&in_place_path, BACKUP_SUFFIX);
-                if legacy.is_file() {
-                    (OriginalSource::LegacySidecar(legacy.clone()), legacy)
-                } else {
-                    (OriginalSource::InPlace, in_place_path.clone())
-                }
-            }
-        };
+        let (source, source_path) = original_source(build_root, &archive, previous);
 
         let mut file =
             File::open(&source_path).map_err(|why| archive_error(&archive, &in_place_path, why))?;
@@ -420,54 +457,7 @@ pub fn apply(
             return Err(engine::playstation_or(&archive, &source_path, error));
         }
 
-        // Resolve every row and apply last-wins conflict resolution before deflating anything.
-        let mut resolved: Vec<ResolvedEntry> = Vec::new();
-        for (module, replacement) in rows {
-            let (mount, entry, row_key) =
-                engine::locate_path(&mut file, &replacement.row, keys, resolver).map_err(
-                    |error| Error::Invalid {
-                        what: format!("the mod {}", module.name),
-                        why: format!("{}: {error}", replacement.game_path()),
-                    },
-                )?;
-            let body_path = module.dir.join(&replacement.file);
-            let body = std::fs::read(&body_path).map_err(|source| Error::FileReadFailed {
-                path: body_path,
-                source,
-            })?;
-            let patch = BodyPatch {
-                base: mount.base,
-                entry: entry.index,
-                body,
-            };
-            match resolved
-                .iter()
-                .position(|row| row.patch.base == patch.base && row.patch.entry == patch.entry)
-            {
-                Some(at) => {
-                    conflicts.push(format!(
-                        "{} and {} name one row; the later mod wins",
-                        resolved[at].label, module.name
-                    ));
-                    resolved[at].label = module.name.clone();
-                    resolved[at].game_path = replacement.game_path();
-                    resolved[at].key = row_key;
-                    resolved[at].patch = patch;
-                }
-                None => resolved.push(ResolvedEntry {
-                    label: module.name.clone(),
-                    game_path: replacement.game_path(),
-                    key: row_key,
-                    patch,
-                }),
-            }
-        }
-
-        resolved.sort_by(|a, b| {
-            a.key
-                .cmp(&b.key)
-                .then_with(|| (a.patch.base, a.patch.entry).cmp(&(b.patch.base, b.patch.entry)))
-        });
+        let resolved = resolve_rows(&mut file, rows, keys, resolver, &mut plan.conflicts)?;
         let applied = engine::applied_digest(
             resolved
                 .iter()
@@ -478,11 +468,8 @@ pub fn apply(
             if let Some(prev) =
                 previous.filter(|p| p.applied == applied && engine::copy_in_place(build_root, p))
             {
-                unchanged_lines.push(format!(
-                    "{}: unchanged, left as it is",
-                    in_place_path.display()
-                ));
-                state.archives.insert(key, prev.clone());
+                plan.unchanged.push(unchanged_line(&in_place_path));
+                plan.kept.insert(key, prev.clone());
                 continue;
             }
             engine::no_leftovers(&in_place_path).map_err(mod_err)?;
@@ -491,14 +478,14 @@ pub fn apply(
         let mut planned_rows = Vec::with_capacity(resolved.len());
         for entry in resolved {
             match plan_patch_with(&mut file, keys, &entry.patch, OPTIMAL_CAP, &mut |_, _| true) {
-                Ok(plan) => planned_rows.push((entry, plan)),
-                Err(refusal) => failures.push(format!(
+                Ok(patch_plan) => planned_rows.push((entry, patch_plan)),
+                Err(refusal) => plan.failures.push(format!(
                     "{}: {} does not fit in place: {refusal}",
                     entry.label, entry.game_path
                 )),
             }
         }
-        planned_archives.push(PlannedArchive {
+        plan.archives.push(PlannedArchive {
             key,
             archive,
             in_place_path,
@@ -508,180 +495,258 @@ pub fn apply(
             rows: planned_rows,
         });
     }
+    Ok(plan)
+}
 
-    lines.extend(conflicts);
-    if !failures.is_empty() {
-        lines.extend(failures);
-        lines.push(
-            "nothing was written: a row that does not fit needs a rebuilt archive, which the game \
-             refuses"
-                .into(),
-        );
+/// Where an archive's pristine bytes are read from: the original `.openrage/` keeps, a legacy
+/// sidecar an older in-place apply left, or the archive in place.
+fn original_source(
+    build_root: &Path,
+    archive: &str,
+    previous: Option<&Kept>,
+) -> (OriginalSource, PathBuf) {
+    let in_place_path = build_root.join(archive);
+    match previous {
+        Some(_) if kept_path(build_root, archive).is_file() => {
+            (OriginalSource::Kept, kept_path(build_root, archive))
+        }
+        _ => {
+            let legacy = beside(&in_place_path, engine::LEGACY_BACKUP_SUFFIX);
+            if legacy.is_file() {
+                (OriginalSource::LegacySidecar(legacy.clone()), legacy)
+            } else {
+                (OriginalSource::InPlace, in_place_path)
+            }
+        }
+    }
+}
+
+/// The rows of one archive located in `file`, every row resolved before any is deflated, a row two
+/// mods name taken by the later mod with a line in `conflicts`, sorted by row key.
+fn resolve_rows(
+    file: &mut File,
+    rows: Vec<(&ModFolder, &Replacement)>,
+    keys: &GtaViKeys,
+    resolver: &NameResolver,
+    conflicts: &mut Vec<String>,
+) -> Result<Vec<ResolvedEntry>> {
+    let mut resolved: Vec<ResolvedEntry> = Vec::new();
+    for (module, replacement) in rows {
+        let (mount, entry, row_key) = engine::locate_path(file, &replacement.row, keys, resolver)
+            .map_err(|error| Error::Invalid {
+            what: format!("the mod {}", module.name),
+            why: format!("{}: {error}", replacement.game_path()),
+        })?;
+        let body_path = module.dir.join(&replacement.file);
+        let body = std::fs::read(&body_path).map_err(|source| Error::FileReadFailed {
+            path: body_path,
+            source,
+        })?;
+        let patch = BodyPatch {
+            base: mount.base,
+            entry: entry.index,
+            body,
+        };
+        match resolved
+            .iter()
+            .position(|row| row.patch.base == patch.base && row.patch.entry == patch.entry)
+        {
+            Some(at) => {
+                conflicts.push(format!(
+                    "{} and {} name one row; the later mod wins",
+                    resolved[at].label, module.name
+                ));
+                resolved[at].label = module.name.clone();
+                resolved[at].game_path = replacement.game_path();
+                resolved[at].key = row_key;
+                resolved[at].patch = patch;
+            }
+            None => resolved.push(ResolvedEntry {
+                label: module.name.clone(),
+                game_path: replacement.game_path(),
+                key: row_key,
+                patch,
+            }),
+        }
+    }
+    resolved.sort_by(|a, b| {
+        a.key
+            .cmp(&b.key)
+            .then_with(|| (a.patch.base, a.patch.entry).cmp(&(b.patch.base, b.patch.entry)))
+    });
+    Ok(resolved)
+}
+
+/// Write each planned archive as a patched copy under `dir`, at its path from the build root.
+fn write_to_folder(
+    dir: &Path,
+    keys: &GtaViKeys,
+    archives: Vec<PlannedArchive>,
+    mut lines: Vec<String>,
+) -> Result<ApplyReport> {
+    let mut written = false;
+    for item in archives {
+        let (plans, patches) = unpack_plans(item.rows);
+        if unchanged(&item.source, &plans) {
+            lines.push(unchanged_line(&item.in_place_path));
+            continue;
+        }
+        let out = dir.join(&item.archive);
+        if let Some(parent) = out.parent() {
+            std::fs::create_dir_all(parent).map_err(|source| Error::FileWriteFailed {
+                path: parent.to_path_buf(),
+                source,
+            })?;
+        }
+        let verified = engine::write_and_verify_copy(
+            &item.source_path,
+            &out,
+            keys,
+            plans,
+            &patches,
+            &item.archive,
+            (0, 0, 0),
+            &mut |_, _| true,
+        )
+        .map_err(mod_err)?;
+        lines.push(touched(&verified.report, &out));
+        written = true;
+    }
+    Ok(ApplyReport {
+        lines,
+        written,
+        refused: false,
+    })
+}
+
+/// Write each planned archive over the build's own, keeping its original, and restore every archive
+/// `old` kept that no enabled mod names any more, in one commit.
+fn write_in_place(
+    build_root: &Path,
+    keys: &GtaViKeys,
+    archives: Vec<PlannedArchive>,
+    old: State,
+    mut state: State,
+    mut lines: Vec<String>,
+) -> Result<ApplyReport> {
+    let mut writes = Vec::new();
+    let mut total = 0u64;
+    for item in archives {
+        let (plans, patches) = unpack_plans(item.rows);
+        if unchanged(&item.source, &plans) {
+            lines.push(unchanged_line(&item.in_place_path));
+            continue;
+        }
+        let kept = match old.archives.get(&item.key) {
+            Some(prev) => Kept {
+                applied: item.applied,
+                ..prev.clone()
+            },
+            None => {
+                let at = kept_path(build_root, &item.archive);
+                if at.exists() {
+                    return Err(mod_err(ModError::Unlisted(at)));
+                }
+                let (size, table) =
+                    engine::fingerprint(&item.source_path, &item.archive).map_err(mod_err)?;
+                Kept {
+                    path: item.archive.clone(),
+                    size,
+                    table,
+                    applied: item.applied,
+                    placed: Vec::new(),
+                    placed_digest: String::new(),
+                }
+            }
+        };
+        total += 2 * kept.size;
+        writes.push(PlannedWrite {
+            path: item.archive.clone(),
+            source: item.source,
+            plans,
+            patches,
+            size: kept.size,
+        });
+        state.archives.insert(item.key, kept);
+    }
+
+    let mut restores = Vec::new();
+    for (key, prev) in &old.archives {
+        if !state.archives.contains_key(key) {
+            engine::no_leftovers(&build_root.join(&prev.path)).map_err(mod_err)?;
+            restores.push(prev.clone());
+        }
+    }
+    let active_keys: HashSet<String> = state.archives.keys().cloned().collect();
+    let legacy_restores = engine::legacy_restores_for(build_root, &active_keys)?;
+
+    if writes.is_empty() && restores.is_empty() && legacy_restores.is_empty() {
         return Ok(ApplyReport {
             lines,
             written: false,
-            refused: true,
+            refused: false,
         });
     }
 
-    lines.extend(unchanged_lines);
-    let touched = |report: &PatchReport, path: &Path| {
-        format!(
-            "{}: {} row(s), {} chunk(s) changed, {} bytes written",
-            path.display(),
-            report.plans.len(),
-            report.chunks_changed,
-            report.bytes_written
-        )
+    let restored_names: Vec<String> = restores
+        .iter()
+        .map(|k| k.path.clone())
+        .chain(legacy_restores.iter().map(|l| l.archive.clone()))
+        .collect();
+    let prepared = PreparedCommit {
+        writes,
+        restores,
+        legacy_restores,
+        old,
+        state,
+        report: InstallReport::default(),
+        total,
+        done: 0,
     };
-
-    match target {
-        ApplyTarget::Folder(dir) => {
-            let mut written = false;
-            for item in planned_archives {
-                let (plans, patches) = unpack_plans(item.rows);
-                let changed = plans
-                    .iter()
-                    .any(|plan| plan.chunks.iter().any(|chunk| chunk.changed));
-                if !changed && matches!(item.source, OriginalSource::InPlace) {
-                    lines.push(format!(
-                        "{}: unchanged, left as it is",
-                        item.in_place_path.display()
-                    ));
-                    continue;
-                }
-                let out = dir.join(&item.archive);
-                if let Some(parent) = out.parent() {
-                    std::fs::create_dir_all(parent).map_err(|source| Error::FileWriteFailed {
-                        path: parent.to_path_buf(),
-                        source,
-                    })?;
-                }
-                let verified = engine::write_and_verify_copy(
-                    &item.source_path,
-                    &out,
-                    keys,
-                    plans,
-                    &patches,
-                    &item.archive,
-                    (0, 0, 0),
-                    &mut |_, _| true,
-                )
-                .map_err(mod_err)?;
-                lines.push(touched(&verified.report, &out));
-                written = true;
-            }
-            Ok(ApplyReport {
-                lines,
-                written,
-                refused: false,
-            })
-        }
-        ApplyTarget::InPlace => {
-            let mut writes = Vec::new();
-            let mut total = 0u64;
-            for item in planned_archives {
-                let (plans, patches) = unpack_plans(item.rows);
-                let changed = plans
-                    .iter()
-                    .any(|plan| plan.chunks.iter().any(|chunk| chunk.changed));
-                // An archive with no kept original and no changed chunk is already in the desired
-                // state; with one, it may hold mods no longer enabled, so the pristine copy runs.
-                if !changed && matches!(item.source, OriginalSource::InPlace) {
-                    lines.push(format!(
-                        "{}: unchanged, left as it is",
-                        item.in_place_path.display()
-                    ));
-                    continue;
-                }
-                let kept = match old.archives.get(&item.key) {
-                    Some(prev) => Kept {
-                        applied: item.applied,
-                        ..prev.clone()
-                    },
-                    None => {
-                        let at = kept_path(build_root, &item.archive);
-                        if at.exists() {
-                            return Err(mod_err(ModError::Unlisted(at)));
-                        }
-                        let (size, table) = engine::fingerprint(&item.source_path, &item.archive)
-                            .map_err(mod_err)?;
-                        Kept {
-                            path: item.archive.clone(),
-                            size,
-                            table,
-                            applied: item.applied,
-                            placed: Vec::new(),
-                            placed_digest: String::new(),
-                        }
-                    }
-                };
-                total += 2 * kept.size;
-                writes.push(PlannedWrite {
-                    path: item.archive.clone(),
-                    source: item.source,
-                    plans,
-                    patches,
-                    size: kept.size,
-                });
-                state.archives.insert(item.key, kept);
-            }
-
-            let mut restores = Vec::new();
-            for (key, prev) in &old.archives {
-                if !state.archives.contains_key(key) {
-                    engine::no_leftovers(&build_root.join(&prev.path)).map_err(mod_err)?;
-                    restores.push(prev.clone());
-                }
-            }
-            let active_keys: HashSet<String> = state.archives.keys().cloned().collect();
-            let legacy_restores = engine::legacy_restores_for(build_root, &active_keys)?;
-
-            if writes.is_empty() && restores.is_empty() && legacy_restores.is_empty() {
-                return Ok(ApplyReport {
-                    lines,
-                    written: false,
-                    refused: false,
-                });
-            }
-
-            let restored_names: Vec<String> = restores
-                .iter()
-                .map(|k| k.path.clone())
-                .chain(legacy_restores.iter().map(|l| l.archive.clone()))
-                .collect();
-            let prepared = PreparedCommit {
-                writes,
-                restores,
-                legacy_restores,
-                old,
-                state,
-                report: InstallReport::default(),
-                total,
-                done: 0,
-            };
-            let outcome =
-                engine::commit(build_root, keys, prepared, &mut |_, _| true).map_err(mod_err)?;
-            for (archive, report) in &outcome.patch_reports {
-                lines.push(format!(
-                    "{}, the original kept in {}",
-                    touched(report, &build_root.join(archive)),
-                    kept_path(build_root, archive).display()
-                ));
-            }
-            for archive in restored_names {
-                lines.push(format!(
-                    "{}: no mod names a row of it, restored to its original",
-                    build_root.join(&archive).display()
-                ));
-            }
-            Ok(ApplyReport {
-                lines,
-                written: true,
-                refused: false,
-            })
-        }
+    let outcome = engine::commit(build_root, keys, prepared, &mut |_, _| true).map_err(mod_err)?;
+    for (archive, report) in &outcome.patch_reports {
+        lines.push(format!(
+            "{}, the original kept in {}",
+            touched(report, &build_root.join(archive)),
+            kept_path(build_root, archive).display()
+        ));
     }
+    for archive in restored_names {
+        lines.push(format!(
+            "{}: no mod names a row of it, restored to its original",
+            build_root.join(&archive).display()
+        ));
+    }
+    Ok(ApplyReport {
+        lines,
+        written: true,
+        refused: false,
+    })
+}
+
+/// Whether an archive is already as the mods want it: no changed chunk and no kept original. An
+/// archive with a kept original may hold mods no longer enabled, so its pristine copy still runs.
+fn unchanged(source: &OriginalSource, plans: &[PatchPlan]) -> bool {
+    let changed = plans
+        .iter()
+        .any(|plan| plan.chunks.iter().any(|chunk| chunk.changed));
+    !changed && matches!(source, OriginalSource::InPlace)
+}
+
+/// The report line of an archive left as it is.
+fn unchanged_line(path: &Path) -> String {
+    format!("{}: unchanged, left as it is", path.display())
+}
+
+/// The report line of an archive written.
+fn touched(report: &PatchReport, path: &Path) -> String {
+    format!(
+        "{}: {} row(s), {} chunk(s) changed, {} bytes written",
+        path.display(),
+        report.plans.len(),
+        report.chunks_changed,
+        report.bytes_written
+    )
 }
 
 fn unpack_plans(

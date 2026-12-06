@@ -269,7 +269,9 @@ fn apply_in_place_keeps_the_original_once_and_restores_what_no_mod_names() {
         "the original is kept once under .openrage/originals, as it was"
     );
     assert!(
-        !root.join(format!("test.rpf{BACKUP_SUFFIX}")).exists(),
+        !root
+            .join(format!("test.rpf{}", engine::LEGACY_BACKUP_SUFFIX))
+            .exists(),
         "no legacy .orp sidecar is written"
     );
     assert_eq!(
@@ -355,7 +357,7 @@ fn revert_restores_every_kept_original() {
 #[test]
 fn revert_restores_legacy_orp_sidecars() {
     let (_dir, root, _mods) = build_root(&archive());
-    let backup = root.join(format!("test.rpf{BACKUP_SUFFIX}"));
+    let backup = root.join(format!("test.rpf{}", engine::LEGACY_BACKUP_SUFFIX));
     std::fs::write(&backup, archive()).unwrap();
     std::fs::write(root.join("test.rpf"), b"previously-modded").unwrap();
 
@@ -372,7 +374,7 @@ fn revert_restores_legacy_orp_sidecars() {
 #[test]
 fn apply_in_place_migrates_legacy_orp_into_openrage_store() {
     let (_dir, root, mods) = build_root(&archive());
-    let legacy = root.join(format!("test.rpf{BACKUP_SUFFIX}"));
+    let legacy = root.join(format!("test.rpf{}", engine::LEGACY_BACKUP_SUFFIX));
     std::fs::write(&legacy, archive()).unwrap();
     std::fs::write(root.join("test.rpf"), b"previously-modded").unwrap();
     write_mod(&mods, "zeta", "test.rpf/0", &changed_body());
