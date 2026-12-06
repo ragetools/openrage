@@ -31,6 +31,7 @@ use or_world_gta6::edit::entities::{
 use crate::state::document::MetaDocument;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{body_path, scanned_body, Ended as ScanEnded, Row, View};
 use crate::state::workbench::{Pick, PickKind};
@@ -268,10 +269,7 @@ impl Drop for Job {
 pub(in crate::state::gta6::world) type EntityJobCache = Shared<Option<Job>>;
 
 fn has_ended(job: &Job) -> bool {
-    job.ended
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .is_some()
+    lock(&job.ended).is_some()
 }
 
 /// The edit while it reads, as the job list draws it.
@@ -526,8 +524,10 @@ impl AppState {
             progress: progress.clone(),
             ended: Arc::clone(&ended),
         };
-        std::thread::spawn(move || {
-            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        crate::state::jobs::on_worker(
+            ended,
+            move || Err("The map entity edit stopped unexpectedly".into()),
+            move || {
                 (|| -> Ended {
                     let mut archetypes = archetypes;
                     let keys = (name, parents.as_slice());
@@ -544,10 +544,8 @@ impl AppState {
                     };
                     make(map_sections, found, edit, &archetypes).map(Some)
                 })()
-            }))
-            .unwrap_or_else(|_| Err("The map entity edit stopped unexpectedly".into()));
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+            },
+        );
         *self.gta6.world.entity_job.lock() = Some(job);
         Ok(())
     }
@@ -564,7 +562,7 @@ impl AppState {
         let Some(job) = job else {
             return;
         };
-        let ended = job.ended.lock().unwrap_or_else(|p| p.into_inner()).take();
+        let ended = lock(&job.ended).take();
         let (outcome, said) = match ended {
             Some(Ok(Some(made))) => match self.make_entity_edit(&job, made) {
                 Ok(said) => (Outcome::Done(Then::Nothing), said),

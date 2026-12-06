@@ -7,6 +7,7 @@ use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::render::gpu_budget::TextureStamp;
+use crate::state::jobs::lock;
 use crate::state::ttpf_document::TtpfDocument;
 use crate::state::{AppState, DocPayload, MeshSource};
 
@@ -111,13 +112,9 @@ impl MaterialMapsCache {
         spawn: impl FnOnce(Box<dyn FnOnce() + Send>),
     ) -> Result<Option<Arc<Prepared>>, ()> {
         if let Some(slot) = self.kept.get(&key) {
-            return slot
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .clone()
-                .ok_or(());
+            return lock(slot).clone().ok_or(());
         }
-        let bytes = |slot: &Slot| match &*slot.lock().unwrap_or_else(|p| p.into_inner()) {
+        let bytes = |slot: &Slot| match &*lock(slot) {
             Some(Some(map)) => map.rgba.len(),
             _ => 0,
         };
@@ -132,7 +129,7 @@ impl MaterialMapsCache {
             struct Settle(Slot);
             impl Drop for Settle {
                 fn drop(&mut self) {
-                    let mut guard = self.0.lock().unwrap_or_else(|p| p.into_inner());
+                    let mut guard = lock(&self.0);
                     if guard.is_none() {
                         *guard = Some(None);
                     }
@@ -140,7 +137,7 @@ impl MaterialMapsCache {
             }
             let guard = Settle(slot);
             let map = make().map(Arc::new);
-            *guard.0.lock().unwrap_or_else(|p| p.into_inner()) = Some(map);
+            *lock(&guard.0) = Some(map);
         }));
         Err(())
     }
@@ -148,11 +145,9 @@ impl MaterialMapsCache {
     /// Whether no worker still reads the map kept as any of `reads`; none is started.
     pub(super) fn all_in(&self, reads: &[(u64, bool)]) -> bool {
         // A map let go past the cap is in: a build asks for it again.
-        reads.iter().all(|r| {
-            self.kept
-                .get(r)
-                .is_none_or(|slot| slot.lock().unwrap_or_else(|p| p.into_inner()).is_some())
-        })
+        reads
+            .iter()
+            .all(|r| self.kept.get(r).is_none_or(|slot| lock(slot).is_some()))
     }
 }
 
@@ -163,13 +158,13 @@ fn run(task: Box<dyn FnOnce() + Send>) {
     let task = Arc::new(Mutex::new(Some(task)));
     let theirs = Arc::clone(&task);
     let ran = pool.run(move || {
-        if let Some(task) = theirs.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        if let Some(task) = lock(&theirs).take() {
             task();
         }
     });
     if let Err(error) = ran {
         tracing::warn!(%error, "no worker to read a texture pack's map on, so it is read on this thread");
-        if let Some(task) = task.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        if let Some(task) = lock(&task).take() {
             task();
         }
     }

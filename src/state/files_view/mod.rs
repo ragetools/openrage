@@ -7,7 +7,7 @@ mod rpf9_tree_row_kind;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock, PoisonError, Weak};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 
 use or_io::container::resource::{ResourceEnvelope, Rsc7};
 use or_io::container::rpf::gta6_kinds::kind_label;
@@ -22,6 +22,7 @@ use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNode};
 use super::rpf::rpf_session::RpfEditSession;
 use super::selection::SelectionKey;
 use super::{AppState, DocPayload, DocumentKind};
+use crate::state::jobs::lock;
 
 /// One row's Details columns; `None` is a cell that does not apply.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -180,7 +181,7 @@ fn held_size(archive: &RpfArchive, entry_index: u32, held: &Arc<Vec<u8>>) -> Opt
     // ponytail: a loose form states no section size, so a worker inflates each held body once and the
     // row shows no size until it ends; a view showing `None` asks for a repaint to pick it up.
     static MEMO: Mutex<Vec<Measured>> = Mutex::new(Vec::new());
-    let mut memo = MEMO.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut memo = lock(&MEMO);
     memo.retain(|(body, _)| body.strong_count() > 0);
     let held_at = Arc::as_ptr(held);
     if let Some((_, len)) = memo.iter().find(|(body, _)| body.as_ptr() == held_at) {
@@ -190,7 +191,7 @@ fn held_size(archive: &RpfArchive, entry_index: u32, held: &Arc<Vec<u8>>) -> Opt
     let body = Arc::clone(held);
     std::thread::spawn(move || {
         let len = sections_len(&body).unwrap_or(body.len() as u64);
-        let mut memo = MEMO.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut memo = lock(&MEMO);
         let at = Arc::as_ptr(&body);
         if let Some((_, measured)) = memo.iter_mut().find(|(b, _)| b.as_ptr() == at) {
             *measured = Some(len);

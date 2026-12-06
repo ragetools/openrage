@@ -87,10 +87,11 @@ fn garment_of<'a>(pack: &'a Wardrobe, slot: &str) -> &'a or_wardrobe::Garment {
         .expect("a garment of that slot")
 }
 
-fn error_toast(state: &AppState) -> Option<String> {
+/// The toasts that say another window holds what was asked for.
+fn refusals(state: &AppState) -> usize {
     (state.toasts.iter())
-        .map(|t| t.message.clone())
-        .find(|m| m.contains("Another OpenRage window"))
+        .filter(|t| t.message.to_lowercase().contains("another openrage window"))
+        .count()
 }
 
 #[test]
@@ -323,6 +324,7 @@ fn a_second_window_reads_a_pack_another_window_edits_and_cannot_write_it() {
         "and the window that holds it is not locked out of it"
     );
 
+    let said = refusals(&second);
     second.add_clothes(drop_files(
         dir.path(),
         &[(&format!("{C}^hair_000_u.ydd"), b"hair")],
@@ -330,7 +332,7 @@ fn a_second_window_reads_a_pack_another_window_edits_and_cannot_write_it() {
     idle(&mut second, "the refused drop");
     assert_eq!(on_disk(&file), before, "the second window wrote nothing");
     assert!(second.wardrobe_locked_out());
-    assert!(error_toast(&second).is_some(), "it says why");
+    assert!(refusals(&second) > said, "it says why");
     let add = commands::of(&second, Action::AddClothes).unwrap();
     assert!(
         add.enabled
@@ -338,8 +340,13 @@ fn a_second_window_reads_a_pack_another_window_edits_and_cannot_write_it() {
         "and the button says it before the click"
     );
 
-    // The first window lets go; the second asks again and writes.
+    // The first window lets go; the second opens the project again, which it then holds, and writes.
     drop(first);
+    second.load_project_from(file.clone());
+    until(&mut second, "the second window reads the pack again", |s| {
+        garments(s) == 2
+    });
+    assert_eq!(second.read_only_reason(), None);
     second.try_pack_lock_again();
     assert!(!second.wardrobe_locked_out());
     second.add_clothes(drop_files(
@@ -349,6 +356,25 @@ fn a_second_window_reads_a_pack_another_window_edits_and_cannot_write_it() {
     until(&mut second, "the second window's drop", |s| {
         garments(s) == 3
     });
+}
+
+#[test]
+fn a_second_window_cannot_write_a_pack_the_window_holding_the_project_has_not_edited() {
+    let dir = tempfile::tempdir().unwrap();
+    let (mut first, file) = opened(dir.path());
+    let before = on_disk(&file);
+
+    let mut second = bare();
+    second.load_project_from(file.clone());
+    assert!(second.read_only_reason().is_some());
+    second.add_clothes(a_jacket_and_trousers(dir.path()));
+    idle(&mut second, "the refused drop");
+    assert_eq!(on_disk(&file), before, "the second window wrote nothing");
+
+    // ⚠ The pack lock is still free, so the window that holds the project still writes its own pack.
+    first.add_clothes(a_jacket_and_trousers(dir.path()));
+    until(&mut first, "the first window's drop", |s| garments(s) == 2);
+    assert!(!first.wardrobe_locked_out());
 }
 
 #[test]

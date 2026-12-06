@@ -21,6 +21,7 @@ use crate::render::meshes::MeshUpload;
 use crate::state::gta6::bodies::gta6_resource::drawable_of;
 use crate::state::gta6::characters::{assemble_character, read_parts, Loaded};
 use crate::state::gta6::session::Gta6Session;
+use crate::state::jobs::lock;
 
 /// The most bytes a model's body is read to.
 const MOST_BODY: u64 = 256 << 20;
@@ -143,7 +144,7 @@ impl Cast {
             };
         }
         self.reading.retain(|id, slot| {
-            let taken = slot.lock().unwrap_or_else(|p| p.into_inner()).take();
+            let taken = lock(slot).take();
             match taken {
                 Some(read) => {
                     self.read.insert(*id, read);
@@ -187,7 +188,7 @@ impl Cast {
             let into = Arc::clone(&slot);
             let spawned = std::thread::Builder::new()
                 .name("gta6 cutscene cast".into())
-                .spawn(move || *into.lock().unwrap_or_else(|p| p.into_inner()) = Some(job()));
+                .spawn(move || *lock(&into) = Some(job()));
             match spawned {
                 Ok(_) => {
                     self.reading.insert(member.id, slot);

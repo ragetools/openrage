@@ -15,6 +15,8 @@ use or_io::gta6::water::height::{Heights, WaterGround};
 use or_io::gta6::water::GridAtlas;
 use or_title::gta6_mount::table::{entry_offset, Table};
 
+use crate::state::jobs::lock;
+
 /// The archive and the document that state the grid of the height map.
 const ATLAS_ARCHIVE: &str = "common.rpf";
 const ATLAS_ENTRY: &str = "data/levels/americas/water/watersystemheightmap.meta";
@@ -51,7 +53,7 @@ pub(super) fn held<T: Send + Sync + 'static>(
     what: &'static str,
     read: fn(&Path, &GtaViKeys) -> Result<T, String>,
 ) -> Option<Arc<T>> {
-    let mut held = slots.lock().unwrap_or_else(|p| p.into_inner());
+    let mut held = lock(slots);
     let slot = match held.iter().find(|(path, _)| path == root) {
         Some((_, slot)) => Arc::clone(slot),
         None => {
@@ -91,7 +93,7 @@ pub(super) fn held<T: Send + Sync + 'static>(
 
 /// Whether what `slots` holds for `root` was asked for and is still being read.
 pub(super) fn reading<T>(slots: &Slots<T>, root: &Path) -> bool {
-    let held = slots.lock().unwrap_or_else(|p| p.into_inner());
+    let held = lock(slots);
     (held.iter()).any(|(path, slot)| path == root && slot.get().is_none())
 }
 

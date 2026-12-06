@@ -13,6 +13,7 @@ use or_project::install::gta6::package::{Conflict, Installed, ModFile, ModPackag
 
 use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, RpfNodeId};
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
 use crate::state::rpf::rpf_session::RpfEditSession;
@@ -113,11 +114,11 @@ impl Running {
     }
 
     pub(super) fn end(&self, ended: Ended) {
-        *self.ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(ended);
+        *lock(&self.ended) = Some(ended);
     }
 
     fn take_ended(&self) -> Option<Ended> {
-        self.ended.lock().unwrap_or_else(|p| p.into_inner()).take()
+        lock(&self.ended).take()
     }
 
     /// The tick a job's worker hands its write: records the bytes done, `false` once stopped.

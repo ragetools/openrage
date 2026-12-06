@@ -8,6 +8,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use or_io::container::rpf::{seal_rpf9_scan, unseal_rpf9_scan, Rpf9ScanFind};
 
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_scan::{Ended, Found, Row, MAX_ROWS};
 
 /// The version of what this file writes of a scan: a change to it takes another.
@@ -104,7 +105,7 @@ impl Kept {
         {
             // ponytail: the rows are written out under the list's lock, tens of milliseconds for
             // hundreds of thousands, once a scan; a slice at a time if a frame ever waits on it.
-            let found = found.lock().unwrap_or_else(|p| p.into_inner());
+            let found = lock(found);
             let ends = found.ends.iter().flat_map(|(at, end)| [*at, *end]);
             let head = [
                 made.map_or(0, |since| since.as_secs()),

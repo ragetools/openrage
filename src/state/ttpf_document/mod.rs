@@ -444,9 +444,7 @@ impl TtpfDocument {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Read> {
-        self.read
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        crate::state::jobs::lock(&self.read)
     }
 
     /// The pack as a save writes it: every row it leaves alone as the file stores it.

@@ -7,6 +7,8 @@ use std::sync::{Arc, Mutex};
 use or_gta6_shaders::shading_pass::Gta6ShadingPass;
 use or_io::gta5::shaders::sgd5::Sgd5Table;
 
+use crate::state::jobs::lock;
+
 /// The stages of the session's passes by what they hold: two effects whose passes come to the
 /// same two modules hold the same two, and the device builds one pass for both.
 pub(super) type Stages = Arc<Mutex<HashMap<[u64; 2], Arc<wgpu::naga::Module>>>>;
@@ -15,7 +17,7 @@ pub(super) type Stages = Arc<Mutex<HashMap<[u64; 2], Arc<wgpu::naga::Module>>>>;
 /// stage; whether the session held one.
 pub(super) fn share(stages: &Stages, module: &mut Arc<wgpu::naga::Module>) -> bool {
     let held = digest(module);
-    let mut stages = stages.lock().unwrap_or_else(|p| p.into_inner());
+    let mut stages = lock(stages);
     let known = stages.contains_key(&held);
     *module = Arc::clone(stages.entry(held).or_insert_with(|| Arc::clone(module)));
     known

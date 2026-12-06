@@ -490,8 +490,7 @@ pub fn document_chip_fg(active: bool) -> Color32 {
 pub fn apply_theme(ctx: &egui::Context, appearance: &AppearancePrefs) {
     // ⚠ The palette is one for the whole process, so a test that holds the theme keeps every other test from changing it.
     #[cfg(test)]
-    let _others_wait =
-        (!HOLDING.get()).then(|| SERIAL.lock().unwrap_or_else(PoisonError::into_inner));
+    let _others_wait = (!HOLDING.get()).then(|| crate::state::jobs::lock(&SERIAL));
     *ACTIVE.write().unwrap_or_else(PoisonError::into_inner) = palette_for(appearance);
     GENERATION.fetch_add(1, Ordering::AcqRel);
     ctx.set_global_style(style_for(appearance.theme));
@@ -617,7 +616,7 @@ impl Drop for Serial {
 /// Hold the theme: until the guard drops, no other test's `apply_theme` runs.
 #[cfg(test)]
 pub(crate) fn serial() -> Serial {
-    let guard = SERIAL.lock().unwrap_or_else(PoisonError::into_inner);
+    let guard = crate::state::jobs::lock(&SERIAL);
     HOLDING.set(true);
     Serial(guard)
 }

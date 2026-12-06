@@ -14,6 +14,7 @@ use or_io::gta6::ped_catalogue::{self, PedCatalogue};
 use or_renderer::gta6::ped::Worn;
 
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
 /// The largest body read.
@@ -279,7 +280,7 @@ pub(crate) fn under(
 ) -> Option<Arc<Index>> {
     let mut built = drawable.ped_assets.built.lock();
     if let Some(slot) = built.get(root) {
-        return slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        return lock(slot).clone();
     }
     let slot = Slot::default();
     built.insert(root.to_path_buf(), Arc::clone(&slot));
@@ -288,7 +289,7 @@ pub(crate) fn under(
     // while it was read binds what it gives.
     or_renderer::gta6::maps::decode(move || {
         let index = Arc::new(build(&root));
-        *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(index);
+        *lock(&slot) = Some(index);
     });
     None
 }

@@ -29,6 +29,7 @@ use or_renderer::game_shaders::pack::GamePack;
 
 use super::DrawableSession;
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, JobLog, Outcome as Ended, RunningJob, Then};
 
 /// The bytes one effect container is read to while an install's archive is searched for them.
@@ -300,7 +301,7 @@ impl Running {
             }))
             .unwrap_or_else(|_| Err(tr!("It stopped on an internal error").to_string()));
             tracing::info!(elapsed = ?started.elapsed(), "GTA VI's programs for Shaded were read and translated");
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(found);
+            *lock(&ended) = Some(found);
         });
         running
     }
@@ -1027,11 +1028,7 @@ fn status_of(s: &Shaders, hashes: &[u32]) -> Status {
 pub(in crate::state) fn job(drawable: &DrawableSession) -> Option<RunningJob> {
     with(drawable, |s| {
         let running = s.running.as_ref()?;
-        let ended = running
-            .ended
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .is_some();
+        let ended = lock(&running.ended).is_some();
         (!ended).then(|| RunningJob {
             kind: JobKind::EffectsRead,
             doing: tr!("Translating GTA VI's programs for Shaded").to_string(),

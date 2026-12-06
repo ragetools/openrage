@@ -27,3 +27,4 @@ pub(crate) mod uses;
 pub(crate) mod viewer;
 pub(crate) mod wardrobe;
 pub(crate) mod world;
+pub(crate) mod write_gate;

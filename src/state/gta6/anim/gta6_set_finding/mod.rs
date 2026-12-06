@@ -13,6 +13,7 @@ use or_job::{Cancel, Progress};
 
 use super::AnimSession;
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{scanned_body, view_of, Row, View};
 use crate::state::{AppState, DocPayload, DocumentId};
@@ -63,8 +64,10 @@ impl SetFinding {
             finding.progress.clone(),
             Arc::clone(&finding.ended),
         );
-        std::thread::spawn(move || {
-            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        crate::state::jobs::on_worker(
+            ended,
+            move || FindEnded::Failed("The entity set search stopped unexpectedly".into()),
+            move || {
                 let looked_for = wanted.len();
                 match File::open(&archive) {
                     Err(e) => FindEnded::Failed(format!("{}: {e}", archive.display())),
@@ -88,12 +91,8 @@ impl SetFinding {
                         outcome.unwrap_or(FindEnded::Found(looked_for - wanted.len(), looked_for))
                     }
                 }
-            }))
-            .unwrap_or_else(|_| {
-                FindEnded::Failed("The entity set search stopped unexpectedly".into())
-            });
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+            },
+        );
         finding
     }
 
@@ -111,7 +110,7 @@ impl SetFinding {
     }
 
     fn ended(&self) -> Option<FindEnded> {
-        self.ended.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        lock(&self.ended).clone()
     }
 }
 

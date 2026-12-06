@@ -9,6 +9,7 @@ use or_editor::{Edit, EditKind, Row, Summary};
 use or_io::desc::{PackVariant, ScalarValue};
 
 use super::*;
+use crate::state::jobs::lock;
 
 /// What a format declares of the types it reaches, by type name.
 pub(crate) struct Declared {
@@ -24,10 +25,7 @@ pub(crate) fn declared_for(extension: &str, version: u32) -> Option<Arc<Declared
     static CACHE: OnceLock<Cache> = OnceLock::new();
     let format = or_io::gta5::formats::format(extension)?;
     let target = format.target_of_version(version).ok()?;
-    let mut cache = CACHE
-        .get_or_init(Default::default)
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut cache = lock(CACHE.get_or_init(Default::default));
     if let Some(shown) = cache.get(&(format.ext, target)) {
         return Some(shown.clone());
     }

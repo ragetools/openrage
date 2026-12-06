@@ -25,6 +25,7 @@ use or_world_gta6::edit::entities::{
 
 use super::entity::{extents_said, length_said, side, Side};
 use crate::state::edit_history::EditDirection;
+use crate::state::jobs::lock;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::scanned_body;
 use crate::state::{AppState, DocPayload, DocumentId};
@@ -64,7 +65,7 @@ impl Drop for WorldRemoval {
 
 impl WorldRemoval {
     fn has_ended(&self) -> bool {
-        (self.ended.lock().unwrap_or_else(|p| p.into_inner())).is_some()
+        lock(&self.ended).is_some()
     }
 
     /// The removal while it reads, as the job list draws it.
@@ -278,7 +279,7 @@ impl AppState {
                 run,
                 Err("The removal stopped unexpectedly".into()),
             );
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
+            *lock(&ended) = Some(outcome);
         });
         self.workbench.maps.gta6.world_removal = Some(job);
         Ok(())
@@ -292,7 +293,7 @@ impl AppState {
         let Some(job) = self.workbench.maps.gta6.world_removal.take() else {
             return;
         };
-        let ended = job.ended.lock().unwrap_or_else(|p| p.into_inner()).take();
+        let ended = lock(&job.ended).take();
         let (outcome, said) = match ended {
             Some(Ok(Some(removed))) => match self.make_world_removal(&job, removed) {
                 Ok(said) => (Outcome::Done(Then::Nothing), said),

@@ -1,7 +1,7 @@
 //! Every material of a world bound once: its map as a place in one array of textures, named by a record of one buffer, so that draws of different materials go out in one call.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 /// What a device binds an array of textures with, a draw picking its own.
 pub(super) const FEATURES: wgpu::Features = wgpu::Features::TEXTURE_BINDING_ARRAY
@@ -87,9 +87,9 @@ impl Handle {
 impl Drop for Handle {
     fn drop(&mut self) {
         if let (Some(id), Some(freed)) = (self.id, &self.freed) {
-            if let Ok(mut freed) = freed.lock() {
-                freed.push(id);
-            }
+            (freed.lock())
+                .unwrap_or_else(PoisonError::into_inner)
+                .push(id);
         }
     }
 }
@@ -190,10 +190,7 @@ impl Table {
 
     /// Take back the records whose materials are gone.
     fn release(&mut self) {
-        let gone = match self.freed.lock() {
-            Ok(mut freed) => std::mem::take(&mut *freed),
-            Err(_) => return,
-        };
+        let gone = std::mem::take(&mut *self.freed.lock().unwrap_or_else(PoisonError::into_inner));
         for id in gone {
             // The group holds its maps until it is made again
             self.stale |= self.made_for[id as usize] == self.making;

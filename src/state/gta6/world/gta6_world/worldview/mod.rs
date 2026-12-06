@@ -16,6 +16,7 @@ use or_renderer::FlyCamera;
 use or_world_gta6::streaming_rules::FOCUS_JUMP_DISTANCE;
 
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::prefs::Game;
 use crate::ui::panels::log::grouped;
@@ -344,7 +345,7 @@ impl Viewer {
             };
             let failed = Built::Failed(tr!("It stopped on an internal error").to_string());
             let built = pool::or_on_panic("the index", build, failed);
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(built);
+            *lock(&ended) = Some(built);
         });
         self.build = Some(build);
     }
@@ -398,8 +399,7 @@ impl Viewer {
 
     /// Take what a build that ended built.
     pub fn poll(&mut self) {
-        let built = (self.build.as_ref())
-            .and_then(|b| b.ended.lock().unwrap_or_else(|p| p.into_inner()).take());
+        let built = (self.build.as_ref()).and_then(|b| lock(&b.ended).take());
         let Some(built) = built else {
             return;
         };

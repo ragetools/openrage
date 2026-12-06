@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 use or_io::container::rpf::GtaViKeys;
 use or_job::Cancel;
 
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf_archive_open::tree_verbs::Writes;
 use crate::state::{AppState, DocPayload};
 
@@ -144,7 +145,7 @@ impl AppState {
             };
             // ⚠ A plan that was stopped says nothing: its answer would be of a revision the document left.
             if !stop.is_set() {
-                *answer.lock().unwrap_or_else(|p| p.into_inner()) = Some((path, revision, fit));
+                *lock(&answer) = Some((path, revision, fit));
             }
         });
     }
@@ -158,7 +159,7 @@ impl AppState {
             _ => return None,
         };
         let fits = &mut self.workbench.maps.gta6.world_fits;
-        let answer = (fits.answer.lock().unwrap_or_else(|p| p.into_inner())).take();
+        let answer = lock(&fits.answer).take();
         let of = |held: &Held| held.0 == path && held.1 == revision;
         if let Some(answer) = answer.filter(|answer| {
             fits.held

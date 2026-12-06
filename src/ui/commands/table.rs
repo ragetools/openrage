@@ -861,9 +861,7 @@ pub const COMMANDS: &[Spec] = &[
             let Some(handle) = text_editor_for(ctx, state) else {
                 return;
             };
-            let Ok(mut editor) = handle.lock() else {
-                return;
-            };
+            let mut editor = crate::state::jobs::lock(&handle);
             editor.go_to = Some(panels::text_editor::go_to_line::GoToLine {
                 typed: String::new(),
                 focus: true,

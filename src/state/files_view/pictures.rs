@@ -203,10 +203,7 @@ impl Pictures {
 
     /// The pictures finished since the last call.
     pub fn finished(&mut self) -> Vec<(PictureKey, Made)> {
-        let done: Vec<(PictureKey, Made)> = match self.rx.lock() {
-            Ok(rx) => rx.try_iter().collect(),
-            Err(_) => Vec::new(),
-        };
+        let done: Vec<(PictureKey, Made)> = crate::state::jobs::lock(&self.rx).try_iter().collect();
         for (key, _) in &done {
             self.asked.remove(key);
             self.running = self.running.saturating_sub(1);

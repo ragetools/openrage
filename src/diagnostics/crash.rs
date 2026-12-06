@@ -15,12 +15,13 @@ use std::io::Write as _;
 use std::panic::PanicHookInfo;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, TryLockError};
+use std::sync::{Arc, Mutex, TryLockError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tracing::Level;
 
 use super::log_buffer::{LogBuffer, LogRecord};
+use crate::state::jobs::lock;
 
 /// Log lines copied into a report.
 pub const RECENT_LINES: usize = 200;
@@ -47,28 +48,22 @@ pub fn reports_dir() -> Option<PathBuf> {
 
 /// The edition a report names, as the user knows it.
 pub fn note_edition(label: &'static str) {
-    *EDITION.lock().unwrap_or_else(PoisonError::into_inner) = Some(label);
+    *lock(&EDITION) = Some(label);
 }
 
 /// A report waiting to be shown, if any.
 pub fn pending() -> Option<CrashNotice> {
-    PENDING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .clone()
+    lock(&PENDING).clone()
 }
 
 /// Show a report. The hook does not come through here: it cannot block.
 pub fn publish(notice: CrashNotice) {
-    *PENDING.lock().unwrap_or_else(PoisonError::into_inner) = Some(notice);
+    *lock(&PENDING) = Some(notice);
 }
 
 /// The user has read it: stop showing it, here and on the next start.
 pub fn dismiss() {
-    PENDING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .take();
+    lock(&PENDING).take();
     if let Some(dir) = reports_dir() {
         let _ = std::fs::remove_file(dir.join(UNREAD_MARKER));
     }
@@ -91,7 +86,7 @@ pub fn restore_unread() {
     let Some(notice) = reports_dir().as_deref().and_then(load_unread) else {
         return;
     };
-    let mut pending = PENDING.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut pending = lock(&PENDING);
     if pending.is_none() {
         *pending = Some(notice);
     }

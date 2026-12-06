@@ -35,9 +35,7 @@ pub(super) fn find_in_text(ctx: &egui::Context, state: &mut AppState, replace: b
     let Some(handle) = text_editor_for(ctx, state) else {
         return;
     };
-    let Ok(mut editor) = handle.lock() else {
-        return;
-    };
+    let mut editor = crate::state::jobs::lock(&handle);
     editor.find.visible = true;
     editor.find.mode = if replace {
         FindMode::Replace

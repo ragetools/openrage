@@ -6,6 +6,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use or_world_gta6::day::{read_day, DayTables};
 
+use crate::state::jobs::lock;
+
 /// The archive of an install the tables of the day are in.
 const ARCHIVE: &str = "common.rpf";
 
@@ -18,7 +20,7 @@ pub(super) struct SkyCache(Arc<Mutex<HeldList>>);
 /// The day's tables of the install at `root`, read once on a worker and held: `None` until they are read, and where the install states none.
 pub(super) fn tables(cache: &SkyCache, root: &Path) -> Option<Arc<DayTables>> {
     let archive = root.join(ARCHIVE);
-    let mut held = cache.0.lock().unwrap_or_else(|p| p.into_inner());
+    let mut held = lock(&cache.0);
     let slot = match held.iter().find(|(path, _)| *path == archive) {
         Some((_, slot)) => Arc::clone(slot),
         None => {

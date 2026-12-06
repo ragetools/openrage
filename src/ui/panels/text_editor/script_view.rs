@@ -85,9 +85,7 @@ fn jump(state: &mut EditorState, rope: &Rope, line: u32) {
 /// Puts the caret of the editor of `doc_id` on line `line` of `rope`.
 pub(crate) fn go_to_line(ctx: &egui::Context, doc_id: DocumentId, rope: &Rope, line: u32) {
     let handle = load_state(ctx, doc_id);
-    let Ok(mut state) = handle.lock() else {
-        return;
-    };
+    let mut state = crate::state::jobs::lock(&handle);
     jump(&mut state, rope, line);
 }
 
@@ -165,9 +163,7 @@ pub(super) fn draw(ui: &mut egui::Ui, app_state: &mut AppState, doc_id: Document
     };
     let editor_id = ui.id().with(("virtual_text_editor_v3", doc_id));
     let state_handle = load_state(ui.ctx(), doc_id);
-    let Ok(mut state) = state_handle.lock() else {
-        return;
-    };
+    let mut state = crate::state::jobs::lock(&state_handle);
     // ⚠ Before anything is drawn: the caret of the text before may lie past the end of this one.
     let landed = &mut app_state.panels.get_or_default_mut::<ScriptAsk>().landed;
     if let Some(place) = landed.iter().position(|(doc, _)| *doc == doc_id) {

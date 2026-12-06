@@ -16,6 +16,7 @@ use or_io::gta6::skin_tones::{self, SkinTones};
 
 use crate::state::gta6::session::Shared;
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
 /// The largest body read.
@@ -186,11 +187,7 @@ fn under(
 ) -> Result<Option<Arc<SkinTones>>, ()> {
     let mut read_ = drawable.skin_tones.lock();
     if let Some(slot) = read_.get(root) {
-        return slot
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone()
-            .ok_or(());
+        return lock(slot).clone().ok_or(());
     }
     let slot = Slot::default();
     read_.insert(root.to_path_buf(), Arc::clone(&slot));
@@ -205,7 +202,7 @@ fn under(
             "read the skin tones of {}",
             root.display()
         );
-        *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(tones.map(Arc::new));
+        *lock(&slot) = Some(tones.map(Arc::new));
     });
     Err(())
 }

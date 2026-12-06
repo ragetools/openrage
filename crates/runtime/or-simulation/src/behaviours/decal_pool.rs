@@ -2,7 +2,7 @@ use crate::behaviour::{order, BehaviourImpl, BehaviourParams, EmitSink};
 use crate::point::{PointBuffer, PointFlags};
 use glam::{Vec3, Vec4};
 use or_particle_model::behaviour::DecalPoolBehaviour;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DecalPoolEmit {
     pub pos: Vec3,
@@ -71,9 +71,9 @@ impl DecalPool {
             end_size: self.data.end_size,
             growth_rate: self.data.growth_rate,
         };
-        if let Ok(mut q) = self.pending.lock() {
-            q.push(emit);
-        }
+        (self.pending.lock())
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(emit);
     }
 }
 
@@ -101,8 +101,7 @@ impl BehaviourImpl for DecalPool {
     }
 
     fn drain_emits(&self, sink: &mut EmitSink) {
-        if let Ok(mut q) = self.pending.lock() {
-            sink.decal_pool.append(&mut *q);
-        }
+        let mut q = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
+        sink.decal_pool.append(&mut q);
     }
 }

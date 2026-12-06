@@ -18,6 +18,7 @@ use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The most bytes an import reads of a body again.
@@ -148,7 +149,7 @@ impl Gta6Import {
         let checks = tr!("This checks the body's bytes. It does not test that GTA VI loads them.");
         lines.push(checks.to_string());
         let resource = resource_of(&written, role)?;
-        *self.read.lock().unwrap_or_else(|p| p.into_inner()) = Some((Arc::new(scene), choice));
+        *lock(&self.read) = Some((Arc::new(scene), choice));
         let report = ImportReport {
             splits: lines,
             ..ImportReport::default()
@@ -265,11 +266,7 @@ impl AppState {
         import: &Gta6Import,
         payload: DocPayload,
     ) {
-        let scene = import
-            .read
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone();
+        let scene = lock(&import.read).clone();
         let DocPayload::Gta6Drawable(read) = payload else {
             return;
         };

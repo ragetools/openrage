@@ -2,7 +2,7 @@ use crate::behaviour::{order, BehaviourImpl, BehaviourParams, EmitSink};
 use crate::point::{PointBuffer, PointFlags};
 use glam::{Vec3, Vec4};
 use or_particle_model::behaviour::LiquidBehaviour;
-use std::sync::Mutex;
+use std::sync::{Mutex, PoisonError};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LiquidEmit {
     pub pos: Vec3,
@@ -72,9 +72,9 @@ impl Liquid {
             pool_end_size: self.data.pool_end_size,
             pool_growth_rate: self.data.pool_growth_rate,
         };
-        if let Ok(mut q) = self.pending.lock() {
-            q.push(emit);
-        }
+        (self.pending.lock())
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(emit);
     }
 }
 
@@ -102,8 +102,7 @@ impl BehaviourImpl for Liquid {
     }
 
     fn drain_emits(&self, sink: &mut EmitSink) {
-        if let Ok(mut q) = self.pending.lock() {
-            sink.liquid.append(&mut *q);
-        }
+        let mut q = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
+        sink.liquid.append(&mut q);
     }
 }

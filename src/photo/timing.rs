@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use crate::state::jobs::lock;
+
 static ON: OnceLock<bool> = OnceLock::new();
 static TOTALS: Mutex<BTreeMap<&'static str, (Duration, u32)>> = Mutex::new(BTreeMap::new());
 
@@ -20,7 +22,7 @@ pub(crate) fn time<T>(stage: &'static str, run: impl FnOnce() -> T) -> T {
     }
     let start = Instant::now();
     let result = run();
-    let mut totals = TOTALS.lock().unwrap_or_else(|e| e.into_inner());
+    let mut totals = lock(&TOTALS);
     let total = totals.entry(stage).or_default();
     total.0 += start.elapsed();
     total.1 += 1;
@@ -32,7 +34,7 @@ pub(crate) fn report() {
     if !on() {
         return;
     }
-    let totals = TOTALS.lock().unwrap_or_else(|e| e.into_inner());
+    let totals = lock(&TOTALS);
     eprintln!("photo timings (stage: total, count, mean)");
     for (stage, (total, count)) in totals.iter() {
         let mean = total.as_secs_f64() * 1000.0 / f64::from((*count).max(1));

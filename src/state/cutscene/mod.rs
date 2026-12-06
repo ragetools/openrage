@@ -210,12 +210,9 @@ impl Session {
         loop {
             // Err(true) is a worker that went away, Err(false) one with nothing new.
             let polled = match &self.receiver {
-                Some(receiver) => match receiver.lock() {
-                    Ok(receiver) => receiver
-                        .try_recv()
-                        .map_err(|e| e == TryRecvError::Disconnected),
-                    Err(_) => Err(true),
-                },
+                Some(receiver) => crate::state::jobs::lock(receiver)
+                    .try_recv()
+                    .map_err(|e| e == TryRecvError::Disconnected),
                 None => Err(false),
             };
             let next = match polled {

@@ -171,6 +171,8 @@ pub enum LoadResult {
         payload: DocPayload,
         binding: Option<RpfEntryBinding>,
         resource: Option<Arc<document::ResourceImage>>,
+        /// A particle list's rules, copied for the simulation on the loader.
+        prepared_rules: Option<Arc<or_io::gta5::PtxFxList>>,
     },
     Error {
         path: PathBuf,
@@ -516,9 +518,7 @@ impl AppState {
             // Borrowed through the fields, not cloned: a clone copied the whole list each rebuild.
             let doc = self.documents.iter_mut().find(|d| d.id == doc_id);
             if let Some(doc) = doc {
-                let unedited = (doc.history.at() == doc.history.base())
-                    .then_some(doc.path.as_deref())
-                    .flatten();
+                let unedited = doc.history.at() == doc.history.base();
                 if let DocPayload::Resource(or_io::Asset::Particles(asset)) = &mut doc.payload {
                     self.sim.rebuild(doc_id, asset, target, unedited);
                     self.give_gta6_domain_meshes(doc_id);

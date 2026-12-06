@@ -1,8 +1,10 @@
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use or_simulation::sinks::{
     AudioEvent, AudioSink, FogVolumeInfo, FogVolumeSink, LightInfo, LightSink,
 };
+
+use crate::state::jobs::lock;
 
 #[derive(Debug, Default)]
 pub struct EditorAudioSink;
@@ -30,26 +32,17 @@ pub struct EditorLightSink(Mutex<Vec<LightInfo>>);
 impl EditorLightSink {
     /// What the last update lit with.
     pub fn lights(&self) -> Vec<LightInfo> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        lock(&self.0).clone()
     }
 }
 
 impl LightSink for EditorLightSink {
     fn begin(&self) {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clear();
+        lock(&self.0).clear();
     }
 
     fn add_light(&self, info: LightInfo) {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(info);
+        lock(&self.0).push(info);
     }
 }
 
@@ -60,26 +53,17 @@ pub struct EditorFogSink(Mutex<Vec<FogVolumeInfo>>);
 impl EditorFogSink {
     /// What the last update filled the air with.
     pub fn volumes(&self) -> Vec<FogVolumeInfo> {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+        lock(&self.0).clone()
     }
 }
 
 impl FogVolumeSink for EditorFogSink {
     fn begin(&self) {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clear();
+        lock(&self.0).clear();
     }
 
     fn add_fog_volume(&self, info: FogVolumeInfo) {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(info);
+        lock(&self.0).push(info);
     }
 }
 

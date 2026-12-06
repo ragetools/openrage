@@ -6,6 +6,7 @@ pub(crate) mod doc_kinds;
 pub(crate) mod doc_target_sample;
 pub(crate) mod edition_strings;
 pub(crate) mod library_errors;
+pub(crate) mod poison_recovery;
 pub(crate) mod shell_budget;
 pub(crate) mod state_aliases;
 pub(crate) mod state_back_edges;

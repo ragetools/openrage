@@ -9,7 +9,7 @@ pub mod memory;
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 /// A flag something else sets when the user asks to stop.
@@ -63,9 +63,7 @@ impl Progress {
     /// Set by the work, not by [`run`]; a job with nothing useful to name
     /// does not call this.
     pub fn now_on(&self, item: impl Into<String>) {
-        if let Ok(mut slot) = self.0.item.lock() {
-            *slot = item.into();
-        }
+        *self.0.item.lock().unwrap_or_else(PoisonError::into_inner) = item.into();
     }
 
     /// Publish `done` of `total`, for a job that is no loop [`run`] counts, such as a copy in bytes.
@@ -86,8 +84,8 @@ impl Progress {
             item: c
                 .item
                 .lock()
-                .map(|s| s.clone())
-                .unwrap_or_else(|_| String::new()),
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone(),
         }
     }
 

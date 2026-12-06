@@ -18,6 +18,7 @@ use or_io::meta::{MetaInstance, Value};
 
 use crate::state::gta6::session::Shared;
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_kept::word;
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 use or_renderer::gta6::layers::{
@@ -411,7 +412,7 @@ fn held(
 ) -> Option<Arc<Index>> {
     let built = drawable.layer_index.lock();
     let slot = Arc::clone(built.get(root)?);
-    let index = slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    let index = lock(&slot).clone();
     index
 }
 
@@ -425,14 +426,14 @@ pub(crate) fn under(
 ) -> Option<Arc<Index>> {
     let mut built = drawable.layer_index.lock();
     if let Some(slot) = built.get(root) {
-        return slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        return lock(slot).clone();
     }
     let slot = Slot::default();
     built.insert(root.to_path_buf(), Arc::clone(&slot));
     let (root, kept) = (root.to_path_buf(), Kept::of(root));
     std::thread::spawn(move || {
         let index = Arc::new(build(&root, kept.as_ref()));
-        *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(index);
+        *lock(&slot) = Some(index);
     });
     None
 }

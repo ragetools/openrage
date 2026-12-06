@@ -12,6 +12,7 @@ use or_world::contract::Worker;
 use or_world::layers::{LayerAsk, LayerId, LayerKind, LayerPreset, LayersAnswer};
 
 use super::Opened;
+use crate::state::jobs::lock;
 
 /// The most items of one layer the screen asks for: every one is painted each frame.
 pub const SCREEN_MOST: usize = 6_000;
@@ -68,7 +69,7 @@ struct Desk {
 
 impl Desk {
     fn state(&self) -> MutexGuard<'_, DeskState> {
-        self.state.lock().unwrap_or_else(|p| p.into_inner())
+        lock(&self.state)
     }
 }
 

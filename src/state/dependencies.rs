@@ -13,7 +13,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use or_depends::DependencyIndex;
 use or_depends::Found;
@@ -27,6 +27,7 @@ use super::document::{DocumentId, RpfNodeId};
 use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use super::memory::hash_table_bytes_for_len;
 use super::{AppState, DocPayload};
+use crate::state::jobs::lock;
 
 const NO_INSTALL: &str = "Only a game install says what a file uses, through the archetypes its \
                           .ytyp files declare, and this file is in none: open it from the \
@@ -137,7 +138,7 @@ impl Dependencies {
     ) {
         let turn = Arc::clone(&self.turn);
         self.index = Some(Stage::Reading(Reading::start(move |cancel, progress| {
-            let _turn = turn.lock().unwrap_or_else(PoisonError::into_inner);
+            let _turn = lock(&turn);
             if cancel.is_set() {
                 return Err("Stopped".to_string());
             }

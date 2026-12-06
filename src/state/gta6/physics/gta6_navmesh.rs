@@ -469,24 +469,22 @@ impl AppState {
             Arc::clone(&found.ended),
         );
         let archive = archive.to_path_buf();
-        std::thread::spawn(move || {
-            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                find_cells(&archive, &finds, &wanted, &cancel, &progress)
-            }))
-            .unwrap_or_else(|_| {
+        crate::state::jobs::on_worker(
+            ended,
+            move || {
                 Err(Some(
                     "The neighbour cell search stopped unexpectedly".into(),
                 ))
-            });
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+            },
+            move || find_cells(&archive, &finds, &wanted, &cancel, &progress),
+        );
         self.gta6_finders.neighbour_search = Some(found);
     }
 
     /// Open the cells the search found and say how it ended, once.
     pub(in crate::state) fn poll_neighbour_search(&mut self) {
-        let ended =
-            (self.gta6_finders.neighbour_search.as_ref()).and_then(|s| s.ended.lock().ok()?.take());
+        let ended = (self.gta6_finders.neighbour_search.as_ref())
+            .and_then(|s| crate::state::jobs::lock(&s.ended).take());
         if ended.is_some() {
             self.gta6_finders.neighbour_search = None;
         }
@@ -519,7 +517,7 @@ impl AppState {
     /// The search while it runs, as the job list draws it.
     pub(in crate::state) fn neighbour_search_job(&self) -> Option<RunningJob> {
         let s = self.gta6_finders.neighbour_search.as_ref()?;
-        if s.ended.lock().ok()?.is_some() {
+        if crate::state::jobs::lock(&s.ended).is_some() {
             return None;
         }
         Some(RunningJob {

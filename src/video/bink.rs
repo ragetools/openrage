@@ -66,7 +66,7 @@ pub mod oracle {
     use std::os::windows::ffi::OsStrExt;
     use std::path::{Path, PathBuf};
     use std::ptr::NonNull;
-    use std::sync::{Arc, Mutex, PoisonError};
+    use std::sync::{Arc, Mutex};
 
     use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 
@@ -154,7 +154,7 @@ pub mod oracle {
 
     /// The DLL at `path`, loaded once per process.
     pub fn load(path: &Path) -> Result<&'static Api, String> {
-        let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut loaded = crate::state::jobs::lock(&LOADED);
         if let Some((_, api)) = loaded.iter().find(|(p, _)| p == path) {
             return Ok(api);
         }
@@ -219,7 +219,7 @@ pub mod oracle {
         /// Opens `bytes` with the DLL at `dll`, and says what it refused with if it did.
         pub fn open(dll: &Path, bytes: Arc<[u8]>) -> Result<Self, String> {
             let api = load(dll)?;
-            let _opening = OPENING.lock().unwrap_or_else(PoisonError::into_inner);
+            let _opening = crate::state::jobs::lock(&OPENING);
             // SAFETY: zero tracks and no array; then a pointer to bytes the movie keeps alive.
             let handle = unsafe {
                 (api.set_sound_track)(0, std::ptr::null());

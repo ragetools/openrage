@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use or_io::container::rpf::read_rpf9_body;
 use or_io::gta6::water::WaterData;
 
+use crate::state::jobs::lock;
+
 mod ground;
 
 pub(super) use ground::{ground, GroundCache};
@@ -37,7 +39,7 @@ pub fn read(archive: &Path, offset: u64) -> Result<WaterData, String> {
 /// The water of the install at `root`, read once on a worker and held: `None` until it is read, and where the install's table gives no such document or it does not read.
 pub(super) fn water(cache: &WaterCache, root: &Path) -> Option<Arc<WaterData>> {
     let archive = root.join(ARCHIVE);
-    let mut held = cache.0.lock().unwrap_or_else(|p| p.into_inner());
+    let mut held = lock(&cache.0);
     let slot = match held.iter().find(|(path, _)| *path == archive) {
         Some((_, slot)) => Arc::clone(slot),
         None => {

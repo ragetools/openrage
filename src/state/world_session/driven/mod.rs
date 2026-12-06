@@ -38,6 +38,7 @@ use super::{
     DrivenWorldSession, LaidMap, Opened, Picking, Probed, Reason, Selection, Standing, Undrawn,
     Unread, Waiting, WorldFeed, WorldKey, WorldSession,
 };
+use crate::state::jobs::lock;
 use crate::state::prefs::Prefs;
 
 /// The weather a session streams under where its title names none.
@@ -120,7 +121,7 @@ struct Shared {
 
 impl Shared {
     fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(|p| p.into_inner())
+        lock(&self.state)
     }
 }
 

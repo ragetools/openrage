@@ -1,6 +1,5 @@
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 use std::time::Instant;
 
 use or_io::decl::Heap;
@@ -38,33 +37,13 @@ impl SerialisableTarget {
     }
 }
 
-/// The rules of the particle list the loader read last, and the path it was read from.
-static PREPARED_RULES: Mutex<Option<(PathBuf, Arc<PtxFxList>)>> = Mutex::new(None);
-
-/// Copy `list`'s rules for the simulation on the loader, where the frame that first previews an
-/// effect of it otherwise copies them: 90 ms for `core.ypt`.
-pub(super) fn prepare_rules(path: &Path, list: &mut PtxFxList) {
-    let rules = or_simulation::manager::rules_from(list);
-    *PREPARED_RULES.lock().unwrap_or_else(|p| p.into_inner()) = Some((path.to_path_buf(), rules));
-}
-
-/// The rules the loader copied of the file at `path`, taken.
-fn take_prepared_rules(path: &Path) -> Option<Arc<PtxFxList>> {
-    let mut slot = PREPARED_RULES.lock().unwrap_or_else(|p| p.into_inner());
-    match slot.take() {
-        Some((read, rules)) if read == path => Some(rules),
-        other => {
-            *slot = other;
-            None
-        }
-    }
-}
-
 pub struct SimSession {
     pub manager: PtfxManager,
     pub last_built: Option<SimBuildKey>,
     /// The document the manager's rules were copied from.
     rules_of: Option<DocumentId>,
+    /// The rules the loader copied of each particle document not yet previewed.
+    pub(in crate::state) prepared: HashMap<DocumentId, Arc<PtxFxList>>,
     last_tick: Option<Instant>,
     pub pending_rebuild: bool,
     pub last_sim_ms: f32,
@@ -80,6 +59,7 @@ impl Default for SimSession {
             manager: PtfxManager::new(),
             last_built: None,
             rules_of: None,
+            prepared: HashMap::new(),
             last_tick: None,
             pending_rebuild: false,
             last_sim_ms: 0.0,
@@ -116,13 +96,13 @@ impl SimSession {
         }
     }
 
-    /// Build `target` of `asset`; `unedited` is the file `asset` was read from while no edit has changed it.
+    /// Build `target` of `asset`; `unedited` while no edit has changed it since it was read.
     pub fn rebuild(
         &mut self,
         doc_id: DocumentId,
         asset: &mut or_io::gta5::PtxFxList,
         target: SerialisableTarget,
-        unedited: Option<&Path>,
+        unedited: bool,
     ) {
         let key = SimBuildKey { doc_id, target };
         if !self.pending_rebuild && self.last_built.as_ref() == Some(&key) {
@@ -144,7 +124,7 @@ impl SimSession {
             return;
         };
         if rules_stale {
-            let prepared = unedited.filter(|_| !edited).and_then(take_prepared_rules);
+            let prepared = (self.prepared.remove(&doc_id)).filter(|_| unedited && !edited);
             let rules = prepared.unwrap_or_else(|| or_simulation::manager::rules_from(asset));
             self.manager.asset_snapshot = Some(rules);
             self.rules_of = Some(doc_id);
@@ -166,18 +146,21 @@ impl SimSession {
         self.manager.clock.play();
     }
 
-    /// What the simulation keeps: the rules it runs from, each emitter's particles, the snapshots a seek replays from and the pins.
+    /// What the simulation keeps: the rules it runs from and those the loader copied, each emitter's particles, the snapshots a seek replays from and the pins.
     pub fn held_bytes(&self) -> usize {
         let manager = &self.manager;
-        let rules = (manager.asset_snapshot.as_ref()).map_or(0, |asset| {
-            std::mem::size_of::<PtxFxList>() + asset.heap_bytes()
-        });
+        let rules_bytes =
+            |asset: &Arc<PtxFxList>| std::mem::size_of::<PtxFxList>() + asset.heap_bytes();
+        let rules = (manager.asset_snapshot.as_ref()).map_or(0, rules_bytes);
+        let prepared: usize = self.prepared.values().map(rules_bytes).sum();
         let live: usize = (manager.effect.iter().chain(&manager.spawned_effects))
             .map(effect_bytes)
             .sum();
         let frames: usize = manager.snapshots.iter().map(frame_bytes).sum();
         std::mem::size_of::<PtfxManager>()
             + rules
+            + prepared
+            + hash_table_bytes::<(DocumentId, Arc<PtxFxList>)>(self.prepared.capacity())
             + live
             + vec_bytes(&manager.spawned_effects)
             + vec_bytes(&manager.snapshots)
@@ -230,6 +213,7 @@ impl SimSession {
     }
 
     pub fn forget_doc(&mut self, doc_id: DocumentId) {
+        self.prepared.remove(&doc_id);
         if self
             .last_built
             .as_ref()

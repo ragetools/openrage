@@ -39,12 +39,12 @@ impl AppState {
         self.document(doc).map(|doc| &doc.history)
     }
 
-    /// Undo the latest step of `doc`.
+    /// Undo the latest step of `doc`: the step's label once taken; None when there is none or it was refused.
     pub fn undo_in(&mut self, doc: DocumentId) -> Option<String> {
         self.step(doc, EditDirection::Undo)
     }
 
-    /// Redo the next undone step of `doc`.
+    /// Redo the next undone step of `doc`: the step's label once taken; None when there is none or it was refused.
     pub fn redo_in(&mut self, doc: DocumentId) -> Option<String> {
         self.step(doc, EditDirection::Redo)
     }

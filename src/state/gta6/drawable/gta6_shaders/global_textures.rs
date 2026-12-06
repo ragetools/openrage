@@ -14,6 +14,7 @@ use or_io::gta6::ttpf::Texture;
 use or_renderer::game_shaders::meshlets::Volume;
 
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 
 /// The install's texture archive, whose dictionaries the game holds whatever is drawn.
 const ARCHIVE: &str = "textures.rpf";
@@ -40,11 +41,7 @@ pub(crate) fn under(
     let mut read = drawable.global_textures.lock();
     let key = (root.to_path_buf(), name);
     if let Some(slot) = read.get(&key) {
-        return slot
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone()
-            .ok_or(());
+        return lock(slot).clone().ok_or(());
     }
     let slot = Slot::default();
     read.insert(key, Arc::clone(&slot));
@@ -67,7 +64,7 @@ pub(crate) fn under(
                 archive.display()
             );
         }
-        *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(found.map(Arc::new));
+        *lock(&slot) = Some(found.map(Arc::new));
     });
     Err(())
 }
