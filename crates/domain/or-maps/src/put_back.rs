@@ -139,7 +139,7 @@ pub enum Named {
 /// Why an entity comes back.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Why {
+pub enum ReturnReason {
     /// It was asked for.
     Chosen,
     /// It is the far model of an entity that comes back or is put back, by the base.
@@ -156,7 +156,7 @@ pub struct Returning {
     pub base: EntityRef,
     /// Its index in the map file once every entity of the plan is in.
     pub index: usize,
-    pub why: Why,
+    pub why: ReturnReason,
 }
 
 /// An entity the map file holds that is put back as the base states it.
@@ -340,7 +340,7 @@ struct Draft {
     restored: Option<(Node, usize)>,
     /// Whether that entity keeps the parent it names, which is among the twins of the one the base names.
     keeps_parent: bool,
-    returns: Vec<(Node, Why)>,
+    returns: Vec<(Node, ReturnReason)>,
     orders: BTreeMap<usize, Order>,
 }
 
@@ -861,13 +861,13 @@ impl Pack {
         };
         let chosen: Node = (file, base);
 
-        let mut returns: Vec<(Node, Why)> = Vec::new();
+        let mut returns: Vec<(Node, ReturnReason)> = Vec::new();
         let mut coming: BTreeSet<Node> = BTreeSet::new();
         let mut left: Vec<Node> = Vec::new();
         let mut notes: Vec<String> = Vec::new();
         if now.is_none() {
             coming.insert(chosen);
-            returns.push((chosen, Why::Chosen));
+            returns.push((chosen, ReturnReason::Chosen));
             // Down the tree: what the base places under an entity that comes back, and the map file lacks, comes back.
             let mut next = 0;
             while let Some((node, _)) = returns.get(next).cloned() {
@@ -878,7 +878,7 @@ impl Pack {
                             let under = self.at(node);
                             returns.push((
                                 child,
-                                Why::Under {
+                                ReturnReason::Under {
                                     source: under.source,
                                     index: under.index,
                                 },
@@ -908,7 +908,7 @@ impl Pack {
                     if !coming.insert(parent) {
                         break;
                     }
-                    returns.push((parent, Why::FarModel));
+                    returns.push((parent, ReturnReason::FarModel));
                     under = parent;
                 }
                 Was::Unsure => {

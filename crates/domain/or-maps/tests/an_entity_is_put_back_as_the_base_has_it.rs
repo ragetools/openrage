@@ -23,7 +23,7 @@ use or_maps::operation::{
     apply, apply_all, digest_of, inverses, EntityAddress, Error as Refused, Operation, PoseData,
     Record, Session,
 };
-use or_maps::put_back::{self, Error, Named, PutBack, Why};
+use or_maps::put_back::{self, Error, Named, PutBack, ReturnReason};
 use or_maps::sample::{child_map_file, map_file, types_file, Archetype, Entity};
 use or_maps::{check, inspect, Depth, Maps};
 
@@ -320,7 +320,7 @@ fn names(planned: &PutBack) -> Vec<&'static str> {
 }
 
 /// The entities that come back, each by its source, its index in the base, its index once in, and why.
-fn returns(planned: &PutBack) -> Vec<(&str, usize, usize, Why)> {
+fn returns(planned: &PutBack) -> Vec<(&str, usize, usize, ReturnReason)> {
     (planned.returns.iter())
         .map(|back| {
             (
@@ -414,8 +414,8 @@ fn a_building_deleted_with_its_far_models_comes_back_whole_as_one_list_and_the_r
     assert_eq!(
         returns(&planned),
         [
-            (CITY, TOWER, TOWER, Why::Chosen),
-            (LOD, LOD_TOWER, LOD_TOWER, Why::FarModel),
+            (CITY, TOWER, TOWER, ReturnReason::Chosen),
+            (LOD, LOD_TOWER, LOD_TOWER, ReturnReason::FarModel),
         ]
     );
     assert_eq!(recounted(&planned), [(SLOD, SLOD_BLOCK, 1, 2)]);
@@ -444,9 +444,9 @@ fn a_building_deleted_with_its_far_models_comes_back_whole_as_one_list_and_the_r
     assert_eq!(
         returns(&planned),
         [
-            (CITY, SHED, SHED, Why::Chosen),
-            (LOD, LOD_SHED, LOD_SHED, Why::FarModel),
-            (SLOD, SLOD_FAR, SLOD_FAR, Why::FarModel),
+            (CITY, SHED, SHED, ReturnReason::Chosen),
+            (LOD, LOD_SHED, LOD_SHED, ReturnReason::FarModel),
+            (SLOD, SLOD_FAR, SLOD_FAR, ReturnReason::FarModel),
         ]
     );
     assert_eq!(recounted(&planned), []);
@@ -462,8 +462,8 @@ fn a_building_deleted_with_its_far_models_comes_back_whole_as_one_list_and_the_r
     assert_eq!(
         returns(&planned),
         [
-            (CITY, BARN, BARN - 1, Why::Chosen),
-            (LOD, LOD_BARN, LOD_BARN - 1, Why::FarModel),
+            (CITY, BARN, BARN - 1, ReturnReason::Chosen),
+            (LOD, LOD_BARN, LOD_BARN - 1, ReturnReason::FarModel),
         ]
     );
     assert_eq!(link_findings(&folder), Vec::<&str>::new());
@@ -509,7 +509,7 @@ fn a_link_a_removal_alone_left_on_another_entity_is_put_back_with_the_entity_tha
     assert!(planned.restored.is_some());
     assert_eq!(
         returns(&planned),
-        [(LOD, LOD_SHED, LOD_SHED, Why::FarModel)]
+        [(LOD, LOD_SHED, LOD_SHED, ReturnReason::FarModel)]
     );
     assert_eq!(
         recounted(&planned),
@@ -742,7 +742,7 @@ fn a_map_file_emptied_gets_its_entities_back_one_at_a_time() {
     // ⚠ A map file with no entity states no class of one, so where no schema snapshot is staged it takes no record: the plan is
     // then the XML of the file its base saves with the entity in, and is an insertion where a snapshot is.
     let planned = put_back(&folder, &base(QUAY, 1));
-    assert_eq!(returns(&planned), [(QUAY, 1, 0, Why::Chosen)]);
+    assert_eq!(returns(&planned), [(QUAY, 1, 0, ReturnReason::Chosen)]);
     assert!(
         matches!(
             names(&planned).as_slice(),
@@ -756,7 +756,7 @@ fn a_map_file_emptied_gets_its_entities_back_one_at_a_time() {
     assert_eq!(held.entities[0].guid, 2);
 
     let planned = put_back(&folder, &base(QUAY, 0));
-    assert_eq!(returns(&planned), [(QUAY, 0, 0, Why::Chosen)]);
+    assert_eq!(returns(&planned), [(QUAY, 0, 0, ReturnReason::Chosen)]);
     assert_eq!(changed(&folder, &[QUAY]), Vec::<String>::new());
     assert_eq!(differing(&made, &files(&folder)), Vec::<String>::new());
 }
@@ -880,9 +880,9 @@ fn a_chain_inside_one_file_comes_back_in_the_order_of_the_base_with_each_count_o
     assert_eq!(
         returns(&planned),
         [
-            (YARD, 0, 0, Why::Chosen),
-            (YARD, 3, 2, Why::FarModel),
-            (YARD, 4, 3, Why::FarModel),
+            (YARD, 0, 0, ReturnReason::Chosen),
+            (YARD, 3, 2, ReturnReason::FarModel),
+            (YARD, 4, 3, ReturnReason::FarModel),
         ]
     );
     let held = map_of(&folder, YARD);
@@ -898,7 +898,10 @@ fn a_chain_inside_one_file_comes_back_in_the_order_of_the_base_with_each_count_o
     let planned = put_back(&folder, &base(YARD, 2));
     assert_eq!(
         returns(&planned),
-        [(YARD, 2, 2, Why::Chosen), (YARD, 5, 5, Why::FarModel)]
+        [
+            (YARD, 2, 2, ReturnReason::Chosen),
+            (YARD, 5, 5, ReturnReason::FarModel)
+        ]
     );
     assert_eq!(recounted(&planned), [(YARD, 4, 1, 2)]);
     assert_eq!(names(&planned), ["insert_entities"]);
@@ -1017,7 +1020,7 @@ fn what_the_base_places_under_an_entity_that_comes_back_is_left_where_it_cannot_
     assert_eq!((found.ambiguous.len(), found.deleted.len()), (1, 0));
 
     let planned = put_back(&folder, &base(GROVE_LOD, 0));
-    assert_eq!(returns(&planned), [(GROVE_LOD, 0, 0, Why::Chosen)]);
+    assert_eq!(returns(&planned), [(GROVE_LOD, 0, 0, ReturnReason::Chosen)]);
     let left: Vec<(&str, usize, u32)> = (planned.left.iter())
         .map(|left| (left.source.as_str(), left.base.index, left.base.guid))
         .collect();
@@ -1247,7 +1250,10 @@ fn a_file_that_states_the_name_of_another_map_is_no_part_of_it_and_an_entity_com
     let planned = put_back(&folder, &base(QUAY, 0));
     assert_eq!(
         returns(&planned),
-        [(QUAY, 0, 0, Why::Chosen), (quay_lod, 0, 0, Why::FarModel)]
+        [
+            (QUAY, 0, 0, ReturnReason::Chosen),
+            (quay_lod, 0, 0, ReturnReason::FarModel)
+        ]
     );
     assert_eq!(differing(&made, &files(&folder)), Vec::<String>::new());
 }
