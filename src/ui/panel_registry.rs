@@ -4,7 +4,7 @@ use std::sync::{OnceLock, RwLock};
 use crate::render::RenderBridge;
 use crate::state::AppState;
 
-pub type PanelId = &'static str;
+use crate::state::panel_ids::PanelId;
 
 pub struct PanelContext<'a> {
     pub state: &'a mut AppState,

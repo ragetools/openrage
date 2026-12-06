@@ -1,5 +1,6 @@
+use crate::state::panel_ids::PanelId;
 use crate::state::AppState;
-use crate::ui::panel_registry::{Panel, PanelContext, PanelId, PanelRegistry};
+use crate::ui::panel_registry::{Panel, PanelContext, PanelRegistry};
 use crate::ui::panels;
 use crate::ui::Workspace;
 

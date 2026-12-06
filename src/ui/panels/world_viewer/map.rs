@@ -7,7 +7,7 @@ use glam::{Vec2, Vec3};
 use or_world_gta6::index::{Enabled, WorldIndex};
 
 use super::places::Place;
-use crate::state::gta6_world::worldview::Viewer;
+use crate::state::gta6::world::gta6_world::worldview::Viewer;
 use crate::ui::accessible_name::named;
 use crate::ui::theme;
 
@@ -456,7 +456,7 @@ pub(crate) fn place_words(
 ) -> String {
     let camera = &viewer.camera;
     let point = camera.position.truncate();
-    let vocabulary = crate::state::gta6_names::vocabulary(install);
+    let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(install);
     let named_with = Arc::as_ptr(&vocabulary) as usize;
     // ⚠ The name is a pass over every map at rest: it is looked for again only once the camera moved or the vocabulary changed.
     let fresh =

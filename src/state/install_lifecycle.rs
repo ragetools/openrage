@@ -4,7 +4,7 @@ use or_io::container::rpf::Rdr2CryptoProvider;
 
 impl AppState {
     pub fn set_active_game(&mut self, game: Game, install_root: PathBuf) {
-        if let Some(why) = super::gta_vi::refused_install(game, &install_root) {
+        if let Some(why) = super::gta6::install::gta_vi::refused_install(game, &install_root) {
             self.show_error_toast(why);
             return;
         }
@@ -81,7 +81,7 @@ impl AppState {
         file: Option<PathBuf>,
     ) {
         // ⚠ Before the close request, which would close the install that is open for nothing.
-        if let Some(why) = super::gta_vi::refused_install(game, &install_root) {
+        if let Some(why) = super::gta6::install::gta_vi::refused_install(game, &install_root) {
             self.show_error_toast(why);
             return;
         }
@@ -173,8 +173,8 @@ impl AppState {
             }
         }
         let refused = (install_root.as_deref())
-            .filter(|root| !super::gta_vi::holds_unsupported(game, root))
-            .and_then(|root| super::gta_vi::refused_install(game, root));
+            .filter(|root| !super::gta6::install::gta_vi::holds_unsupported(game, root))
+            .and_then(|root| super::gta6::install::gta_vi::refused_install(game, root));
         if let Some(why) = refused {
             self.show_error_toast(why);
             return;

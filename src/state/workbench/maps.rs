@@ -184,19 +184,19 @@ impl Default for PlanView {
 #[derive(Default)]
 pub struct Gta6MapState {
     /// The scanned GTA VI map body the active document is, which the screen shows read-only in place of a set.
-    pub scanned: Option<crate::state::gta6_map::ScannedMap>,
+    pub scanned: Option<crate::state::gta6::world::gta6_map::ScannedMap>,
     /// Whether the scanned map's models are drawn in place round the entity selected, and those read.
-    pub in_place: crate::state::gta6_map::links::InPlace,
+    pub in_place: crate::state::gta6::world::gta6_map::links::InPlace,
     /// The scanned map body another screen asked to be shown, and the place in it to select once it is.
     pub wanted: Option<(PathBuf, usize)>,
     /// The GTA VI map document the World screen last changed, by its path: the one its Undo and Redo step.
     pub world_document: Option<PathBuf>,
     /// The removal of a GTA VI entity the World screen started, while the maps it renumbers are read.
-    pub(crate) world_removal: Option<crate::state::gta6_map::WorldRemoval>,
+    pub(crate) world_removal: Option<crate::state::gta6::world::gta6_map::WorldRemoval>,
     /// The steps a removal of the World screen made as one, each by its document and its step there: one stepped back or forth takes the others with it.
     pub world_groups: Vec<Vec<(crate::state::DocumentId, u64)>>,
     /// Whether the GTA VI map document the World screen last changed still fits its place in its archive.
-    pub(crate) world_fits: crate::state::WorldFits,
+    pub(crate) world_fits: crate::state::gta6::world::gta6_world_fits::WorldFits,
 }
 
 /// The Map workspace's own state, reset with the project.
@@ -475,10 +475,7 @@ impl AppState {
     }
 
     /// Step the camera of the Map workspace by what the pointer did, and place it on the set when it is asked to.
-    pub(crate) fn step_map_camera(
-        &mut self,
-        inputs: crate::render::viewport::CameraInputs,
-    ) -> &OrbitCamera {
+    pub(crate) fn step_map_camera(&mut self, inputs: crate::state::CameraInputs) -> &OrbitCamera {
         let frame_inputs = inputs.frame_active || inputs.frame_selection;
         let bounds = self.shown_scene().and_then(|s| s.bounds);
         let selected = self.selected_placed().map(|p| p.obb.position);

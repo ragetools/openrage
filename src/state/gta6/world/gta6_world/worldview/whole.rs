@@ -25,14 +25,15 @@ use or_world_gta6::index::MapRow;
 use super::pick::{cube, pixel_of, ASPECT};
 use super::stream::World;
 use super::Viewer;
-use crate::state::gta6_map::opened_map;
+use crate::state::gta6::world::gta6_map::opened_map;
+use crate::state::gta6::world::gta6_world_fits::Fit;
 use crate::state::prefs::Game;
-use crate::state::rpf9_scan::{body_path, View as BodyView};
-use crate::state::rpf_archive_open::tree_verbs::tests::{archive_of, synthetic_keys};
+use crate::state::rpf::rpf9_scan::{body_path, View as BodyView};
+use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{archive_of, synthetic_keys};
 use crate::state::world_session::gta6::Gta6Session;
 use crate::state::world_session::{ray_through, Picking, WorldKey};
 use crate::state::Workspace;
-use crate::state::{AppState, DocPayload, ToastType, WorldFit};
+use crate::state::{AppState, DocPayload, ToastType};
 
 /// The map the parent of the first entity of [`MAP`] lies in.
 const PARENT: u32 = 0x3333_0001;
@@ -73,7 +74,8 @@ struct Fixture {
 
 /// The sections of the body a document path names, as its archive holds them.
 fn stored(path: &Path) -> Rpf9Sections {
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(path).expect("a body's path");
+    let (archive, offset) =
+        crate::state::rpf::rpf9_scan::scanned_body(path).expect("a body's path");
     let file = std::fs::File::open(archive).expect("the archive");
     let (find, bytes) = read_rpf9_body(&file, offset, u64::MAX).expect("the body reads");
     Rpf9Sections::of(&find, &bytes).expect("a resource")
@@ -283,11 +285,11 @@ fn errors(state: &AppState) -> Vec<String> {
 }
 
 /// Wait for the plan of the save of the map last changed, and what it came to.
-fn fit(state: &mut AppState) -> WorldFit {
+fn fit(state: &mut AppState) -> Fit {
     let limit = Instant::now() + Duration::from_secs(25);
     loop {
         match state.world_fit() {
-            Some(WorldFit::Asked) | None => {}
+            Some(Fit::Asked) | None => {}
             Some(fit) => return fit,
         }
         assert!(Instant::now() < limit, "the plan of the save did not end");
@@ -371,7 +373,7 @@ fn an_entity_taken_out_from_the_world_screen_renumbers_each_map_that_names_its_m
         },
     );
     // Said when it is made: the body shrank, so only a rebuilt archive holds it.
-    let WorldFit::Rebuilt(why) = fit(&mut state) else {
+    let Fit::Rebuilt(why) = fit(&mut state) else {
         panic!("a map that lost an entity fits its place");
     };
     assert!(!why.is_empty());
@@ -398,7 +400,7 @@ fn an_entity_taken_out_from_the_world_screen_renumbers_each_map_that_names_its_m
         drawn_at(&world, MAP, 0) == Some(at(1)) && drawn_at(&world, MAP, 2) == Some(at(3))
     });
     // Nothing is left to save, so nothing is said of a fit.
-    assert_eq!(fit(&mut state), WorldFit::Unedited);
+    assert_eq!(fit(&mut state), Fit::Unedited);
 
     // One Redo takes it out of all three again; an Undo asked of the child's document alone takes the others with it.
     assert_eq!(state.redo(), removed);
@@ -427,7 +429,7 @@ fn an_entity_taken_out_from_the_world_screen_renumbers_each_map_that_names_its_m
     state.move_world_selection(up);
     assert_eq!(errors(&state), Vec::<String>::new());
     assert_eq!(held(&state, &map).entities.len(), 4);
-    assert_eq!(fit(&mut state), WorldFit::Patched);
+    assert_eq!(fit(&mut state), Fit::Patched);
     until(
         &mut state,
         &world,
@@ -738,7 +740,7 @@ fn a_changed_map_whose_save_cannot_be_planned_says_so_and_not_that_nothing_is_to
     };
     state.move_world_selection(Vec3::from(at(1)) + Vec3::Z);
     assert_eq!(errors(&state), Vec::<String>::new());
-    assert_eq!(fit(&mut state), WorldFit::Patched);
+    assert_eq!(fit(&mut state), Fit::Patched);
     // The tree gains what no entity record is, as an edit of another screen could leave it: no body is written of it.
     let doc = state.meta_document_at(&map).expect("the map's document");
     let Some(DocPayload::Meta(meta)) = state.document_mut(doc).map(|d| &mut d.payload) else {
@@ -751,7 +753,7 @@ fn a_changed_map_whose_save_cannot_be_planned_says_so_and_not_that_nothing_is_to
     items.push(Value::Bool(true));
     state.world_fit_is_asked(&map);
     let known = fit(&mut state);
-    assert!(matches!(known, WorldFit::Unknown(_)), "{known:?}");
+    assert!(matches!(known, Fit::Unknown(_)), "{known:?}");
 }
 
 #[test]

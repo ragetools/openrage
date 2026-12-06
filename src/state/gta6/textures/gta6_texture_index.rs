@@ -12,8 +12,8 @@ use or_io::container::rpf::{seal_rpf9_scan, unseal_rpf9_scan};
 use or_io::gta6::hash::name_hash64;
 use or_io::gta6::TexturePack;
 
-use crate::state::gta6_texture_naming::{NamingEnded, TextureNaming};
-use crate::state::rpf9_kept::word;
+use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::rpf::rpf9_kept::word;
 use crate::state::{AppState, DocPayload, Document, DocumentId, DocumentKind};
 
 /// The version of what this file keeps of an index: a change to it takes another.
@@ -206,7 +206,8 @@ pub(in crate::state) struct PackIndex {
     /// Set where documents come and go by the thousand over one folder: the index outlives each.
     kept_across_documents: bool,
     /// The dictionaries the open archives' scans found, by their textures' keys.
-    pub(in crate::state) dictionaries: crate::state::gta6_dictionary_index::DictionaryIndex,
+    pub(in crate::state) dictionaries:
+        crate::state::gta6::textures::gta6_dictionary_index::DictionaryIndex,
 }
 
 impl PackIndex {
@@ -442,8 +443,11 @@ fn unheld_material_keys(
         return Vec::new();
     };
     // A dictionary's drawable is picked only by a selection, so every one of them is walked.
-    let drawables = (crate::state::gta6_resource::drawable_of(resource, None).into_iter())
-        .chain(crate::state::gta6_resource::dictionary_drawables(resource).map(|(_, d)| d));
+    let drawables = (crate::state::gta6::bodies::gta6_resource::drawable_of(resource, None)
+        .into_iter())
+    .chain(
+        crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource).map(|(_, d)| d),
+    );
     let held = |key: u64| {
         let name = format!("hash_{key:016X}");
         (state.documents.iter())
@@ -452,15 +456,16 @@ fn unheld_material_keys(
     // The parts a run draws beside the drawable bind maps too, and so do the states a ped's
     // parts are worn in.
     let beside = beside.into_iter().flatten();
-    let beside =
-        beside.filter_map(|part| crate::state::gta6_resource::drawable_of(&part.resource, None));
+    let beside = beside.filter_map(|part| {
+        crate::state::gta6::bodies::gta6_resource::drawable_of(&part.resource, None)
+    });
     let shaders = drawables
         .chain(beside)
         .flat_map(|drawable| &drawable.shaders);
     let keys = shaders.flat_map(|s| s.texture_keys.iter().flatten().copied());
-    let keys = keys.chain(crate::state::gta6_shaders::ped_assets::dressed_keys(
-        &state.gta6.drawable,
-    ));
+    let keys = keys.chain(
+        crate::state::gta6::drawable::gta6_shaders::ped_assets::dressed_keys(&state.gta6.drawable),
+    );
     keys.filter(|key| !held(*key)).collect()
 }
 
@@ -561,10 +566,11 @@ impl AppState {
                 .collect(),
             false => Vec::new(),
         };
-        missing.extend(crate::state::gta6_shaders::layer_index::tile_keys(
-            self, beside,
-        ));
-        missing.extend(crate::state::gta6_shaders::terrain_tile::texture_keys(self));
+        missing.extend(
+            crate::state::gta6::drawable::gta6_shaders::layer_index::tile_keys(self, beside),
+        );
+        missing
+            .extend(crate::state::gta6::drawable::gta6_shaders::terrain_tile::texture_keys(self));
         missing.extend(unheld_material_keys(self, doc, beside));
         if missing.is_empty() || !matches!(doc.payload, DocPayload::Gta6Drawable(_)) {
             return;
@@ -725,7 +731,7 @@ mod tests {
     use or_io::gta6::headerless::{Drawable, Geometry, Model, Palette, Resource, Shader, Vertices};
 
     use super::*;
-    use crate::state::gta6_resource::texture_name;
+    use crate::state::gta6::bodies::gta6_resource::texture_name;
 
     #[test]
     fn a_key_the_pack_index_states_as_srgb_is_the_base_colour_before_its_pack_opens() {

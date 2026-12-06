@@ -8,8 +8,8 @@ use or_io::gta6::anim::{AnimEdit, AnimResource};
 
 use super::super::timeline::Playing;
 use super::{choice, keys, picker, Model, PlayState};
-use crate::state::gta6_anim_keys::{frame_at, pose_edits};
-use crate::state::gta6_anim_play::PoseLayer;
+use crate::state::gta6::anim::gta6_anim_keys::{frame_at, pose_edits};
+use crate::state::gta6::anim::gta6_anim_play::PoseLayer;
 use crate::state::{AppState, DocumentId};
 use crate::ui::theme;
 

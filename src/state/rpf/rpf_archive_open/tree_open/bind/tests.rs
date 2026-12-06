@@ -16,12 +16,12 @@ use or_io::gta6::hash::name_hash64;
 
 use super::super::{leave, name, row_of};
 use crate::state::document::{DocumentId, RpfNodeId};
-use crate::state::rpf9_scan::{body_path, View};
-use crate::state::rpf_archive_open::tree_verbs::tests::{synthetic_keys, table_form_pso};
-use crate::state::rpf_archive_open::tree_verbs::{
+use crate::state::rpf::rpf9_scan::{body_path, View};
+use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{synthetic_keys, table_form_pso};
+use crate::state::rpf::rpf_archive_open::tree_verbs::{
     chains, plan_save, write_planned, Planned, Replaced, Saved, Writes,
 };
-use crate::state::rpf_session::RpfDocument;
+use crate::state::rpf::rpf_session::RpfDocument;
 use crate::state::{AppState, DocPayload, Document, RpfNodeBacking, ToastType};
 
 const KEY_ID: u32 = 0xDEAD_BEEF;
@@ -37,7 +37,7 @@ fn notes() -> Vec<u8> {
     text
 }
 
-use crate::state::rpf_archive_open::gta6_session::{self, Reading};
+use crate::state::rpf::rpf_archive_open::gta6_session::{self, Reading};
 
 /// Archives opened through [`showing`] while this is held are read with `keys` and the given names.
 fn reading(keys: Arc<GtaViKeys>, named: &[&str]) -> Reading {
@@ -85,7 +85,7 @@ fn showing(path: &Path) -> AppState {
     state
 }
 
-fn session(state: &AppState) -> &crate::state::rpf_session::RpfEditSession {
+fn session(state: &AppState) -> &crate::state::rpf::rpf_session::RpfEditSession {
     match state.document(DOC).map(|d| &d.payload) {
         Some(DocPayload::Rpf(rpf)) => &rpf.session,
         _ => panic!("the tree is open"),
@@ -252,7 +252,8 @@ fn a_text_row_of_the_build_saved_from_its_document_reads_back_from_a_patched_cop
     const OPENS: usize = 48;
     let build = (std::env::var_os(BUILD_ENV).map(PathBuf::from)).filter(|p| p.is_dir());
     let rpf9 = crate::state::rpf::Rpf9Session::default();
-    let keys = (build.as_ref()).and_then(|_| crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok());
+    let keys =
+        (build.as_ref()).and_then(|_| crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok());
     let (Some(build), Some(keys)) = (build, keys) else {
         or_test_support::skip_install(WHAT, format_args!("set OPENRAGE_GTA6_KEYS and {BUILD_ENV}"));
         return;
@@ -322,7 +323,7 @@ fn a_text_row_of_the_build_saved_from_its_document_reads_back_from_a_patched_cop
             };
             let text = match state.document(doc).map(|d| (&d.payload, d.path.as_deref())) {
                 Some((DocPayload::Text(text), Some(path)))
-                    if crate::state::rpf9_scan::opened_as_text(&state.gta6.rpf9, path) =>
+                    if crate::state::rpf::rpf9_scan::opened_as_text(&state.gta6.rpf9, path) =>
                 {
                     text.text.to_string()
                 }

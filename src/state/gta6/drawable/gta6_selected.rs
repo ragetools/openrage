@@ -4,7 +4,7 @@
 use glam::{Mat4, Vec4};
 use or_io::gta6::headerless::{Drawable, Geometry, Model, Palette, Skeleton};
 
-use crate::state::gta6_resource::drawable_of;
+use crate::state::gta6::bodies::gta6_resource::drawable_of;
 use crate::state::selection::{DictPart, SelectionKey};
 use crate::state::{DocPayload, Document};
 
@@ -38,7 +38,8 @@ pub(crate) fn bone_of(selection: SelectionKey) -> Option<usize> {
 
 /// What the status bar says of the part `selection` names in the drawable named `name`.
 pub(crate) fn summary(name: &str, selection: SelectionKey) -> Option<String> {
-    let entry_bone = crate::state::gta6_entry_skeletons::entry_bone_of(selection).map(|(_, b)| b);
+    let entry_bone =
+        crate::state::gta6::anim::gta6_entry_skeletons::entry_bone_of(selection).map(|(_, b)| b);
     if let Some(bone) = bone_of(selection).or(entry_bone) {
         return Some(tr!("{name}: bone {bone}", name = name, bone = bone));
     }
@@ -71,11 +72,15 @@ pub(crate) fn selected_rows(
     };
     if let Some(bone) = bone_of(selection) {
         let skeleton =
-            crate::state::rpf9_scan::scanned_skeleton(&gta6.rpf9, doc.path.as_deref()?).ok()?;
+            crate::state::rpf::rpf9_scan::scanned_skeleton(&gta6.rpf9, doc.path.as_deref()?)
+                .ok()?;
         return bone_rows(&skeleton, bone);
     }
-    if let Some((_, bone)) = crate::state::gta6_entry_skeletons::entry_bone_of(selection) {
-        let skeleton = crate::state::gta6_entry_skeletons::shown(gta6, doc, Some(selection))?;
+    if let Some((_, bone)) =
+        crate::state::gta6::anim::gta6_entry_skeletons::entry_bone_of(selection)
+    {
+        let skeleton =
+            crate::state::gta6::anim::gta6_entry_skeletons::shown(gta6, doc, Some(selection))?;
         return bone_rows(&skeleton, bone);
     }
     let part = part_of(selection)?;

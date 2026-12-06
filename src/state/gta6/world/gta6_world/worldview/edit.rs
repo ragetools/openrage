@@ -20,7 +20,7 @@ use super::Viewer;
 use crate::state::document::MetaDocument;
 use crate::state::panel_ids as ids;
 use crate::state::prefs::Game;
-use crate::state::rpf9_scan::{body_path, View};
+use crate::state::rpf::rpf9_scan::{body_path, View};
 use crate::state::workbench::{NoWorldEdit, TypedPose};
 use crate::state::world_session::gta6::Gta6Session;
 use crate::state::world_session::{ray_through, Picking, WorldKey};
@@ -290,7 +290,7 @@ fn what_a_click_selected_is_moved_in_its_maps_document_drawn_where_it_was_moved_
         prop_lists: Vec::new(),
         grass_lists: Vec::new(),
     };
-    crate::state::gta6_map::keep_read(&state.gta6.world, &path, MapBody::Data(read));
+    crate::state::gta6::world::gta6_map::keep_read(&state.gta6.world, &path, MapBody::Data(read));
     let mut meta = MetaDocument::empty();
     let mut read_tree = tree(&records);
     // ⚠ A height scale the tree states to more places than what is drawn holds: a move that wrote the drawn scale back would change it.

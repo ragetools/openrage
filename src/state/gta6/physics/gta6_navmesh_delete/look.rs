@@ -13,7 +13,7 @@ use or_io::gta6::headerless::NavMesh;
 
 #[cfg(test)]
 use super::super::PhysicsSession;
-use crate::state::rpf9_scan::rpf9_table;
+use crate::state::rpf::rpf9_scan::rpf9_table;
 use crate::state::AppState;
 
 /// What the looks through one archive's table found: per cell, whether it may hold a body of it.

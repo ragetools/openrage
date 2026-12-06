@@ -10,7 +10,7 @@ use or_io::meta::binary::hash_index::default_hash_index;
 use or_io::meta::Value;
 
 use super::*;
-use crate::state::gta6_names;
+use crate::state::gta6::install::gta6_names;
 use crate::ui::panels::gta6_reads::{Decoded, OtherRow};
 
 /// What an element's key is shown as: the name `vocabulary` holds for it, else the metadata names'

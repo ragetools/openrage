@@ -1,5 +1,4 @@
 pub mod bound_meshes;
-pub mod debug_channel;
 pub mod dressed;
 pub mod game_scene;
 pub mod gpu_budget;

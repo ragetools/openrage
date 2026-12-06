@@ -11,7 +11,7 @@ use or_title::vfs::{ArchiveDevice, ArchiveEntry, ArchiveEntryKind};
 use crate::state::document::{ArchiveId, DocumentId, RpfNodeId};
 use crate::state::expander::{list_archive, ListedEntry};
 use crate::state::jobs::lock;
-use crate::state::rpf_node::{
+use crate::state::rpf::rpf_node::{
     ArchiveSlot, ArchiveSource, RpfNodeBacking, RpfSessionNode, RpfSessionNodeKind,
 };
 

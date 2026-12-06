@@ -5,7 +5,7 @@ use crate::render::gta6_drawable;
 use crate::render::lines::embedded_bound;
 use crate::render::viewport::bones;
 use crate::render::viewport::pick::levels;
-use crate::state::gta6_resource::{dictionary_drawables, drawable_of};
+use crate::state::gta6::bodies::gta6_resource::{dictionary_drawables, drawable_of};
 use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::accessible_name::named;
 use crate::ui::commands::{self, Action, Command, Target};
@@ -43,7 +43,8 @@ pub(crate) fn draw(ui: &mut egui::Ui, rect: egui::Rect, top: f32, state: &mut Ap
         weapon: (state.active_document())
             .and_then(|doc| doc.path.as_deref())
             .is_some_and(|path| {
-                crate::state::gta6_weapon_parts::of(&state.gta6.drawable, path).is_some()
+                crate::state::gta6::drawable::gta6_weapon_parts::of(&state.gta6.drawable, path)
+                    .is_some()
             }),
         export: gta6_model(state)
             .and_then(|doc| commands::on(state, Action::ExportGltf, Target::Document(doc))),

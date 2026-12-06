@@ -6,13 +6,13 @@ use or_io::gta5::pose_db::PoseMatcherDatabase;
 use or_io::gta5::text::Gxt2;
 use or_io::gta5::File as _;
 
-use super::document::{self, DocPayload, DocumentKind, RpfNodeId};
-use super::gta6_save;
-use super::jobs::lock;
-use super::payload_handlers;
-use super::prefs::RpfOutputMode;
-use super::rpf_node::RpfNodeBacking;
-use super::rpf_session::{RpfDocument, RpfEditSession};
+use crate::state::document::{self, DocPayload, DocumentKind, RpfNodeId};
+use crate::state::gta6::bodies::gta6_save;
+use crate::state::jobs::lock;
+use crate::state::payload_handlers;
+use crate::state::prefs::RpfOutputMode;
+use crate::state::rpf::rpf_node::RpfNodeBacking;
+use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
 
 /// The message the four enumerating matches in this file end with.
 ///
@@ -144,7 +144,7 @@ const NO_BLANK_NAME_TABLE: &str = tr_key!(
     "a .nametable names what its .dat holds; OpenRage opens one and does not author an empty one"
 );
 
-pub(super) fn resource_image_for(
+pub(in crate::state) fn resource_image_for(
     kind: DocumentKind,
     data: &[u8],
 ) -> Option<Arc<document::ResourceImage>> {
@@ -173,7 +173,7 @@ pub(super) fn resource_image_for(
 }
 
 /// The built-in description of a document's declared format at the target its RSC7 version names, and that target's root type.
-pub fn described_root(doc: &super::Document) -> Option<(Arc<or_io::desc::Pack>, String)> {
+pub fn described_root(doc: &crate::state::Document) -> Option<(Arc<or_io::desc::Pack>, String)> {
     // ⚠ The format first: a kind with none (a folder, a game root) never has an image to ask for.
     let format = or_io::gta5::formats::format(doc.kind().extension())?;
     let Some(image) = doc.resource.as_ref() else {
@@ -184,7 +184,7 @@ pub fn described_root(doc: &super::Document) -> Option<(Arc<or_io::desc::Pack>, 
 }
 
 /// [`described_root`] for `format` and an image no document holds.
-pub(super) fn described_for(
+pub(in crate::state) fn described_for(
     format: &or_io::gta5::formats::Format,
     image: &document::ResourceImage,
 ) -> Option<(Arc<or_io::desc::Pack>, String)> {
@@ -201,15 +201,15 @@ pub(super) fn described_for(
     }
 }
 
-pub(super) fn parse_payload_from_path(
-    gta6: &super::gta6::session::Gta6Session,
+pub(in crate::state) fn parse_payload_from_path(
+    gta6: &crate::state::gta6::session::Gta6Session,
     path: &std::path::Path,
     kind: DocumentKind,
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
 ) -> std::result::Result<(DocPayload, Option<Arc<document::ResourceImage>>), String> {
-    if let Some((archive, offset)) = super::rpf9_scan::scanned_body(path) {
+    if let Some((archive, offset)) = crate::state::rpf::rpf9_scan::scanned_body(path) {
         return Ok((
-            super::rpf9_scan::read_body(gta6, path, archive, offset)?,
+            crate::state::rpf::rpf9_scan::read_body(gta6, path, archive, offset)?,
             None,
         ));
     }
@@ -220,18 +220,18 @@ pub(super) fn parse_payload_from_path(
     // ⚠ Before the whole read: a GTA VI archive can be tens of gigabytes, and is scanned instead, as is the tab of one read again.
     if matches!(kind, DocumentKind::Rpf | DocumentKind::Rpf9) {
         // Where a key opens its table it is the tree every archive opens as, and no scan runs.
-        if let Some(tree) = super::rpf_archive_open::gta6_tree(&gta6.rpf9, path) {
+        if let Some(tree) = crate::state::rpf::rpf_archive_open::gta6_tree(&gta6.rpf9, path) {
             return Ok((tree, None));
         }
         // Else its scan lists it, and a toast says why.
-        super::rpf9_scan::rpf9_table::offer(&gta6.rpf9, path);
-        if let Some(scan) = super::rpf9_scan::Rpf9ScanDocument::open(path)? {
+        crate::state::rpf::rpf9_scan::rpf9_table::offer(&gta6.rpf9, path);
+        if let Some(scan) = crate::state::rpf::rpf9_scan::Rpf9ScanDocument::open(path)? {
             return Ok((DocPayload::Rpf9(Arc::new(scan)), None));
         }
     }
     // ⚠ Never read whole: a pack can be gigabytes, and a texture is read only when it is shown.
     if matches!(kind, DocumentKind::Ttpf) {
-        let ttpf = super::ttpf_document::TtpfDocument::open_with(
+        let ttpf = crate::state::ttpf_document::TtpfDocument::open_with(
             path,
             gta6.ttpf.clone(),
             gta6.install.clone(),
@@ -245,7 +245,9 @@ pub(super) fn parse_payload_from_path(
 }
 
 /// The target an RSC7 file's version names for the format its extension names, and the version.
-pub(super) fn read_file_generation(path: &std::path::Path) -> Option<(or_io::Generation, u32)> {
+pub(in crate::state) fn read_file_generation(
+    path: &std::path::Path,
+) -> Option<(or_io::Generation, u32)> {
     use std::io::Read;
 
     let mut header = [0u8; 16];
@@ -266,7 +268,7 @@ fn rsc7_version(data: &[u8]) -> Option<u32> {
     Rsc7::peek(data).ok().map(|seal| seal.version())
 }
 
-pub(super) fn parse_payload(
+pub(in crate::state) fn parse_payload(
     path: &std::path::Path,
     kind: DocumentKind,
     data: &[u8],
@@ -275,8 +277,8 @@ pub(super) fn parse_payload(
     parse_payload_with(&Default::default(), path, kind, data, crypto)
 }
 
-pub(super) fn parse_payload_with(
-    gta6: &super::gta6::session::Gta6Session,
+pub(in crate::state) fn parse_payload_with(
+    gta6: &crate::state::gta6::session::Gta6Session,
     path: &std::path::Path,
     kind: DocumentKind,
     data: &[u8],
@@ -376,7 +378,7 @@ pub(super) fn parse_payload_with(
                     .file_stem()
                     .and_then(|s| s.to_str())
                     .unwrap_or("texture");
-                super::dds_document::open(name, &dds)
+                crate::state::document::dds::open(name, &dds)
             })
             .map(DocPayload::Dds)
             .map_err(|e| format!("Parse error: {e}")),
@@ -412,18 +414,21 @@ pub(super) fn parse_payload_with(
 
 /// The GTA VI save `data` start as and read as, under whatever name they came: a save has no
 /// extension of its own, and one that does not read is left to the reader its name picks.
-fn sniffed_save(bodies: &super::gta6::bodies::BodiesSession, data: &[u8]) -> Option<DocPayload> {
+fn sniffed_save(
+    bodies: &crate::state::gta6::bodies::BodiesSession,
+    data: &[u8],
+) -> Option<DocPayload> {
     (gta6_save::is_save(data).then(|| gta6_save::open(bodies, data).ok())).flatten()
 }
 
 /// The text `bytes` decode to, or their hex view under the reason they are not text.
 /// Bytes a text extension names: a metadata document where they read as one, else text or bytes.
-pub(super) fn text_payload(path: &std::path::Path, data: Vec<u8>) -> DocPayload {
+pub(in crate::state) fn text_payload(path: &std::path::Path, data: Vec<u8>) -> DocPayload {
     text_payload_with(&Default::default(), path, data)
 }
 
-pub(super) fn text_payload_with(
-    gta6: &super::gta6::session::Gta6Session,
+pub(in crate::state) fn text_payload_with(
+    gta6: &crate::state::gta6::session::Gta6Session,
     path: &std::path::Path,
     data: Vec<u8>,
 ) -> DocPayload {
@@ -448,7 +453,7 @@ fn text_or_hex(path: &std::path::Path, bytes: Vec<u8>) -> DocPayload {
 }
 
 /// Whether bytes no extension names are text: a UTF-16 byte order mark, or UTF-8 with no NUL in the first 8 KiB.
-pub(super) fn is_text(bytes: &[u8]) -> bool {
+pub(in crate::state) fn is_text(bytes: &[u8]) -> bool {
     if bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]) {
         return true;
     }
@@ -457,7 +462,7 @@ pub(super) fn is_text(bytes: &[u8]) -> bool {
 }
 
 /// The banner over a file whose name no reader claims.
-pub(super) fn no_reader(path: &std::path::Path) -> String {
+pub(in crate::state) fn no_reader(path: &std::path::Path) -> String {
     let name = path
         .file_name()
         .unwrap_or(path.as_os_str())
@@ -465,7 +470,7 @@ pub(super) fn no_reader(path: &std::path::Path) -> String {
     format!("OpenRage has no reader for {name}, so it opens as its bytes")
 }
 
-pub(super) fn serialize_payload(
+pub(in crate::state) fn serialize_payload(
     payload: &DocPayload,
     rpf_mode: RpfOutputMode,
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
@@ -492,14 +497,16 @@ pub(super) fn serialize_payload(
         DocPayload::NameTable(text) => document::name_table_bytes(text),
         DocPayload::Gfx(movie) => movie.to_bytes().map_err(|e| e.to_string()),
         DocPayload::MoveNetwork(network) => network.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::Dds(texture) => super::dds_document::save(texture),
-        DocPayload::Rpf(v) => match super::rpf_archive_open::tree_verbs::refused_tree(&v.session) {
-            Some(why) => Err(why),
-            None => serialize_archive_records(v.session.file_records()?, rpf_mode, crypto),
-        },
+        DocPayload::Dds(texture) => crate::state::document::dds::save(texture),
+        DocPayload::Rpf(v) => {
+            match crate::state::rpf::rpf_archive_open::tree_verbs::refused_tree(&v.session) {
+                Some(why) => Err(why),
+                None => serialize_archive_records(v.session.file_records()?, rpf_mode, crypto),
+            }
+        }
         DocPayload::Text(t) => Ok(t.encode()),
-        DocPayload::Meta(m) => super::gta6_meta_save::meta_bytes(m, || {
-            super::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
+        DocPayload::Meta(m) => crate::state::gta6::bodies::gta6_meta_save::meta_bytes(m, || {
+            crate::state::rpf::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
         })
         .map_err(|e| format!("meta serialize: {e}")),
         DocPayload::Hex(_) => Err(crate::i18n::tr(READ_ONLY_HEX).to_string()),
@@ -527,12 +534,12 @@ pub(super) fn serialize_payload(
 ///
 /// ⚠ An archive is left out: rebuilding one re-encrypts it in the output mode
 /// the settings name, which is a choice about the archive and not a fix to it.
-pub(super) fn has_canonical_form(name: &str) -> bool {
+pub(in crate::state) fn has_canonical_form(name: &str) -> bool {
     DocumentKind::from_path(std::path::Path::new(name)).is_some_and(|k| k != DocumentKind::Rpf)
 }
 
 /// [`serialize_payload`], rewriting a count a resource states against its run as `repair` allows, and each count it rewrote.
-pub(super) fn serialize_payload_repairing(
+pub(in crate::state) fn serialize_payload_repairing(
     payload: &DocPayload,
     rpf_mode: RpfOutputMode,
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
@@ -545,12 +552,15 @@ pub(super) fn serialize_payload_repairing(
 }
 
 /// The bytes saving `data`, opened as `name` and left unedited, writes; `None` where nothing reads and writes it.
-pub(super) fn canonical_form(name: &str, data: &[u8]) -> Option<Vec<u8>> {
+pub(in crate::state) fn canonical_form(name: &str, data: &[u8]) -> Option<Vec<u8>> {
     canonical_form_repairing(name, data).map(|(bytes, _)| bytes)
 }
 
 /// [`canonical_form`] with OpenRage's fixes applied, which repairs a count only losslessly, and each count it rewrote.
-pub(super) fn canonical_form_repairing(name: &str, data: &[u8]) -> Option<(Vec<u8>, Vec<String>)> {
+pub(in crate::state) fn canonical_form_repairing(
+    name: &str,
+    data: &[u8],
+) -> Option<(Vec<u8>, Vec<String>)> {
     if !has_canonical_form(name) {
         return None;
     }
@@ -562,7 +572,7 @@ pub(super) fn canonical_form_repairing(name: &str, data: &[u8]) -> Option<(Vec<u
     serialize_payload_repairing(&payload, RpfOutputMode::Open, crypto, Repair::Lossless).ok()
 }
 
-pub(super) fn serialize_archive_records(
+pub(in crate::state) fn serialize_archive_records(
     records: Vec<(String, Vec<u8>, bool)>,
     rpf_mode: RpfOutputMode,
     crypto: Arc<dyn or_io::container::RpfCryptoProvider>,
@@ -593,7 +603,7 @@ pub(super) fn serialize_archive_records(
 }
 
 /// An archive of `records` under `encryption`, where a path ending in `/` is an empty folder.
-pub(super) fn archive_from_records(
+pub(in crate::state) fn archive_from_records(
     records: Vec<(String, Vec<u8>, bool)>,
     encryption: or_io::container::rpf::RpfEncryption,
     keys: Arc<dyn or_io::container::RpfCryptoProvider>,
@@ -610,7 +620,7 @@ pub(super) fn archive_from_records(
 }
 
 /// A blank payload built from a compiled default.
-pub(super) fn empty_payload_for_kind(kind: DocumentKind) -> Option<DocPayload> {
+pub(in crate::state) fn empty_payload_for_kind(kind: DocumentKind) -> Option<DocPayload> {
     if let Some(resource) = kind.resource_type() {
         if let Some(handler) = payload_handlers::handler_for(resource, or_io::Generation::Gen8) {
             return Some((handler.empty)());
@@ -667,9 +677,9 @@ fn empty_non_resource_payload(kind: DocumentKind) -> Option<DocPayload> {
                 },
                 focused_node: None,
                 tree_kind: match kind {
-                    DocumentKind::GameRoot => super::rpf_session::RpfTreeKind::GameRoot,
-                    DocumentKind::Folder => super::rpf_session::RpfTreeKind::Folder,
-                    _ => super::rpf_session::RpfTreeKind::Archive,
+                    DocumentKind::GameRoot => crate::state::rpf::rpf_session::RpfTreeKind::GameRoot,
+                    DocumentKind::Folder => crate::state::rpf::rpf_session::RpfTreeKind::Folder,
+                    _ => crate::state::rpf::rpf_session::RpfTreeKind::Archive,
                 },
                 entry_documents: std::collections::HashMap::new(),
             })
@@ -689,7 +699,7 @@ fn empty_non_resource_payload(kind: DocumentKind) -> Option<DocPayload> {
 /// copies of "can we author this" drift into an offer whose click refuses.
 /// `nothing_offered_would_refuse_if_clicked` holds the offer and the attempt
 /// to one question.
-pub(super) fn why_not_authorable(kind: DocumentKind) -> Option<String> {
+pub(in crate::state) fn why_not_authorable(kind: DocumentKind) -> Option<String> {
     // ⚠ No handler is a refusal: `None` from this function means *can author*,
     // so a `?` here would offer a registered format nothing implements.
     if let Some(resource) = kind.resource_type() {
@@ -728,7 +738,7 @@ fn authoring_verdict(kind: DocumentKind) -> Option<String> {
     verdict
 }
 
-pub(super) fn empty_file_bytes_for_kind(kind: DocumentKind) -> Result<Vec<u8>, String> {
+pub(in crate::state) fn empty_file_bytes_for_kind(kind: DocumentKind) -> Result<Vec<u8>, String> {
     author_blank(kind)
 }
 
@@ -788,7 +798,7 @@ fn author_blank(kind: DocumentKind) -> Result<Vec<u8>, String> {
     }
 }
 
-pub(super) fn unique_child_name(
+pub(in crate::state) fn unique_child_name(
     session: &RpfEditSession,
     parent: RpfNodeId,
     stem: &str,
@@ -821,7 +831,7 @@ pub(super) fn unique_child_name(
     format!("{stem}.{ext}")
 }
 
-pub(super) fn should_compress_path(path: &str) -> bool {
+pub(in crate::state) fn should_compress_path(path: &str) -> bool {
     let lower = path.to_ascii_lowercase();
     !(lower.ends_with(".bik")
         || lower.ends_with(".awc")
@@ -835,7 +845,10 @@ pub(super) fn should_compress_path(path: &str) -> bool {
 /// before OpenRage touched it. Copying on every save leaves it holding the
 /// previous edit, and the original is gone by the second save. A stale `.bak`
 /// is therefore never refreshed.
-pub(super) fn atomic_write_with_backup(path: &PathBuf, data: &[u8]) -> std::io::Result<()> {
+pub(in crate::state) fn atomic_write_with_backup(
+    path: &PathBuf,
+    data: &[u8],
+) -> std::io::Result<()> {
     let ext = path
         .extension()
         .and_then(|s| s.to_str())

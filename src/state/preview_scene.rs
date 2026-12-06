@@ -88,7 +88,7 @@ pub struct PreviewScene {
     /// ⚠ Read at mesh-build time, so changing it has to invalidate the mesh
     /// cache: the channel's value is packed into the vertex rather than
     /// selected in the shader.
-    pub debug_channel: Option<crate::render::debug_channel::DebugChannel>,
+    pub debug_channel: Option<crate::state::debug_channel::DebugChannel>,
     /// The level of detail the viewport draws, of a drawable that has models at it.
     pub lod: usize,
     /// Whether the viewport draws the bound a drawable embeds.

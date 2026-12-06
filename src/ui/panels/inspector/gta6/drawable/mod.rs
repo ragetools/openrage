@@ -26,7 +26,7 @@ pub(crate) fn draw_gta6_cell(
     doc_id: DocumentId,
     selection: Option<SelectionKey>,
 ) -> bool {
-    use crate::state::gta6_navmesh::{
+    use crate::state::gta6::physics::gta6_navmesh::{
         cell_lines, cell_rows, join_lines, linked_cells, neighbours, polygon_lines, scanned_cell,
     };
     let Some(path) = state.document(doc_id).and_then(|d| d.path.clone()) else {
@@ -107,7 +107,7 @@ pub(crate) fn draw_gta6_drawable(
     doc_id: DocumentId,
     selection: Option<SelectionKey>,
 ) {
-    use crate::state::gta6_resource::{
+    use crate::state::gta6::bodies::gta6_resource::{
         body_lines, dictionary_drawables, drawable_lines_stamp, drawable_of, material_rows,
         Material,
     };
@@ -134,7 +134,9 @@ pub(crate) fn draw_gta6_drawable(
     let row_height = ui.spacing().interact_size.y;
 
     if let or_io::gta6::headerless::Resource::Bound(b) = &*resource {
-        use crate::state::gta6_bound::{bound_rows, child_rows, polygon_rows, selected_child};
+        use crate::state::gta6::physics::gta6_bound::{
+            bound_rows, child_rows, polygon_rows, selected_child,
+        };
         type Rows = std::sync::Arc<(String, Vec<(String, String)>)>;
         let id = egui::Id::new(("gta6_bound_grid", doc_id));
         let stamp = (std::sync::Arc::as_ptr(&resource) as usize, selection);
@@ -244,7 +246,10 @@ pub(crate) fn draw_gta6_drawable(
 /// Each material as GTA V's material inspector lists one: a name, then what it holds; one out of
 /// view takes only its height, since a drawable lists hundreds and laying them all out every frame
 /// cost the frame tens of milliseconds.
-fn draw_materials(ui: &mut egui::Ui, materials: &[crate::state::gta6_resource::Material]) {
+fn draw_materials(
+    ui: &mut egui::Ui,
+    materials: &[crate::state::gta6::bodies::gta6_resource::Material],
+) {
     // A label does not wrap here: its height is its first line's and each further line's, measured
     // as a label lays them out.
     let laid = |text: egui::RichText| {

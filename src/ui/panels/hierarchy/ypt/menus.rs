@@ -90,7 +90,7 @@ pub(super) fn add_menu_for_effect(
 
 /// Whether the list `doc` holds saves in place, so no rule is made in it from nothing.
 pub(super) fn in_place(state: &AppState, doc: DocumentId) -> bool {
-    crate::state::gta6_particles::written_in_place(state, doc)
+    crate::state::gta6::particles::gta6_particles::written_in_place(state, doc)
 }
 
 /// Edit's Delete, for the effect or rule `id` selects.

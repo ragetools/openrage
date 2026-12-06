@@ -8,8 +8,9 @@
 
 use egui_dock::{DockState, SurfaceIndex, TabPath};
 
+use crate::state::panel_ids::PanelId;
 use crate::ui::dock::Tab;
-use crate::ui::panel_registry::{self, PanelId};
+use crate::ui::panel_registry;
 use crate::ui::panels::registry::ids;
 
 /// Where a panel is, if it is anywhere.

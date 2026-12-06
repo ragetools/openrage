@@ -21,13 +21,13 @@ use or_io::container::RpfEntryKind;
 use or_job::{Cancel, Progress, Report, Snapshot, Step};
 use or_title::vfs::ArchiveDevice;
 
+use super::document::io::{canonical_form, canonical_form_repairing, has_canonical_form};
 use super::document::{DocumentId, RpfNodeId};
-use super::document_io::{canonical_form, canonical_form_repairing, has_canonical_form};
 use super::extract_planning::{OpenUnder, Planning};
 use super::jobs::{JobKind, Outcome, RunningJob, Then};
 use super::prefs::ExportFixes;
-use super::rpf_node::RpfNodeBacking;
-use super::rpf_session::RpfEditSession;
+use super::rpf::rpf_node::RpfNodeBacking;
+use super::rpf::rpf_session::RpfEditSession;
 use super::{AppState, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
 
 /// Which extensions an extraction is for.
@@ -77,10 +77,10 @@ enum ExtractSource {
     Edited {
         archive: PathBuf,
         offset: u64,
-        edit: Arc<super::gta6_edit::EditSections>,
+        edit: Arc<super::gta6::drawable::gta6_edit::EditSections>,
     },
     /// Bytes a writer makes on the worker.
-    Written(Arc<super::gta6_other_bodies_save::Write>),
+    Written(Arc<super::gta6::bodies::gta6_other_bodies_save::Write>),
 }
 
 /// One file to write, and where its bytes are.
@@ -117,7 +117,7 @@ impl ExtractItem {
         rel_path: String,
         archive: PathBuf,
         offset: u64,
-        edit: Arc<super::gta6_edit::EditSections>,
+        edit: Arc<super::gta6::drawable::gta6_edit::EditSections>,
     ) -> Self {
         let source = ExtractSource::Edited {
             archive,
@@ -130,7 +130,7 @@ impl ExtractItem {
     /// The bytes `write` makes on the worker, written as `rel_path`.
     pub(super) fn written(
         rel_path: String,
-        write: Arc<super::gta6_other_bodies_save::Write>,
+        write: Arc<super::gta6::bodies::gta6_other_bodies_save::Write>,
     ) -> Self {
         let source = ExtractSource::Written(write);
         Self { rel_path, source }
@@ -160,7 +160,7 @@ impl ExtractItem {
             ExtractSource::Bytes(bytes) => Ok((**bytes).clone()),
             ExtractSource::Disk(path) => std::fs::read(path).map_err(|e| e.to_string()),
             ExtractSource::Scanned(archive, offset, install) => {
-                super::rpf9_scan::extracted_body(install, archive, *offset)
+                super::rpf::rpf9_scan::extracted_body(install, archive, *offset)
             }
             ExtractSource::Sections(sections) => {
                 or_io::container::rpf::write_rpf9_resource(sections).map_err(|e| e.to_string())
@@ -169,13 +169,13 @@ impl ExtractItem {
                 archive,
                 offset,
                 edit,
-            } => super::gta6_edit::written(archive, *offset, &**edit),
+            } => super::gta6::drawable::gta6_edit::written(archive, *offset, &**edit),
             ExtractSource::Written(write) => write(),
             ExtractSource::Archive {
                 device,
                 entry_index,
                 ..
-            } => match super::rpf_archive_open::tree_verbs::loose_body(
+            } => match super::rpf::rpf_archive_open::tree_verbs::loose_body(
                 device.archive(),
                 *entry_index,
                 form,
@@ -541,13 +541,13 @@ pub fn run_extraction(
         if let (ExtractSource::Scanned(archive, offset, install), false) =
             (&item.source, on_clash == OnClash::Save)
         {
-            let copy = super::gta6_first_entry::copied;
+            let copy = super::gta6::install::gta6_first_entry::copied;
             if let Some(step) = copy(install, archive, *offset, &target, &item.rel_path, &cancel) {
                 return step;
             }
         }
         let write = |bytes: &[u8]| match on_clash {
-            OnClash::Save => super::document_io::atomic_write_with_backup(&target, bytes),
+            OnClash::Save => super::document::io::atomic_write_with_backup(&target, bytes),
             _ => std::fs::write(&target, bytes),
         };
         match item.export_bytes(form, fixes) {
@@ -1059,7 +1059,7 @@ impl AppState {
             let physics = self.gta6.physics.clone();
             if let Some(doc) = self.document_mut(doc).filter(|d| d.history.at() == at) {
                 doc.mark_saved();
-                super::gta6_physics_edit::bound_reshape::saved_over(&physics, doc);
+                super::gta6::physics::gta6_physics_edit::bound_reshape::saved_over(&physics, doc);
             }
         }
         // ⚠ Where an extraction's, an Export as…'s, a conversion's and a glTF export's writes all end, so Uses reads the install again once one landed under it.

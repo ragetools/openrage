@@ -16,7 +16,7 @@ use or_io::gta6::texture_names::{name_keys_by, parameter_name};
 use or_job::{Cancel, Progress};
 
 use super::InstallSession;
-use crate::state::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
 use crate::state::jobs::file_name;
 use crate::state::AppState;
 
@@ -330,7 +330,7 @@ impl AppState {
         if install.names.harvesting.swap(true, Ordering::Relaxed) {
             return;
         }
-        let packs = crate::state::gta6_texture_index::pack_keys(root);
+        let packs = crate::state::gta6::textures::gta6_texture_index::pack_keys(root);
         let doing = tr!(
             "Harvesting the names the GTA VI archives under {folder} spell",
             folder = root.display()
@@ -383,7 +383,7 @@ impl AppState {
     pub fn harvest_names_of_the_open_gta6_folder(&mut self) {
         let is_gta_vi = |folder: &PathBuf| {
             let game = or_title::Game::detect_from_root(folder);
-            folder.is_dir() && game.is_some_and(crate::state::gta_vi::read_by_scan)
+            folder.is_dir() && game.is_some_and(crate::state::gta6::install::gta_vi::read_by_scan)
         };
         let tabs = (self.active_document().into_iter()).chain(self.documents.iter());
         let root = tabs.filter_map(|doc| doc.path.clone()).find(is_gta_vi);

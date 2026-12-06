@@ -19,7 +19,7 @@ use or_io::gta6::headerless::{
 
 use crate::state::document::Document;
 use crate::state::edit_history::Change;
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::texture_edit::TextureEdit;
 use crate::state::{AppState, DocPayload, DocumentId};
 
@@ -44,7 +44,7 @@ pub(crate) fn named_word(gta6: &crate::state::gta6::session::Gta6Session, key: u
     let known = crate::state::ttpf_document::known_name(&gta6.ttpf, &gta6.install, key)
         .filter(|name| name_hash64(name.as_bytes()) == key)
         .map(|name| name_hash32(name.as_bytes()));
-    known.or_else(|| crate::state::gta6_key_words::word(&gta6.install, key))
+    known.or_else(|| crate::state::gta6::install::gta6_key_words::word(&gta6.install, key))
 }
 
 /// The drawable `selection` shows of `resource`, by the code a save finds it under: `None` for its
@@ -141,7 +141,7 @@ impl AppState {
             MaterialEdit::Constant { .. } => tr!("Set a material value").to_string(),
             MaterialEdit::TextureKey { key, .. } => tr!(
                 "Bind {name}",
-                name = crate::state::gta6_resource::texture_name(&self.gta6, *key)
+                name = crate::state::gta6::bodies::gta6_resource::texture_name(&self.gta6, *key)
             ),
         };
         let gta6 = self.gta6.clone();
@@ -173,7 +173,7 @@ impl AppState {
 
 /// Whether `doc` is a scanned GTA VI texture dictionary, shown as a Legacy one.
 pub(crate) fn is_scanned_dictionary(doc: &Document) -> bool {
-    doc.read_only == Some(crate::state::rpf9_scan::READ_ONLY_BODY)
+    doc.read_only == Some(crate::state::rpf::rpf9_scan::READ_ONLY_BODY)
         && matches!(
             doc.payload,
             DocPayload::Resource(or_io::Asset::TextureDict(_))
@@ -334,12 +334,12 @@ pub(in crate::state) fn edited_save(
     if !document.history.can_undo() {
         return None;
     }
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(document.path.as_deref()?)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(document.path.as_deref()?)?;
     let edit: Arc<EditSections> = match &document.payload {
         DocPayload::Gta6Drawable(resource) => {
             let drawables = shaders_of(resource);
-            let filters = crate::state::gta6_filter_edit::values_of(resource);
-            let entries = crate::state::gta6_filter_entries::entries_of(resource);
+            let filters = crate::state::gta6::anim::gta6_filter_edit::values_of(resource);
+            let entries = crate::state::gta6::anim::gta6_filter_entries::entries_of(resource);
             let gta6 = gta6.clone();
             Arc::new(move |role, sections| {
                 let role = role.ok_or_else(|| tr!("The body's role is not known.").to_string())?;
@@ -349,16 +349,18 @@ pub(in crate::state) fn edited_save(
                     })
                     .map_err(|e| e.to_string())?;
                 }
-                crate::state::gta6_filter_entries::add_and_remove(sections, &entries, &filters)?;
-                crate::state::gta6_filter_edit::write(sections, &filters)
+                crate::state::gta6::anim::gta6_filter_entries::add_and_remove(
+                    sections, &entries, &filters,
+                )?;
+                crate::state::gta6::anim::gta6_filter_edit::write(sections, &filters)
             })
         }
         DocPayload::Resource(or_io::Asset::TextureDict(dict))
             if is_scanned_dictionary(document) =>
         {
-            let textures = crate::state::gta6_dictionary_write::held(dict);
+            let textures = crate::state::gta6::textures::gta6_dictionary_write::held(dict);
             Arc::new(move |_, sections| {
-                crate::state::gta6_dictionary_write::write(sections, &textures)
+                crate::state::gta6::textures::gta6_dictionary_write::write(sections, &textures)
             })
         }
         _ => return None,
@@ -375,9 +377,11 @@ fn shaders_of(resource: &Resource) -> Vec<(Option<u32>, Vec<Shader>)> {
     match resource {
         Resource::Drawable(d) => vec![(None, d.shaders.clone())],
         Resource::DrawableWithBound(r) => vec![(None, r.drawable.shaders.clone())],
-        Resource::Dictionary(_) => crate::state::gta6_resource::dictionary_drawables(resource)
-            .map(|(code, d)| (Some(code), d.shaders.clone()))
-            .collect(),
+        Resource::Dictionary(_) => {
+            crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
+                .map(|(code, d)| (Some(code), d.shaders.clone()))
+                .collect()
+        }
         _ => Vec::new(),
     }
 }

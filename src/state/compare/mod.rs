@@ -25,8 +25,8 @@ pub use found::{By, Change, FieldChange, Found, LinePair};
 use super::document::{DocumentId, RpfNodeId};
 use super::extract_job::{plan, ExtractItem, TypeFilter};
 use super::jobs::{JobKind, Outcome, RunningJob, Then};
-use super::rpf_node::{ArchiveSource, RpfNodeBacking};
-use super::{document_io, retail, AppState, DocPayload, Document, DocumentKind, RpfEditSession};
+use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
+use super::{document, retail, AppState, DocPayload, Document, DocumentKind, RpfEditSession};
 
 /// How many levels of parts a resource comparison reads: more than the inspector's outline, since a comparison lists a difference and cannot leave a deep part to be opened.
 pub(super) const DEPTH: usize = 24;
@@ -231,7 +231,8 @@ impl Side {
         let Some(inner) = inner else {
             return (std::fs::read(file).map(Some)).map_err(|e| format!("{}: {e}", file.display()));
         };
-        let archive = super::rpf_archive_open::open_archive_from_disk(file, Arc::clone(crypto))?;
+        let archive =
+            super::rpf::rpf_archive_open::open_archive_from_disk(file, Arc::clone(crypto))?;
         let device = ArchiveDevice::new(archive);
         if !device.exists(inner) {
             return Ok(None);
@@ -254,7 +255,7 @@ fn opened(name: &str, bytes: &[u8]) -> Option<DocPayload> {
         return None;
     }
     let crypto: Arc<dyn RpfCryptoProvider> = Arc::new(NoOpCryptoProvider::new());
-    document_io::parse_payload(path, kind, bytes, crypto).ok()
+    document::io::parse_payload(path, kind, bytes, crypto).ok()
 }
 
 /// A text's lines, or a metadata file's as its XML holds them.

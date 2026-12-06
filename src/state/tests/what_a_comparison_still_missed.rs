@@ -25,7 +25,7 @@ use crate::state::tests::support::compare::{
     state,
 };
 use crate::state::tests::support::resources::node_at;
-use crate::state::{document_io, DocumentKind, RetailEditDecision};
+use crate::state::{document, DocumentKind, RetailEditDecision};
 use crate::ui::commands::Action;
 
 /// A drawable called `name` whose bound is a quad of the materials `surface` names.
@@ -207,9 +207,9 @@ fn an_archive_whose_changed_resource_was_not_read_whole_says_so() {
 /// The outline of the resource `name` holds, as the inspector builds it.
 fn outline_of(name: &str, bytes: &[u8]) -> Outline {
     let kind = DocumentKind::from_path(Path::new(name)).expect("a kind");
-    let image = document_io::resource_image_for(kind, bytes).expect("a resource");
+    let image = document::io::resource_image_for(kind, bytes).expect("a resource");
     let format = or_io::gta5::formats::format(kind.extension()).expect("a format");
-    let (pack, root) = document_io::described_for(format, &image).expect("a description");
+    let (pack, root) = document::io::described_for(format, &image).expect("a description");
     Outline::of(&pack, &root, image.view(), 0).expect("an outline")
 }
 
@@ -393,8 +393,8 @@ fn staged_outline(
     Outline,
 )> {
     let kind = DocumentKind::from_path(Path::new(name))?;
-    let image = document_io::resource_image_for(kind, bytes)?;
-    let (pack, root) = document_io::described_for(format, &image)?;
+    let image = document::io::resource_image_for(kind, bytes)?;
+    let (pack, root) = document::io::described_for(format, &image)?;
     let outline = Outline::of_to(&pack, &root, image.view(), 0, depth)?;
     Some((pack, image, outline))
 }

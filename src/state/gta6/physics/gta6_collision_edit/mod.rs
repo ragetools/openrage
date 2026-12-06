@@ -9,7 +9,7 @@ use or_io::gta6::headerless::{
     rewire_triangle, DrawableWithBound, Resource,
 };
 
-use crate::state::gta6_physics_edit::{bound_mut, geometry_mut};
+use crate::state::gta6::physics::gta6_physics_edit::{bound_mut, geometry_mut};
 use crate::state::{AppState, Change, DocPayload, DocumentId, Swap};
 
 /// What a reshape of a GTA VI bound or fragment sets.
@@ -114,7 +114,7 @@ impl AppState {
                     .ok_or_else(|| {
                         tr!("This document has no file, so it holds no GTA VI skeleton.")
                     })?;
-                crate::state::rpf9_scan::scanned_skeleton(&self.gta6.rpf9, &path)?.bones
+                crate::state::rpf::rpf9_scan::scanned_skeleton(&self.gta6.rpf9, &path)?.bones
             }
             _ => Vec::new(),
         };

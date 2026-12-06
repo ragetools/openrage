@@ -17,13 +17,13 @@
 //! `adding_a_title.rs` is an integration test because `or-title` is a library.
 //! The `openrage` package has **no library target** — it is two binaries — so
 //! an integration test cannot reach `DocumentKind`, `DocPayload` or
-//! `document_io` at all. The suite therefore has to be a `#[cfg(test)]` module
+//! `document::io` at all. The suite therefore has to be a `#[cfg(test)]` module
 //! compiled into the binary, and the claim it checks is about *production*
 //! lines: registering a format must not add an arm, a variant or a row to any
 //! file under `src/`. The test proving that is still a test.
 //!
 //! It lives under `state/` rather than at the crate root because
-//! [`super::document_io`] is private to `crate::state`, and opening a document
+//! [`crate::state::document::io`] is private to `crate::state`, and opening a document
 //! is one of the rungs.
 //!
 //! # The ladder
@@ -165,7 +165,7 @@ fn first_missing_rung() -> Option<Rung> {
 
     let crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider> =
         std::sync::Arc::new(or_io::container::NoOpCryptoProvider::new());
-    match crate::state::document_io::parse_payload(&probe, kind, &[], crypto) {
+    match crate::state::document::io::parse_payload(&probe, kind, &[], crypto) {
         Ok(payload) if payload.kind() == kind => {}
         _ => return Some(Rung::Opens),
     }

@@ -14,9 +14,9 @@ use or_io::gta6::headerless::{
 use super::AnimSession;
 use crate::state::bone_numbers::BoneEdit;
 use crate::state::document::Document;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::gta6::session::Gta6Session;
-use crate::state::gta6_edit::EditSections;
-use crate::state::gta6_resource_save::EditedSave;
 use crate::state::{AppState, Change, DocPayload, DocumentId, Swap};
 
 /// Which skeleton of a scanned body a step edits: its own, or a dictionary entry's by its code.
@@ -35,9 +35,9 @@ fn swap_held(
     skeleton: &mut Skeleton,
 ) -> bool {
     if let Whose::Entry(code) = whose {
-        return crate::state::gta6_entry_skeletons::swap(anim, path, code, skeleton);
+        return crate::state::gta6::anim::gta6_entry_skeletons::swap(anim, path, code, skeleton);
     }
-    match crate::state::rpf9_scan::skeletons(rpf9).get_mut(path) {
+    match crate::state::rpf::rpf9_scan::skeletons(rpf9).get_mut(path) {
         Some(Ok(held)) => {
             std::mem::swap(held, skeleton);
             true
@@ -159,9 +159,9 @@ impl AppState {
         let path = (document.path.clone())
             .ok_or_else(|| tr!("This document has no file, so it holds no GTA VI skeleton."))?;
         let mut after = match whose {
-            Whose::Own => crate::state::rpf9_scan::scanned_skeleton(&self.gta6.rpf9, &path)?,
+            Whose::Own => crate::state::rpf::rpf9_scan::scanned_skeleton(&self.gta6.rpf9, &path)?,
             Whose::Entry(code) => {
-                crate::state::gta6_entry_skeletons::of(&self.gta6.anim, &path, code).ok_or_else(
+                crate::state::gta6::anim::gta6_entry_skeletons::of(&self.gta6.anim, &path, code).ok_or_else(
                     || {
                         tr!("This dictionary entry held no skeleton that read when it opened, so it has no bones to edit.")
                             .to_string()
@@ -205,7 +205,7 @@ pub(in crate::state) fn edited_save(
     document: &Document,
     gta6: &Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
-    let save = crate::state::gta6_physics_edit::edited_save(document, gta6)?;
+    let save = crate::state::gta6::physics::gta6_physics_edit::edited_save(document, gta6)?;
     let DocPayload::Gta6Drawable(resource) = &document.payload else {
         return Some(save);
     };
@@ -215,16 +215,17 @@ pub(in crate::state) fn edited_save(
     // Each skeleton held, `None` the body's own, else the dictionary entry's code.
     let skeletons: Vec<(Option<u32>, Skeleton)> = match **resource {
         Resource::Drawable(_) | Resource::DrawableWithBound(_) => {
-            (crate::state::rpf9_scan::scanned_skeleton(&gta6.rpf9, path)
+            (crate::state::rpf::rpf9_scan::scanned_skeleton(&gta6.rpf9, path)
                 .ok()
                 .into_iter())
             .map(|skeleton| (None, skeleton))
             .collect()
         }
-        Resource::Dictionary(_) => (crate::state::gta6_entry_skeletons::all(&gta6.anim, path)
-            .into_iter())
-        .map(|(code, skeleton)| (Some(code), skeleton))
-        .collect(),
+        Resource::Dictionary(_) => {
+            (crate::state::gta6::anim::gta6_entry_skeletons::all(&gta6.anim, path).into_iter())
+                .map(|(code, skeleton)| (Some(code), skeleton))
+                .collect()
+        }
         _ => Vec::new(),
     };
     if skeletons.is_empty() {

@@ -18,8 +18,8 @@ use or_io::gta6::text_language::{read_table, tables_of, LanguageTable};
 use or_job::{Cancel, Progress};
 
 use crate::state::jobs::{file_name, lock, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
-use crate::state::rpf_archive_open::tree_verbs::{
+use crate::state::rpf::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
+use crate::state::rpf::rpf_archive_open::tree_verbs::{
     as_read_said, patched_said, plan_save, with_kept, write_planned, Found as RowAt, Replaced,
     Saved,
 };
@@ -133,7 +133,7 @@ pub(in crate::state) fn stop(modding: &super::ModdingSession) {
 
 /// The languages a change set registers, as the dialogue index read them; none where it has not.
 fn registered_languages(audio: &crate::state::gta6::audio::AudioSession) -> Vec<String> {
-    let languages = crate::state::gta6_dialogue::lines(audio).languages();
+    let languages = crate::state::gta6::audio::gta6_dialogue::lines(audio).languages();
     languages
         .into_iter()
         .filter(|l| !l.starts_with('#'))
@@ -361,7 +361,8 @@ impl AppState {
         let path = self.document(doc_id)?.path.as_deref()?;
         let (archive, _) = scanned_body(path)?;
         let is_gta_vi = |dir: &Path| {
-            or_title::Game::detect_from_root(dir).is_some_and(crate::state::gta_vi::read_by_scan)
+            or_title::Game::detect_from_root(dir)
+                .is_some_and(crate::state::gta6::install::gta_vi::read_by_scan)
         };
         let install = archive.ancestors().skip(1).find(|&dir| is_gta_vi(dir));
         install.or(archive.parent()).map(Path::to_path_buf)
@@ -453,7 +454,7 @@ impl AppState {
         };
         let path = body_path(&line.archive, table.offset, View::Bytes);
         let rpf9 = self.gta6.rpf9.clone();
-        crate::state::rpf_archive_open::tree_open::leave(
+        crate::state::rpf::rpf_archive_open::tree_open::leave(
             &self.gta6.rpf9,
             &path,
             &place,

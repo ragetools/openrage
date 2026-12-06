@@ -19,7 +19,7 @@ fn decrypted_payload(
             gta6.rpf9.clone(),
         ));
     }
-    if crate::state::document_io::is_text(&bytes) {
+    if crate::state::document::io::is_text(&bytes) {
         return super::gta6_data_xml::payload(path, bytes);
     }
     // A program the decompiler reads opens as its source; the listing takes one only it reads.
@@ -29,7 +29,7 @@ fn decrypted_payload(
     if let Some(listing) = gta6_script_view::script_payload(&bytes) {
         return listing;
     }
-    let banner = crate::state::document_io::no_reader(path);
+    let banner = crate::state::document::io::no_reader(path);
     DocPayload::Hex(HexDocument { bytes, banner })
 }
 

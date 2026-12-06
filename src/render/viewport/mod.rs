@@ -6,7 +6,7 @@ use wgpu::util::DeviceExt;
 
 use crate::render::lines::{build_axes, build_grid, document_lines};
 use crate::render::meshes::{build_meshes_for_active_document_with, MeshUpload};
-use crate::state::{AppState, DocPayload, DocumentId, MeshSource};
+use crate::state::{AppState, CameraInputs, DocPayload, DocumentId, MeshSource};
 
 pub(crate) mod bones;
 mod cutscene;
@@ -65,42 +65,6 @@ pub enum Alpha {
     Worn,
 }
 
-#[derive(Default, Clone, Copy, Debug)]
-pub struct CameraInputs {
-    pub orbit: egui::Vec2,
-    pub pan: egui::Vec2,
-    pub zoom: f32,
-    pub frame_active: bool,
-    pub frame_selection: bool,
-    /// Yaw and pitch to snap to, as the axis gizmo asks.
-    pub view_angles: Option<(f32, f32)>,
-}
-
-impl CameraInputs {
-    pub fn merge(&mut self, other: CameraInputs) {
-        self.orbit += other.orbit;
-        self.pan += other.pan;
-        self.zoom += other.zoom;
-        self.frame_active |= other.frame_active;
-        self.frame_selection |= other.frame_selection;
-        if other.view_angles.is_some() {
-            self.view_angles = other.view_angles;
-        }
-    }
-
-    pub fn apply_to(&self, camera: &mut OrbitCamera) {
-        if let Some((yaw, pitch)) = self.view_angles {
-            camera.yaw = yaw;
-            camera.pitch = pitch;
-        }
-        camera.orbit(self.orbit.x, self.orbit.y);
-        camera.pan(self.pan.x, self.pan.y);
-        if self.zoom != 0.0 {
-            camera.dolly(self.zoom);
-        }
-    }
-}
-
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) struct MeshCacheKey {
     doc: DocumentId,
@@ -111,7 +75,7 @@ pub(crate) struct MeshCacheKey {
     /// ⚠ Part of the key because the channel's value is packed into the
     /// vertex at build time rather than selected in the shader. Leave it
     /// out and switching channel changes nothing on screen.
-    debug_channel: Option<crate::render::debug_channel::DebugChannel>,
+    debug_channel: Option<crate::state::debug_channel::DebugChannel>,
     lod: usize,
     /// Whether a GTA VI weapon is drawn as its parts.
     assemble_parts: bool,
@@ -149,10 +113,12 @@ impl MeshCacheKey {
             packs: crate::state::ttpf_document::packs_epoch(state),
             texture_names: crate::state::ttpf_document::names_known(&state.gta6.ttpf),
             ground: state.drivers.world_background.ground,
-            gta6_posed_on: crate::state::gta6_anim_play::gta6_model_drawn(state).or_else(|| {
-                crate::state::gta6_anim_play::gta6_posed(state).map(|p| (p.model, true))
-            }),
-            terrain_tiles: crate::state::gta6_shaders::terrain_tile::reads_ended(
+            gta6_posed_on: crate::state::gta6::anim::gta6_anim_play::gta6_model_drawn(state)
+                .or_else(|| {
+                    crate::state::gta6::anim::gta6_anim_play::gta6_posed(state)
+                        .map(|p| (p.model, true))
+                }),
+            terrain_tiles: crate::state::gta6::drawable::gta6_shaders::terrain_tile::reads_ended(
                 &state.gta6.drawable,
             ),
         }
@@ -353,7 +319,7 @@ impl RenderBridge {
     }
 
     /// Every channel the meshes now on screen carry, in menu order.
-    pub fn debug_channels(&self) -> &[crate::render::debug_channel::DebugChannel] {
+    pub fn debug_channels(&self) -> &[crate::state::debug_channel::DebugChannel] {
         &self.doc_cache.offered_channels
     }
 
@@ -1357,7 +1323,7 @@ mod tests {
 
     #[test]
     fn leaving_channel_mode_leaves_none_of_its_colours_behind() {
-        use crate::render::debug_channel::DebugChannel;
+        use crate::state::debug_channel::DebugChannel;
         const WHAT: &str = "leaving_channel_mode_leaves_none_of_its_colours_behind";
         let colours = |state: &AppState| -> Vec<[f32; 4]> {
             build_meshes_for_active_document(state)

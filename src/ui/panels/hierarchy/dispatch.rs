@@ -148,7 +148,7 @@ pub(crate) mod children {
             DocPayload::Gta6Drawable(r) => match &**r {
                 Resource::Drawable(_) | Resource::DrawableWithBound(_) | Resource::Bound(_) => true,
                 r => {
-                    crate::state::gta6_resource::dictionary_drawables(r)
+                    crate::state::gta6::bodies::gta6_resource::dictionary_drawables(r)
                         .next()
                         .is_some()
                         || super::super::gta6::filters::holds_filters(r)

@@ -25,7 +25,7 @@ pub(in crate::state) fn open_archive_from_disk_with(
     };
     let opened = RpfArchive::open_with(path, crypto);
     opened.map(Arc::new).map_err(|e| {
-        crate::state::gta_vi::rpf9_unopened_at(path, &e)
+        crate::state::gta6::install::gta_vi::rpf9_unopened_at(path, &e)
             .unwrap_or_else(|| format!("open '{}': {e}", path.display()))
     })
 }
@@ -41,13 +41,14 @@ pub(in crate::state) fn gta6_tree(
     let crypto = gta6_crypto(rpf9, path)?;
     let opened = RpfArchive::open_with(path, crypto)
         .map_err(|e| {
-            crate::state::gta_vi::rpf9_unopened_at(path, &e).unwrap_or_else(|| e.to_string())
+            crate::state::gta6::install::gta_vi::rpf9_unopened_at(path, &e)
+                .unwrap_or_else(|| e.to_string())
         })
-        .and_then(crate::state::rpf_session::RpfDocument::new);
+        .and_then(crate::state::rpf::rpf_session::RpfDocument::new);
     match opened {
         Ok(tree) => Some(crate::state::DocPayload::Rpf(tree)),
         Err(why) => {
-            crate::state::rpf9_scan::rpf9_table::offer_unopened(rpf9, path, why);
+            crate::state::rpf::rpf9_scan::rpf9_table::offer_unopened(rpf9, path, why);
             None
         }
     }
@@ -74,10 +75,10 @@ pub(in crate::state) fn gta6_crypto(
     use or_io::container::rpf::Gta6Context;
     // The keys are those of the build whose platform letter the archive's header states at 0x19.
     let platform = or_io::container::rpf::rpf9_platform_of(path);
-    let keys = crate::state::rpf9_scan::rpf9_table::keys_of(rpf9, platform).ok()?;
+    let keys = crate::state::rpf::rpf9_scan::rpf9_table::keys_of(rpf9, platform).ok()?;
     Some(Arc::new(Gta6Context {
         keys,
-        names: crate::state::rpf9_scan::rpf9_table::resolver(),
+        names: crate::state::rpf::rpf9_scan::rpf9_table::resolver(),
     }))
 }
 
@@ -155,15 +156,15 @@ impl crate::state::AppState {
         let Some((place, row_start, edited)) = place else {
             return false;
         };
-        let view = crate::state::rpf9_scan::View::Bytes;
-        let path = crate::state::rpf9_scan::body_path(&place.file, place.offset, view);
+        let view = crate::state::rpf::rpf9_scan::View::Bytes;
+        let path = crate::state::rpf::rpf9_scan::body_path(&place.file, place.offset, view);
         let rpf9 = self.gta6.rpf9.clone();
         tree_open::leave(
             &self.gta6.rpf9,
             &path,
             &place,
             row_start,
-            move || crate::state::rpf9_scan::rpf9_table::keys(&rpf9),
+            move || crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9),
             edited,
         );
         tree_open::name(self, &path, parent, entry);

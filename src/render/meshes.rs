@@ -5,7 +5,7 @@ use or_io::gta5::{
     gen8, gen9, DrawableTarget, FragType, GrmShaderGroup, GtaDrawable, PgDictionary, RmcDrawable,
 };
 
-use super::debug_channel::{offered_by, DebugChannel};
+use crate::state::debug_channel::{offered_by, DebugChannel};
 use or_renderer::MeshVertex;
 
 use crate::state::capabilities::{self, GeometryRequest};
@@ -105,7 +105,7 @@ pub(crate) fn build_meshes_for_active_document_with(
     if state.active_workspace == crate::state::Workspace::Animation {
         // A GTA VI animation draws the drawable picked for it, posed where it binds.
         if state.active_document().map(|d| d.kind()) == Some(crate::state::DocumentKind::Gta6Anim) {
-            let model = crate::state::gta6_anim_play::gta6_model_drawn(state);
+            let model = crate::state::gta6::anim::gta6_anim_play::gta6_model_drawn(state);
             let Some(doc) = model.and_then(|(m, _)| state.document(m)) else {
                 return Vec::new();
             };

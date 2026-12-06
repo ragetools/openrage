@@ -90,7 +90,7 @@ pub(in crate::state) fn facts(
             ));
             lines.push(tr!("Each structure's nodes are the console driver's, so no geometry is read from them.").to_string());
         }
-        Resource::MorphTarget(m) => crate::state::gta6_morph::morph_lines(&m, &mut lines),
+        Resource::MorphTarget(m) => crate::state::gta6::drawable::gta6_morph::morph_lines(&m, &mut lines),
         Resource::NavMesh(m) => {
             lines.push(tr!(
                 "A navigation mesh of cell {cell}: {vertices} vertices, {polygons} polygons and {sides} side records, in a quadtree of {nodes} nodes.",
@@ -100,7 +100,7 @@ pub(in crate::state) fn facts(
                 sides = m.polygons.len().saturating_sub(m.polygons_proper),
                 nodes = m.nodes,
             ));
-            lines.extend(crate::state::gta6_navmesh::cell_lines(&m));
+            lines.extend(crate::state::gta6::physics::gta6_navmesh::cell_lines(&m));
         }
         Resource::NavOctree(t) => lines.push(tr!(
             "A navigation octree of cell {cell}: {nodes} nodes, {internal} of them internal, and {placeholder} placeholder, {open} open and {surface} surface leaves.",
@@ -111,7 +111,7 @@ pub(in crate::state) fn facts(
             open = t.open,
             surface = t.surface,
         )),
-        Resource::Cloth(c) => crate::state::gta6_fragment::cloth_lines(&c, &mut lines),
+        Resource::Cloth(c) => crate::state::gta6::drawable::gta6_fragment::cloth_lines(&c, &mut lines),
         Resource::VertexBuffers(set) => lines.push(tr!(
             "{buffers} vertex buffers of {vertices} vertices in all, with no index buffer: which drawable's they are is not known.",
             buffers = set.buffers.len(),
@@ -122,10 +122,10 @@ pub(in crate::state) fn facts(
             size = or_job::human_bytes(b.len),
             key = format!("{:016X}", b.key),
         )),
-        Resource::KeyedBlobDescriptor(d) => crate::state::gta6_small::descriptor_lines(&d, &mut lines),
-        Resource::AssetIndex(a) => crate::state::gta6_small::index_lines(install, &a, &mut lines),
-        Resource::NeighbourTable(n) => crate::state::gta6_small::neighbour_lines(&n, &mut lines),
-        Resource::ParticleEffects(list) => lines.extend(crate::state::gta6_particles::lines(&list)),
+        Resource::KeyedBlobDescriptor(d) => crate::state::gta6::install::gta6_small::descriptor_lines(&d, &mut lines),
+        Resource::AssetIndex(a) => crate::state::gta6::install::gta6_small::index_lines(install, &a, &mut lines),
+        Resource::NeighbourTable(n) => crate::state::gta6::install::gta6_small::neighbour_lines(&n, &mut lines),
+        Resource::ParticleEffects(list) => lines.extend(crate::state::gta6::particles::gta6_particles::lines(&list)),
     }
     Ok(lines.join("\n"))
 }
@@ -188,7 +188,7 @@ fn record_lines(
         let values: Vec<String> = b.values.iter().map(f32::to_string).collect();
         tr!(
             "Bone {bone}: kind {kind}, flags {flags}, values {values}.",
-            bone = crate::state::gta6_names::said32(install, b.bone),
+            bone = crate::state::gta6::install::gta6_names::said32(install, b.bone),
             kind = b.kind,
             flags = format!("{:#010X}", b.flags),
             values = values.join(", "),
@@ -204,7 +204,7 @@ fn fragment_lines(r: &DrawableWithBound, bodies: Option<&BodiesSession>, lines: 
         Some(bound) => bound_lines(bound, false, lines),
         None => lines.push(tr!("It has no bound: its record at 0x10 is null.").to_string()),
     }
-    crate::state::gta6_fragment::fragment_lines(&r.fragment, lines);
+    crate::state::gta6::drawable::gta6_fragment::fragment_lines(&r.fragment, lines);
 }
 
 /// The drawable a scanned body shows: its own, its fragment's, or the dictionary entry `selection` names.
@@ -263,7 +263,9 @@ pub(crate) fn body_lines(
             }
         }
         Resource::Drawable(d) => drawable_lines(d, None, &mut lines),
-        Resource::Cloth(c) => crate::state::gta6_fragment::cloth_lines(c, &mut lines),
+        Resource::Cloth(c) => {
+            crate::state::gta6::drawable::gta6_fragment::cloth_lines(c, &mut lines)
+        }
         _ => {}
     }
     lines
@@ -305,7 +307,7 @@ pub(in crate::state) fn as_ynv(
     }
     let m = read_navmesh(resource.sections(bytes).0).ok()?;
     let mesh = cell_view(&m)?;
-    crate::state::gta6_navmesh::remember(physics, path, m);
+    crate::state::gta6::physics::gta6_navmesh::remember(physics, path, m);
     Some(mesh)
 }
 
@@ -316,8 +318,9 @@ pub(in crate::state) fn cell_view(m: &or_io::gta6::headerless::NavMesh) -> Optio
         ..Default::default()
     });
     // ⚠ GTA V's edge names a polygon in fifteen bits: one past them leads nowhere in the view.
-    let edges = (0..m.edges.len()).map(|i| crate::state::gta6_navmesh_edit::view_edge(m, i));
-    let mut runs = crate::state::gta6_navmesh::link_runs(m);
+    let edges =
+        (0..m.edges.len()).map(|i| crate::state::gta6::physics::gta6_navmesh_edit::view_edge(m, i));
+    let mut runs = crate::state::gta6::physics::gta6_navmesh::link_runs(m);
     let mut polygons = Vec::with_capacity(m.polygons.len());
     for (p, run) in m.polygons.iter().zip(&mut runs) {
         let mut polygon = TNavMeshPoly {
@@ -794,7 +797,7 @@ fn texture_detail(
 /// hex elsewhere, beside the effect's default where it sets one; and whether a known effect leaves
 /// it undeclared.
 fn constant_values(words: &[u32], effect: Option<&ShaderDef>, hash: u32) -> (String, bool) {
-    use crate::state::gta6_constant_types as types;
+    use crate::state::gta6::drawable::gta6_constant_types as types;
     use or_io::gta5::shaders::shader_defs::ShaderParamValue;
     let def = effect.map(|e| drawable_parameter(e, hash));
     let declared = def.flatten();
@@ -975,7 +978,7 @@ fn drawable_lines(d: &Drawable, bodies: Option<&BodiesSession>, lines: &mut Vec<
     lines.extend(
         d.embedded
             .as_deref()
-            .map(crate::state::gta6_fragment::surfaces_line),
+            .map(crate::state::gta6::drawable::gta6_fragment::surfaces_line),
     );
     lines.extend(refused);
 }

@@ -18,7 +18,7 @@ use super::build_cooker::describe_all;
 use super::build_edits::{locks_of, Lock};
 use super::output_sizes::of_output;
 use super::wardrobe::{read_packs, Pack, PackRead};
-use crate::state::document_io::read_file_generation;
+use crate::state::document::io::read_file_generation;
 use crate::state::plugins::extensions::{extend, pack_document, Extension, Said};
 use crate::state::DocumentKind;
 

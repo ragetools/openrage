@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use or_io::container::rpf::gta6_kinds::kind_label;
 use or_io::container::rpf::{Gta6Mount, GtaViKeys, NameResolver, RPF9_SLOT};
 
-use super::{document_io, AppState, Document, DocumentId, DocumentKind};
+use super::{document, AppState, Document, DocumentId, DocumentKind};
 
 /// A GTA VI model to photograph: its name, the archive file it is in and where its body starts.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -59,8 +59,8 @@ pub(crate) fn gta6_models_and_kits(
     only: Option<&HashSet<String>>,
     kits: Option<&HashSet<String>>,
 ) -> Result<(Vec<Gta6Model>, BTreeMap<String, Gta6Model>), String> {
-    let keys = super::rpf9_scan::rpf9_table::keys(&gta6.rpf9)?;
-    let names = super::rpf9_scan::rpf9_table::resolver();
+    let keys = super::rpf::rpf9_scan::rpf9_table::keys(&gta6.rpf9)?;
+    let names = super::rpf::rpf9_scan::rpf9_table::resolver();
     let mut archives = Vec::new();
     archives_under(root, &mut archives)
         .map_err(|e| format!("cannot read {}: {e}", root.display()))?;
@@ -90,7 +90,7 @@ pub(crate) fn gta6_models_and_kits(
         // A weapon's parts are found by the names of the bodies beside it.
         let labels = std::mem::take(&mut walk.labels);
         if !labels.is_empty() {
-            super::gta6_names::add_labels(&gta6.install, path, labels);
+            super::gta6::install::gta6_names::add_labels(&gta6.install, path, labels);
         }
     }
     let models = found.into_values().map(|(_, model)| model).collect();
@@ -218,7 +218,7 @@ impl AppState {
     pub fn hold_bytes(&mut self, path: &Path, bytes: &[u8]) -> Result<DocumentId, String> {
         let kind = DocumentKind::from_path(path).ok_or("not a kind of file OpenRage opens")?;
         let payload =
-            document_io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?;
+            document::io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?;
         let id = self.alloc_doc_id();
         self.documents
             .push(Document::new(id, Some(path.to_path_buf()), payload));
@@ -232,11 +232,11 @@ impl AppState {
         model: &Gta6Model,
         root: &Path,
     ) -> Result<DocumentId, String> {
-        let view = super::rpf9_scan::View::Drawable;
-        let path = super::rpf9_scan::body_path(&model.archive, model.offset, view);
+        let view = super::rpf::rpf9_scan::View::Drawable;
+        let path = super::rpf::rpf9_scan::body_path(&model.archive, model.offset, view);
         let crypto = self.keys.provider();
         let (payload, _) =
-            document_io::parse_payload_from_path(&self.gta6, &path, DocumentKind::Hex, crypto)?;
+            document::io::parse_payload_from_path(&self.gta6, &path, DocumentKind::Hex, crypto)?;
         if !matches!(payload, super::DocPayload::Gta6Drawable(_)) {
             return Err("holds no model".into());
         }
@@ -258,7 +258,7 @@ impl AppState {
         kind: DocumentKind,
         bytes: &[u8],
     ) -> Result<or_io::Asset, String> {
-        match document_io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?
+        match document::io::parse_payload_with(&self.gta6, path, kind, bytes, self.keys.provider())?
         {
             super::DocPayload::Resource(asset) => Ok(asset),
             _ => Err("not a resource file".into()),

@@ -16,7 +16,7 @@ pub use fields::field_name;
 
 use super::document::{DocumentId, RpfNodeId};
 use super::os_drop::DRAG_OUT_LIMIT;
-use super::rpf_session::RpfEditSession;
+use super::rpf::rpf_session::RpfEditSession;
 use super::{
     AppState, ArchiveSource, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt,
     RpfNodeBacking,
@@ -225,7 +225,9 @@ impl AppState {
         // ⚠ Walked while the row is still on disk: each file's copy is what an undo writes back.
         let copies = (self.disk_path_for_node(from, row))
             .map(|_| match self.document(doc).map(|d| &d.payload) {
-                Some(DocPayload::Rpf(rpf)) => super::rpf_undo::copies(&rpf.session, folder, file),
+                Some(DocPayload::Rpf(rpf)) => {
+                    super::rpf::rpf_undo::copies(&rpf.session, folder, file)
+                }
                 _ => None,
             })
             .map(|copies| {
@@ -242,7 +244,7 @@ impl AppState {
         // ⚠ Rows of another document's tree: its ids mean other rows in this one.
         let taken = taken.filter(|_| from == doc).map(|rows| (row, rows));
         let other = (from != doc).then_some(from);
-        let undone = copies.and_then(|files| super::rpf_undo::cut(files, taken, other));
+        let undone = copies.and_then(|files| super::rpf::rpf_undo::cut(files, taken, other));
         if let (Some(change), Some(d)) = (undone, self.document_mut(doc)) {
             d.record(tr!("Cut {file}", file = file.display()), change);
         }

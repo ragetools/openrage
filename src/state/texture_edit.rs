@@ -315,7 +315,7 @@ impl AppState {
         source: TextureSource,
     ) -> bool {
         self.document_mut(doc).is_some_and(|document| {
-            let scanned = super::gta6_edit::is_scanned_dictionary(document);
+            let scanned = super::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
             scanned
                 || document.read_only.is_none()
                     && (matches!(document.payload, DocPayload::Dds(_) | DocPayload::Ttpf(_))
@@ -342,8 +342,9 @@ impl AppState {
             return Ok(edit);
         }
         let ttpf = self.gta6.ttpf.clone();
-        let scanned = (self.document_mut(doc))
-            .and_then(|d| super::gta6_dictionary_write::reencode(&ttpf, d, name, format, options));
+        let scanned = (self.document_mut(doc)).and_then(|d| {
+            super::gta6::textures::gta6_dictionary_write::reencode(&ttpf, d, name, format, options)
+        });
         if let Some(outcome) = scanned {
             let (before, edit) = outcome?;
             self.after_texture_edit(doc, replaced(source, name, before));
@@ -391,7 +392,9 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            super::gta6_dictionary_write::import(&ttpf, d, name, image, format, options)
+            super::gta6::textures::gta6_dictionary_write::import(
+                &ttpf, d, name, image, format, options,
+            )
         });
         if let Some(outcome) = scanned {
             let (before, edit) = outcome?;
@@ -436,7 +439,7 @@ impl AppState {
         let Some(document) = self.document_mut(doc) else {
             return Err(tr!("That document is no longer open").to_string());
         };
-        let scanned = super::gta6_edit::is_scanned_dictionary(document);
+        let scanned = super::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
         let Some(dictionary) = textures::legacy_dictionary_mut(&mut document.payload) else {
             return Err(crate::i18n::tr(NOT_A_LEGACY_DICTIONARY).to_string());
         };
@@ -457,7 +460,7 @@ impl AppState {
             .set_pixels(format, image, options)
             .map_err(|e| e.to_string())?;
         if scanned {
-            super::gta6_dictionary_write::can_add(&texture)?;
+            super::gta6::textures::gta6_dictionary_write::can_add(&texture)?;
         }
         let mips = u32::from(texture.mip_count);
         dictionary.insert(texture);
@@ -665,7 +668,7 @@ mod tests {
 
     /// What saving `doc` would write now.
     fn written(state: &AppState, doc: DocumentId) -> Vec<u8> {
-        crate::state::document_io::serialize_payload(
+        crate::state::document::io::serialize_payload(
             &state.document(doc).expect("open").payload,
             crate::state::prefs::RpfOutputMode::Open,
             std::sync::Arc::new(or_io::container::NoOpCryptoProvider::new()),

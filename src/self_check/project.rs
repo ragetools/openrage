@@ -13,7 +13,7 @@ use crate::ui::dock::{Tab, Workspace};
 use crate::ui::panels::registry::ids;
 
 /// The panels of the Project workspace, each drawn alone over the open project.
-const PANELS: [crate::ui::panel_registry::PanelId; 7] = [
+const PANELS: [crate::state::panel_ids::PanelId; 7] = [
     ids::PROJECT,
     ids::ASSETS,
     ids::DETAILS,

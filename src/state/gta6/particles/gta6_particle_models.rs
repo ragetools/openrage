@@ -16,9 +16,9 @@ use or_job::{Cancel, Progress};
 use or_simulation::domain_mesh::DomainMesh;
 
 use super::ParticlesSession;
-use crate::state::gta6_set_finding::FindEnded;
+use crate::state::gta6::anim::gta6_set_finding::FindEnded;
 use crate::state::jobs::{lock, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::scanned_body;
+use crate::state::rpf::rpf9_scan::scanned_body;
 use crate::state::{AppState, DocumentId};
 
 /// The bytes a dictionary body is read to, as the dictionary index reads them.
@@ -259,7 +259,8 @@ impl AppState {
         if wanted.is_empty() {
             return Ok(());
         }
-        let (_, bodies) = crate::state::gta6_dictionary_index::whole_scans(&self.documents, true);
+        let (_, bodies) =
+            crate::state::gta6::textures::gta6_dictionary_index::whole_scans(&self.documents, true);
         if bodies.is_empty() {
             return Err(
                 tr!("Open the whole scan of an archive to look for the drawables in.").to_string(),
@@ -312,7 +313,9 @@ impl AppState {
     pub(in crate::state) fn give_gta6_domain_meshes(&mut self, doc: DocumentId) {
         let path = self.document(doc).and_then(|d| d.path.as_deref());
         let particles = &self.gta6.particles;
-        let spawners = path.and_then(|p| crate::state::gta6_particles::spawners::of(particles, p));
+        let spawners = path.and_then(|p| {
+            crate::state::gta6::particles::gta6_particles::spawners::of(particles, p)
+        });
         let named = path.and_then(|p| kept(particles, p));
         let manager = &mut self.sim.manager;
         manager.zcull_spawners = spawners.map(|s| (*s).clone()).unwrap_or_default();

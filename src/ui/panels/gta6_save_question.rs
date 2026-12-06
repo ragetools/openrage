@@ -1,7 +1,7 @@
 //! The questions a GTA VI tree's save asks: before a save in place of an archive of the install,
 //! and before the file dialog of a copy, which copy it writes and why.
 
-use crate::state::rpf_archive_open::tree_verbs::in_place::InPlaceAnswer;
+use crate::state::rpf::rpf_archive_open::tree_verbs::in_place::InPlaceAnswer;
 use crate::state::{AppState, DocumentId};
 
 const KEY: &str = "gta6_planned_save";

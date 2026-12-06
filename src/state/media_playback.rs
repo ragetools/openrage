@@ -136,7 +136,7 @@ impl AppState {
             .iter()
             .map(|g| {
                 // A stream that speaks a dialogue line found carries the line as comments.
-                let comments = super::gta6_dialogue::comments(&self.gta6.audio, g.id);
+                let comments = super::gta6::audio::gta6_dialogue::comments(&self.gta6.audio, g.id);
                 Ok((
                     format!("{:08X}.opus", g.id),
                     ogg::ogg_opus_tagged(g, &comments).map_err(|e| e.to_string())?,
@@ -185,7 +185,7 @@ impl AppState {
     /// found, whose Save As writes the replaced container.
     fn awc_writable(&self, doc: DocumentId) -> Result<(), String> {
         match self.document(doc).and_then(|d| d.read_only) {
-            Some(why) if why != super::rpf9_scan::READ_ONLY_BODY => {
+            Some(why) if why != super::rpf::rpf9_scan::READ_ONLY_BODY => {
                 Err(crate::i18n::tr(why).to_string())
             }
             _ => Ok(()),
@@ -270,7 +270,7 @@ impl AppState {
         let key = self.awc_key();
         let file = self.awc_file(doc)?.clone();
         let target = or_media::replace::target(&file, stream).map_err(|e| e.to_string())?;
-        let length = super::gta6_modding::audio_replace::length_for(&target);
+        let length = super::gta6::modding::audio_replace::length_for(&target);
         let as_read = self.awc_as_opened(doc);
         let doing = tr!("Encoding an audio stream from a WAV");
         let work = Work::Fit {
@@ -364,7 +364,7 @@ impl AppState {
                 replaced.map(|()| Some((Then::Show(job.doc), said)))
             }
             Ok(Made::Fitted(replaced, from)) => {
-                let said = super::gta6_modding::audio_replace::said(&replaced, &from);
+                let said = super::gta6::modding::audio_replace::said(&replaced, &from);
                 let edited = self.awc_replaced(job.doc, job.stream, replaced.file);
                 edited.map(|()| Some((Then::Show(job.doc), said)))
             }

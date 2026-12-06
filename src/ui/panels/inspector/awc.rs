@@ -47,8 +47,9 @@ pub(super) fn draw_awc(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         })
         .collect();
     // A stream a radio or a dialogue view asked to hear plays once its container has opened.
-    let asked = (state.document(doc_id).and_then(|d| d.path.as_deref()))
-        .and_then(|path| crate::state::gta6_dialogue::play_asked(&state.gta6.audio, path, &rows));
+    let asked = (state.document(doc_id).and_then(|d| d.path.as_deref())).and_then(|path| {
+        crate::state::gta6::audio::gta6_dialogue::play_asked(&state.gta6.audio, path, &rows)
+    });
     let mut action = asked.map(Action::Play);
     egui::ScrollArea::both()
         .id_salt(("awc_streams", doc_id))
@@ -240,7 +241,7 @@ fn replace(
         return Ok(None);
     };
     let asks = (state.awc_file(doc_id))
-        .is_ok_and(|file| crate::state::gta6_modding::audio_replace::asks_markers(file, stream));
+        .is_ok_and(|file| crate::state::gta6::modding::audio_replace::asks_markers(file, stream));
     if asks {
         ctx.data_mut(|d| d.insert_temp(markers_asked(doc_id), (stream, path)));
         return Ok(None);

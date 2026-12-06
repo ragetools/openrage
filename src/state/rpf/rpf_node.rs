@@ -178,7 +178,7 @@ impl ArchiveSlot {
     }
 }
 
-impl crate::state::rpf_session::RpfEditSession {
+impl crate::state::rpf::rpf_session::RpfEditSession {
     /// Entry and archive bytes held in memory, the read cache among them; the tables of contents are `table_bytes`.
     pub fn held_bytes(&self) -> usize {
         let entries: usize = self

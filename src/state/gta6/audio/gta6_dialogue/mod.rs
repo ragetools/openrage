@@ -20,7 +20,7 @@ use or_job::{Cancel, Progress};
 use super::AudioSession;
 use crate::state::gta6::session::Gta6Session;
 use crate::state::jobs::{JobKind, RunningJob};
-use crate::state::rpf9_scan::{body_path, Row, View};
+use crate::state::rpf::rpf9_scan::{body_path, Row, View};
 use crate::state::{AppState, DocPayload};
 
 /// The bytes a conversation body, a text table or a sounds body is read to.
@@ -390,7 +390,7 @@ pub(crate) fn radio_of(
         (lines.wanted).extend(radio.stations.iter().map(|s| s.key));
         (lines.stations).extend(radio.stations.iter().map(|s| s.key));
         // The index names the stations from the names harvested, which the first ask starts reading.
-        crate::state::gta6_names::vocabulary(&gta6.install);
+        crate::state::gta6::install::gta6_names::vocabulary(&gta6.install);
     }
     let radio = Arc::new(read);
     radios.insert(path.to_path_buf(), Arc::clone(&radio));
@@ -621,8 +621,9 @@ fn index(
         let file = open(archive)?;
         for &(at, flags, streams) in &archive.containers {
             steps.step()?;
-            let Ok(words) = crate::state::gta6_audio_links::stream_words(&file, at, flags, streams)
-            else {
+            let Ok(words) = crate::state::gta6::audio::gta6_audio_links::stream_words(
+                &file, at, flags, streams,
+            ) else {
                 continue;
             };
             for id in words.iter().map(|w| w & STREAM_ID) {
@@ -712,7 +713,7 @@ fn index(
         .filter_map(|key| kept.get(key))
         .map(|text| radio::name_of_text(&plain(text)))
         .collect();
-    let vocabulary = crate::state::gta6_names::vocabulary(&gta6.install);
+    let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(&gta6.install);
     let known = vocabulary.names().chain(named.iter().map(String::as_str));
     let station_names = radio::station_names(&stations, known);
 

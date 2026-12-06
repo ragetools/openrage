@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use or_io::container::rpf::Rpf9Family;
 
-use crate::state::rpf9_scan::Row;
+use crate::state::rpf::rpf9_scan::Row;
 
 /// A family of rows the list's toggles show or hide.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

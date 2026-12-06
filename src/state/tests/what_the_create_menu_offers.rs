@@ -1,13 +1,13 @@
 //! Nothing the create-new menu offers refuses when it is clicked.
 //!
 //! The menu does not have its own opinion. `kinds::creatable()` asks
-//! [`why_not_authorable`](super::document_io::why_not_authorable), which reports
+//! [`why_not_authorable`](crate::state::document::io::why_not_authorable), which reports
 //! the error of the same `author_blank` that `empty_file_bytes_for_kind` runs, so
 //! the two cannot drift. ⚠ Asking only whether a handler exists —
 //! `handler_for(resource, Gen8).is_some()` — says nothing of whether the click
 //! succeeds.
 
-use crate::state::document_io::empty_file_bytes_for_kind;
+use crate::state::document::io::empty_file_bytes_for_kind;
 use crate::state::kinds;
 use crate::state::DocumentKind;
 

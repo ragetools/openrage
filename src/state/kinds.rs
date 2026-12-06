@@ -119,7 +119,7 @@ impl Creatable {
 /// Every kind the menu shows, each saying whether this build can author it.
 ///
 /// ⚠ The question is asked of
-/// [`why_not_authorable`](super::super::document_io::why_not_authorable), the
+/// [`why_not_authorable`](crate::state::document::io::why_not_authorable), the
 /// same function the attempt asks, so an offer and its outcome cannot disagree.
 ///
 /// ⚠ **Shown-and-disabled rather than hidden.** A row that vanishes teaches
@@ -128,7 +128,7 @@ pub fn creatable() -> Vec<Creatable> {
     all()
         .filter(|info| info.default_extension().is_some() && !info.keeps_source_extension)
         .map(|info| Creatable {
-            unavailable: super::document_io::why_not_authorable(info.kind),
+            unavailable: super::document::io::why_not_authorable(info.kind),
             info,
         })
         .collect()

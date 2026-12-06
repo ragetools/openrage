@@ -6,11 +6,11 @@ use super::super::log::grouped;
 use super::map;
 use super::places::{self, Place};
 use super::plain::ViewKeys;
-use super::prefs::{LOD_SCALES, SPEEDS};
 use super::selection::{selection_done, selection_drawn, Edits, SelectionTyped};
 use super::{offered, Capture, Pose};
 use crate::render::RenderBridge;
-use crate::state::gta6_world::worldview::{self as gta6_worldview, Viewer};
+use crate::state::gta6::world::gta6_world::worldview::{self, Viewer};
+use crate::state::prefs::world_viewer::{LOD_SCALES, SPEEDS};
 use crate::state::world_session::Picking;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
@@ -66,7 +66,8 @@ impl crate::ui::panel_state::PanelState for GroupFilter {
 
 /// The name the vocabulary gives `hash`, else the hash itself.
 fn name_of(install: &crate::state::gta6::install::InstallSession, hash: u32) -> String {
-    crate::state::gta6_names::name32(install, hash).unwrap_or_else(|| format!("{hash:08X}"))
+    crate::state::gta6::install::gta6_names::name32(install, hash)
+        .unwrap_or_else(|| format!("{hash:08X}"))
 }
 
 /// The name the vocabulary gives `group`, by its word or its hash, else its hash.
@@ -84,7 +85,7 @@ fn group_name(
 /// Which interior and room the camera stands in, where it stands in one.
 fn where_inside(
     install: &crate::state::gta6::install::InstallSession,
-    inside: gta6_worldview::Inside,
+    inside: worldview::Inside,
 ) -> String {
     tr!(
         "In the interior {interior}, room {room}",
@@ -144,7 +145,7 @@ pub fn draw_side(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut Re
     let mut typed = std::mem::take(&mut state.panels.get_or_default_mut::<SelectionTyped>().typed);
     let mut selection = None;
     let world = state.gta6.world.clone();
-    let mut viewer = gta6_worldview::viewer(&world);
+    let mut viewer = worldview::viewer(&world);
     egui::ScrollArea::vertical().show(ui, |ui| {
         if blocked(ui, state, &mut viewer) {
             ui.separator();
@@ -342,7 +343,7 @@ fn go_to(ui: &mut egui::Ui, state: &mut AppState, viewer: &mut Viewer) {
     let install = state.gta6.install.clone();
     let held = state.panels.get_or_default_mut::<Places>();
     // ⚠ The vocabulary is read on a worker after the first ask: the places are named again once it is served.
-    let vocabulary = crate::state::gta6_names::vocabulary(&install);
+    let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(&install);
     let of = (
         std::sync::Arc::as_ptr(&index) as usize,
         std::sync::Arc::as_ptr(&vocabulary) as usize,
@@ -509,7 +510,7 @@ fn streams(ui: &mut egui::Ui, state: &mut AppState, viewer: &mut Viewer) {
                 .desired_width(f32::INFINITY);
             named(ui.add(field), tr!("Filter groups by name"));
             let needle = filter.to_lowercase();
-            let vocabulary = crate::state::gta6_names::vocabulary(&install);
+            let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(&install);
             let mut rows: Vec<(&or_world_gta6::index::Group, String)> = (groups.iter())
                 .map(|group| (group, group_name(&vocabulary, group)))
                 .filter(|(_, name)| needle.is_empty() || name.to_lowercase().contains(&needle))

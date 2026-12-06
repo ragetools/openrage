@@ -96,7 +96,7 @@ impl AppState {
     /// A tab's name: its file's, followed for a file opened from inside an archive by that archive's.
     pub fn tab_title(&self, doc: &Document) -> String {
         let tree_row = (doc.path.as_deref())
-            .and_then(|path| super::rpf_archive_open::tree_open::row_of(self, path));
+            .and_then(|path| super::rpf::rpf_archive_open::tree_open::row_of(self, path));
         let holder = match doc.rpf_entry_binding.or(tree_row) {
             Some(row) => self.holder_name(row),
             None => doc.path.as_deref().and_then(scan_holder),

@@ -30,7 +30,7 @@ pub(in crate::state) fn view_edge(
     m: &NavMesh,
     index: usize,
 ) -> Result<TAdjPoly, or_io::decl::Error> {
-    let polygon = crate::state::gta6_navmesh::view_neighbour(m, index);
+    let polygon = crate::state::gta6::physics::gta6_navmesh::view_neighbour(m, index);
     match polygon == NO_NEIGHBOUR && leads_somewhere(m, index) {
         true => TAdjPoly::leading_to(PAST, NO_NEIGHBOUR),
         false => TAdjPoly::leading_to(0, polygon),
@@ -60,7 +60,8 @@ fn listed(items: &[usize]) -> String {
 impl AppState {
     fn gta6_cell(&self, doc: DocumentId) -> Option<(std::path::PathBuf, Arc<NavMesh>)> {
         let path = self.document(doc)?.path.clone()?;
-        let cell = crate::state::gta6_navmesh::scanned_cell(&self.gta6.physics, &path)?;
+        let cell =
+            crate::state::gta6::physics::gta6_navmesh::scanned_cell(&self.gta6.physics, &path)?;
         Some((path, cell))
     }
 
@@ -83,7 +84,8 @@ impl AppState {
         polygon: usize,
     ) -> Result<String, String> {
         let cut = polygon_cut(cell, polygon).map_err(|e| e.to_string())?;
-        let near = crate::state::gta6_navmesh::linked_cells(&self.gta6.physics, path, cell);
+        let near =
+            crate::state::gta6::physics::gta6_navmesh::linked_cells(&self.gta6.physics, path, cell);
         let (cuts, in_place) = match self.disable_rechained(doc, path, cell, polygon, &near) {
             Some(made) => (made?, false),
             None => (self.cut_in_view(doc, &cut, polygon)?, true),
@@ -214,7 +216,7 @@ mod tests {
     use or_io::gta6::headerless::{NavEdge, NOWHERE};
 
     use super::*;
-    use crate::state::gta6_resource_save::EditedSave;
+    use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
     use crate::state::tests::support::rpf9::{
         navmesh_cell, row_at, rows, rpf9_head, scanned, settle, written, zlib,
     };
@@ -279,7 +281,7 @@ mod tests {
 
         let document = state.document(doc).expect("open");
         let Some(Ok(EditedSave::Body { edit, .. })) =
-            crate::state::gta6_physics_edit::edited_cell(document, &state.gta6)
+            crate::state::gta6::physics::gta6_physics_edit::edited_cell(document, &state.gta6)
         else {
             panic!("the cell saves as its body read again and edited");
         };

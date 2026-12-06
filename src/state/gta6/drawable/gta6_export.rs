@@ -6,7 +6,7 @@ use std::sync::Arc;
 use or_interchange::Scene;
 use or_io::gta6::headerless::{Resource, Skeleton};
 
-use crate::state::gta6_resource::{drawable_of, effect_name, texture_name};
+use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name, texture_name};
 use crate::state::textures::Texture;
 use crate::state::{AppState, DocPayload, DocumentId};
 
@@ -33,13 +33,17 @@ impl Gta6Export {
         let path = document.path.as_deref();
         let skeleton = match &**body {
             Resource::Drawable(_) | Resource::DrawableWithBound(_) => {
-                crate::state::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path?).ok()
+                crate::state::rpf::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path?).ok()
             }
             // A dictionary's entry is skinned to the skeleton it holds itself, where it holds one.
             Resource::Dictionary(_) => {
                 let code = chosen.and_then(crate::state::SelectionKey::dict_hash);
                 code.and_then(|code| {
-                    crate::state::gta6_entry_skeletons::of(&state.gta6.anim, path?, code)
+                    crate::state::gta6::anim::gta6_entry_skeletons::of(
+                        &state.gta6.anim,
+                        path?,
+                        code,
+                    )
                 })
             }
             _ => None,

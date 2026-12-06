@@ -18,8 +18,8 @@ use or_io::container::RpfArchive;
 use super::document::{DocumentId, RpfNodeId};
 use super::explorer::{ColumnValue, SortKey};
 use super::navigation::{resolve_path, Location, Resolved};
-use super::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNode};
-use super::rpf_session::RpfEditSession;
+use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNode};
+use super::rpf::rpf_session::RpfEditSession;
 use super::selection::SelectionKey;
 use super::{AppState, DocPayload, DocumentKind};
 
@@ -95,7 +95,7 @@ pub fn kind_by_head(kind: String, head: &[u8]) -> String {
     if head.starts_with(b"RBF0") {
         return "RBF".into();
     }
-    if !super::document_io::is_text(head) {
+    if !super::document::io::is_text(head) {
         return kind;
     }
     let text = head.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(head);
@@ -675,7 +675,7 @@ mod tests {
         use or_io::container::RpfArchive;
 
         use super::super::*;
-        use crate::state::rpf_archive_open::gta6_session;
+        use crate::state::rpf::rpf_archive_open::gta6_session;
 
         fn size(session: &RpfEditSession, id: RpfNodeId) -> Option<u64> {
             row_facts(session, id).and_then(|facts| facts.size)
@@ -690,9 +690,10 @@ mod tests {
             let _serial = crate::ui::theme::serial();
             let build_root = std::env::var_os("OPENRAGE_GTA6_BUILD").map(PathBuf::from);
             let rpf9 = crate::state::rpf::Rpf9Session::default();
-            let (Some(build_root), Ok(keys)) =
-                (build_root, crate::state::rpf9_scan::rpf9_table::keys(&rpf9))
-            else {
+            let (Some(build_root), Ok(keys)) = (
+                build_root,
+                crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9),
+            ) else {
                 or_test_support::skip_install(
                     WHAT,
                     "set OPENRAGE_GTA6_BUILD and OPENRAGE_GTA6_KEYS",
@@ -701,7 +702,7 @@ mod tests {
             };
             let _reading = gta6_session::hold(Gta6Context {
                 keys,
-                names: crate::state::rpf9_scan::rpf9_table::resolver(),
+                names: crate::state::rpf::rpf9_scan::rpf9_table::resolver(),
             });
             let mut disks: Vec<(u64, PathBuf)> = std::fs::read_dir(&build_root)
                 .expect("the build root lists")
@@ -766,9 +767,10 @@ mod tests {
             let _serial = crate::ui::theme::serial();
             let build_root = std::env::var_os("OPENRAGE_GTA6_BUILD").map(PathBuf::from);
             let rpf9 = crate::state::rpf::Rpf9Session::default();
-            let (Some(build_root), Ok(keys)) =
-                (build_root, crate::state::rpf9_scan::rpf9_table::keys(&rpf9))
-            else {
+            let (Some(build_root), Ok(keys)) = (
+                build_root,
+                crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9),
+            ) else {
                 or_test_support::skip_install(
                     WHAT,
                     "set OPENRAGE_GTA6_BUILD and OPENRAGE_GTA6_KEYS",
@@ -777,7 +779,7 @@ mod tests {
             };
             let _reading = gta6_session::hold(Gta6Context {
                 keys,
-                names: crate::state::rpf9_scan::rpf9_table::resolver(),
+                names: crate::state::rpf::rpf9_scan::rpf9_table::resolver(),
             });
             let largest = std::fs::read_dir(&build_root)
                 .expect("the build root lists")

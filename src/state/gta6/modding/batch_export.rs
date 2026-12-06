@@ -16,7 +16,7 @@ use or_job::{Cancel, Progress, Report, Snapshot};
 use super::ModdingSession;
 use crate::state::batch::Batch;
 use crate::state::jobs::JobKind;
-use crate::state::rpf_session::RpfEditSession;
+use crate::state::rpf::rpf_session::RpfEditSession;
 use crate::state::{
     AppState, ArchiveId, ArchiveSource, DocPayload, DocumentId, GateOutcome, RpfNodeBacking,
     RpfNodeId, RpfSessionNode,
@@ -275,7 +275,7 @@ fn exported(
     cancel: &Cancel,
     progress: &Progress,
 ) -> Report {
-    use crate::state::rpf9_scan::rpf9_table;
+    use crate::state::rpf::rpf9_scan::rpf9_table;
     let started = Instant::now();
     let run = rpf9_table::keys(rpf9).and_then(|keys| {
         let names = rpf9_table::resolver();

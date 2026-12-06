@@ -21,9 +21,9 @@ use or_world::sentence::Sentence;
 use or_world::transform::Pose;
 use or_world_gta6::edit::{self, POSITION, ROTATION, SCALE_XY, SCALE_Z};
 
-use crate::state::gta6_map::opened_map;
-use crate::state::gta6_map_edit::refused_said;
-use crate::state::rpf9_scan::scanned_body;
+use crate::state::gta6::world::gta6_map::opened_map;
+use crate::state::gta6::world::gta6_map_edit::refused_said;
+use crate::state::rpf::rpf9_scan::scanned_body;
 use crate::state::workbench::{pose_of_picked, WorldChange};
 use crate::state::world_session::LaidTree;
 use crate::state::{AppState, DocPayload, DocumentId};

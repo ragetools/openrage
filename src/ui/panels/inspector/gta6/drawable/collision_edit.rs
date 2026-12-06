@@ -9,8 +9,8 @@ use or_io::gta6::headerless::{Bound, ChildBound, Fragment, Primitive, Resource};
 
 use super::bound_place_edit::{embedded_child, triple};
 use super::*;
-use crate::state::gta6_bound::selected_child;
-use crate::state::gta6_collision_edit::CollisionEdit;
+use crate::state::gta6::physics::gta6_bound::selected_child;
+use crate::state::gta6::physics::gta6_collision_edit::CollisionEdit;
 
 fn note(ui: &mut egui::Ui, text: &str) {
     ui.label(

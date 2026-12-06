@@ -130,7 +130,7 @@ pub enum Then {
         inner: String,
     },
     Show(DocumentId),
-    Panel(crate::ui::panel_registry::PanelId),
+    Panel(crate::state::panel_ids::PanelId),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -198,7 +198,7 @@ fn as_the_disk_has_it(path: &Path) -> PathBuf {
 
 impl AppState {
     /// The GTA VI archives open as what a scan finds in them.
-    fn archive_scans(&self) -> impl Iterator<Item = &super::rpf9_scan::Rpf9ScanDocument> {
+    fn archive_scans(&self) -> impl Iterator<Item = &super::rpf::rpf9_scan::Rpf9ScanDocument> {
         self.documents.iter().filter_map(|doc| match &doc.payload {
             super::DocPayload::Rpf9(scan) => Some(&**scan),
             _ => None,
@@ -248,19 +248,25 @@ impl AppState {
         .flatten()
         .chain(self.archive_scans().filter_map(|scan| scan.job()))
         .chain(self.archive_scans().filter_map(|scan| scan.effects_job()))
-        .chain(super::gta6_effects::install_job(&self.gta6.drawable))
-        .chain(super::gta6_shaders::job(&self.gta6.drawable))
+        .chain(super::gta6::drawable::gta6_effects::install_job(
+            &self.gta6.drawable,
+        ))
+        .chain(super::gta6::drawable::gta6_shaders::job(
+            &self.gta6.drawable,
+        ))
         .chain(self.texture_naming_jobs())
         .chain(self.neighbour_search_job())
         .chain(self.set_finding_jobs())
         .chain(self.map_search_jobs())
         .chain(self.audio_linking_jobs())
-        .chain(super::gta6_dialogue::job(&self.gta6.audio))
+        .chain(super::gta6::audio::gta6_dialogue::job(&self.gta6.audio))
         .chain(self.awc_opus_job())
-        .chain(super::gta6_install_scan::job(&self.gta6.install))
-        .chain(super::gta6_modding::text_search::job(&self.gta6.modding))
+        .chain(super::gta6::install::gta6_install_scan::job(
+            &self.gta6.install,
+        ))
+        .chain(super::gta6::modding::text_search::job(&self.gta6.modding))
         .chain(super::ttpf_document::calibration::job(&self.gta6.ttpf))
-        .chain(super::rpf_archive_open::tree_verbs::plan_job::jobs(
+        .chain(super::rpf::rpf_archive_open::tree_verbs::plan_job::jobs(
             &self.gta6.rpf9,
         ))
         .collect()
@@ -303,7 +309,7 @@ impl AppState {
             JobKind::Save => {
                 self.cancel_save();
                 // ⚠ A GTA VI tree's save being planned says its end once its worker sees the stop.
-                super::rpf_archive_open::tree_verbs::plan_job::stop(&self.gta6.rpf9);
+                super::rpf::rpf_archive_open::tree_verbs::plan_job::stop(&self.gta6.rpf9);
                 false
             }
             JobKind::Conversion => {
@@ -343,7 +349,7 @@ impl AppState {
             }
             JobKind::ArchiveScan => {
                 // ⚠ Its end is said once its worker sees the stop, by `poll_install_scan`.
-                super::gta6_install_scan::stop(&self.gta6.install);
+                super::gta6::install::gta6_install_scan::stop(&self.gta6.install);
                 let running: Vec<_> = (self.archive_scans())
                     .filter(|scan| scan.job().is_some())
                     .collect();
@@ -353,8 +359,8 @@ impl AppState {
             // ⚠ Its end is said once its worker sees the stop, by `poll_effects_reads`.
             JobKind::EffectsRead => {
                 self.archive_scans().for_each(|scan| scan.stop_effects());
-                super::gta6_effects::stop_install_read(&self.gta6.drawable);
-                super::gta6_shaders::stop(&self.gta6.drawable);
+                super::gta6::drawable::gta6_effects::stop_install_read(&self.gta6.drawable);
+                super::gta6::drawable::gta6_shaders::stop(&self.gta6.drawable);
                 false
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_texture_naming`.
@@ -379,13 +385,13 @@ impl AppState {
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_map_search`.
             JobKind::WorldIndex => {
-                super::gta6_world::worldview::viewer(&self.gta6.world).stop();
+                super::gta6::world::gta6_world::worldview::viewer(&self.gta6.world).stop();
                 false
             }
             // ⚠ Its end shows in the audio game data's view once its worker sees the stop.
             JobKind::AudioLinks => {
                 self.stop_audio_linking();
-                super::gta6_dialogue::stop(&self.gta6.audio);
+                super::gta6::audio::gta6_dialogue::stop(&self.gta6.audio);
                 false
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_awc_opus`.
@@ -400,7 +406,7 @@ impl AppState {
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_gta6_text_search`.
             JobKind::TextSearch => {
-                super::gta6_modding::text_search::stop(&self.gta6.modding);
+                super::gta6::modding::text_search::stop(&self.gta6.modding);
                 false
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_mod_packages`.

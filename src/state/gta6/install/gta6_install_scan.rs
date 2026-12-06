@@ -11,7 +11,7 @@ use or_job::{Cancel, Progress};
 
 use super::InstallSession;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{
+use crate::state::rpf::rpf9_scan::{
     body_path, opens_as_bytes, Ended, Row, RowKind, Rpf9ScanDocument, View,
 };
 use crate::state::AppState;
@@ -300,7 +300,9 @@ fn tally_of(
         let view = match found.view(find) {
             Ok(view) => Some(view),
             Err(_) => (opens_as_bytes(find)
-                && crate::state::gta6_first_entry::note(session, path, &found, find))
+                && crate::state::gta6::install::gta6_first_entry::note(
+                    session, path, &found, find,
+                ))
             .then_some(View::Bytes),
         };
         hits.push(Hit {

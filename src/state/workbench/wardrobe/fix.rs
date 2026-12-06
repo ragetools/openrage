@@ -8,9 +8,9 @@ use or_source::optimise::{Options, Scale};
 use or_wardrobe::edit::{self, Watch};
 use or_wardrobe::{fix, textures};
 
-use super::wardrobe::Done;
-use super::wardrobe_words::with_moves;
-use super::Question;
+use super::super::Question;
+use super::words::with_moves;
+use super::Done;
 use crate::state::AppState;
 
 /// How far the optimiser may cut the size of a picture, as the window offers it.
@@ -104,9 +104,7 @@ impl AppState {
         };
         let desk = &self.workbench.wardrobe.mesh;
         let also = fix::Also {
-            levels: desk
-                .fix_levels
-                .then(|| super::wardrobe_mesh::levels_of(desk)),
+            levels: desk.fix_levels.then(|| super::mesh::levels_of(desk)),
         };
         let watch = Watch::default();
         let work = watch.clone();

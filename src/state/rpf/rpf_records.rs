@@ -10,8 +10,8 @@ use std::sync::Arc;
 use or_io::container::rpf::{BodyForm, RpfArchive, RpfEntry};
 
 use crate::state::document::{ArchiveId, RpfNodeId};
-use crate::state::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNodeKind};
-use crate::state::rpf_session::RpfEditSession;
+use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNodeKind};
+use crate::state::rpf::rpf_session::RpfEditSession;
 
 impl RpfEditSession {
     /// The bytes of the archive at `id`: its file on disk, or its entry in the archive around it.
@@ -112,7 +112,7 @@ impl RpfEditSession {
             .filter(|slot| slot.dirty)
         {
             let records = self.records_under(id)?;
-            return crate::state::document_io::archive_from_records(
+            return crate::state::document::io::archive_from_records(
                 records,
                 slot.archive.header.encryption,
                 Arc::clone(&self.crypto),

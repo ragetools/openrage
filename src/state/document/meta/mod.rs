@@ -342,7 +342,7 @@ impl MetaDocument {
 
     fn regenerate_text_from_parsed(&mut self) {
         // A GTA VI data XML edited only in its values shows the body its row saves as.
-        let spliced = crate::state::gta6_meta_save::splice::from_fields(self);
+        let spliced = crate::state::gta6::bodies::gta6_meta_save::splice::from_fields(self);
         let xml = spliced.unwrap_or_else(|| {
             let xml = self
                 .parsed

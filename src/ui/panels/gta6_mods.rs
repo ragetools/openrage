@@ -4,7 +4,7 @@
 
 use egui_phosphor::regular as ph;
 
-use crate::state::gta6_modding::mod_package::Gta6Mods;
+use crate::state::gta6::modding::mod_package::Gta6Mods;
 use crate::state::AppState;
 use crate::ui::theme;
 
@@ -182,7 +182,7 @@ fn list(ui: &mut egui::Ui, mods: &Gta6Mods, asked: &mut Asked) {
         tr!("Rows two packages change"),
         tr!("The later package in the list wins each."),
     );
-    let names = crate::state::rpf9_scan::rpf9_table::resolver_if_built();
+    let names = crate::state::rpf::rpf9_scan::rpf9_table::resolver_if_built();
     for conflict in &mods.conflicts {
         let winner = conflict.packages.last().map_or("", String::as_str);
         let row: Vec<String> = (conflict.row.iter())
@@ -233,7 +233,7 @@ fn changes(ui: &mut egui::Ui, mods: &Gta6Mods, asked: &mut Asked) {
             tr!("No row differs from the originals the installer kept."),
         );
     }
-    for (package, rows) in crate::state::gta6_modding::mod_package_changes::by_package(found) {
+    for (package, rows) in crate::state::gta6::modding::mod_package_changes::by_package(found) {
         let name = match package {
             Some(name) => name.to_owned(),
             None => tr!("Changed by a package the list does not hold").to_string(),

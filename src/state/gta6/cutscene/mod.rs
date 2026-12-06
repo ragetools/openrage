@@ -15,8 +15,8 @@ use or_io::gta6::cutscene::{self, Cutscene, Play, SceneFile};
 use or_title::gta6_cutscenes::{self as catalogue, Row};
 
 use crate::state::jobs::lock;
+use crate::state::rpf::rpf9_scan::rpf9_table;
 use crate::state::rpf::Rpf9Session;
-use crate::state::rpf9_scan::rpf9_table;
 
 pub(crate) mod cast;
 

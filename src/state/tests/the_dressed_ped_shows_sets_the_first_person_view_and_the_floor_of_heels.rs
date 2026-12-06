@@ -12,12 +12,12 @@ use or_wardrobe::dress::Sets;
 use or_wardrobe::edit::Edit;
 use or_wardrobe::Ped;
 
-use crate::render::viewport::CameraInputs;
 use crate::state::tests::support::dressed_ped::{
     first_mesh, fitted_dropping, staged, until, Fitted,
 };
 use crate::state::workbench::AlternatesEdit;
 use crate::state::AppState;
+use crate::state::CameraInputs;
 
 /// The id of the head prop the fixture's pack holds.
 fn the_hat(f: &Fitted) -> String {

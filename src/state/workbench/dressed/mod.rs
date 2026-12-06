@@ -19,12 +19,13 @@ use or_title::vfs::MountedGame;
 use or_wardrobe::dress::{self, BaseEdit, BaseOutfit, By, Choice, Dressing, Tone, Wear};
 use or_wardrobe::{Component, Ped, Prop};
 
-use super::wardrobe_select::in_pack;
+use super::wardrobe::select::in_pack;
 use crate::state::AppState;
 use crate::state::Workspace;
 
 mod alone;
 mod assemble;
+mod before;
 pub mod catalogue;
 mod clips;
 mod controls;
@@ -962,7 +963,7 @@ impl AppState {
     /// Step the camera of the dressed ped by what the pointer did, and place it on the ped when it is asked to.
     pub(crate) fn step_dressed_camera(
         &mut self,
-        inputs: crate::render::viewport::CameraInputs,
+        inputs: crate::state::CameraInputs,
     ) -> &OrbitCamera {
         let ped = self.dressed_ped();
         let dressed = &mut self.workbench.wardrobe.dressed;

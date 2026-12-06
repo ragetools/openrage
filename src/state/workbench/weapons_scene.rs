@@ -186,7 +186,7 @@ impl AppState {
     /// Step the camera of the assembled weapon by what the pointer did, and place it on the weapon when it is asked to.
     pub(crate) fn step_weapon_camera(
         &mut self,
-        inputs: crate::render::viewport::CameraInputs,
+        inputs: crate::state::CameraInputs,
     ) -> &OrbitCamera {
         let work = &mut self.workbench.weapons.scene;
         inputs.apply_to(&mut work.camera);

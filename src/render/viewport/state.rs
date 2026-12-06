@@ -6,8 +6,9 @@ use or_renderer::game_shaders::pack::GamePack;
 use or_renderer::{LineVertex, MeshDraw, OrbitCamera, ShadingMode};
 
 use super::game_shaders::GameSceneReport;
-use super::{CameraInputs, LinesCacheKey, MeshCacheKey};
+use super::{LinesCacheKey, MeshCacheKey};
 use crate::render::meshes::MeshUpload;
+use crate::state::CameraInputs;
 use crate::state::DocumentId;
 
 /// Camera, shading mode, sizing, presentation handle, and device-health state for the viewport.
@@ -38,7 +39,7 @@ pub(super) struct DocumentMeshCache {
     pub mesh_draws: Vec<MeshDraw>,
     pub mesh_uploads: Vec<MeshUpload>,
     pub mesh_key: Option<MeshCacheKey>,
-    pub offered_channels: Vec<crate::render::debug_channel::DebugChannel>,
+    pub offered_channels: Vec<crate::state::debug_channel::DebugChannel>,
     /// What the last mesh build's palette retarget did, for a panel to report.
     pub palette_retarget: Option<or_anim::PaletteRetarget>,
     pub skin_positions: Vec<[f32; 3]>,

@@ -14,7 +14,7 @@ use or_title::vfs::{is_archive_segment, ArchiveDevice};
 use super::found::{By, Change, FieldChange};
 use super::{compared, Comparison, Ended, Found};
 use crate::state::extract_job::archive_file;
-use crate::state::rpf_archive_open::open_archive_from_disk;
+use crate::state::rpf::rpf_archive_open::open_archive_from_disk;
 use crate::state::DocumentKind;
 
 /// How deep archives nest inside archives before one is read as a file.

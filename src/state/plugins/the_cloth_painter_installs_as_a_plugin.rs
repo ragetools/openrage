@@ -75,7 +75,7 @@ fn state_over(plugin: &InstalledPlugin, bytes: &[u8], folder: &Path) -> AppState
     .expect("a payload handler");
     let payload = handler.open(&path, bytes).expect("the staged cloth reads");
     let mut doc = Document::new(crate::state::DocumentId(1), Some(path), payload);
-    doc.set_resource(crate::state::document_io::resource_image_for(kind, bytes));
+    doc.set_resource(crate::state::document::io::resource_image_for(kind, bytes));
     state.documents.push(doc);
     state.active_document = Some(crate::state::DocumentId(1));
     state

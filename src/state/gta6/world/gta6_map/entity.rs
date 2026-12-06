@@ -31,7 +31,7 @@ use or_world_gta6::edit::entities::{
 use crate::state::document::MetaDocument;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{body_path, scanned_body, Ended as ScanEnded, Row, View};
+use crate::state::rpf::rpf9_scan::{body_path, scanned_body, Ended as ScanEnded, Row, View};
 use crate::state::workbench::{Pick, PickKind};
 use crate::state::{AppState, DocPayload, DocumentId};
 
@@ -717,7 +717,7 @@ impl AppState {
 
 /// An archetype as the entity list names it: the harvested GTA VI name for its hash, else its hash.
 fn archetype_shown(install: &crate::state::gta6::install::InstallSession, hash: u32) -> String {
-    crate::state::gta6_names::name32(install, hash)
+    crate::state::gta6::install::gta6_names::name32(install, hash)
         .unwrap_or_else(|| or_maps::Name::of(hash).shown())
 }
 

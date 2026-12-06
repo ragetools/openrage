@@ -6,8 +6,9 @@
 
 use or_plugin::{Event, Widget};
 
+use crate::state::panel_ids::PanelId;
 use crate::state::AppState;
-use crate::ui::panel_registry::{self, Panel, PanelContext, PanelId};
+use crate::ui::panel_registry::{self, Panel, PanelContext};
 use crate::ui::theme;
 
 /// The id a plugin's panel has in the panel registry, and so in a saved layout.

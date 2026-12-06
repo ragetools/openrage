@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use super::document_io::parse_payload_from_path;
+use super::document::io::parse_payload_from_path;
 use super::{AppState, DocumentId, DocumentKind};
 
 /// Whether two paths name one file: as written, or once the system has resolved both.
@@ -84,7 +84,7 @@ impl AppState {
         match <or_io::gta5::PtxFxList as or_io::gta5::File>::from_bytes(&bytes) {
             Ok(mut list) => {
                 or_particle_model::list::canonical(&mut list);
-                let resource = super::document_io::resource_image_for(DocumentKind::Ypt, &bytes);
+                let resource = super::document::io::resource_image_for(DocumentKind::Ypt, &bytes);
                 if let Some(doc) = self.document_mut(doc_id) {
                     doc.payload = super::DocPayload::Resource(or_io::Asset::Particles(list));
                     doc.set_resource(resource);

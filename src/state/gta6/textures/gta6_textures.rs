@@ -9,7 +9,7 @@ use or_io::authoring::{FormatChoice, TextureBuildOptions};
 use or_io::codec::texture::GrcTextureFormat;
 
 use crate::state::document::DocPayload;
-use crate::state::gta6_resource::{drawable_of, texture_name};
+use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
 use crate::state::selection::{DictPart, SelectionKey};
 use crate::state::selection_lookup::texture_selection_key;
 use crate::state::textures::{
@@ -108,7 +108,7 @@ pub fn sized_for_gta6(
     let mut hasher = std::hash::DefaultHasher::new();
     (
         doc,
-        crate::state::gta6_resource::drawable_lines_stamp(state),
+        crate::state::gta6::bodies::gta6_resource::drawable_lines_stamp(state),
     )
         .hash(&mut hasher);
     // Where each open document is, which tells one session's documents from another's.
@@ -258,7 +258,7 @@ impl crate::state::AppState {
         name: &str,
     ) -> Result<crate::state::DocumentId, &'static str> {
         // A texture the drawable's own shader group embeds is replaced in the drawable.
-        if crate::state::gta6_embedded_edit::embeds(self, doc, name) {
+        if crate::state::gta6::textures::gta6_embedded_edit::embeds(self, doc, name) {
             return Ok(doc);
         }
         let holder = self.bound_texture_holder(doc, name)?;
@@ -267,7 +267,9 @@ impl crate::state::AppState {
         };
         // A scanned dictionary's texture is replaced as its own tab replaces it, and saved as that tab saves.
         match held.read_only {
-            Some(_) if crate::state::gta6_edit::is_scanned_dictionary(held) => Ok(holder),
+            Some(_) if crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(held) => {
+                Ok(holder)
+            }
             Some(why) => Err(crate::i18n::tr(why)),
             None => Ok(holder),
         }
@@ -303,7 +305,8 @@ impl crate::state::AppState {
                 let file = held.map_or_else(String::new, |held| held.file_name());
                 // ⚠ A body read out of an archive is never saved over it: Save As in its tab writes a file of its own.
                 let in_archive = (held.and_then(|d| d.path.as_deref())).is_some_and(|path| {
-                    crate::state::rpf9_scan::scanned_body(path).is_some_and(|(at, _)| at != path)
+                    crate::state::rpf::rpf9_scan::scanned_body(path)
+                        .is_some_and(|(at, _)| at != path)
                 });
                 if in_archive {
                     self.show_info_toast(tr!(

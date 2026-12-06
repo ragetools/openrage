@@ -7,7 +7,8 @@ use std::sync::Arc;
 use or_io::gta6::headerless::{Drawable, Resource};
 
 use super::*;
-use crate::state::gta6_resource::dictionary_drawables;
+use crate::state::gta6::bodies::gta6_resource::dictionary_drawables;
+use crate::state::gta6::textures::gta6_textures;
 
 /// Each geometry's vertex and index counts, per model of each level, as GTA V's rows show them.
 fn lod_counts(d: &Drawable) -> LodCounts {
@@ -55,7 +56,7 @@ fn bone_names(
             return names;
         }
     }
-    let skeleton = crate::state::rpf9_scan::scanned_skeleton(rpf9, doc.path.as_deref()?).ok();
+    let skeleton = crate::state::rpf::rpf9_scan::scanned_skeleton(rpf9, doc.path.as_deref()?).ok();
     let names = skeleton.map(|s| Arc::new(s.bones.into_iter().map(|b| b.name).collect()));
     ui.data_mut(|d| d.insert_temp(id, (epoch, names.clone())));
     names
@@ -80,7 +81,7 @@ fn entry_bone_names(
     let path = doc.path.as_deref();
     let names: BTreeMap<u32, Vec<String>> = dictionary_drawables(resource)
         .filter_map(|(code, _)| {
-            let skeleton = crate::state::gta6_entry_skeletons::of(anim, path?, code)?;
+            let skeleton = crate::state::gta6::anim::gta6_entry_skeletons::of(anim, path?, code)?;
             Some((code, skeleton.bones.into_iter().map(|b| b.name).collect()))
         })
         .collect();
@@ -91,13 +92,17 @@ fn entry_bone_names(
 
 /// The textures the drawable's shaders bind, each with the size and format an open pack states for its key.
 fn texture_rows(state: &AppState, doc_id: DocumentId) -> Vec<TextureRow> {
-    use crate::state::textures::{self, TextureListing};
+    use crate::state::textures::TextureListing;
     let Some(doc) = state.document(doc_id) else {
         return Vec::new();
     };
-    let listed =
-        textures::textures_in_with(&state.gta6, &doc.payload, state.selection.selected(doc_id));
-    let TextureListing::Textures { textures, .. } = textures::sized_for_gta6(state, doc_id, listed)
+    let listed = gta6_textures::textures_in_with(
+        &state.gta6,
+        &doc.payload,
+        state.selection.selected(doc_id),
+    );
+    let TextureListing::Textures { textures, .. } =
+        gta6_textures::sized_for_gta6(state, doc_id, listed)
     else {
         return Vec::new();
     };

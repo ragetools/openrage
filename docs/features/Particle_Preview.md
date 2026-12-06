@@ -253,7 +253,7 @@ What the batch builders decide on the CPU:
   the effect. A save writes the rules into the source and not the cooked file
   (`or_source::particles::write_back`). The screen is described under
   [what the Particle screen builds](../direction/Workbench_UX_Design.md#what-the-particle-screen-builds).
-- **Live reload.** `src/state/file_watcher.rs` watches every open `.ypt` with
+- **Live reload.** `src/state/file_io/watcher.rs` watches every open `.ypt` with
   `notify`, debounced by `DEFAULT_DEBOUNCE`; `reload_ypt_from_disk` re-reads
   the file as an owned `PtxFxList` and swaps only the payload, so the
   selection, the camera and the transport survive.

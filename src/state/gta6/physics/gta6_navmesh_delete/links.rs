@@ -12,8 +12,8 @@ use super::super::PhysicsSession;
 use crate::state::document::{DocPayload, Document};
 use crate::state::edit_history::Swap;
 use crate::state::extract_job::ExtractItem;
-use crate::state::gta6_edit::{self, EditSections};
-use crate::state::{gta6_navmesh, rpf9_scan};
+use crate::state::gta6::drawable::gta6_edit::{self, EditSections};
+use crate::state::{gta6::physics::gta6_navmesh, rpf::rpf9_scan};
 
 /// Per cell an edit was made in, each neighbouring body it renumbered, as it opened.
 type Relinks = BTreeMap<PathBuf, BTreeMap<PathBuf, Arc<NavMesh>>>;
@@ -183,7 +183,7 @@ mod tests {
             PathBuf::from("a_renumbered_body/0x1010.cell"),
             PathBuf::from("a_renumbered_body/0x2020.cell"),
         );
-        crate::state::gta6_navmesh::remember(&physics, &body, cell());
+        crate::state::gta6::physics::gta6_navmesh::remember(&physics, &body, cell());
         assert_eq!(renumbered_by(&physics, &body), None);
         let mut after = cell();
         after.special_links.push(SpecialLink {
@@ -200,9 +200,10 @@ mod tests {
         assert_eq!(parts.len(), 1);
         assert_eq!(renumbered_by(&physics, &body), Some(edited.clone()));
         // Opened again, the body keeps the links the edit holds.
-        crate::state::gta6_navmesh::remember(&physics, &body, cell());
+        crate::state::gta6::physics::gta6_navmesh::remember(&physics, &body, cell());
         let links = |p: &Path| {
-            crate::state::gta6_navmesh::scanned_cell(&physics, p).map(|c| c.special_links.len())
+            crate::state::gta6::physics::gta6_navmesh::scanned_cell(&physics, p)
+                .map(|c| c.special_links.len())
         };
         assert_eq!(links(&body), Some(1));
 

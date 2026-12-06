@@ -11,7 +11,7 @@ use or_io::meta::binary::ContainerLayout;
 
 use crate::state::document::{meta_schema, DocPayload, MetaDocument};
 use crate::state::extract_job::{ExtractItem, OnClash};
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::{AppState, DocumentId};
 
 pub(crate) mod splice;
@@ -61,12 +61,13 @@ pub(in crate::state) fn edited_sections(
         return None;
     }
     let meta = meta.clone();
-    let write: Arc<crate::state::gta6_other_bodies_save::Write> = Arc::new(move || {
-        let sections: Rpf9Sections = meta.headerless_sections().unwrap_or_else(|| {
-            Err("the document is no longer a headerless resource".to_string())
-        })?;
-        or_io::container::rpf::write_rpf9_resource(&sections).map_err(|e| e.to_string())
-    });
+    let write: Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write> =
+        Arc::new(move || {
+            let sections: Rpf9Sections = meta.headerless_sections().unwrap_or_else(|| {
+                Err("the document is no longer a headerless resource".to_string())
+            })?;
+            or_io::container::rpf::write_rpf9_resource(&sections).map_err(|e| e.to_string())
+        });
     Some(Ok(EditedSave::Written(write)))
 }
 
@@ -99,13 +100,14 @@ impl AppState {
         // The text is parsed and the body written on the save's worker, never on the UI thread.
         let meta = meta.clone();
         let rpf9 = self.gta6.rpf9.clone();
-        let write: Arc<crate::state::gta6_other_bodies_save::Write> = Arc::new(move || {
-            let mut meta = meta.clone();
-            meta.ensure_text_current();
-            meta_bytes(&meta, || {
-                crate::state::rpf9_scan::rpf9_table::keys(&rpf9).ok()
-            })
-        });
+        let write: Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write> =
+            Arc::new(move || {
+                let mut meta = meta.clone();
+                meta.ensure_text_current();
+                meta_bytes(&meta, || {
+                    crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok()
+                })
+            });
         let item = ExtractItem::written(name.clone(), write);
         Some(self.start_scanned_extraction(name, dest, reads, vec![item], OnClash::Save))
     }

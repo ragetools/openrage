@@ -400,7 +400,7 @@ fn a_project_opened_with_maps_in_it_frames_the_camera_on_the_set() {
     });
     let camera = shell
         .state
-        .step_viewport_camera(crate::render::viewport::CameraInputs::default())
+        .step_viewport_camera(crate::state::CameraInputs::default())
         .clone();
     // The crates stand at (10, 20) and (16, 20): the camera looks between them.
     let away = (camera.target - Vec3::new(13.0, 20.0, 0.5)).length();

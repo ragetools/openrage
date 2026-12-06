@@ -14,7 +14,7 @@ use or_world_gta6::index::ModelRef;
 
 use super::gta6::{Gta6WorldGpu, Lod, Slot};
 use super::textures::{self, Texture};
-use crate::state::gta6_world::worldview::CpuModel;
+use crate::state::gta6::world::gta6_world::worldview::CpuModel;
 
 /// What a model read and not yet on the device will sample: the distance each of its levels ends
 /// at, and each map with its level and mesh density.

@@ -152,7 +152,7 @@ pub(super) fn draw_listing(
         // A GTA VI archive opens as what a scan finds in it instead, in a tab of its own.
         let scanned = match &refused {
             Some((error, crate::state::ArchiveSource::Disk(Some(path))))
-                if crate::state::gta_vi::is_rpf9_refusal(error) =>
+                if crate::state::gta6::install::gta_vi::is_rpf9_refusal(error) =>
             {
                 Some(path.clone())
             }

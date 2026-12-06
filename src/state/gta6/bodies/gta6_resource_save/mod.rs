@@ -12,7 +12,7 @@ use or_io::container::rpf::Rpf9Sections;
 
 use crate::state::capabilities::EditedSectionsFn;
 use crate::state::extract_job::{ExtractItem, OnClash};
-use crate::state::gta6_edit::EditSections;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, DocumentId, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
 
 mod awc_in_extent;
@@ -28,7 +28,7 @@ pub enum EditedSave {
         edit: Arc<EditSections>,
     },
     /// A file's bytes, which its kind's own writer makes on the worker.
-    Written(Arc<crate::state::gta6_other_bodies_save::Write>),
+    Written(Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write>),
     /// A whole file the document wrote, such as an audio container with a stream replaced.
     Bytes(Vec<u8>),
 }
@@ -52,7 +52,7 @@ pub(in crate::state) fn held(
 /// textures edited in place, then its geometry replaced from glTF, then one geometry at a time.
 #[cfg(not(test))]
 pub(in crate::state) const DRAWABLE: Option<EditedSectionsFn> =
-    Some(crate::state::gta6_modding::model_replace::edited_save);
+    Some(crate::state::gta6::modding::model_replace::edited_save);
 #[cfg(test)]
 pub(in crate::state) const DRAWABLE: Option<EditedSectionsFn> = Some(tests::held);
 
@@ -78,7 +78,7 @@ impl AppState {
         let edited = self.edited_sections(doc)?;
         // The neighbouring bodies whose links an edit of a scanned cell renumbered.
         let beside = (self.document(doc)).map_or(Vec::new(), |doc| {
-            crate::state::gta6_navmesh_delete::links::beside(&self.gta6.physics, doc)
+            crate::state::gta6::physics::gta6_navmesh_delete::links::beside(&self.gta6.physics, doc)
         });
         Some(self.start_edited_save(edited, dest, name, reads, beside))
     }
@@ -119,7 +119,7 @@ impl AppState {
         let id = doc;
         let xml = (path.extension()).is_some_and(|e| e.eq_ignore_ascii_case("xml"));
         let over_archive = (self.document(id).and_then(|d| d.path.as_deref()))
-            .and_then(crate::state::rpf9_scan::scanned_body)
+            .and_then(crate::state::rpf::rpf9_scan::scanned_body)
             .is_some_and(|(archive, _)| crate::state::reload_open_file::same_file(path, archive));
         // An XML export holds no checksum, and a save over the archive is refused below.
         if !xml && !over_archive {
@@ -133,7 +133,7 @@ impl AppState {
             }
         }
         let doc = self.document(doc)?;
-        let (archive, offset) = crate::state::rpf9_scan::scanned_body(doc.path.as_deref()?)?;
+        let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(doc.path.as_deref()?)?;
         let archive = archive.to_path_buf();
         let name = path.file_name()?.to_string_lossy().into_owned();
         let gxt2 = (path.extension()).is_some_and(|e| e.eq_ignore_ascii_case("gxt2"));
@@ -141,7 +141,7 @@ impl AppState {
         let edited_text = doc.dirty
             && matches!(doc.payload, crate::state::DocPayload::Text(_))
             && (doc.path.as_deref())
-                .is_some_and(|p| crate::state::rpf9_scan::opened_as_text(&self.gta6.rpf9, p));
+                .is_some_and(|p| crate::state::rpf::rpf9_scan::opened_as_text(&self.gta6.rpf9, p));
         let item = match &doc.payload {
             crate::state::DocPayload::Meta(meta) if xml => {
                 // A GTA VI form's name comments are display-only; the file is the comment-free XML.
@@ -244,7 +244,7 @@ impl AppState {
     fn loose_resource_file(&self, doc: DocumentId) -> Option<PathBuf> {
         let path = self.document(doc)?.path.clone()?;
         // A body read out of an archive is never saved into it: only a file of its own is.
-        let (file, 0) = crate::state::rpf9_scan::scanned_body(&path)? else {
+        let (file, 0) = crate::state::rpf::rpf9_scan::scanned_body(&path)? else {
             return None;
         };
         (file == path.as_path()).then_some(path)
@@ -302,7 +302,7 @@ pub(in crate::state) mod tests {
             return None;
         };
         let sections = HELD.with(|held| held.borrow().clone());
-        let edited = || crate::state::gta6_gltf_import::edited_save(doc, gta6);
+        let edited = || crate::state::gta6::drawable::gta6_gltf_import::edited_save(doc, gta6);
         super::held(sections.map(Ok)).or_else(edited)
     }
 

@@ -341,7 +341,7 @@ impl AppState {
 mod tests {
 
     use super::*;
-    use crate::state::gta6_anim_edit::tests::dictionary;
+    use crate::state::gta6::anim::gta6_anim_edit::tests::dictionary;
 
     fn walk() -> Animation {
         let read = or_io::gta6::anim::read(&dictionary()).expect("the dictionary reads");

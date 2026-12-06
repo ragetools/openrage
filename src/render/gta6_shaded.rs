@@ -6,8 +6,8 @@ use or_io::gta6::headerless::{Drawable, Geometry, Model, ParameterValue, Shader}
 use or_renderer::game_shaders::drawable::first_level;
 use or_renderer::game_shaders::mesh::{Image, Material, Surface};
 
-use crate::state::gta6_resource::{drawable_of, effect_name, texture_name};
-use crate::state::gta6_shaders::Status;
+use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name, texture_name};
+use crate::state::gta6::drawable::gta6_shaders::Status;
 use crate::state::{texture_resolution, AppState, DocPayload};
 
 /// The name hashes of the shaders of the active document's GTA VI drawable; `None` where the

@@ -22,10 +22,10 @@ use super::bound_meshes::{
     append_polygon_box, append_polygon_capsule, append_polygon_cylinder, append_polygon_sphere,
     append_polygon_triangle, build_bound_meshes,
 };
-use super::debug_channel::DebugChannel;
 use super::meshes::{face_normals, MeshUpload};
 use crate::state::capabilities::GeometryRequest;
-use crate::state::gta6_resource::{drawable_of, texture_name};
+use crate::state::debug_channel::DebugChannel;
+use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
 use crate::state::{AppState, DocPayload, DocumentId};
 use or_renderer::gta6::overrides::Part;
 
@@ -43,7 +43,7 @@ pub(crate) fn meshes(req: &GeometryRequest<'_>) -> Vec<MeshUpload> {
     let DocPayload::Gta6Drawable(resource) = &req.doc.payload else {
         return Vec::new();
     };
-    let posed = crate::state::gta6_anim_play::gta6_posed(req.state);
+    let posed = crate::state::gta6::anim::gta6_anim_play::gta6_posed(req.state);
     let own = posed
         .as_ref()
         .and_then(|_| own_skeleton(&req.state.gta6, req.doc, req.selection));
@@ -234,7 +234,12 @@ pub(crate) fn parts_drawn(
         return Some(parts);
     }
     (state.preview_scene.assemble_parts)
-        .then(|| crate::state::gta6_weapon_parts::of(&state.gta6.drawable, doc.path.as_deref()?))
+        .then(|| {
+            crate::state::gta6::drawable::gta6_weapon_parts::of(
+                &state.gta6.drawable,
+                doc.path.as_deref()?,
+            )
+        })
         .flatten()
 }
 
@@ -432,7 +437,7 @@ fn own_skeleton(
     doc: &crate::state::Document,
     selection: Option<crate::state::SelectionKey>,
 ) -> Option<Skeleton> {
-    crate::state::gta6_entry_skeletons::shown(gta6, doc, selection)
+    crate::state::gta6::anim::gta6_entry_skeletons::shown(gta6, doc, selection)
 }
 
 /// The level of detail `lod`, or the first where that one has no models.
@@ -537,7 +542,7 @@ const DIFFUSE_TEX: u32 = or_io::gta6::hash::name_hash32(b"DiffuseTex");
 /// install holds, and `None` for one a pack not indexed or opened yet may hold.
 pub(crate) fn srgb_key(state: &AppState, doc: DocumentId, key: u64) -> Option<bool> {
     let name = texture_name(&state.gta6, key);
-    let entry = crate::state::textures::open_pack_entry(state, &name);
+    let entry = crate::state::gta6::textures::gta6_textures::open_pack_entry(state, &name);
     let code = (entry.map(|e| e.format_code)).or_else(|| state.indexed_texture_format(key));
     let srgb =
         |code: u16| or_io::codec::texture::DxgiFormat::from_raw((code >> 3).into()).is_srgb();

@@ -271,7 +271,7 @@ fn holding_paint() -> AppState {
 
 /// `paint` as a save of document 1 writes it, read back.
 fn saved_paint(state: &AppState) -> GrcTexture {
-    let bytes = crate::state::document_io::serialize_payload(
+    let bytes = crate::state::document::io::serialize_payload(
         &state
             .document(crate::state::DocumentId(1))
             .expect("open")

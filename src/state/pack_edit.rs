@@ -141,7 +141,7 @@ mod tests {
             return;
         };
         let original = std::fs::read(&path).expect("read");
-        let mut image = crate::state::document_io::resource_image_for(
+        let mut image = crate::state::document::io::resource_image_for(
             crate::state::DocumentKind::Ydr,
             &original,
         )
@@ -176,7 +176,7 @@ mod tests {
         assert!(differing <= 4, "a scalar patch touched {differing} bytes");
 
         let written = image.to_resource_bytes().expect("re-envelope");
-        let reopened = crate::state::document_io::resource_image_for(
+        let reopened = crate::state::document::io::resource_image_for(
             crate::state::DocumentKind::Ydr,
             &written,
         )

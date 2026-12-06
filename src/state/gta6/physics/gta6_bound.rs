@@ -65,7 +65,8 @@ pub(crate) fn child_label(index: usize, child: &BoundChild) -> (String, String) 
         None => (tr!("Child {index}: null", index = index), String::new()),
         Some(Err(e)) => (tr!("Child {index}: not read", index = index), e.to_string()),
         Some(Ok(shape)) => {
-            let name = crate::state::gta6_resource::shape_name(shape).unwrap_or(tr!("geometry"));
+            let name = crate::state::gta6::bodies::gta6_resource::shape_name(shape)
+                .unwrap_or(tr!("geometry"));
             let detail = match (shape, shape.extent()) {
                 (ChildBound::Geometry(g), _) => tr!(
                     "{vertices} vertices, {primitives} primitives",
@@ -127,7 +128,8 @@ pub(crate) fn child_rows(child: &BoundChild) -> Vec<(String, String)> {
     let Some(Ok(shape)) = &child.bound else {
         return rows;
     };
-    let name = crate::state::gta6_resource::shape_name(shape).unwrap_or(tr!("geometry"));
+    let name =
+        crate::state::gta6::bodies::gta6_resource::shape_name(shape).unwrap_or(tr!("geometry"));
     rows.push((tr!("Type").to_string(), name.to_string()));
     if let Some((half, radius)) = shape.extent() {
         rows.push((tr!("Half extents").to_string(), point(half)));

@@ -13,13 +13,12 @@ pub mod compare;
 pub mod convert;
 mod convert_words;
 pub mod cutscene;
-pub mod dds_document;
+pub mod debug_channel;
 pub mod defrag_job;
 pub mod delete_prompt;
 pub mod dependencies;
 pub mod dlc_pack;
-mod document;
-mod document_io;
+pub(crate) mod document;
 pub mod drivers;
 mod edit_history;
 pub mod entry_preview;
@@ -29,7 +28,6 @@ pub mod extract_job;
 pub mod extract_planning;
 pub mod file_index;
 pub(crate) mod file_io;
-pub mod file_watcher;
 pub mod files_view;
 pub mod format_handlers;
 pub mod frame_stats;
@@ -38,38 +36,6 @@ pub mod game_discovery;
 mod game_pack;
 pub mod gltf;
 pub(crate) mod gta6;
-pub(crate) use gta6::anim::{
-    gta6_anim_edit, gta6_anim_keys, gta6_anim_play, gta6_bone_edit, gta6_clip_finding,
-    gta6_entry_skeletons, gta6_expression_edit, gta6_face, gta6_filter_edit, gta6_filter_entries,
-    gta6_set_finding,
-};
-pub(crate) use gta6::audio::{gta6_audio_links, gta6_dialogue, gta6_text};
-pub(crate) use gta6::bodies::{
-    gta6_meta_save, gta6_other_bodies, gta6_other_bodies_save, gta6_resource, gta6_resource_save,
-    gta6_save,
-};
-pub(crate) use gta6::drawable::{
-    gta6_constant_types, gta6_edit, gta6_effect_facts, gta6_effects, gta6_export, gta6_fragment,
-    gta6_fragment_records, gta6_gltf_import, gta6_head, gta6_material_declared,
-    gta6_material_layout, gta6_morph, gta6_selected, gta6_shaders, gta6_summaries,
-    gta6_weapon_parts,
-};
-pub(crate) use gta6::install::{
-    gta6_first_entry, gta6_install_harvest, gta6_install_scan, gta6_key_words, gta6_learned_names,
-    gta6_name_pool, gta6_names, gta6_object_trees, gta6_small, gta_vi,
-};
-pub(crate) use gta6::modding as gta6_modding;
-pub(crate) use gta6::particles::{gta6_particle_models, gta6_particles, gta6_particles_save};
-pub(crate) use gta6::physics::{
-    gta6_bound, gta6_collision_edit, gta6_navmesh, gta6_navmesh_delete, gta6_navmesh_edit,
-    gta6_physics_edit,
-};
-pub(crate) use gta6::textures::{
-    gta6_dictionary_index, gta6_dictionary_write, gta6_embedded_edit, gta6_texture_index,
-    gta6_texture_naming, gta6_textures,
-};
-pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};
-pub(crate) use gta6::world::{gta6_map, gta6_map_edit, gta6_world, gta6_world_edit};
 pub mod install_journal;
 mod install_lifecycle;
 pub mod jobs;
@@ -105,16 +71,10 @@ pub mod prefs;
 pub mod presets;
 pub mod preview_scene;
 mod project;
-mod project_io;
-mod project_shadow;
 pub mod reference_names;
 mod reload_open_file;
 pub mod retail;
 pub mod rpf;
-pub use rpf::rpf9_scan;
-pub(crate) use rpf::{
-    rpf9_counted_names, rpf9_kept, rpf9_list, rpf_archive_open, rpf_node, rpf_session, rpf_undo,
-};
 pub mod save_destination;
 mod scaleform;
 pub mod search_index;
@@ -151,8 +111,10 @@ use app_clusters::{DocumentIoQueue, Gta6Finders};
 pub use clip_regions::ClipRegionsLoadResult;
 pub use closing::{AfterClose, CloseAnswer};
 pub use clothing::{Clothing, ClothingVariant};
+pub use document::io::{described_root, never_written};
+use document::io::{empty_file_bytes_for_kind, empty_payload_for_kind, unique_child_name};
 pub use document::{
-    drawable_mut, enhanced_drawable_mut, enhanced_drawables_of, ensure_meta_host, gta6_script,
+    drawable_mut, enhanced_drawable_mut, enhanced_drawables_of, ensure_meta_host,
     meta_names_from_the_text, meta_schema, name_table_text, natives_dir, ArchiveId, BaselineValue,
     DatTable, DocPayload, Document, DocumentId, DocumentKind, DocumentStrings, FxcDocument,
     Gta6ScriptDocument, HexDocument, LoadingState, MaterialAddress, MaterialBaseline, MetaDocument,
@@ -160,8 +122,6 @@ pub use document::{
     STRING_NAMES_NEED_KEYS,
 };
 pub(crate) use document::{hash_name_or_text, hash_text_name, meta_text_name};
-pub use document_io::{described_root, never_written};
-use document_io::{empty_file_bytes_for_kind, empty_payload_for_kind, unique_child_name};
 pub use edit_history::{Change, ClipFieldSnapshot, EditDirection, EditHistory, Swap};
 pub use expander::{
     DiskScanItem, ExpansionRequest, ExpansionResult, ResolvedArchive, WorkerArchiveSource,
@@ -200,6 +160,7 @@ pub use texture_resolution::TextureResolutionReport;
 pub use texture_tiles::Tile;
 pub use textures::{DocumentTexture, TextureListing, TextureResolution, TextureSource};
 pub use toasts::{ToastType, Toasts};
+pub use viewport_camera::CameraInputs;
 pub use workspace::Workspace;
 
 use std::path::{Path, PathBuf};
@@ -383,7 +344,7 @@ impl AppState {
             .or_else(|| gta_install_root_from_prefs(&state.prefs))
         {
             let game = state.prefs.active_game.unwrap_or(Game::GtaVLegacy);
-            if let Some(why) = gta_vi::refused_install(game, &root) {
+            if let Some(why) = gta6::install::gta_vi::refused_install(game, &root) {
                 state.show_error_toast(why);
             } else if root.is_dir() {
                 let install = state.open_game_root(root);
@@ -457,7 +418,7 @@ impl AppState {
         if or_title::game::registry::detect(&folder).is_some() {
             self.decline_adoption(&folder);
         }
-        match gta_vi::plain_folder_note(&self.gta6.rpf9, &folder) {
+        match gta6::install::gta_vi::plain_folder_note(&self.gta6.rpf9, &folder) {
             Some((note, true)) => self.show_warning_toast(note),
             Some((note, false)) => self.show_info_toast(note),
             None => self.show_toast("Folder opened"),
@@ -693,19 +654,21 @@ impl AppState {
             .with_rpf9(self.gta6.rpf9.clone())
             .with_resource(resource);
         doc.rpf_entry_binding = binding;
-        if rpf9_scan::scanned_body(&path).is_some() {
-            doc.read_only = Some(rpf9_scan::READ_ONLY_BODY);
+        if rpf::rpf9_scan::scanned_body(&path).is_some() {
+            doc.read_only = Some(rpf::rpf9_scan::READ_ONLY_BODY);
         }
         let kind = doc.kind();
         self.install.name_index.absorb(&doc.payload);
         if let Some((names, keys)) =
             ttpf_document::texture_naming_work(&self.documents, &doc.payload)
         {
-            (self.gta6_finders.texture_naming).push(gta6_texture_naming::TextureNaming::start(
-                self.gta6.ttpf.clone(),
-                names,
-                keys,
-            ));
+            (self.gta6_finders.texture_naming).push(
+                gta6::textures::gta6_texture_naming::TextureNaming::start(
+                    self.gta6.ttpf.clone(),
+                    names,
+                    keys,
+                ),
+            );
         }
         if matches!(kind, DocumentKind::Ypt) {
             self.io_queue.file_watcher.watch(path.clone());
@@ -713,7 +676,7 @@ impl AppState {
         // A dictionary opens on its first entry: the viewport draws an entry only while it is selected.
         let first_entry = selection_lookup::ydd_first_entry_hash(&doc.payload);
         self.documents.push(doc);
-        gta6_head::trim(&self.gta6.drawable, &self.documents);
+        gta6::drawable::gta6_head::trim(&self.gta6.drawable, &self.documents);
         self.remember_where_the_front_document_is_seen(id);
         self.active_document = Some(id);
         self.hide_start_page();

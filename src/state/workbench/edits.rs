@@ -11,8 +11,8 @@ use or_wardrobe::rules::name_of;
 use or_wardrobe::shop_edit::Field as ShopField;
 use or_wardrobe::{Finding, Wardrobe};
 
+use super::wardrobe::words::with_moves;
 use super::wardrobe::{variation_letter, Change, Done};
-use super::wardrobe_words::with_moves;
 use super::{Fix, Missing, Question};
 use crate::state::AppState;
 

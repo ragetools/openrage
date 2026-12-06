@@ -11,8 +11,8 @@ use or_transport::{TimeRange, Transport};
 
 use crate::state::gta6::cutscene::cast::{Cast, Sources, Status};
 use crate::state::gta6::cutscene::{Frame, Listing, Loading, Placement, Played};
+use crate::state::panel_ids::PanelId;
 use crate::state::AppState;
-use crate::ui::panel_registry::PanelId;
 use crate::ui::theme;
 use crate::ui::timeline::{
     self, ChannelRow, RowEvents, RowId, RowKind, SpanEvent, TimelineSource, TimelineState,
@@ -172,7 +172,8 @@ fn kind_label(kind: EntityKind) -> &'static str {
 
 /// Draw the panel: with no GTA VI folder set, what to do about it.
 pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
-    let Some(root) = crate::state::gta_vi::install(&state.prefs).map(|(_, root)| root.clone())
+    let Some(root) =
+        crate::state::gta6::install::gta_vi::install(&state.prefs).map(|(_, root)| root.clone())
     else {
         theme::empty_message(
             ui,
@@ -272,7 +273,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 /// The controls, cast and timeline of the cutscene read.
 fn draw_played(ui: &mut egui::Ui, state: &mut AppState, played: &Arc<Played>) {
     let (camera_now, index) = {
-        let viewer = crate::state::gta6_world::worldview::viewer(&state.gta6.world);
+        let viewer = crate::state::gta6::world::gta6_world::worldview::viewer(&state.gta6.world);
         (viewer.camera.clone(), viewer.index.clone())
     };
     let sources = Sources {
@@ -394,7 +395,8 @@ fn draw_played(ui: &mut egui::Ui, state: &mut AppState, played: &Arc<Played>) {
     let camera = frame.camera;
     view.frame = frame;
     if let (true, Some(camera)) = (follow, camera) {
-        let mut viewer = crate::state::gta6_world::worldview::viewer(&state.gta6.world);
+        let mut viewer =
+            crate::state::gta6::world::gta6_world::worldview::viewer(&state.gta6.world);
         let forward = camera.forward;
         if forward != Vec3::ZERO {
             viewer.camera.position = camera.position;

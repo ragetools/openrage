@@ -14,7 +14,7 @@ use or_io::gta6::other_bodies::OtherBody;
 
 use crate::state::document::{DocumentId, HexDocument, MetaDocument, RpfNodeId};
 use crate::state::rpf::Rpf9Session;
-use crate::state::{document_io, AppState, DocPayload, RpfEntryBinding};
+use crate::state::{document, AppState, DocPayload, RpfEntryBinding};
 
 /// Where the worker finds the keys the archive's tables open with.
 pub(in crate::state) type Keys = Arc<dyn Fn() -> Result<Arc<GtaViKeys>, String> + Send + Sync>;
@@ -64,17 +64,17 @@ pub(in crate::state) fn leave(
         edited,
     };
     if row.edited.is_some() {
-        crate::state::rpf9_scan::forget_ciphered(rpf9, path);
+        crate::state::rpf::rpf9_scan::forget_ciphered(rpf9, path);
         rows(rpf9).insert(path.to_path_buf(), row);
     } else if place.ciphered {
         rows(rpf9).remove(path);
-        crate::state::rpf9_scan::remember_ciphered(rpf9, path, place.base, place.entry);
+        crate::state::rpf::rpf9_scan::remember_ciphered(rpf9, path, place.base, place.entry);
     } else if place.offset == row_start {
-        crate::state::rpf9_scan::forget_ciphered(rpf9, path);
+        crate::state::rpf::rpf9_scan::forget_ciphered(rpf9, path);
         rows(rpf9).insert(path.to_path_buf(), row);
     } else {
         // A row whose edit is gone reads what the file holds again.
-        crate::state::rpf9_scan::forget_ciphered(rpf9, path);
+        crate::state::rpf::rpf9_scan::forget_ciphered(rpf9, path);
         rows(rpf9).remove(path);
     }
 }
@@ -272,10 +272,10 @@ fn by_head(rpf9: &Rpf9Session, path: &Path, bytes: Vec<u8>) -> DocPayload {
             rpf9.clone(),
         ));
     }
-    if document_io::is_text(&bytes) {
-        return crate::state::rpf9_scan::gta6_data_xml::payload(path, bytes);
+    if document::io::is_text(&bytes) {
+        return crate::state::rpf::rpf9_scan::gta6_data_xml::payload(path, bytes);
     }
-    let banner = document_io::no_reader(path);
+    let banner = document::io::no_reader(path);
     DocPayload::Hex(HexDocument { bytes, banner })
 }
 
@@ -289,14 +289,14 @@ mod tests {
     use or_io::container::rpf::gta6_chunk_table::entry_chunks;
 
     use super::*;
-    use crate::state::rpf9_scan::{body_path, read_body, scan_origin, View};
+    use crate::state::rpf::rpf9_scan::{body_path, read_body, scan_origin, View};
 
     /// One row of each shape of the build opens through the tree's door at the size its table
     /// states: a clear row whose table stores a chunk raw, a clear headerless resource's row, and a
     /// ciphered row. Install-gated: it needs the key snapshot and the build, and skips without them.
     #[test]
     fn a_row_of_each_shape_of_the_build_opens_at_the_size_its_table_states() {
-        use crate::state::rpf9_scan::{decipher_entry, rpf9_table};
+        use crate::state::rpf::rpf9_scan::{decipher_entry, rpf9_table};
 
         const BUILD_ENV: &str = "OPENRAGE_GTA6_BUILD";
         /// A row larger than this is passed over: a big body would inflate for seconds.

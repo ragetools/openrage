@@ -9,7 +9,7 @@ use or_io::gta6::map::occluders::MapOccluders;
 use or_renderer::{Frustum, WorldBucket, WorldInstance};
 use rayon::prelude::*;
 
-use crate::state::gta6_world::worldview::stream::{Chunk, Instance};
+use crate::state::gta6::world::gta6_world::worldview::stream::{Chunk, Instance};
 
 mod occlusion;
 

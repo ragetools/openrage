@@ -144,8 +144,15 @@ fn effects(
     }
     let platform =
         or_io::container::rpf::rpf9_platform_of(archive).unwrap_or(or_io::Platform::XboxSeries);
-    let count = crate::state::gta6_resource::learn_effects(&gta6.bodies, &bytes, platform)?;
-    crate::state::gta6_shaders::add_source(&gta6.drawable, archive, find.offset, &bytes, platform);
+    let count =
+        crate::state::gta6::bodies::gta6_resource::learn_effects(&gta6.bodies, &bytes, platform)?;
+    crate::state::gta6::drawable::gta6_shaders::add_source(
+        &gta6.drawable,
+        archive,
+        find.offset,
+        &bytes,
+        platform,
+    );
     Ok(count)
 }
 
@@ -172,8 +179,12 @@ fn every_container(
         if matches!(find.kind, Rpf9BodyKind::Sgd5 { .. }) {
             let (_, bytes) =
                 read_rpf9_body(&file, find.offset, limit).map_err(|e| e.to_string())?;
-            learned += crate::state::gta6_resource::learn_effects(&gta6.bodies, &bytes, platform)?;
-            crate::state::gta6_shaders::add_source(
+            learned += crate::state::gta6::bodies::gta6_resource::learn_effects(
+                &gta6.bodies,
+                &bytes,
+                platform,
+            )?;
+            crate::state::gta6::drawable::gta6_shaders::add_source(
                 &gta6.drawable,
                 archive,
                 find.offset,
@@ -245,10 +256,10 @@ impl AppState {
     /// Start reading the effects of the GTA VI install folder's `shaders.rpf` once for each folder
     /// set, unless the app already knows effects.
     fn start_install_effects(&self) {
-        let Some((_, root)) = crate::state::gta_vi::install(&self.prefs) else {
+        let Some((_, root)) = crate::state::gta6::install::gta_vi::install(&self.prefs) else {
             return;
         };
-        if !crate::state::gta6_resource::kept_effects_ready(&self.gta6.bodies) {
+        if !crate::state::gta6::bodies::gta6_resource::kept_effects_ready(&self.gta6.bodies) {
             return;
         }
         let mut read = install_read(&self.gta6.drawable);
@@ -256,8 +267,8 @@ impl AppState {
             return;
         }
         let archive = root.join("shaders.rpf");
-        let start =
-            !crate::state::gta6_resource::effects_known(&self.gta6.bodies) && archive.is_file();
+        let start = !crate::state::gta6::bodies::gta6_resource::effects_known(&self.gta6.bodies)
+            && archive.is_file();
         let started =
             start.then(|| EffectsRead::every_container(self.gta6.clone(), &archive, 1 << 30));
         *read = Some((root.clone(), started));
@@ -274,7 +285,7 @@ impl AppState {
             .collect();
         // ⚠ Only by the state whose folder it was started for: another state of the process would
         // say the end in its own job list, and the one that asked would wait for it for ever.
-        let root = crate::state::gta_vi::install(&self.prefs).map(|(_, root)| root);
+        let root = crate::state::gta6::install::gta_vi::install(&self.prefs).map(|(_, root)| root);
         if let Some((_, read)) =
             (install_read(&self.gta6.drawable).as_mut()).filter(|(of, _)| root == Some(of))
         {
@@ -304,6 +315,6 @@ impl AppState {
             };
             self.jobs.record(JobKind::EffectsRead, outcome, said);
         }
-        crate::state::gta6_shaders::poll(&self.gta6.drawable, &mut self.jobs);
+        crate::state::gta6::drawable::gta6_shaders::poll(&self.gta6.drawable, &mut self.jobs);
     }
 }

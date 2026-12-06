@@ -27,9 +27,9 @@ use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, DocumentId, RpfNodeId};
 use crate::state::extract_job::{plan, ExtractItem, TypeFilter};
 use crate::state::jobs::{lock, JobKind, Outcome, Then};
+use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
+use crate::state::rpf::rpf_session::RpfEditSession;
 use crate::state::rpf::Rpf9Session;
-use crate::state::rpf_node::{ArchiveSource, RpfNodeBacking};
-use crate::state::rpf_session::RpfEditSession;
 use crate::state::{AppState, DocPayload};
 
 /// How a save of a tree ended: its document, the edit it was at, the new file, and how it was
@@ -761,7 +761,7 @@ impl AppState {
     ) -> Option<bool> {
         let rpf9 = self.gta6.rpf9.clone();
         self.save_gta6_tree_with(doc_id, out, move || {
-            crate::state::rpf9_scan::rpf9_table::keys(&rpf9)
+            crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9)
         })
     }
 
@@ -815,7 +815,7 @@ impl AppState {
     pub(crate) fn plan_gta6_tree_save(&self, doc_id: DocumentId) -> bool {
         let rpf9 = self.gta6.rpf9.clone();
         self.plan_tree_save(doc_id, move || {
-            crate::state::rpf9_scan::rpf9_table::keys(&rpf9)
+            crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9)
         })
     }
 

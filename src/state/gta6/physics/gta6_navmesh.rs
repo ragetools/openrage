@@ -12,7 +12,7 @@ use or_job::{Cancel, Progress};
 
 use super::PhysicsSession;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf9_scan::{body_path, view_of, Row};
+use crate::state::rpf::rpf9_scan::{body_path, view_of, Row};
 use crate::state::{AppState, DocPayload, DocumentId};
 
 const BORDERS: [Border; 4] = [Border::East, Border::West, Border::North, Border::South];
@@ -33,9 +33,11 @@ fn cells(physics: &PhysicsSession) -> MutexGuard<'_, BTreeMap<PathBuf, Arc<NavMe
 
 /// Keep `mesh`, the cell the body at `path` opened to, with none of an earlier session's deletions.
 pub(in crate::state) fn remember(physics: &PhysicsSession, path: &Path, mesh: NavMesh) {
-    crate::state::gta6_navmesh_delete::forget(physics, path);
+    crate::state::gta6::physics::gta6_navmesh_delete::forget(physics, path);
     // A body whose links an edit of another cell renumbered keeps them while that edit holds.
-    if crate::state::gta6_navmesh_delete::links::renumbered_by(physics, path).is_some() {
+    if crate::state::gta6::physics::gta6_navmesh_delete::links::renumbered_by(physics, path)
+        .is_some()
+    {
         return;
     }
     cells(physics).insert(path.to_path_buf(), Arc::new(mesh));
@@ -215,7 +217,7 @@ pub(in crate::state) fn view_neighbour(m: &NavMesh, index: usize) -> usize {
 /// Per polygon, whether no open edge of the view's model `mesh` joins it to a polygon of the cell
 /// `m`, out or in, at any polygon count; `None` where the two hold other numbers of edges.
 pub(crate) fn disabled_polygons(mesh: &or_io::gta5::CNavMesh, m: &NavMesh) -> Option<Vec<bool>> {
-    let open = crate::state::gta6_navmesh_edit::open_edges(mesh);
+    let open = crate::state::gta6::physics::gta6_navmesh_edit::open_edges(mesh);
     if open.len() != m.edges.len() {
         return None;
     }

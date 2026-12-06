@@ -9,11 +9,13 @@ pub(in crate::state) fn gta6_drawable_summary(payload: &DocPayload, sel: Selecti
     let DocPayload::Gta6Drawable(resource) = payload else {
         return String::new();
     };
-    let chosen = crate::state::gta6_resource::drawable_of(resource, Some(sel));
-    if let Some(said) = chosen.and_then(|d| crate::state::gta6_selected::summary(&d.name, sel)) {
+    let chosen = crate::state::gta6::bodies::gta6_resource::drawable_of(resource, Some(sel));
+    if let Some(said) =
+        chosen.and_then(|d| crate::state::gta6::drawable::gta6_selected::summary(&d.name, sel))
+    {
         return said;
     }
-    if let Some(said) = crate::ui::panels::hierarchy::gta6_filters::summary(resource, sel) {
+    if let Some(said) = crate::ui::panels::hierarchy::gta6::filters::summary(resource, sel) {
         return said;
     }
     match (&**resource, chosen) {
@@ -30,7 +32,7 @@ pub(in crate::state) fn gta6_drawable_summary(payload: &DocPayload, sel: Selecti
         }
         (Resource::Dictionary(_), None) => format!(
             "{} drawables",
-            crate::state::gta6_resource::dictionary_drawables(resource).count()
+            crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource).count()
         ),
         (Resource::Bound(_), _) => tr!("Bound selected").to_string(),
         (_, Some(d)) => tr!("Drawable: {name}", name = d.name),
@@ -40,7 +42,7 @@ pub(in crate::state) fn gta6_drawable_summary(payload: &DocPayload, sel: Selecti
 
 /// The clip or animation selected, else how many the resource holds.
 pub(in crate::state) fn gta6_anim_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use crate::state::gta6_anim_play::{
+    use crate::state::gta6::anim::gta6_anim_play::{
         choice_count as gta6_choice_count, choice_label as gta6_choice_label,
     };
     let DocPayload::Gta6Anim(resource) = payload else {

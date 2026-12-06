@@ -1,4 +1,4 @@
-//! GTA VI's world session: a shell over the viewer of `gta6_worldview`, which streams and selects
+//! GTA VI's world session: a shell over the viewer of `gta6_world::worldview`, which streams and selects
 //! with GTA VI's own streamer and is held per `AppState` in `gta6::world::WorldSession`.
 //!
 //! ⚠ The World screen and the bridge draw GTA VI through that viewer themselves: this shell
@@ -21,10 +21,12 @@ use super::{
     DocumentWorldEdit, LaidTree, Picking, Reason, Standing, Unread, Waiting, WorldFeed, WorldKey,
     WorldSession,
 };
-use crate::state::gta6_world::worldview::stream::pick::{restated, Found, Kind, PickError, Tinted};
-use crate::state::gta6_world::worldview::stream::{Laid, LaidBody, Rows, World};
-use crate::state::gta6_world::worldview::{viewer, Viewer};
-use crate::state::rpf9_scan::{body_path, View};
+use crate::state::gta6::world::gta6_world::worldview::stream::pick::{
+    restated, Found, Kind, PickError, Tinted,
+};
+use crate::state::gta6::world::gta6_world::worldview::stream::{Laid, LaidBody, Rows, World};
+use crate::state::gta6::world::gta6_world::worldview::{viewer, Viewer};
+use crate::state::rpf::rpf9_scan::{body_path, View};
 
 /// What a click came to: what it met, nothing, or why what it met has no name.
 type Answer = Result<Option<Found>, PickError>;
@@ -252,7 +254,7 @@ impl WorldSession for Gta6Session {
         };
         self.open = true;
         let (asked, answer) = (self.asked, Arc::clone(&self.answer));
-        let names = crate::state::gta6_names::vocabulary(&self.install);
+        let names = crate::state::gta6::install::gta6_names::vocabulary(&self.install);
         std::thread::spawn(move || {
             let named = |word: u64| names.name64(word).map(str::to_string);
             let met = || standing.pick(&ray, &named);
@@ -302,8 +304,8 @@ impl DocumentWorldEdit for Gta6Session {
     // ⚠ By what the click's own thread read of the map: nothing is read here, which is asked every frame.
     fn picked_takes_edits(&self) -> Result<(), or_world::sentence::Sentence> {
         match self.kind {
-            Some(Kind::Listed) => Err(crate::state::gta6_world_edit::NO_RECORD),
-            Some(Kind::Interior) => Err(crate::state::gta6_world_edit::OF_AN_INTERIOR),
+            Some(Kind::Listed) => Err(crate::state::gta6::world::gta6_world_edit::NO_RECORD),
+            Some(Kind::Interior) => Err(crate::state::gta6::world::gta6_world_edit::OF_AN_INTERIOR),
             Some(Kind::Entity) | None => Ok(()),
         }
     }

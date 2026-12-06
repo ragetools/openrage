@@ -1,6 +1,6 @@
 use super::*;
 
-use crate::state::gta6_bound::{child_label, child_row};
+use crate::state::gta6::physics::gta6_bound::{child_label, child_row};
 
 /// A scanned GTA VI bound's own row, then one per child, drawing only the rows in view: a bound
 /// can hold 65,535 children.

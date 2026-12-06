@@ -15,7 +15,7 @@ use or_job::{Cancel, Step};
 
 use super::InstallSession;
 use crate::state::document::HexDocument;
-use crate::state::rpf9_scan::{Ended, Found, Row};
+use crate::state::rpf::rpf9_scan::{Ended, Found, Row};
 
 /// Where each first entry whose end is not stated, and each nested archive, ends, by archive and
 /// offset, as its list gave it.
@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn a_first_entry_of_no_stated_end_opens_and_extracts_as_its_bytes_to_the_next_row() {
-        use crate::state::rpf9_scan::{body_path, extracted_body, scan_origin, View};
+        use crate::state::rpf::rpf9_scan::{body_path, extracted_body, scan_origin, View};
         use crate::state::tests::support::rpf9::{
             row_at, rows, rpf9_head, scanned, settle, written, zlib,
         };

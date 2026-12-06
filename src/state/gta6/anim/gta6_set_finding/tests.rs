@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use super::*;
-use crate::state::rpf9_scan::body_path;
+use crate::state::rpf::rpf9_scan::body_path;
 use crate::state::tests::support::rpf9::{rpf9_head, scanned, written, zlib};
 
 /// A lone animation set named `name`, of at most 15 bytes, with no animation, as a virtual section.

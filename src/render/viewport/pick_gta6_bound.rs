@@ -4,7 +4,7 @@ use or_io::gta6::headerless::Resource;
 
 use super::pick::{nearest_polygon, Hit, Ray};
 use crate::render::gta6_drawable::{child_meshes, primitive_meshes_of};
-use crate::state::gta6_bound::{child_row, polygon_row};
+use crate::state::gta6::physics::gta6_bound::{child_row, polygon_row};
 use crate::state::{AppState, DocPayload, SelectionKey};
 
 /// A child and the primitive of it a pick hit.
@@ -60,7 +60,7 @@ mod tests {
 
     use super::*;
     use crate::render::viewport::pick::select_under;
-    use crate::state::gta6_bound::{polygon_rows, selected_child};
+    use crate::state::gta6::physics::gta6_bound::{polygon_rows, selected_child};
     use crate::state::{Document, Prefs};
 
     /// A ray through the middle of a viewport whose camera is `distance` from `at` along `from`.

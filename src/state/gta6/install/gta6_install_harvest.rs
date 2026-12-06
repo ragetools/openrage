@@ -18,12 +18,12 @@ use or_io::gta6::headerless::{Entry, Resource};
 use or_io::gta6::texture_names::name_keys;
 
 use super::InstallSession;
-use crate::state::gta6_dictionary_index::Built;
-use crate::state::gta6_install_scan::{lock, Hit, InstallFound};
-use crate::state::gta6_texture_index::{put, stat, stated};
-use crate::state::gta6_texture_naming::{NamingEnded, TextureNaming};
-use crate::state::rpf9_kept::{word, RULES};
-use crate::state::rpf9_scan::{body_path, Ended, RowKind, View};
+use crate::state::gta6::install::gta6_install_scan::{lock, Hit, InstallFound};
+use crate::state::gta6::textures::gta6_dictionary_index::Built;
+use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
+use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::rpf::rpf9_kept::{word, RULES};
+use crate::state::rpf::rpf9_scan::{body_path, Ended, RowKind, View};
 use crate::state::AppState;
 
 /// The version of what this file keeps: a change to it takes another.
@@ -78,7 +78,7 @@ fn body(install: &InstallSession, file: &File, offset: u64) -> Option<Resource> 
     };
     let (virtual_section, physical) = resource.sections(&bytes);
     let read = or_io::gta6::headerless::read(signature, virtual_section, Some(physical)).ok()?;
-    crate::state::gta6_key_words::learn(install, signature, virtual_section, &read);
+    crate::state::gta6::install::gta6_key_words::learn(install, signature, virtual_section, &read);
     Some(read)
 }
 
@@ -110,9 +110,12 @@ fn gathered(
     let keys = match keys.is_empty() {
         false => keys,
         true => {
-            let drawables = crate::state::gta6_resource::dictionary_drawables(resource)
-                .map(|(_, d)| d)
-                .chain(crate::state::gta6_resource::drawable_of(resource, None));
+            let drawables =
+                crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
+                    .map(|(_, d)| d)
+                    .chain(crate::state::gta6::bodies::gta6_resource::drawable_of(
+                        resource, None,
+                    ));
             let bound_keys = drawables
                 .flat_map(|d| &d.shaders)
                 .flat_map(|s| &s.texture_keys);
@@ -310,7 +313,7 @@ impl AppState {
         let install = self.gta6.install.clone();
         let ttpf = self.gta6.ttpf.clone();
         std::thread::spawn(move || {
-            crate::state::gta6_key_words::read_kept(&install);
+            crate::state::gta6::install::gta6_key_words::read_kept(&install);
             serve(&ttpf, &read_kept(&file), &built)
         });
     }
@@ -334,7 +337,7 @@ impl AppState {
         let Some(file) = kept_file() else {
             return;
         };
-        let packs = crate::state::gta6_texture_index::pack_keys(root);
+        let packs = crate::state::gta6::textures::gta6_texture_index::pack_keys(root);
         let built = Arc::clone(&self.gta6_finders.texture_packs.dictionaries.harvest.built);
         let install = self.gta6.install.clone();
         let ttpf = self.gta6.ttpf.clone();
@@ -355,7 +358,7 @@ impl AppState {
                 tracing::warn!(%error, "the harvest of the install's archives was not kept");
             }
             if changed {
-                crate::state::gta6_key_words::keep(&install);
+                crate::state::gta6::install::gta6_key_words::keep(&install);
             }
             let named = serve(&ttpf, &kept, &built);
             match stopped {

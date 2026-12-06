@@ -8,8 +8,44 @@ use or_renderer::OrbitCamera;
 use super::{AppState, DocumentId};
 use crate::render::viewport::{
     compute_active_doc_bounds_with, compute_selection_bounds_with, selected_dictionary_entry,
-    CameraInputs,
 };
+
+/// What the viewport's pointer and keys asked of the camera this frame.
+#[derive(Default, Clone, Copy, Debug)]
+pub struct CameraInputs {
+    pub orbit: egui::Vec2,
+    pub pan: egui::Vec2,
+    pub zoom: f32,
+    pub frame_active: bool,
+    pub frame_selection: bool,
+    /// Yaw and pitch to snap to, as the axis gizmo asks.
+    pub view_angles: Option<(f32, f32)>,
+}
+
+impl CameraInputs {
+    pub fn merge(&mut self, other: CameraInputs) {
+        self.orbit += other.orbit;
+        self.pan += other.pan;
+        self.zoom += other.zoom;
+        self.frame_active |= other.frame_active;
+        self.frame_selection |= other.frame_selection;
+        if other.view_angles.is_some() {
+            self.view_angles = other.view_angles;
+        }
+    }
+
+    pub fn apply_to(&self, camera: &mut OrbitCamera) {
+        if let Some((yaw, pitch)) = self.view_angles {
+            camera.yaw = yaw;
+            camera.pitch = pitch;
+        }
+        camera.orbit(self.orbit.x, self.orbit.y);
+        camera.pan(self.pan.x, self.pan.y);
+        if self.zoom != 0.0 {
+            camera.dolly(self.zoom);
+        }
+    }
+}
 
 // ⚠ Keyed by document and never by workspace. A workspace is a layout preset
 // over the one document list, so a camera per workspace would give one
@@ -62,7 +98,7 @@ impl AppState {
         if self.active_workspace == crate::state::Workspace::World {
             self.cameras.world = match self.world.session() {
                 Some(session) => session.camera().as_orbit(),
-                None => super::gta6_world::worldview::viewer(&self.gta6.world)
+                None => super::gta6::world::gta6_world::worldview::viewer(&self.gta6.world)
                     .camera
                     .as_orbit(),
             };
@@ -165,7 +201,7 @@ mod tests {
     use or_io::gta5::{SpdSphere, Vec4V};
     use or_renderer::OrbitCamera;
 
-    use crate::render::viewport::CameraInputs;
+    use crate::state::CameraInputs;
     use crate::state::Workspace;
     use crate::state::{AppState, DocPayload, DocumentId};
 

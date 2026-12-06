@@ -9,10 +9,10 @@ use std::path::PathBuf;
 use or_title::FileDevice;
 use or_title::FolderDevice;
 
-use super::keys::gta_install_root_from_prefs;
-use super::project::shadow_root;
-use super::texture_resolution::{stem_missing_textures, wanted_dictionaries};
-use super::AppState;
+use crate::state::keys::gta_install_root_from_prefs;
+use crate::state::project::shadow_root;
+use crate::state::texture_resolution::{stem_missing_textures, wanted_dictionaries};
+use crate::state::AppState;
 
 impl AppState {
     /// The open project's `vfs` folder, when there is a project and it has one.
@@ -26,7 +26,7 @@ impl AppState {
     /// ⚠ **The re-read is what makes it live.** The clip-region table is
     /// built once from the install, so a project whose copy is only consulted
     /// on the next launch is one a user concludes does nothing.
-    pub(super) fn reread_through_project(&mut self) {
+    pub(in crate::state) fn reread_through_project(&mut self) {
         self.textures.attempted_project.clear();
         if !self.keys.has_keys() {
             return;
@@ -104,8 +104,8 @@ impl AppState {
 mod tests {
     use std::path::Path;
 
-    use super::super::document::{DocPayload, Document, DocumentId};
     use super::*;
+    use crate::state::document::{DocPayload, Document, DocumentId};
 
     fn open(state: &mut AppState, path: &Path) -> DocumentId {
         let id = DocumentId(state.documents.len() as u64 + 1);

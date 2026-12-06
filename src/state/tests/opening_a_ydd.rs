@@ -126,7 +126,7 @@ fn a_ydd_whose_geometries_share_a_matrix_palette_opens_from_the_tree_and_from_di
     let root = dir.path().join("install");
     std::fs::create_dir_all(&root).expect("the install root");
     let archive = |name: &str, bytes: Vec<u8>| {
-        crate::state::document_io::serialize_archive_records(
+        crate::state::document::io::serialize_archive_records(
             vec![(name.to_string(), bytes, false)],
             RpfOutputMode::Open,
             state.keys.provider(),

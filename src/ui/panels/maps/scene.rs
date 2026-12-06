@@ -16,10 +16,10 @@ use or_world::transform::Pose;
 
 use super::{action_button, MapsUi};
 use crate::render::map_overlay;
-use crate::render::viewport::CameraInputs;
 use crate::render::RenderBridge;
 use crate::state::workbench::{Pick, PickKind, Preview};
 use crate::state::AppState;
+use crate::state::CameraInputs;
 use crate::ui::accessible_name::named;
 use crate::ui::commands::Action;
 use crate::ui::panels::viewport::camera_inputs;
@@ -319,7 +319,7 @@ fn view(
         .to_normalized_gamma_f32();
     let mut overlay = build_overlay(state, shown, &screen);
     overlay.extend(marked_lines(state, &marks, marked_colour));
-    overlay.extend_from_slice(crate::state::gta6_map::links::lod_lines(state));
+    overlay.extend_from_slice(crate::state::gta6::world::gta6_map::links::lod_lines(state));
     state.workbench.maps.overlay = overlay;
     let Some(bridge) = bridge else {
         ui.painter().rect_filled(rect, 0.0, theme::BG_L2);

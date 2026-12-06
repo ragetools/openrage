@@ -2,7 +2,7 @@
 
 use or_renderer::ShadingMode;
 
-use crate::render::debug_channel::DebugChannel;
+use crate::state::debug_channel::DebugChannel;
 
 /// What the 3D view of the dressed ped draws.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

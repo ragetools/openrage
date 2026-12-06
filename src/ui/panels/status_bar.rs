@@ -35,7 +35,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 fn scanned_title_of_the_tab(state: &AppState) -> Option<Game> {
     let path = state.active_document()?.path.as_deref()?;
     Game::all().find(|&game| {
-        crate::state::gta_vi::read_by_scan(game)
+        crate::state::gta6::install::gta_vi::read_by_scan(game)
             && (state.prefs.game_paths.get(game)).is_some_and(|root| path.starts_with(root))
     })
 }
@@ -45,11 +45,11 @@ fn world_title(state: &AppState) -> Option<Game> {
     let on = state.active_workspace == crate::ui::dock::Workspace::World;
     let shown = on && crate::ui::panels::world_viewer::offered(state);
     let failed = || {
-        crate::state::gta6_world::worldview::viewer(&state.gta6.world)
+        crate::state::gta6::world::gta6_world::worldview::viewer(&state.gta6.world)
             .failed
             .is_some()
     };
-    let (build, _) = crate::state::gta_vi::install(&state.prefs)?;
+    let (build, _) = crate::state::gta6::install::gta_vi::install(&state.prefs)?;
     (shown && !failed()).then_some(build)
 }
 
@@ -479,7 +479,7 @@ fn selection_summary(state: &AppState) -> String {
         return String::new();
     };
     if let crate::state::DocPayload::Gta6Expressions(set) = &doc.payload {
-        return super::hierarchy::gta6_expressions::summary_with(&state.gta6.install, set, sel);
+        return super::hierarchy::gta6::expressions::summary_with(&state.gta6.install, set, sel);
     }
     capabilities::for_payload(&doc.payload)
         .and_then(|row| row.selection_summary)

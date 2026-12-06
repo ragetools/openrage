@@ -357,9 +357,13 @@ mod tests {
         let kind = crate::state::DocumentKind::from_path(path).expect("a .ysc has a kind");
         let crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider> =
             std::sync::Arc::new(or_io::container::NoOpCryptoProvider::new());
-        let payload =
-            super::super::document_io::parse_payload(path, kind, &synthetic_script(native), crypto)
-                .expect("a .ysc opens");
+        let payload = super::super::document::io::parse_payload(
+            path,
+            kind,
+            &synthetic_script(native),
+            crypto,
+        )
+        .expect("a .ysc opens");
         assert_eq!(payload.kind(), kind);
         let script = ScriptDocument::in_payload(&payload).expect("a .ysc opens as its listing");
         let listing = script.listing.join("\n");
@@ -415,7 +419,8 @@ mod tests {
             let data = std::fs::read(path).ok()?;
             let kind = crate::state::DocumentKind::Ypt;
             let mut payload =
-                super::super::document_io::parse_payload(path, kind, &data, crypto.clone()).ok()?;
+                super::super::document::io::parse_payload(path, kind, &data, crypto.clone())
+                    .ok()?;
             let DocPayload::Resource(Asset::Particles(list)) = &mut payload else {
                 return None;
             };
@@ -435,9 +440,9 @@ mod tests {
             );
         };
         let mode = crate::state::prefs::RpfOutputMode::Open;
-        let plain = super::super::document_io::serialize_payload(&payload, mode, crypto.clone())
+        let plain = super::super::document::io::serialize_payload(&payload, mode, crypto.clone())
             .expect("the rebound .ypt saves");
-        let (repaired, _) = super::super::document_io::serialize_payload_repairing(
+        let (repaired, _) = super::super::document::io::serialize_payload_repairing(
             &payload,
             mode,
             crypto,
@@ -467,7 +472,7 @@ mod tests {
             for path in enhanced_corpus(extension) {
                 let data = std::fs::read(&path).expect("read a staged file");
                 let open = |bytes: &[u8]| {
-                    super::super::document_io::parse_payload(&path, kind, bytes, crypto.clone())
+                    super::super::document::io::parse_payload(&path, kind, bytes, crypto.clone())
                         .unwrap_or_else(|e| {
                             panic!("{}: does not open with no pack: {e}", path.display())
                         })
@@ -483,7 +488,7 @@ mod tests {
                     payload.generation(),
                     payload.kind()
                 );
-                let saved = super::super::document_io::serialize_payload(
+                let saved = super::super::document::io::serialize_payload(
                     &payload,
                     crate::state::prefs::RpfOutputMode::Open,
                     crypto.clone(),

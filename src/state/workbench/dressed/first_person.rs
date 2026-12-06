@@ -9,7 +9,7 @@ use or_renderer::OrbitCamera;
 use or_wardrobe::Ped;
 
 use super::Dressed;
-use crate::render::viewport::CameraInputs;
+use crate::state::CameraInputs;
 
 /// Where the head looks to begin with: along the ped's forward, the y axis, level.
 pub const LOOK: (f32, f32) = (-std::f32::consts::FRAC_PI_2, 0.0);

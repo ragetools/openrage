@@ -14,8 +14,8 @@ use or_io::gta6::headerless::{
 
 use crate::state::document::Document;
 use crate::state::edit_history::Change;
-use crate::state::gta6_edit::EditSections;
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// What an edit of a GTA VI bound sets.
@@ -480,7 +480,9 @@ impl AppState {
         let path = self.document(doc).and_then(|d| d.path.clone());
         if path
             .as_deref()
-            .and_then(|p| crate::state::gta6_navmesh::scanned_cell(&self.gta6.physics, p))
+            .and_then(|p| {
+                crate::state::gta6::physics::gta6_navmesh::scanned_cell(&self.gta6.physics, p)
+            })
             .is_none()
         {
             return Err(
@@ -506,7 +508,7 @@ pub(in crate::state) fn edited_save(
     document: &Document,
     gta6: &crate::state::gta6::session::Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
-    let save = crate::state::gta6_edit::edited_save(document, gta6)?;
+    let save = crate::state::gta6::drawable::gta6_edit::edited_save(document, gta6)?;
     let DocPayload::Gta6Drawable(resource) = &document.payload else {
         return Some(save);
     };
@@ -565,8 +567,8 @@ pub(in crate::state) fn edited_cell(
         return None;
     }
     let path = document.path.as_deref()?;
-    let cell = crate::state::gta6_navmesh::scanned_cell(&gta6.physics, path)?;
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(path)?;
+    let cell = crate::state::gta6::physics::gta6_navmesh::scanned_cell(&gta6.physics, path)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(path)?;
     let DocPayload::Resource(or_io::Asset::NavMesh(mesh)) = &document.payload else {
         return None;
     };
@@ -574,13 +576,19 @@ pub(in crate::state) fn edited_cell(
         l.iter().map(TNavMeshPoly::as_integer1).collect()
     });
     let keep = !model_flag_bits();
-    let open = crate::state::gta6_navmesh_edit::open_edges(mesh);
-    let (made, others) = crate::state::gta6_navmesh_delete::saved_with(&gta6.physics, path, &cell);
+    let open = crate::state::gta6::physics::gta6_navmesh_edit::open_edges(mesh);
+    let (made, others) =
+        crate::state::gta6::physics::gta6_navmesh_delete::saved_with(&gta6.physics, path, &cell);
     let edit: Arc<EditSections> = Arc::new(move |_, sections| {
-        crate::state::gta6_navmesh_delete::write_deletions(sections, &made, &others)?;
+        crate::state::gta6::physics::gta6_navmesh_delete::write_deletions(
+            sections, &made, &others,
+        )?;
         write_polygon_flags(&mut sections.virtual_section, &flags, keep)
             .map_err(|e| e.to_string())?;
-        crate::state::gta6_navmesh_edit::write_cuts(&mut sections.virtual_section, &open)
+        crate::state::gta6::physics::gta6_navmesh_edit::write_cuts(
+            &mut sections.virtual_section,
+            &open,
+        )
     });
     Some(Ok(EditedSave::Body {
         archive: archive.to_path_buf(),

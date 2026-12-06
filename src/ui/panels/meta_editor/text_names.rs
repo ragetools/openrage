@@ -28,7 +28,12 @@ fn shown_name(ctx: &EditorCtx, value: &Value) -> Option<String> {
         }
         Value::UInt(wide) => (ctx.strings.name64(*wide).map(str::to_owned)).or_else(|| {
             (ctx.text_names)
-                .then(|| wide_text_name(&crate::state::gta6_names::vocabulary(&ctx.install), *wide))
+                .then(|| {
+                    wide_text_name(
+                        &crate::state::gta6::install::gta6_names::vocabulary(&ctx.install),
+                        *wide,
+                    )
+                })
                 .flatten()
         }),
         _ => None,

@@ -436,11 +436,11 @@ fn tried(
     made: Vec<Made>,
     last: Vec<Option<(usize, usize)>>,
 ) -> Result<(), String> {
-    let Some((archive, offset)) = crate::state::rpf9_scan::scanned_body(path) else {
+    let Some((archive, offset)) = crate::state::rpf::rpf9_scan::scanned_body(path) else {
         return Ok(());
     };
     let edit = move |_, s: &mut Rpf9Sections| write_made(s, holder, &made, &last);
-    crate::state::gta6_edit::written(archive, offset, &edit).map(drop)
+    crate::state::gta6::drawable::gta6_edit::written(archive, offset, &edit).map(drop)
 }
 
 /// Where the changes a body of counts `now` holds not yet begin: the first that began from them,

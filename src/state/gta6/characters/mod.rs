@@ -15,7 +15,7 @@ use or_io::gta6::headerless::{Resource, Skeleton};
 use or_io::gta6::ped_assets::{self, drawable_word, PedAssetList, PedTextures};
 use or_io::gta6::ped_catalogue::{PedCatalogue, SetMember};
 
-use crate::state::gta6_shaders::ped_assets as index;
+use crate::state::gta6::drawable::gta6_shaders::ped_assets as index;
 use crate::state::{AppState, DocumentId, Gta6Model};
 use or_renderer::gta6::overrides::Part;
 
@@ -275,13 +275,13 @@ pub(crate) fn assemble_members(
 
 /// The name of the 32-bit hash `hash`, as the vocabulary or the schema's names give it.
 pub(crate) fn said(state: &AppState, hash: u32) -> String {
-    crate::state::gta6_names::said32(&state.gta6.install, hash)
+    crate::state::gta6::install::gta6_names::said32(&state.gta6.install, hash)
 }
 
 impl AppState {
     /// Start reading the kits and models of the GTA VI build set, on a worker.
     pub(crate) fn load_characters(&mut self) {
-        let Some((_, root)) = crate::state::gta_vi::install(&self.prefs) else {
+        let Some((_, root)) = crate::state::gta6::install::gta_vi::install(&self.prefs) else {
             return;
         };
         let root = root.clone();
@@ -338,7 +338,9 @@ impl AppState {
         let Some(loaded) = &self.characters.loaded else {
             return;
         };
-        if loaded.named || crate::state::gta6_names::vocabulary(&self.gta6.install).is_empty() {
+        if loaded.named
+            || crate::state::gta6::install::gta6_names::vocabulary(&self.gta6.install).is_empty()
+        {
             return;
         }
         let mut renamed = Loaded {
@@ -487,15 +489,18 @@ impl AppState {
         let stem = path
             .file_stem()
             .map_or_else(|| "character".into(), |s| s.to_string_lossy().into_owned());
-        let effect = |hash| crate::state::gta6_resource::effect_name(&self.gta6.bodies, hash);
-        let texture = |key| crate::state::gta6_resource::texture_name(&self.gta6, key);
+        let effect =
+            |hash| crate::state::gta6::bodies::gta6_resource::effect_name(&self.gta6.bodies, hash);
+        let texture =
+            |key| crate::state::gta6::bodies::gta6_resource::texture_name(&self.gta6, key);
         let names = or_gta6_interchange::export::Names {
             effect: &effect,
             texture: &texture,
         };
         let mut scenes = Vec::new();
         for (part, skeleton) in shown.parts.iter().zip(&shown.skeletons) {
-            let Some(drawable) = crate::state::gta6_resource::drawable_of(&part.resource, None)
+            let Some(drawable) =
+                crate::state::gta6::bodies::gta6_resource::drawable_of(&part.resource, None)
             else {
                 continue;
             };
@@ -641,7 +646,7 @@ fn load(gta6: &crate::state::gta6::session::Gta6Session, root: &Path) -> Result<
             search: String::new(),
         });
     }
-    let named = !crate::state::gta6_names::vocabulary(&gta6.install).is_empty();
+    let named = !crate::state::gta6::install::gta6_names::vocabulary(&gta6.install).is_empty();
     for row in &mut rows {
         name_row(gta6, row);
     }
@@ -661,7 +666,7 @@ fn load(gta6: &crate::state::gta6::session::Gta6Session, root: &Path) -> Result<
 }
 
 fn name_row(gta6: &crate::state::gta6::session::Gta6Session, row: &mut KitRow) {
-    let said = |hash: u32| crate::state::gta6_names::said32(&gta6.install, hash);
+    let said = |hash: u32| crate::state::gta6::install::gta6_names::said32(&gta6.install, hash);
     row.name = said(row.id);
     row.category_name = match row.category {
         0 => said(row.kind),
@@ -693,7 +698,9 @@ pub(crate) fn read_parts(parts: &[WornPart]) -> Result<ReadParts, String> {
             tracing::info!(model = %model.name, "a character's part did not read");
             continue;
         };
-        if let Some(drawable) = crate::state::gta6_resource::drawable_of(&resource, None) {
+        if let Some(drawable) =
+            crate::state::gta6::bodies::gta6_resource::drawable_of(&resource, None)
+        {
             let size =
                 (glam::Vec3::from(drawable.box_max) - glam::Vec3::from(drawable.box_min)).length();
             if size > largest {

@@ -820,7 +820,7 @@ on a multi-pane carrier: one pane says what a block holds, not where it ends.
 
 **Done** (#37). `DocumentKind` has an open end, `Registered`, and the app reads, patches and saves
 through a `ResourceImage` beside its payload. `DocumentKind::NAMED` is the one list of named kinds,
-and `a_named_kind_never_falls_through_these_matches` in `src/state/document_io.rs` drives each
+and `a_named_kind_never_falls_through_these_matches` in `src/state/document/io.rs` drives each
 through every match. [R66e](#r66e-move-the-consumers) replaced the per-format resource payloads with one,
 `DocPayload::Resource` holding `or_io::Asset` (OD-PAYLOAD). A claim quoted from code is dated the
 moment it is quoted: quote the test that holds it.
@@ -2936,7 +2936,7 @@ original bytes. A test asserts each.
 
 **Where it stands.** The authoring half is done (#67) and closed R29's greying-out row: the
 create-new menu offers what this build can author. `why_not_authorable`
-(`src/state/document_io.rs`) attempts the authoring and reports what the writer said, so an offer
+(`src/state/document/io.rs`) attempts the authoring and reports what the writer said, so an offer
 and its outcome are one computation (`nothing_offered_would_refuse_if_clicked`). ⚠ Predicting it
 from whether a handler exists offers rows whose click then refuses. A row the build cannot author
 is listed disabled with its reason (`an_unavailable_row_is_still_listed_with_its_reason`). The export
@@ -3042,7 +3042,7 @@ single element is how a block gets declared at the wrong size
 `crates/io/or-io/tests/what_an_analyser_cannot_know.rs` holds the other rules: a count that does not
 divide is a disagreement, not rounded; a count sits beside the pointer, never beside its target; and
 coverage is reported by bytes, because a block count flatters. The generic grid reads the declared
-format's description at the file's target (`described_root` in `src/state/document_io.rs`), and
+format's description at the file's target (`described_root` in `src/state/document/io.rs`), and
 `or_editor::Row` keeps its string for display and its `EditKind` for writing
 (`a_patched_distance_survives_a_save_and_reopen`), so `Summary` never has to become writable. The
 per-format files under `src/ui/panels/inspector/` are outline builders, reader-based fallbacks for a
@@ -4414,7 +4414,7 @@ edits run on the owned texture types (`src/state/texture_edit.rs`). A texture's 
   many now need an external dictionary
   (`unembedding_and_embedding_again_keeps_every_binding` in `crates/io/or-io-verify/tests/drawable.rs`).
 - A loose `.dds` opens in the texture workspace as `DocumentKind::Dds`, held as the one Gen8
-  `GrcTexture` it is (`src/state/dds_document.rs`), so its mips are viewed, replaced from an image
+  `GrcTexture` it is (`src/state/document/dds.rs`), so its mips are viewed, replaced from an image
   and saved back through `or_io::dds`; a cube map, volume or array is refused by name (#437). The
   preview exports any texture it shows, the mip on screen as a PNG or the chain as a DDS
   (`export_texture` in `src/state/textures.rs`).
@@ -5425,7 +5425,7 @@ edited file added to the project automatically; portable projects; and a project
 resolving ahead of the game's, so an edit renders without repacking. [Project_Model_Design.md](Project_Model_Design.md) proposes modules, outputs and links on top of it, [Workbench_UX_Design.md](Workbench_UX_Design.md) draws the screens around it and [Workbench_Plan.md](Workbench_Plan.md) orders the work.
 
 **Where it stands.** The manifest, lifecycle and File-menu submenu are built (`src/state/project/mod.rs`,
-`src/state/project_io.rs`); since #189 paths inside the project folder are relative, and
+`src/state/project/io.rs`); since #189 paths inside the project folder are relative, and
 `or_title::mount_shadow` mounts the project's `vfs/` folder ahead of the overlay and the install.
 The container is built in `crates/domain/or-project`: the file declares `modules` and `outputs`, a
 file with none reads as one Files module over its documents, and `openrage-cli project` creates a

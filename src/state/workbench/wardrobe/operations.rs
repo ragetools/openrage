@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use or_wardrobe::edit::{self, Edit, Toward};
 use or_wardrobe::{duplicate, export, package, replace, variations, Ped, Slot};
 
-use super::wardrobe::{variation_letter, Done};
+use super::{variation_letter, Done};
 use crate::state::front_door::counted;
 use crate::state::AppState;
 
@@ -79,7 +79,12 @@ impl AppState {
     }
 
     /// [`Self::replace_model`] in the content `module`, which a Problem may name and the workspace not show.
-    pub(super) fn replace_model_in(&mut self, module: String, id: String, source: PathBuf) {
+    pub(in crate::state::workbench) fn replace_model_in(
+        &mut self,
+        module: String,
+        id: String,
+        source: PathBuf,
+    ) {
         let Some(folder) = self.folder_to_edit(&module) else {
             return;
         };

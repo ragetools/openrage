@@ -63,7 +63,7 @@ pub(super) fn kind_units(
         ),
         (
             "inspector: a .dds's mip chain",
-            crate::state::dds_document::open("self_check", &four_mip_dds()).map(DocPayload::Dds),
+            crate::state::document::dds::open("self_check", &four_mip_dds()).map(DocPayload::Dds),
         ),
         (
             "inspector: an unread file's bytes",
@@ -720,7 +720,7 @@ fn texture_preview_units(
         ),
         (
             "texture preview: a .dds and its mips",
-            crate::state::dds_document::open("self_check", &four_mip_dds()).map(DocPayload::Dds),
+            crate::state::document::dds::open("self_check", &four_mip_dds()).map(DocPayload::Dds),
         ),
     ];
     for (what, payload) in previewed {
@@ -746,7 +746,7 @@ fn kind_panel(
     state: &mut AppState,
     bridge: Option<&mut crate::render::RenderBridge>,
     frames: usize,
-    panel: crate::ui::panel_registry::PanelId,
+    panel: crate::state::panel_ids::PanelId,
     payload: crate::state::DocPayload,
     drew: impl FnOnce(&AppState) -> bool,
 ) -> super::Outcome {

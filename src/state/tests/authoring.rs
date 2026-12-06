@@ -5,7 +5,7 @@
 
 #[cfg(test)]
 mod tests {
-    use crate::state::document_io::{parse_payload, serialize_payload};
+    use crate::state::document::io::{parse_payload, serialize_payload};
     use crate::state::payload_handlers::handler_for;
     use crate::state::prefs::RpfOutputMode;
     use crate::state::{DocPayload, DocumentKind};

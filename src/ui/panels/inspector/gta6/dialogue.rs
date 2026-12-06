@@ -6,7 +6,7 @@ use or_io::gta6::audio::radio::{track_text_keys, Station, Track};
 use or_io::gta6::dialogue::plain;
 use or_io::gta6::hash::name_hash32;
 
-use crate::state::gta6_dialogue::{self as store, lines, Lines, Radio};
+use crate::state::gta6::audio::gta6_dialogue::{self as store, lines, Lines, Radio};
 
 use super::*;
 

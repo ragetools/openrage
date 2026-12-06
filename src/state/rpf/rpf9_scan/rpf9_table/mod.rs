@@ -17,7 +17,7 @@ use crate::state::DocPayload;
 /// Whether the table of the archive at `path` opens with `keys`, else the sentence that says a scan lists it.
 pub(crate) fn table_opens(path: &Path, keys: Result<&GtaViKeys, String>) -> Result<(), String> {
     // A table cut short is said so before any key is asked for.
-    if let Some(short) = crate::state::gta_vi::rpf9_cut_short_at(path) {
+    if let Some(short) = crate::state::gta6::install::gta_vi::rpf9_cut_short_at(path) {
         return Err(scanned(path, short));
     }
     let keys = keys.map_err(|why| scanned(path, why))?;

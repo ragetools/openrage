@@ -96,7 +96,7 @@ pub(crate) fn facts(
 ) -> String {
     let mut lines = vec![tr!(
         "A GTA VI expression set of key {key}.",
-        key = crate::state::gta6_names::said32(install, set.key)
+        key = crate::state::gta6::install::gta6_names::said32(install, set.key)
     )];
     lines.push(tr_n!(
         "It reads {count} track: the facial controls, or bones, a clip carries.",
@@ -155,7 +155,7 @@ fn tables(install: &crate::state::gta6::install::InstallSession, set: &Expressio
             lines.push(format!("{} ({})", group_label(group), tracks.tracks.len()));
             for (k, (id, word)) in tracks.tracks.iter().enumerate() {
                 let detail = track_detail(set, group, k);
-                let id = crate::state::gta6_names::said32(install, *id);
+                let id = crate::state::gta6::install::gta6_names::said32(install, *id);
                 lines.push(format!("  {id} {}: {detail}", track_label(*word)));
             }
         }
@@ -294,7 +294,7 @@ pub(crate) fn model_skeleton(
     doc: DocumentId,
     path: &Path,
 ) -> Result<Skeleton, String> {
-    let own = crate::state::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path);
+    let own = crate::state::rpf::rpf9_scan::scanned_skeleton(&state.gta6.rpf9, path);
     let drawable = match state.document(doc).map(|d| &d.payload) {
         Some(DocPayload::Gta6Drawable(resource)) => match &**resource {
             Resource::Drawable(d) => d,
@@ -303,7 +303,7 @@ pub(crate) fn model_skeleton(
             Resource::Dictionary(_) => {
                 let selected = state.selection.selected(doc);
                 let entry = (state.document(doc)).and_then(|d| {
-                    crate::state::gta6_entry_skeletons::shown(&state.gta6, d, selected)
+                    crate::state::gta6::anim::gta6_entry_skeletons::shown(&state.gta6, d, selected)
                 });
                 return entry.ok_or_else(|| {
                     tr!("Select a drawable of this dictionary that holds a skeleton, then pick the model again.")
@@ -327,7 +327,7 @@ pub(crate) fn model_skeleton(
             return why;
         }
         let bones: Vec<String> = (bones.iter())
-            .map(|h| crate::state::gta6_names::said32(&state.gta6.install, *h))
+            .map(|h| crate::state::gta6::install::gta6_names::said32(&state.gta6.install, *h))
             .collect();
         tr!(
             "No open dictionary holds {entries}, the face skeleton this head's name names, and the head has no skeleton of its own, so no skeleton holds the bones its palette names: {bones}. Open that dictionary from a scan of its archive, then pick the head again.",

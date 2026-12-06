@@ -130,7 +130,7 @@ pub(super) struct Edits<'a> {
     /// The keys the panel's hints say the view's commands are on.
     pub keys: &'a ViewKeys,
     /// Whether the map document last changed here still fits its place in its archive, where one was changed.
-    pub fit: Option<&'a crate::state::WorldFit>,
+    pub fit: Option<&'a crate::state::gta6::world::gta6_world_fits::Fit>,
     /// A removal is reading the maps it renumbers.
     pub removing: bool,
 }
@@ -271,7 +271,10 @@ mod tests {
     }
 
     /// Every text the section paints for what `refused` says of what is picked.
-    fn painted(refused: Option<&NoWorldEdit>, fit: Option<&crate::state::WorldFit>) -> Vec<String> {
+    fn painted(
+        refused: Option<&NoWorldEdit>,
+        fit: Option<&crate::state::gta6::world::gta6_world_fits::Fit>,
+    ) -> Vec<String> {
         fn walk(shape: &egui::Shape, out: &mut Vec<String>) {
             match shape {
                 egui::Shape::Text(text) => out.push(text.galley.text().to_string()),

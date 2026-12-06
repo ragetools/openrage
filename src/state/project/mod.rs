@@ -19,7 +19,9 @@ pub use or_project::{project_folder, shadow_root, PROJECT_EXTENSION};
 /// The schema this build writes; [`or_project::SCHEMA`] says what each one added.
 pub const PROJECT_SCHEMA: u32 = or_project::SCHEMA;
 
+mod io;
 mod machine;
+mod shadow;
 
 const SHOWN_KEY: &str = "shown_workspaces";
 const KNOWN_TOP: [&str; 8] = [

@@ -376,7 +376,7 @@ pub fn wanted(prefs: &Prefs, held: &Held) -> Option<WorldKey> {
         let install = prefs.game_paths.get(game)?;
         opens.then_some((game, install))
     });
-    let (game, install) = active.or_else(|| super::gta_vi::install(prefs))?;
+    let (game, install) = active.or_else(|| super::gta6::install::gta_vi::install(prefs))?;
     install.is_dir().then(|| WorldKey {
         game,
         install: install.clone(),

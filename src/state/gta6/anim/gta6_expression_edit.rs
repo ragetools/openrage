@@ -12,8 +12,8 @@ use or_io::gta6::anim::{
 use or_io::gta6::hash::name_hash32;
 
 use crate::state::document::Document;
-use crate::state::gta6_edit::EditSections;
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, Change, DocPayload, DocumentId};
 
 /// The expression set row's `edited_sections` once an id is edited: its body read again on the
@@ -28,7 +28,7 @@ pub(crate) fn edited_save(
     let DocPayload::Gta6Expressions(set) = &document.payload else {
         return None;
     };
-    let (archive, offset) = crate::state::rpf9_scan::scanned_body(document.path.as_deref()?)?;
+    let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(document.path.as_deref()?)?;
     let set = Arc::clone(set);
     let edit: Arc<EditSections> = Arc::new(move |_, sections: &mut Rpf9Sections| {
         let physical = sections.physical.len();

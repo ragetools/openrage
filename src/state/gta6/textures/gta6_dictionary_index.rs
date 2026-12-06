@@ -12,8 +12,8 @@ use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Role, Rpf9ZlibRun}
 use or_io::gta6::hash::name_hash64;
 use or_io::gta6::headerless::{read_dictionary, Entry};
 
-use crate::state::gta6_texture_naming::{NamingEnded, TextureNaming};
-use crate::state::rpf9_scan::{body_path, scanned_body, view_of, Ended, Row, READ_ONLY_BODY};
+use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::rpf::rpf9_scan::{body_path, scanned_body, view_of, Ended, Row, READ_ONLY_BODY};
 use crate::state::{AppState, DocPayload, Document};
 
 /// The most a dictionary body read for the index or opened from it inflates to.
@@ -69,7 +69,7 @@ pub(in crate::state) struct DictionaryIndex {
     /// The read in flight, if any.
     opening: Option<Opening>,
     /// The dictionaries every archive of an install holds, as its scan's harvest found them.
-    pub(in crate::state) harvest: crate::state::gta6_install_harvest::Harvest,
+    pub(in crate::state) harvest: crate::state::gta6::install::gta6_install_harvest::Harvest,
 }
 
 impl DictionaryIndex {
@@ -206,7 +206,7 @@ impl AppState {
             let harvest = harvest.unwrap_or_else(|p| p.into_inner());
             let indexes = [open.as_ref(), harvest.as_ref()];
             (self.textures.report.missing().into_iter())
-                .filter_map(crate::state::gta6_texture_index::key_of)
+                .filter_map(crate::state::gta6::textures::gta6_texture_index::key_of)
                 .filter_map(|key| indexes.into_iter().flatten().find_map(|i| i.body_of(key)))
                 .cloned()
                 .collect()
@@ -259,7 +259,7 @@ impl AppState {
         std::thread::spawn(move || {
             let read = match scanned_body(&path) {
                 Some((archive, offset)) => {
-                    crate::state::rpf9_scan::read_body(&gta6, &path, archive, offset)
+                    crate::state::rpf::rpf9_scan::read_body(&gta6, &path, archive, offset)
                 }
                 None => Err(path.display().to_string()),
             };

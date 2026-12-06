@@ -6,7 +6,7 @@ use or_io::gta6::anim::{offered_facial_outputs, track_label, ExpressionGroup, Ex
 
 use super::*;
 use crate::state::capabilities::FormatCapabilities;
-use crate::state::gta6_face::{facts, group_label, track_detail};
+use crate::state::gta6::anim::gta6_face::{facts, group_label, track_detail};
 
 /// The expression set's row of the capability table.
 pub(crate) const CAPABILITIES: FormatCapabilities = FormatCapabilities {
@@ -14,7 +14,7 @@ pub(crate) const CAPABILITIES: FormatCapabilities = FormatCapabilities {
     outline: Some(draw_rows),
     has_outline_children: Some(has_rows),
     inspector: Some(draw_facts),
-    edited_sections: Some(crate::state::gta6_expression_edit::edited_save),
+    edited_sections: Some(crate::state::gta6::anim::gta6_expression_edit::edited_save),
     ..FormatCapabilities::none(DocumentKind::Gta6Expressions)
 };
 
@@ -52,7 +52,7 @@ fn picked(
     Some(tr!(
         "{group}: {id} {word} ({at} of {total}), {detail}",
         group = label,
-        id = crate::state::gta6_names::said32(install, id),
+        id = crate::state::gta6::install::gta6_names::said32(install, id),
         word = track_label(word),
         at = k + 1,
         total = tracks.len(),
@@ -71,7 +71,7 @@ fn whole(install: &crate::state::gta6::install::InstallSession, set: &Expression
     };
     tr!(
         "Expression set {key}, tracks read: {reads}, tracks written: {writes}",
-        key = crate::state::gta6_names::said32(install, set.key),
+        key = crate::state::gta6::install::gta6_names::said32(install, set.key),
         reads = count(true),
         writes = count(false)
     )
@@ -202,7 +202,7 @@ fn draw_id(
     });
     let typed = typed
         .as_deref()
-        .and_then(crate::state::gta6_expression_edit::typed_id);
+        .and_then(crate::state::gta6::anim::gta6_expression_edit::typed_id);
     if let Some(id) = typed {
         state.edit_gta6_expression_id(doc_id, group, track, id);
     }
@@ -222,7 +222,7 @@ fn draw_add_remove(
     }
     let key = egui::Id::new(("gta6_expression_new_id", doc_id, sel));
     let mut text = (ui.data(|d| d.get_temp::<String>(key))).unwrap_or_default();
-    let id = crate::state::gta6_expression_edit::typed_id(&text);
+    let id = crate::state::gta6::anim::gta6_expression_edit::typed_id(&text);
     let (mut add, mut remove) = (false, false);
     ui.horizontal(|ui| {
         ui.label(tr!("New track's id"));

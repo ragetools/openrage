@@ -5,7 +5,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::state::jobs::JobKind;
-use crate::state::rpf9_scan::Ended;
+use crate::state::rpf::rpf9_scan::Ended;
 use crate::state::tests::support::rpf9::{
     load, navmesh_cell, row_at, rows, rpf9_head, scanned, settle, written, zlib,
 };
@@ -115,13 +115,13 @@ fn a_body_of_a_gta_vi_archive_is_of_no_gta_v_edition_and_does_not_convert() {
         .filter(|&d| d != archive)
         .expect("the body opens");
     let path = state.document(doc).and_then(|d| d.path.clone());
-    assert!(crate::state::rpf9_scan::from_gta_vi(
+    assert!(crate::state::rpf::rpf9_scan::from_gta_vi(
         &state.gta6.rpf9,
         path.as_deref()
     ));
     let refused = state.document_conversion_to(doc).unwrap_err();
     assert!(refused.contains("neither GTA V edition"), "{refused}");
-    assert!(!crate::state::rpf9_scan::from_gta_vi(
+    assert!(!crate::state::rpf::rpf9_scan::from_gta_vi(
         &state.gta6.rpf9,
         Some(Path::new("loose.ytd"))
     ));

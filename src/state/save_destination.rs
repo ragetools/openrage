@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use or_io::decl::Repair;
 
-use super::document_io::{atomic_write_with_backup, serialize_payload};
+use super::document::io::{atomic_write_with_backup, serialize_payload};
 use super::extract_job::PendingExportFixes;
 use super::overlay_copy::write_into_place;
 use super::prefs::ExportFixes;
@@ -326,7 +326,7 @@ impl AppState {
                     self.prefs.rpf_output_mode,
                     self.keys.provider(),
                 )?;
-                let sealed = crate::state::gta6_save::is_sealed(&doc.payload);
+                let sealed = crate::state::gta6::bodies::gta6_save::is_sealed(&doc.payload);
                 let written = match dest {
                     Some(dest) => {
                         self.no_job_reads(&dest, "save")?;

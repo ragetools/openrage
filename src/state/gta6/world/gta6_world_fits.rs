@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use or_io::container::rpf::GtaViKeys;
 use or_job::Cancel;
 
-use crate::state::rpf_archive_open::tree_verbs::Writes;
+use crate::state::rpf::rpf_archive_open::tree_verbs::Writes;
 use crate::state::{AppState, DocPayload};
 
 /// Where a plan finds the keys the archive's tables open with.
@@ -82,7 +82,7 @@ impl AppState {
     pub(in crate::state) fn world_fit_is_asked(&mut self, path: &Path) {
         let keys = (self.workbench.maps.gta6.world_fits.keys.clone()).unwrap_or_else(|| {
             let rpf9 = self.gta6.rpf9.clone();
-            Arc::new(move || crate::state::rpf9_scan::rpf9_table::keys(&rpf9))
+            Arc::new(move || crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9))
         });
         self.world_fit_ask(path, keys);
     }

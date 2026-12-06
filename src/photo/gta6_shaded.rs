@@ -39,7 +39,7 @@ fn settle_shaded(
     // Frame the active model's camera on CPU right away so `--look` takes effect before any GPU
     // pass runs.
     let _ = state.step_viewport_camera_with(
-        crate::render::viewport::CameraInputs::default(),
+        crate::state::CameraInputs::default(),
         bridge.gta6_overrides().framed_beside(),
     );
     if let (Some(look), false) = (look, *aimed) {

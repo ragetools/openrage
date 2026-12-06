@@ -74,7 +74,7 @@ fn blank(id: u64) -> Document {
     let bytes = handler.save(&payload).expect("a blank serializes");
     let path = std::env::temp_dir().join(format!("surface{id}.ybn"));
     let mut doc = Document::new(crate::state::DocumentId(id), Some(path), payload);
-    doc.set_resource(crate::state::document_io::resource_image_for(kind, &bytes));
+    doc.set_resource(crate::state::document::io::resource_image_for(kind, &bytes));
     doc
 }
 

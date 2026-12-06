@@ -8,7 +8,7 @@ use or_project::install::gta6::package::changes::Changes as Gta6ModChanges;
 use super::mod_package::{Ended, Gta6Mods, Running};
 use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::navigation::Arrival;
-use crate::state::rpf9_scan::rpf9_table;
+use crate::state::rpf::rpf9_scan::rpf9_table;
 use crate::state::AppState;
 
 /// The indices of `changes`' rows by the package that changed them, in the installed order, those no listed package names last under `None`.

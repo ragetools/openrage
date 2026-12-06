@@ -15,7 +15,7 @@ use or_io::gta6::map::lights::{self, LightEffect, LightOwner, MapLights, Pose};
 use or_io::gta6::map::world::{Grid, PlacementIndex, PlacementRow, WorldKind};
 use or_io::gta6::map::{self, MapBody, MapData, MapTypes};
 
-use crate::state::gta6_map::ScannedMap;
+use crate::state::gta6::world::gta6_map::ScannedMap;
 
 /// A light as the plan draws it: where it stands on the ground plane, its colour and its range.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -197,7 +197,7 @@ pub(crate) fn archetype_name(
     install: &crate::state::gta6::install::InstallSession,
     row: &PlacementRow,
 ) -> String {
-    let names = crate::state::gta6_names::vocabulary(install);
+    let names = crate::state::gta6::install::gta6_names::vocabulary(install);
     (names.confirmed(row.archetype_name, row.archetype_word))
         .map_or_else(|| format!("{:#010X}", row.archetype_name), str::to_string)
 }
@@ -245,7 +245,8 @@ pub(in crate::state) fn keep(
     };
     match kind {
         WorldKind::MapData | WorldKind::MapTypes => {
-            let body = crate::state::gta6_map::opened_map(&gta6.world, path).and_then(Result::ok);
+            let body = crate::state::gta6::world::gta6_map::opened_map(&gta6.world, path)
+                .and_then(Result::ok);
             let found = lights::from_sections(virtual_section, physical).ok();
             let mut world = world(&gta6.world);
             match (body.as_deref(), &found) {
@@ -330,7 +331,8 @@ impl World {
         if map.entities.is_empty() || self.indexed.iter().any(|p| p == path) {
             return;
         }
-        let offset = crate::state::rpf9_scan::scanned_body(path).map_or(0, |(_, offset)| offset);
+        let offset =
+            crate::state::rpf::rpf9_scan::scanned_body(path).map_or(0, |(_, offset)| offset);
         self.placed.add(offset, map);
         self.indexed.push(path.to_path_buf());
     }
@@ -424,7 +426,7 @@ impl crate::state::AppState {
     /// scan of the archive lists once it has ended, else the archive is scanned for them.
     pub(crate) fn fill_gta6_world(&mut self, region: Option<fill::Region>) -> Result<(), String> {
         let archive = (self.scanned_map())
-            .and_then(|s| crate::state::rpf9_scan::scanned_body(&s.path))
+            .and_then(|s| crate::state::rpf::rpf9_scan::scanned_body(&s.path))
             .map(|(archive, _)| archive.to_path_buf())
             .ok_or_else(|| {
                 tr!("This map is no body of a scanned archive, so no archive holds the world around it.")
@@ -433,11 +435,11 @@ impl crate::state::AppState {
         let offsets = self.documents.iter().find_map(|d| match &d.payload {
             crate::state::DocPayload::Rpf9(scan) if scan.path == archive && scan.start == 0 => {
                 let found = scan.found();
-                let whole = found.ended == Some(crate::state::rpf9_scan::Ended::Whole);
+                let whole = found.ended == Some(crate::state::rpf::rpf9_scan::Ended::Whole);
                 whole.then(|| {
                     (found.rows.iter())
                         .filter_map(|row| match row {
-                            crate::state::rpf9_scan::Row::Body(find)
+                            crate::state::rpf::rpf9_scan::Row::Body(find)
                                 if fill::starts_a_resource(find) =>
                             {
                                 Some(find.offset)
@@ -455,9 +457,9 @@ impl crate::state::AppState {
 
     /// Open the map body at `offset` of the archive at `archive`, as its row of the scan opens it.
     pub(crate) fn open_gta6_map_body(&mut self, archive: &Path, offset: u64) {
-        let view = crate::state::rpf9_scan::View::Headerless;
+        let view = crate::state::rpf::rpf9_scan::View::Headerless;
         self.open_scanned_path(
-            crate::state::rpf9_scan::body_path(archive, offset, view),
+            crate::state::rpf::rpf9_scan::body_path(archive, offset, view),
             false,
         );
     }

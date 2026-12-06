@@ -1,4 +1,4 @@
-use super::document_io::{
+use super::document::io::{
     atomic_write_with_backup, parse_payload_from_path, parse_payload_with, read_file_generation,
     resource_image_for, serialize_archive_records,
 };
@@ -6,6 +6,7 @@ use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use super::*;
 
 mod save_source;
+pub(super) mod watcher;
 use save_source::write_the_save;
 pub(super) use save_source::{SaveJob, SaveSource};
 
@@ -205,7 +206,7 @@ impl AppState {
         let gta6 = self.gta6.clone();
         let path_clone = path.clone();
         thread::spawn(move || {
-            let _reading = gta6_script::reading(&path_clone);
+            let _reading = super::document::gta6_script::reading(&path_clone);
             let result = parse_payload_from_path(&gta6, &path_clone, kind, provider).map(
                 |(payload, resource)| LoadResult::Success {
                     path: path_clone.clone(),
@@ -335,7 +336,7 @@ impl AppState {
         self.tabs.arriving = binding;
         let path_clone = path.clone();
         thread::spawn(move || {
-            let _reading = gta6_script::reading(&path_clone);
+            let _reading = super::document::gta6_script::reading(&path_clone);
             let result =
                 parse_payload_with(&gta6, &path_clone, kind, &data, provider).map(|payload| {
                     LoadResult::Success {
@@ -365,7 +366,7 @@ impl AppState {
         } else {
             self.set_error(tr!("Could not open the file"), message.clone());
             // A body a scan found says what it is and why it does not open, which no plain sentence says.
-            let plain = (super::rpf9_scan::scanned_body(path).is_none())
+            let plain = (super::rpf::rpf9_scan::scanned_body(path).is_none())
                 .then(|| super::load_error::plain_reason(&message).to_string());
             self.error_dialog.open_plain(headline, plain, message);
         }
@@ -731,7 +732,7 @@ impl AppState {
         let DocPayload::Rpf(rpf) = &mut doc.payload else {
             return Ok(fs_path);
         };
-        let read_back = super::rpf_archive_open::open_archive_from_disk(
+        let read_back = super::rpf::rpf_archive_open::open_archive_from_disk(
             &fs_path,
             Arc::clone(&rpf.session.crypto),
         )
@@ -775,7 +776,7 @@ impl AppState {
                     archive_id = archive_id
                 )
             })?;
-            super::rpf_archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
+            super::rpf::rpf_archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
             let fs_path = slot.fs_path.clone().ok_or_else(|| {
                 tr!(
                     "Archive {archive_id} has no on-disk path",
@@ -823,7 +824,7 @@ impl AppState {
         };
         // A body a scan found is saved as a copy, so only Save refuses it.
         let scanned = (self.document(doc_id))
-            .is_some_and(|d| d.read_only == Some(super::rpf9_scan::READ_ONLY_BODY));
+            .is_some_and(|d| d.read_only == Some(super::rpf::rpf9_scan::READ_ONLY_BODY));
         if !scanned && self.refused_as_read_only_document(doc_id) {
             return false;
         }
@@ -956,7 +957,7 @@ impl AppState {
         };
         // A console story save's file `1` states its file `0`, so it is written again with it.
         let sealed = matches!(&source, SaveSource::Payload(payload)
-            if crate::state::gta6_save::is_sealed(payload));
+            if crate::state::gta6::bodies::gta6_save::is_sealed(payload));
         self.start_save(path, move |cancel| {
             let serialized = source.into_bytes(rpf_mode, crypto, repair);
             if cancel.is_set() {

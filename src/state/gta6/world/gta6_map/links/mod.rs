@@ -152,7 +152,7 @@ pub(crate) fn interior_of(
             }
             path.clone()
         }
-        Source::Scan(_) => crate::state::rpf9_scan::scanned_body(&scanned.path)?
+        Source::Scan(_) => crate::state::rpf::rpf9_scan::scanned_body(&scanned.path)?
             .0
             .to_path_buf(),
     };
@@ -587,8 +587,8 @@ impl AppState {
             place.job = None;
             place.scene = None;
             if let (Some(s), Some(i)) = (scanned, selected.filter(|_| place.on)) {
-                let archive =
-                    crate::state::rpf9_scan::scanned_body(&s.path).map(|(a, _)| a.to_path_buf());
+                let archive = crate::state::rpf::rpf9_scan::scanned_body(&s.path)
+                    .map(|(a, _)| a.to_path_buf());
                 let wanted = targets(s, i, place.radius);
                 if let (Some(archive), false) = (archive, wanted.is_empty()) {
                     place.job = Some(ModelsRead::start(archive, wanted));

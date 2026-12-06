@@ -17,7 +17,7 @@ pub(in crate::state) fn payload(
         return None;
     }
     let names = or_io::gta6::audio::name_pool::listing(bytes)?;
-    Some(crate::state::document_io::text_payload(
+    Some(crate::state::document::io::text_payload(
         path,
         names.into_bytes(),
     ))

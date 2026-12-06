@@ -277,8 +277,8 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::time::{Duration, Instant};
 
+    use super::super::document::io::empty_file_bytes_for_kind;
     use super::super::document::TextDocument;
-    use super::super::document_io::empty_file_bytes_for_kind;
     use super::super::project::{save_project, ProjectFile};
     use super::*;
 

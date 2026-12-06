@@ -11,9 +11,9 @@ use or_io::meta::{MetaInstance, Value};
 use or_world::transform::Pose;
 
 use crate::state::document::DocumentId;
-use crate::state::gta6_edit::MaterialEdit;
-use crate::state::gta6_filter_edit::FilterEdit;
-use crate::state::gta6_physics_edit::BoundEdit;
+use crate::state::gta6::anim::gta6_filter_edit::FilterEdit;
+use crate::state::gta6::drawable::gta6_edit::MaterialEdit;
+use crate::state::gta6::physics::gta6_physics_edit::BoundEdit;
 use crate::state::meta_edit::value_at;
 use crate::state::presets::MetaStep;
 use crate::state::{AppState, Change, DocPayload, MetaEdit, ToastType};
@@ -142,7 +142,7 @@ fn edit_meta_by(state: &mut AppState, doc: DocumentId, passes: [u8; 3]) -> Resul
     let d = state.document_mut(doc).ok_or("its document is closed")?;
     // Every body opened from a GTA VI row is read only on disk, yet its form edits it, as the meta
     // editor lets it.
-    let refused = (d.read_only).filter(|w| *w != crate::state::rpf9_scan::READ_ONLY_BODY);
+    let refused = (d.read_only).filter(|w| *w != crate::state::rpf::rpf9_scan::READ_ONLY_BODY);
     if let Some(why) = refused {
         return Err(format!("it opens read only: {why}"));
     }
@@ -171,9 +171,11 @@ pub(super) fn edit_material(state: &mut AppState, doc: DocumentId) -> Result<(),
     };
     let drawables: Vec<_> = match &**resource {
         Resource::Drawable(d) => vec![(None, d)],
-        Resource::Dictionary(_) => crate::state::gta6_resource::dictionary_drawables(resource)
-            .map(|(code, d)| (Some(code), d))
-            .collect(),
+        Resource::Dictionary(_) => {
+            crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
+                .map(|(code, d)| (Some(code), d))
+                .collect()
+        }
         _ => Vec::new(),
     };
     let found = drawables.iter().find_map(|(code, d)| {

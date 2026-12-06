@@ -3,7 +3,7 @@ use or_io::container::rpf::{
 };
 
 use super::*;
-use crate::state::rpf9_scan::{
+use crate::state::rpf::rpf9_scan::{
     opens_as_bytes, row_at_offset, rows_between, rows_to_extract, Ended, Found, ListFilter, Row,
     RowKind, View,
 };
@@ -20,8 +20,8 @@ pub(super) fn draw_rpf9(ui: &mut egui::Ui, state: &mut AppState, doc_id: Documen
         Some(header) => {
             ui.heading(tr!("GTA VI Archive"));
             ui.separator();
-            ui.label(crate::state::gta_vi::rpf9_why());
-            ui.label(crate::state::gta_vi::rpf9_facts(header));
+            ui.label(crate::state::gta6::install::gta_vi::rpf9_why());
+            ui.label(crate::state::gta6::install::gta_vi::rpf9_facts(header));
             if nested {
                 ui.label(tr!(
                     "It is nested in {file} at {at}, and the offsets below are that file's.",
@@ -175,7 +175,7 @@ pub(super) fn draw_scan_rows(ui: &mut egui::Ui, state: &mut AppState, doc_id: Do
     list.seek(&found.rows);
     let filtering = list.filtering(found.rows.len());
     let (jumped, scroll) = (list.jumped, std::mem::take(&mut list.scroll));
-    let names = crate::state::gta6_names::labels(&state.gta6.install, &scan.path);
+    let names = crate::state::gta6::install::gta6_names::labels(&state.gta6.install, &scan.path);
     let name_of = |row: &Row| match row {
         Row::Body(find) => names.get(&find.offset).map(String::as_str),
         Row::Missing { .. } => None,
@@ -480,7 +480,8 @@ pub(super) fn draw_scan_origin(ui: &mut egui::Ui, state: &AppState, doc_id: Docu
     let Some(path) = state.document(doc_id).and_then(|d| d.path.as_deref()) else {
         return;
     };
-    let Some((find, loose)) = crate::state::rpf9_scan::scan_origin(&state.gta6.rpf9, path) else {
+    let Some((find, loose)) = crate::state::rpf::rpf9_scan::scan_origin(&state.gta6.rpf9, path)
+    else {
         return;
     };
     // A body opened from a tree's row names the row; only one a scan with no key found says scan.
@@ -516,7 +517,9 @@ pub(super) fn draw_scan_origin(ui: &mut egui::Ui, state: &AppState, doc_id: Docu
         if let Some(DocPayload::Hex(hex)) = state.document(doc_id).map(|d| &d.payload) {
             row(ui, tr!("Shown as bytes"), &hex.banner);
         }
-        if let Some(note) = crate::state::gta6_dialogue::strict_note(&state.gta6.audio, path) {
+        if let Some(note) =
+            crate::state::gta6::audio::gta6_dialogue::strict_note(&state.gta6.audio, path)
+        {
             row(ui, tr!("Strict tree"), &note);
         }
     });
@@ -567,7 +570,9 @@ fn kind_label(find: &Rpf9ScanFind) -> String {
             Rpf9Content::PipelineCache => tr!("GTA VI pipeline cache"),
             Rpf9Content::TextTable => tr!("GTA VI text table"),
             Rpf9Content::AudioData => tr!("GTA VI audio game data"),
-            Rpf9Content::Identified(body) => crate::state::gta6_other_bodies::label(body),
+            Rpf9Content::Identified(body) => {
+                crate::state::gta6::bodies::gta6_other_bodies::label(body)
+            }
             Rpf9Content::Other => tr!("zlib, not known"),
         },
         Rpf9BodyKind::StoredRsc8 { .. } => tr!("stored RSC8"),
@@ -596,7 +601,7 @@ fn headerless_label(signature: or_io::container::rpf::Rpf9Signature) -> String {
     match signature.role() {
         Some(role) => tr!(
             "headerless {role}",
-            role = crate::state::gta6_resource::role_name(Some(role))
+            role = crate::state::gta6::bodies::gta6_resource::role_name(Some(role))
         ),
         None => tr!("headerless, signature {signature}", signature = signature),
     }

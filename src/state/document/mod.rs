@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::edit_history::Change;
-use super::rpf_session::{RpfDocument, RpfEntryBinding, RpfTreeKind};
+use super::rpf::rpf_session::{RpfDocument, RpfEntryBinding, RpfTreeKind};
 
 macro_rules! app_id {
     ($($name:ident($inner:ty)),* $(,)?) => {
@@ -101,7 +101,9 @@ mod name_table;
 
 pub use name_table::{name_table_bytes, name_table_text};
 
+pub(crate) mod dds;
 mod hex;
+pub(super) mod io;
 
 pub use hex::HexDocument;
 
@@ -191,7 +193,7 @@ impl Document {
         if let Some(shown) = self
             .path
             .as_deref()
-            .and_then(|p| super::rpf_archive_open::tree_open::shown(&rpf9, p))
+            .and_then(|p| super::rpf::rpf_archive_open::tree_open::shown(&rpf9, p))
         {
             if let Some(stem) = shown.file_stem().and_then(|s| s.to_str()) {
                 self.name = stem.to_string();
@@ -419,7 +421,7 @@ impl Document {
         let shown = self.rpf9.as_ref().and_then(|rpf9| {
             self.path
                 .as_deref()
-                .and_then(|p| super::rpf_archive_open::tree_open::shown(rpf9, p))
+                .and_then(|p| super::rpf::rpf_archive_open::tree_open::shown(rpf9, p))
         });
         (shown.as_deref().or(self.path.as_deref()))
             .and_then(Path::file_name)
@@ -485,7 +487,7 @@ mod tests {
         };
         for kind in [DocumentKind::Rpf, DocumentKind::Text, DocumentKind::Meta] {
             assert!(
-                crate::state::document_io::resource_image_for(kind, &rsc7).is_none(),
+                crate::state::document::io::resource_image_for(kind, &rsc7).is_none(),
                 "{kind:?} should never keep a resource image"
             );
         }

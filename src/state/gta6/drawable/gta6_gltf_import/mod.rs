@@ -15,8 +15,8 @@ use or_io::gta6::headerless::{
 
 use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
-use crate::state::gta6_edit::EditSections;
-use crate::state::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The most bytes an import reads of a body again.
@@ -77,11 +77,14 @@ impl Gta6Import {
             return None;
         };
         let selection = state.selection.selected(doc);
-        let Some(code) = crate::state::gta6_edit::drawable_code(resource, selection) else {
+        let Some(code) =
+            crate::state::gta6::drawable::gta6_edit::drawable_code(resource, selection)
+        else {
             return Some(Err(only_a_drawable()));
         };
         let path = document.path.as_deref();
-        let Some((archive, offset)) = path.and_then(crate::state::rpf9_scan::scanned_body) else {
+        let Some((archive, offset)) = path.and_then(crate::state::rpf::rpf9_scan::scanned_body)
+        else {
             let why = tr!(
                 "This body has no file to be read again from, so no glTF replaces its geometry."
             );
@@ -336,7 +339,7 @@ pub(in crate::state) fn edited_save(
     document: &Document,
     gta6: &crate::state::gta6::session::Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
-    let save = crate::state::gta6_embedded_edit::edited_save(document, gta6)?;
+    let save = crate::state::gta6::textures::gta6_embedded_edit::edited_save(document, gta6)?;
     let held = (document.path.as_deref()).and_then(|p| imports(&gta6.drawable).get(p).cloned());
     let Some(held) = held.filter(|h| !h.is_empty()) else {
         return Some(save);

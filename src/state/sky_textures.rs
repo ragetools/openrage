@@ -34,7 +34,7 @@ fn first_levels(
     names: &[&str],
 ) -> Vec<Option<Image>> {
     let payload =
-        super::document_io::parse_payload(Path::new(file), DocumentKind::Ytd, bytes, crypto);
+        super::document::io::parse_payload(Path::new(file), DocumentKind::Ytd, bytes, crypto);
     tracing::info!(file, ok = payload.is_ok(), len = bytes.len());
     let Ok(DocPayload::Resource(asset)) = payload else {
         return vec![None; names.len()];

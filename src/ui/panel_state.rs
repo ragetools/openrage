@@ -6,8 +6,9 @@ mod tests {
 
     #[test]
     fn a_panel_registered_at_runtime_keeps_state_across_frames() {
+        use crate::state::panel_ids::PanelId;
         use crate::state::AppState;
-        use crate::ui::panel_registry::{self, Panel, PanelContext, PanelId};
+        use crate::ui::panel_registry::{self, Panel, PanelContext};
 
         const ID: &str = "acceptance-plugin-panel";
 

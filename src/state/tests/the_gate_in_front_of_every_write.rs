@@ -229,12 +229,12 @@ fn the_gate_stands_in_front_of_every_write() {
             "writing the Wardrobe rules list to a path a picker chose",
         ),
         (
-            "workbench/wardrobe_operations.rs",
+            "workbench/wardrobe/operations.rs",
             "package_garment",
             "writing a garment package into a folder a picker chose",
         ),
         (
-            "workbench/wardrobe_operations.rs",
+            "workbench/wardrobe/operations.rs",
             "export_files",
             "writing exported garment or variation files into a folder a picker chose",
         ),
@@ -264,7 +264,7 @@ fn the_gate_stands_in_front_of_every_write() {
             "writing a clothing pack as one package file to a path a picker chose",
         ),
         (
-            "project_io.rs",
+            "project/io.rs",
             "save_project_to",
             "writing the project file, to a path a picker chose on Save project as",
         ),
@@ -394,16 +394,18 @@ fn a_refused_archive_in_the_mounted_install_is_not_written() {
     let mut state = crate::state::AppState::new();
     state.prompts.retail_edit_session_allow = false;
     state.prefs.edit_mode = EditMode::Overlay;
-    let bytes = crate::state::document_io::serialize_archive_records(
+    let bytes = crate::state::document::io::serialize_archive_records(
         vec![("a.txt".to_string(), b"entry".to_vec(), false)],
         crate::state::RpfOutputMode::Open,
         state.keys.provider(),
     )
     .expect("archive bytes");
     std::fs::write(&shipped, &bytes).expect("archive");
-    let archive =
-        crate::state::rpf_archive_open::open_archive_from_disk(&shipped, state.keys.provider())
-            .expect("open the archive");
+    let archive = crate::state::rpf::rpf_archive_open::open_archive_from_disk(
+        &shipped,
+        state.keys.provider(),
+    )
+    .expect("open the archive");
 
     state.open_game_root(install.clone());
     let doc_id = state.documents[0].id;
@@ -472,16 +474,18 @@ fn read_only_refuses_saving_an_archive_in_the_overlay() {
     let mut state = crate::state::AppState::new();
     state.prompts.retail_edit_session_allow = false;
     state.prefs.edit_mode = EditMode::ReadOnly;
-    let bytes = crate::state::document_io::serialize_archive_records(
+    let bytes = crate::state::document::io::serialize_archive_records(
         vec![("a.txt".to_string(), b"entry".to_vec(), false)],
         crate::state::RpfOutputMode::Open,
         state.keys.provider(),
     )
     .expect("archive bytes");
     std::fs::write(&overlay, &bytes).expect("archive");
-    let archive =
-        crate::state::rpf_archive_open::open_archive_from_disk(&overlay, state.keys.provider())
-            .expect("open the archive");
+    let archive = crate::state::rpf::rpf_archive_open::open_archive_from_disk(
+        &overlay,
+        state.keys.provider(),
+    )
+    .expect("open the archive");
 
     state.open_game_root(install.clone());
     let doc_id = state.documents[0].id;

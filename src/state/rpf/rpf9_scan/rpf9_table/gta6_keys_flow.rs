@@ -55,7 +55,9 @@ fn said(found: or_io::Result<Option<GtaViKeys>>) -> Result<GtaViKeys, String> {
 /// Why no keys are held: no install folder is set, or the build set has no executable to read them from.
 fn no_keys() -> String {
     let prefs = prefs_path().map(|file| read_prefs(&file).0);
-    let install = prefs.as_ref().and_then(crate::state::gta_vi::install);
+    let install = prefs
+        .as_ref()
+        .and_then(crate::state::gta6::install::gta_vi::install);
     match install {
         Some((build, folder)) if build.find_executable(folder).is_none() => tr!(
             "No GTA VI keys: the {platform} build's folder holds no executable OpenRage reads them \

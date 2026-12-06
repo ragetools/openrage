@@ -10,10 +10,10 @@ use or_io::codec::texture::{decode_level, ChannelView, RgbaImage};
 use or_io::container::rpf::BodyForm;
 use or_io::container::RpfCryptoProvider;
 
+use super::super::document::io::parse_payload;
 use super::super::document::{DocumentId, RpfNodeId};
-use super::super::document_io::parse_payload;
 use super::super::extract_job::{plan, ExtractItem, TypeFilter};
-use super::super::rpf_session::RpfEditSession;
+use super::super::rpf::rpf_session::RpfEditSession;
 use super::super::textures::{self, TextureListing};
 use super::super::{DocPayload, DocumentKind};
 

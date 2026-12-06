@@ -20,7 +20,7 @@ const LINKED: &str = tr_key!(
 fn writable_maps(state: &AppState) -> Result<(), &'static str> {
     none_if(
         state.scanned_map().is_some(),
-        crate::i18n::tr(crate::state::rpf9_scan::READ_ONLY_BODY),
+        crate::i18n::tr(crate::state::rpf::rpf9_scan::READ_ONLY_BODY),
     )?;
     has_maps(state)?;
     none_if(

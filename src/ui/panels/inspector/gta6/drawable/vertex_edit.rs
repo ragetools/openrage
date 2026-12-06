@@ -6,7 +6,7 @@ use std::sync::Arc;
 use or_io::gta6::headerless::{Bound, BoundChild, ChildBound, Resource};
 
 use super::*;
-use crate::state::gta6_bound::selected_child;
+use crate::state::gta6::physics::gta6_bound::selected_child;
 
 /// The child of an embedded bound the collision editor chose, and that child.
 fn embedded<'b>(

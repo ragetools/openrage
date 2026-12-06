@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use crate::state::edit_history::{Change, Swap, GONE};
 use crate::state::memory::vec_bytes;
-use crate::state::rpf_node::{ArchiveSlot, RpfNodeBacking, RpfSessionNode};
-use crate::state::rpf_session::RpfEditSession;
+use crate::state::rpf::rpf_node::{ArchiveSlot, RpfNodeBacking, RpfSessionNode};
+use crate::state::rpf::rpf_session::RpfEditSession;
 use crate::state::{ArchiveId, DocPayload, DocumentId, RpfNodeId};
 
 /// Rows taken out of the tree, with every archive opened under them.
