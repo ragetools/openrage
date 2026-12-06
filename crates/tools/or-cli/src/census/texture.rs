@@ -163,8 +163,7 @@ fn scan_bytes(
 
     match ResourceType::from_extension(&ext) {
         Some(ResourceType::Ytd) => {
-            let dict =
-                crate::texture::Listing::from_bytes(path, data).map_err(|e| e.to_string())?;
+            let dict = crate::texture::Listing::from_bytes(data).map_err(|e| e.to_string())?;
             for texture in dict.textures() {
                 let seen = Seen {
                     name: texture.name,

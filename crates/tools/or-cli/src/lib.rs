@@ -83,6 +83,11 @@ fn usage_error(msg: &str) -> ExitCode {
     ExitCode::from(2)
 }
 
+/// The bytes of the input file `path`, or an error that names it.
+pub(crate) fn read_input(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))
+}
+
 /// Every command `run` dispatches, for a caller that writes a command line and checks its first word.
 pub const COMMANDS: &[&str] = &[
     "awc",

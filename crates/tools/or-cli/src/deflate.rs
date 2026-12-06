@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use or_io::container::resource::{ResourceEnvelope, Rsc7};
 
 fn cmd_info(path: &Path) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
 
     if data.len() < 16 {
         return Err("File too small to be a valid RSC7 resource".to_string());
@@ -61,7 +61,7 @@ fn cmd_info(path: &Path) -> Result<(), String> {
 fn cmd_deflate(input: &Path, output: &Path) -> Result<(), String> {
     println!("Deflating: {} -> {}", input.display(), output.display());
 
-    let data = fs::read(input).map_err(|e| format!("Failed to read input: {}", e))?;
+    let data = crate::read_input(input)?;
     println!("Input size: {} bytes", data.len());
 
     let resource = Rsc7::open(&data).map_err(|e| format!("Failed to decompress: {}", e))?;
@@ -97,7 +97,7 @@ fn cmd_deflate(input: &Path, output: &Path) -> Result<(), String> {
 fn cmd_split(input: &Path, output_base: &Path) -> Result<(), String> {
     println!("Splitting: {}", input.display());
 
-    let data = fs::read(input).map_err(|e| format!("Failed to read input: {}", e))?;
+    let data = crate::read_input(input)?;
 
     let resource = Rsc7::open(&data).map_err(|e| format!("Failed to decompress: {}", e))?;
 

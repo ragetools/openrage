@@ -111,7 +111,7 @@ fn cmd_repair(
     fix_palettes: bool,
     place: Option<Frame>,
 ) -> Result<(), String> {
-    let data = fs::read(input).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(input)?;
 
     // ⚠ The scan reads the file as the game would, and refuses a model whose counts contradict their runs: with --fix-counts that is what is being mended.
     let before = match crate::fixups::scan_bytes(input, &data) {

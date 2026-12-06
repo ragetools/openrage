@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use serde_json::{json, Value};
@@ -37,7 +36,7 @@ use super::{dat_table_json, no_reader, print_json_doc, Subject};
 type Verdict = (Value, String, Vec<String>);
 
 pub(super) fn cmd_verify(path: &Path, json: bool) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
 
     let resource_type = Subject::from_extension(path)
         .ok_or_else(|| format!("Unknown file type: {}", path.display()))?;
@@ -47,7 +46,7 @@ pub(super) fn cmd_verify(path: &Path, json: bool) -> Result<(), String> {
         doc.insert("file".into(), json!(path.display().to_string()));
         doc.insert("type".into(), json!(resource_type.name()));
         doc.insert("size".into(), json!(data.len()));
-        let verified = verify(resource_type, path, &data, false);
+        let verified = verify(resource_type, &data, false);
         match &verified {
             Ok(stats) => {
                 doc.insert("valid".into(), json!(true));
@@ -71,7 +70,7 @@ pub(super) fn cmd_verify(path: &Path, json: bool) -> Result<(), String> {
     println!("Type: {}", resource_type.name());
     println!("Size: {} bytes", data.len());
 
-    verify(resource_type, path, &data, true)?;
+    verify(resource_type, &data, true)?;
 
     if let Ok(report) = crate::fixups::scan_bytes(path, &data) {
         if report.is_clean() {
@@ -120,17 +119,12 @@ fn fixup_summary(path: &Path, data: &[u8]) -> Option<Value> {
 }
 
 /// What `verify` reports of a file, as `--json` prints it; with `text`, also printed for a person.
-pub(super) fn verify(
-    subject: Subject,
-    path: &Path,
-    data: &[u8],
-    text: bool,
-) -> Result<Value, String> {
+pub(super) fn verify(subject: Subject, data: &[u8], text: bool) -> Result<Value, String> {
     let target = subject.target(data);
     let (mut stats, said, warnings) = if target.is_gen9() {
-        verify_at::<Gen9>(subject, path, data)?
+        verify_at::<Gen9>(subject, data)?
     } else {
-        verify_at::<Gen8>(subject, path, data)?
+        verify_at::<Gen8>(subject, data)?
     };
     let mut label = subject.label();
     // Only an Enhanced file names its edition, so a Legacy report keeps the fields it always had.
@@ -159,11 +153,7 @@ fn tabled(stats: Value) -> Verdict {
 }
 
 /// [`verify`] at the target `T` the file's RSC7 version names.
-fn verify_at<T: DrawableTarget>(
-    subject: Subject,
-    path: &Path,
-    data: &[u8],
-) -> Result<Verdict, String>
+fn verify_at<T: DrawableTarget>(subject: Subject, data: &[u8]) -> Result<Verdict, String>
 where
     GtaDrawable<T>: File,
     PgDictionary<GtaDrawable<T>>: File,
@@ -171,7 +161,7 @@ where
     PtxFxList<T>: File,
 {
     match subject {
-        Subject::Resource(rt) => verify_resource::<T>(rt, path, data),
+        Subject::Resource(rt) => verify_resource::<T>(rt, data),
         Subject::Gxt2 => {
             let entries = Gxt2::from_bytes(data).map_err(parse_failed)?.len();
             Ok((
@@ -231,11 +221,7 @@ where
     }
 }
 
-fn verify_resource<T: DrawableTarget>(
-    rt: ResourceType,
-    path: &Path,
-    data: &[u8],
-) -> Result<Verdict, String>
+fn verify_resource<T: DrawableTarget>(rt: ResourceType, data: &[u8]) -> Result<Verdict, String>
 where
     GtaDrawable<T>: File,
     PgDictionary<GtaDrawable<T>>: File,
@@ -243,7 +229,7 @@ where
     PtxFxList<T>: File,
 {
     match rt {
-        ResourceType::Ytd => verify_ytd(path, data),
+        ResourceType::Ytd => verify_ytd(data),
         ResourceType::Ydr => verify_ydr::<T>(data),
         ResourceType::Ydd => verify_ydd::<T>(data),
         ResourceType::Yft => verify_yft::<T>(data),
@@ -263,8 +249,8 @@ where
     }
 }
 
-fn verify_ytd(path: &Path, data: &[u8]) -> Result<Verdict, String> {
-    let dict = Listing::from_bytes(path, data).map_err(parse_failed)?;
+fn verify_ytd(data: &[u8]) -> Result<Verdict, String> {
+    let dict = Listing::from_bytes(data).map_err(parse_failed)?;
     let n = dict.textures().len();
     Ok((
         json!({ "textures": n }),
