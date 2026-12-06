@@ -14,6 +14,7 @@ use crate::rdna::{
     self, Index, IndexSource, Intersection, Loc, Lowered, Options, Program, RdnaError, Registers,
     Resource, ResourceKind,
 };
+use crate::ShaderError;
 
 /// The stored form's version: a change to [`Stored`] takes a new number.
 const FORMAT: u32 = 3;
@@ -84,6 +85,17 @@ impl Cached {
                 },
                 message: why.to_string(),
             },
+        }
+    }
+
+    /// The lowering kept, or its refusal as [`ShaderError::Refused`].
+    pub fn lowered(&self) -> Result<Lowered, ShaderError> {
+        match self {
+            Cached::Translated(lowered) => Ok((**lowered).clone()),
+            Cached::Refused { name, message } => Err(ShaderError::Refused {
+                name: name.clone(),
+                message: message.clone(),
+            }),
         }
     }
 }
@@ -162,8 +174,8 @@ impl Cache {
         &self,
         program: &Program,
         options: &Options,
-        refused: &dyn Fn(&Lowered) -> Option<String>,
-    ) -> Result<(Arc<Cached>, bool), String> {
+        refused: &dyn Fn(&Lowered) -> Option<ShaderError>,
+    ) -> Result<(Arc<Cached>, bool), ShaderError> {
         let key = Key::of(program, options);
         if let Some(found) = self.get(&key) {
             return Ok((found, true));

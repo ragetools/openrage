@@ -116,6 +116,7 @@ impl Translate for Translator {
         effect: &Sgd5Table,
     ) -> Result<BTreeSet<u32>, String> {
         or_gta6_shaders::shading_pass::mesh_streams(mesh, table, effect, self.hardware)
+            .map_err(|why| why.to_string())
     }
 
     fn pixel(
@@ -130,6 +131,7 @@ impl Translate for Translator {
             effect,
             self.hardware,
         )
+        .map_err(|why| why.to_string())
     }
 
     fn mesh(
@@ -146,5 +148,6 @@ impl Translate for Translator {
             pixel,
             self.hardware,
         )
+        .map_err(|why| why.to_string())
     }
 }

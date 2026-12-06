@@ -16,7 +16,7 @@ pub mod import;
 pub mod scene;
 
 pub use extract::{drawable_scene, report_lines, ExtractOptions, LodSelection, SceneBuilder};
-pub use file::{export_scene, replace_mesh, Exported};
+pub use file::{export_scene, replace_mesh, Exported, InterchangeError};
 pub use import::{
     address, replace_geometry, replace_geometry_named, replace_in_file, Destination, ImportNames,
     ImportOptions, ImportReport,

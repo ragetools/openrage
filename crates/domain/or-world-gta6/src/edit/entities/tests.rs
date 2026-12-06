@@ -9,18 +9,19 @@ fn none() -> Gta6Archetypes {
 fn an_index_past_the_removed_entity_still_names_the_same_entity_in_its_map_and_a_child_map() {
     // An orphan; a LOD entity with its HD child after it in the same map; a LOD entity whose
     // child is in another map.
+    let (hd, orphan_hd) = (Level::Hd as u8, Level::OrphanHd as u8);
     let m = map_of(
         MAP,
         &[],
         &[
-            entity(1, ORPHAN_HD, -1),
+            entity(1, orphan_hd, -1),
             in_map(2, 1, -1, 1),
-            in_map(3, HD, 1, 0),
+            in_map(3, hd, 1, 0),
             lod_entity(4, 1),
         ],
     );
-    let child = map_of(CHILD, &[MAP], &[entity(5, HD, 3)]);
-    let unrelated = map_of(0x7777_0001, &[], &[entity(6, ORPHAN_HD, -1)]);
+    let child = map_of(CHILD, &[MAP], &[entity(5, hd, 3)]);
+    let unrelated = map_of(0x7777_0001, &[], &[entity(6, orphan_hd, -1)]);
     let before = read(&m).expect("a map");
     let others = [unrelated, child];
     let done = gta6_entity_edit(&m, &others, &Gta6EntityEdit::Remove(0), &none()).expect("removed");
@@ -43,12 +44,37 @@ fn an_index_past_the_removed_entity_still_names_the_same_entity_in_its_map_and_a
 }
 
 #[test]
+fn hd_and_orphan_hd_are_the_levels_a_map_states_as_0_and_5() {
+    let levels: Vec<u8> = (0..=u8::MAX).filter(|raw| hd_or_orphan(*raw)).collect();
+    assert_eq!(levels, [0, 5]);
+}
+
+#[test]
+fn an_archetype_name_and_a_map_with_no_record_are_refused_by_kind() {
+    let mut m = read(&map_of(MAP, &[], &[entity(1, Level::OrphanHd as u8, -1)])).expect("a map");
+    let refused = |typed| archetype_named(typed, &m, &none()).unwrap_err();
+    assert!(matches!(refused("0xZZ"), EditEntitiesError::NotAnArchetypeName(t) if t == "0xZZ"));
+    assert!(matches!(
+        refused("0xAAAA0001"),
+        EditEntitiesError::UnknownArchetypeWord(0xAAAA_0001)
+    ));
+    assert!(matches!(
+        refused("  "),
+        EditEntitiesError::EmptyArchetypeName
+    ));
+    m.entities.clear();
+    assert!(matches!(
+        template(&m, WORD),
+        Err(EditEntitiesError::NoTemplateEntity)
+    ));
+}
+
+#[test]
 fn a_new_entity_of_an_archetype_named_takes_the_defaults_its_map_types_state() {
     // The Map screen's New: the archetype by its name, the record the verb starts from, the edit.
     use or_io::gta6::map::ArchetypeClass;
-    /// `LODTYPES_DEPTH_ORPHANHD`.
-    const ORPHAN_HD: u8 = 5;
-    let s = map_of(MAP, &[], &[entity(1, ORPHAN_HD, -1), lod_entity(2, 1)]);
+    let orphan_hd = Level::OrphanHd as u8;
+    let s = map_of(MAP, &[], &[entity(1, orphan_hd, -1), lod_entity(2, 1)]);
     let Ok(MapBody::Data(m)) = map::from_sections(&s.virtual_section, &s.physical) else {
         panic!("a map");
     };
@@ -83,7 +109,7 @@ fn a_new_entity_of_an_archetype_named_takes_the_defaults_its_map_types_state() {
     // −1 is where the archetype's stream distance applies, and the extents reach it.
     assert_eq!(
         (e.lod_dist, e.lod_level, e.num_children),
-        (-1.0, ORPHAN_HD, 0)
+        (-1.0, orphan_hd, 0)
     );
     assert_eq!(done.extents, Gta6Extents::Grown);
     let grown = read(&done.map).streaming_extents;

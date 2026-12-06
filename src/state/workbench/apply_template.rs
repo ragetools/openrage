@@ -23,7 +23,8 @@ impl AppState {
             &project_folder(&project),
             &bytes,
             &self.pack_names(&project),
-        )?;
+        )
+        .map_err(|why| why.to_string())?;
         self.project_carried.container = container;
         self.workbench.want_scan();
         self.workbench.findings_stale = true;

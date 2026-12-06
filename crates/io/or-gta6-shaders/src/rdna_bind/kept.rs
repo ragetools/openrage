@@ -10,6 +10,7 @@ use or_io::gta5::shaders::sgd5::Sgd5File;
 use super::Native;
 use crate::rdna::{Lowered, Options, Program};
 use crate::rdna_cache::{Cache, Cached, Key};
+use crate::ShaderError;
 
 /// The stored form of the containers: a change to what a container reads as takes a new number.
 const CONTAINERS: u32 = 1;
@@ -101,12 +102,9 @@ impl TranslationStore {
         &self,
         native: &Native,
         half_slots: &std::collections::BTreeSet<u8>,
-    ) -> Result<Lowered, String> {
+    ) -> Result<Lowered, ShaderError> {
         super::lower_by(half_slots, |options| {
-            match &*self.get_or_translate(&native.program, options).0 {
-                Cached::Translated(lowered) => Ok((**lowered).clone()),
-                Cached::Refused { message, .. } => Err(message.clone()),
-            }
+            self.get_or_translate(&native.program, options).0.lowered()
         })
     }
 
@@ -114,8 +112,8 @@ impl TranslationStore {
         &self,
         native: &Native,
         half_slots: &std::collections::BTreeSet<u8>,
-        refused: &dyn Fn(&Lowered) -> Option<String>,
-    ) -> Result<Lowered, String> {
+        refused: &dyn Fn(&Lowered) -> Option<ShaderError>,
+    ) -> Result<Lowered, ShaderError> {
         // ⚠ The second lowering `lower_by` makes states floats for the textures it loads, the kind
         // the first declares them as where none is stated: both bind the same resources, so a
         // refusal by its bindings of the first is the second's, and neither is optimised.
@@ -126,10 +124,7 @@ impl TranslationStore {
                     if !has_dir {
                         self.record_pre_disk(&cache, Key::of(&native.program, options), &cached);
                     }
-                    match &*cached {
-                        Cached::Translated(lowered) => Ok((**lowered).clone()),
-                        Cached::Refused { message, .. } => Err(message.clone()),
-                    }
+                    cached.lowered()
                 }
                 Err(why) => {
                     if !has_dir && !options.unoptimised {
@@ -182,7 +177,7 @@ pub use super::walk_file::{shadow_walk, LoweredWalk, WALKS};
 pub fn lower(
     native: &Native,
     half_slots: &std::collections::BTreeSet<u8>,
-) -> Result<Lowered, String> {
+) -> Result<Lowered, ShaderError> {
     TRANSLATIONS.lower(native, half_slots)
 }
 
@@ -191,8 +186,8 @@ pub fn lower(
 pub fn lower_unless(
     native: &Native,
     half_slots: &std::collections::BTreeSet<u8>,
-    refused: &dyn Fn(&Lowered) -> Option<String>,
-) -> Result<Lowered, String> {
+    refused: &dyn Fn(&Lowered) -> Option<ShaderError>,
+) -> Result<Lowered, ShaderError> {
     TRANSLATIONS.lower_unless(native, half_slots, refused)
 }
 

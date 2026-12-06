@@ -98,10 +98,11 @@ pub(crate) fn cmd_map_entity(args: &[String]) -> Result<(), String> {
             (edit, said)
         }
         Request::New(typed, at, from) => {
-            let (name, word, stated) = archetype_named(&typed, &m, &archetypes)?;
+            let (name, word, stated) =
+                archetype_named(&typed, &m, &archetypes).map_err(|why| why.to_string())?;
             let template = match from {
                 Some(k) => k,
-                None => template(&m, word)?,
+                None => template(&m, word).map_err(|why| why.to_string())?,
             };
             let placement = Gta6Placement {
                 position: at,

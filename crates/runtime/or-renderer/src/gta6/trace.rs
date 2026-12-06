@@ -84,7 +84,8 @@ pub(super) fn peek<T>(slot: &Slot<T>) -> Option<Result<Arc<T>, String>> {
 
 /// The walk of a shadow ray, as the translation cache lowers it alone; with `query`, its test of a node asks the device's ray query.
 fn walk(named: Option<PathBuf>, query: bool) -> Result<WalkModule, String> {
-    let lowered = or_gta6_shaders::rdna_bind::kept::shadow_walk(named.as_deref(), query)?;
+    let lowered = or_gta6_shaders::rdna_bind::kept::shadow_walk(named.as_deref(), query)
+        .map_err(|why| why.to_string())?;
     tracing::info!(
         file = %lowered.file.display(),
         program = lowered.program,

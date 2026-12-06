@@ -580,7 +580,7 @@ fn read(
     files: &mut HashMap<PathBuf, File>,
 ) -> Result<Gta6Program, String> {
     let stream = stream(source, program, files)?;
-    translate_gta6_program(program, &stream, Some(effect))
+    translate_gta6_program(program, &stream, Some(effect)).map_err(|why| why.to_string())
 }
 
 /// What a job did for one effect: the mesh programs it read the streams of, the passes it

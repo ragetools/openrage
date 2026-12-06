@@ -377,7 +377,7 @@ impl AppState {
             .and_then(|(name, word, _)| Ok((name, word, template(m, word)?)));
         let (name, word, template) = match asked {
             Ok(asked) => asked,
-            Err(why) => return self.show_error_toast(why),
+            Err(why) => return self.show_error_toast(why.to_string()),
         };
         let at = Gta6Placement {
             position: self.look_point().to_array(),

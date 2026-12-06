@@ -12,6 +12,21 @@ use or_io::Generation;
 use crate::extract::Extracted;
 use crate::{Destination, ExtractOptions, ImportOptions, SceneBuilder};
 
+/// Why a drawable file is not exported, or a scene's geometry not put back into it.
+#[derive(Debug, thiserror::Error)]
+pub enum InterchangeError {
+    #[error("cannot read {name}: {source}")]
+    Read {
+        name: String,
+        #[source]
+        source: or_io::error::Error,
+    },
+    #[error("{name} holds no geometry to export")]
+    NoGeometry { name: String },
+    #[error(transparent)]
+    Replace(or_io::error::Error),
+}
+
 /// A drawable file as `mesh export` exports it.
 pub struct Exported {
     pub scene: crate::Scene,
@@ -28,7 +43,7 @@ pub fn export_scene(
     stem: &str,
     only: Option<usize>,
     options: &ExtractOptions,
-) -> Result<Exported, String> {
+) -> Result<Exported, InterchangeError> {
     let ext = Path::new(name)
         .extension()
         .and_then(|e| e.to_str())
@@ -41,10 +56,15 @@ pub fn export_scene(
         Generation::Gen9 => push_drawables::<Gen9>(&mut builder, &ext, bytes, only, stem, options),
         _ => push_drawables::<Gen8>(&mut builder, &ext, bytes, only, stem, options),
     }
-    .map_err(|e| format!("cannot read {name}: {e}"))?;
+    .map_err(|source| InterchangeError::Read {
+        name: name.to_owned(),
+        source,
+    })?;
     let scene = builder.finish();
     if scene.objects.iter().all(|o| o.meshes.is_empty()) {
-        return Err(format!("{name} holds no geometry to export"));
+        return Err(InterchangeError::NoGeometry {
+            name: name.to_owned(),
+        });
     }
     Ok(Exported { scene, entries })
 }
@@ -120,7 +140,7 @@ pub fn replace_mesh(
     entry: usize,
     scene: &crate::Scene,
     options: &ImportOptions,
-) -> Result<(Vec<u8>, crate::ImportReport), String> {
+) -> Result<(Vec<u8>, crate::ImportReport), InterchangeError> {
     let ext = Path::new(name)
         .extension()
         .and_then(|e| e.to_str())
@@ -135,7 +155,7 @@ pub fn replace_mesh(
         Generation::Gen9 => crate::replace_in_file::<Gen9>(bytes, destination, scene, options),
         _ => crate::replace_in_file::<Gen8>(bytes, destination, scene, options),
     };
-    replaced.map_err(|e| e.to_string())
+    replaced.map_err(InterchangeError::Replace)
 }
 
 fn name_of<T: DrawableTarget>(drawable: &RmcDrawable<T>, fallback: &str) -> String {

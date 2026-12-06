@@ -9,6 +9,7 @@ publish.workspace = true
 description = "The kinds of content this build knows, listed once: what the editor and the command line plan, adopt and start a project's content with"
 
 [dependencies]
+thiserror.workspace = true
 or-project.workspace = true
 or-wardrobe.workspace = true
 or-addonped.workspace = true

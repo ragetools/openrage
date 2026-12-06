@@ -1,6 +1,7 @@
 //! A small bound for the suites that need one, built from triangles: it is a test fixture, and holds no game content.
 
 use or_io::decl::{Open, Shared};
+use or_io::error::Error;
 use or_io::gta5::bounds::build::{self, BoundMesh, COMPOSITE_ITEM_THRESHOLD};
 use or_io::gta5::bounds::{
     BoundType, LocalBoxMinMax, PhBound, PhBoundAny, PhBoundBVH, PhBoundComposite, PhMaterialMgrId,
@@ -35,7 +36,7 @@ pub fn area_bound(
     triangles: &[Triangle],
     materials: &[u64],
     child_at: [f32; 3],
-) -> Result<PhBoundAny, String> {
+) -> Result<PhBoundAny, Error> {
     let mut mesh = BoundMesh {
         materials: materials
             .iter()
@@ -48,8 +49,10 @@ pub fn area_bound(
         ..Default::default()
     };
     for (corners, _) in triangles {
-        let first = u16::try_from(mesh.positions.len())
-            .map_err(|_| "more corners than a polygon can name".to_string())?;
+        let first = u16::try_from(mesh.positions.len()).map_err(|_| Error::Invalid {
+            what: "a sample bound".into(),
+            why: "more corners than a polygon can name".into(),
+        })?;
         mesh.positions.extend(
             corners
                 .iter()
@@ -58,11 +61,11 @@ pub fn area_bound(
         mesh.triangles.push([first, first + 1, first + 2]);
     }
     let mut child = PhBoundBVH {
-        base: build::geometry(&mesh).map_err(|e| e.to_string())?,
+        base: build::geometry(&mesh)?,
         ..Default::default()
     };
     child.base.base.r#type = Open::new(BoundType::Bvh);
-    build::rebuild(&mut child).map_err(|e| e.to_string())?;
+    build::rebuild(&mut child)?;
 
     let max = &child.base.base.bounding_box_max_xyz_margin_w;
     let held = (child.base.base.bounding_box_min(), [max.x, max.y, max.z]);
@@ -95,9 +98,7 @@ pub fn area_bound(
         }],
         owned_type_and_include_flags: Shared::Same,
         bvh_structure: Some(Box::new(
-            build::build(&[held], COMPOSITE_ITEM_THRESHOLD)
-                .map_err(|e| e.to_string())?
-                .bvh,
+            build::build(&[held], COMPOSITE_ITEM_THRESHOLD)?.bvh,
         )),
         bounds: vec![Some(Box::new(PhBoundAny::PhBoundBVH(child)))],
         ..Default::default()

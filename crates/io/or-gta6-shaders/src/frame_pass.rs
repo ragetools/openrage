@@ -7,6 +7,7 @@ use crate::rdna::link::{self, Linked};
 use crate::rdna_bind;
 use crate::rdna_bind::lighting::{self, Lights};
 use crate::rdna_bind::shading::{feed, feed_table, Stage};
+use crate::ShaderError;
 use or_io::gta5::shaders::sgd5::{Sgd5Effect, Sgd5File, Sgd5Program, Sgd5Table};
 use or_io::gta5::shaders::sgd5_pack::{technique_pass, vertex_pixel_passes};
 
@@ -34,22 +35,32 @@ pub struct Gta6FramePass {
 /// A program of a lighting pass with the first table of the effect that runs it.
 pub type FrameProgram<'f> = (&'f Sgd5Program, &'f Sgd5Table);
 
-fn effect_named<'f>(file: &'f Sgd5File, name: &str) -> Result<&'f Sgd5Effect, String> {
+fn effect_named<'f>(file: &'f Sgd5File, name: &str) -> Result<&'f Sgd5Effect, ShaderError> {
     (file.effects.iter())
         .find(|effect| effect.name == name)
-        .ok_or_else(|| format!("the container holds no effect {name}"))
+        .ok_or_else(|| ShaderError::NoEffect(name.to_owned()))
 }
 
 /// The full-screen vertex program and the pixel program that lights material kind `kind`, as
 /// `file` holds them: the pass `kind` of the lighting technique.
-pub fn gta6_frame_programs(file: &Sgd5File, kind: usize) -> Result<[FrameProgram<'_>; 2], String> {
+pub fn gta6_frame_programs(
+    file: &Sgd5File,
+    kind: usize,
+) -> Result<[FrameProgram<'_>; 2], ShaderError> {
     let lighting = effect_named(file, LIGHTING_EFFECT)?;
-    let (_, pixel) = technique_pass(file, lighting, LIGHTING_TECHNIQUE, kind)
-        .ok_or_else(|| format!("{LIGHTING_EFFECT} has no pass {kind} of {LIGHTING_TECHNIQUE}"))?;
+    let (_, pixel) = technique_pass(file, lighting, LIGHTING_TECHNIQUE, kind).ok_or_else(|| {
+        ShaderError::NoPass {
+            effect: LIGHTING_EFFECT,
+            pass: format!("{kind} of {LIGHTING_TECHNIQUE}"),
+        }
+    })?;
     let screen = effect_named(file, FULL_SCREEN_EFFECT)?;
     let (_, vertex, _) = (vertex_pixel_passes(file, screen).into_iter())
         .find(|(_, vertex, _)| vertex.name.starts_with(FULL_SCREEN_PROGRAM))
-        .ok_or_else(|| format!("{FULL_SCREEN_EFFECT} has no pass of {FULL_SCREEN_PROGRAM}"))?;
+        .ok_or_else(|| ShaderError::NoPass {
+            effect: FULL_SCREEN_EFFECT,
+            pass: format!("of {FULL_SCREEN_PROGRAM}"),
+        })?;
     Ok([(vertex, &screen.parameters), (pixel, &lighting.parameters)])
 }
 
@@ -69,7 +80,10 @@ const FALLOFF_TECHNIQUE: &str = "areaLightIlluminance";
 const FIT_PASS: &str = "pass_integrate_env_brdf";
 
 /// The pixel program that bakes `table`, as `file` holds it.
-pub fn gta6_table_program(file: &Sgd5File, table: Gta6Table) -> Result<FrameProgram<'_>, String> {
+pub fn gta6_table_program(
+    file: &Sgd5File,
+    table: Gta6Table,
+) -> Result<FrameProgram<'_>, ShaderError> {
     let effect = effect_named(file, TABLE_EFFECT)?;
     let pixel = match table {
         Gta6Table::Falloff => {
@@ -79,7 +93,10 @@ pub fn gta6_table_program(file: &Sgd5File, table: Gta6Table) -> Result<FrameProg
             .find(|(pass, _, _)| effect.passes[*pass].name == FIT_PASS)
             .map(|(_, _, pixel)| pixel),
     };
-    let pixel = pixel.ok_or_else(|| format!("{TABLE_EFFECT} has no pass that bakes {table:?}"))?;
+    let pixel = pixel.ok_or_else(|| ShaderError::NoPass {
+        effect: TABLE_EFFECT,
+        pass: format!("that bakes {table:?}"),
+    })?;
     Ok((pixel, &effect.parameters))
 }
 
@@ -94,12 +111,12 @@ pub fn translate_gta6_table_pass(
     table: &Sgd5Table,
     effect: &Sgd5Table,
     hardware: bool,
-) -> Result<Stage, String> {
-    let native = rdna_bind::native(pixel).map_err(|why| why.to_string())?;
-    let lowered =
-        rdna_bind::kept::lower(&native, &BTreeSet::new()).map_err(|why| said("pixel", &why))?;
-    let mut stage =
-        feed_table(&native, lowered, table, effect, hardware).map_err(|why| said("pixel", &why))?;
+) -> Result<Stage, ShaderError> {
+    let native = rdna_bind::native(pixel)?;
+    let lowered = rdna_bind::kept::lower(&native, &BTreeSet::new())
+        .map_err(|why| ShaderError::stage("pixel", why))?;
+    let mut stage = feed_table(&native, lowered, table, effect, hardware)
+        .map_err(|why| ShaderError::stage("pixel", why))?;
     let slots = (native.program.inputs.iter())
         .map(|input| u32::from(input.slot))
         .collect();
@@ -112,7 +129,7 @@ pub fn translate_gta6_table_pass(
         std::sync::Arc::make_mut(&mut stage.module),
         &options,
     )
-    .map_err(|why| said("pass", &why))?;
+    .map_err(|why| ShaderError::stage("pass", why))?;
     Ok(stage)
 }
 
@@ -127,11 +144,14 @@ pub const TONE_PASS: &str = "pp_simple_tonemap";
 pub fn gta6_post_programs<'f>(
     file: &'f Sgd5File,
     pass: &str,
-) -> Result<[FrameProgram<'f>; 2], String> {
+) -> Result<[FrameProgram<'f>; 2], ShaderError> {
     let effect = effect_named(file, POST_EFFECT)?;
     let (_, vertex, pixel) = (vertex_pixel_passes(file, effect).into_iter())
         .find(|(at, _, _)| effect.passes[*at].name == pass)
-        .ok_or_else(|| format!("{POST_EFFECT} has no pass {pass}"))?;
+        .ok_or_else(|| ShaderError::NoPass {
+            effect: POST_EFFECT,
+            pass: pass.to_owned(),
+        })?;
     Ok([(vertex, &effect.parameters), (pixel, &effect.parameters)])
 }
 
@@ -146,14 +166,15 @@ pub fn translate_gta6_draw_step(
     tables: [&Sgd5Table; 2],
     effects: [&Sgd5Table; 2],
     hardware: bool,
-) -> Result<Gta6FramePass, String> {
-    let native = |container: &[u8]| rdna_bind::native(container).map_err(|why| why.to_string());
-    let (first, second) = (native(vertex)?, native(pixel)?);
-    let stage = |native: &rdna_bind::Native, at: usize, word: &str| -> Result<Stage, String> {
-        let lowered = lighting::lower(native, tables[at]).map_err(|why| said(word, &why))?;
-        feed_table(native, lowered, tables[at], effects[at], hardware)
-            .map_err(|why| said(word, &why))
-    };
+) -> Result<Gta6FramePass, ShaderError> {
+    let (first, second) = (rdna_bind::native(vertex)?, rdna_bind::native(pixel)?);
+    let stage =
+        |native: &rdna_bind::Native, at: usize, word: &'static str| -> Result<Stage, ShaderError> {
+            let lowered =
+                lighting::lower(native, tables[at]).map_err(|why| ShaderError::stage(word, why))?;
+            feed_table(native, lowered, tables[at], effects[at], hardware)
+                .map_err(|why| ShaderError::stage(word, why))
+        };
     let (mut vertex, mut pixel) = (stage(&first, 0, "vertex")?, stage(&second, 1, "pixel")?);
     // The pixel program reads each parameter at the register the two stages' signature gives it.
     let options = link::Options {
@@ -165,7 +186,7 @@ pub fn translate_gta6_draw_step(
         std::sync::Arc::make_mut(&mut pixel.module),
         &options,
     )
-    .map_err(|why| said("pass", &why))?;
+    .map_err(|why| ShaderError::stage("pass", why))?;
     Ok(Gta6FramePass {
         vertex,
         pixel,
@@ -176,13 +197,16 @@ pub fn translate_gta6_draw_step(
 /// The program of `file` whose name, after its effect's and a colon where it states one, starts
 /// with `name`: a step of the frame that no technique's pass of two stages names, as a compute
 /// program is.
-pub fn gta6_step_program<'f>(file: &'f Sgd5File, name: &str) -> Result<&'f Sgd5Program, String> {
+pub fn gta6_step_program<'f>(
+    file: &'f Sgd5File,
+    name: &str,
+) -> Result<&'f Sgd5Program, ShaderError> {
     (file.programs.iter())
         .find(|program| {
             let own = program.name.rsplit(':').next().unwrap_or_default();
             own.starts_with(name)
         })
-        .ok_or_else(|| format!("the container holds no program {name}"))
+        .ok_or_else(|| ShaderError::NoProgram(name.to_owned()))
 }
 
 /// The compute program of the inflated container `compute` translated as a step of the frame,
@@ -193,18 +217,16 @@ pub fn translate_gta6_compute_step(
     compute: &[u8],
     table: &Sgd5Table,
     hardware: bool,
-) -> Result<Stage, String> {
-    let native = rdna_bind::native(compute).map_err(|why| why.to_string())?;
+) -> Result<Stage, ShaderError> {
+    let native = rdna_bind::native(compute)?;
     if native.program.kind != crate::dxil::ShaderKind::Compute {
-        return Err("it is no compute program".to_string());
+        return Err(ShaderError::NotCompute);
     }
-    let lowered = lighting::lower(&native, table).map_err(|why| said("compute", &why))?;
+    let lowered =
+        lighting::lower(&native, table).map_err(|why| ShaderError::stage("compute", why))?;
     // No effect's table tells a material's constants from the frame's here: the program's own.
-    feed_table(&native, lowered, table, table, hardware).map_err(|why| said("compute", &why))
-}
-
-fn said(stage: &str, why: &dyn std::fmt::Display) -> String {
-    format!("{stage} program: {why}")
+    feed_table(&native, lowered, table, table, hardware)
+        .map_err(|why| ShaderError::stage("compute", why))
 }
 
 /// The lighting pass of the inflated containers `vertex` and `pixel` translated, with what
@@ -219,28 +241,28 @@ pub fn translate_gta6_frame_pass(
     effects: [&Sgd5Table; 2],
     lights: &Lights,
     hardware: bool,
-) -> Result<Gta6FramePass, String> {
-    let native = |container: &[u8]| rdna_bind::native(container).map_err(|why| why.to_string());
-    let (first, second) = (native(vertex)?, native(pixel)?);
-    let lowered = lighting::lower(&second, tables[1]).map_err(|why| said("pixel", &why))?;
-    let mut pixel = feed(&second, lowered, tables[1], effects[1], hardware)
-        .map_err(|why| said("pixel", &why))?;
+) -> Result<Gta6FramePass, ShaderError> {
+    let (first, second) = (rdna_bind::native(vertex)?, rdna_bind::native(pixel)?);
     let lowered =
-        rdna_bind::kept::lower(&first, &BTreeSet::new()).map_err(|why| said("vertex", &why))?;
+        lighting::lower(&second, tables[1]).map_err(|why| ShaderError::stage("pixel", why))?;
+    let mut pixel = feed(&second, lowered, tables[1], effects[1], hardware)
+        .map_err(|why| ShaderError::stage("pixel", why))?;
+    let lowered = rdna_bind::kept::lower(&first, &BTreeSet::new())
+        .map_err(|why| ShaderError::stage("vertex", why))?;
     let mut vertex = feed(&first, lowered, tables[0], effects[0], hardware)
-        .map_err(|why| said("vertex", &why))?;
+        .map_err(|why| ShaderError::stage("vertex", why))?;
     let linked = link::link(
         std::sync::Arc::make_mut(&mut vertex.module),
         std::sync::Arc::make_mut(&mut pixel.module),
         &link::Options::default(),
     )
-    .map_err(|why| said("pass", &why))?;
+    .map_err(|why| ShaderError::stage("pass", why))?;
     lighting::guard(
         std::sync::Arc::make_mut(&mut pixel.module),
         &pixel.feeds,
         lights,
     )
-    .map_err(|why| said("pixel", &why))?;
+    .map_err(|why| ShaderError::stage("pixel", why))?;
     Ok(Gta6FramePass {
         vertex,
         pixel,

@@ -48,7 +48,7 @@ pub fn apply_template(args: &[String]) -> Result<ExitCode, Failure> {
     let packs = pack_names(&loaded, &folder);
     let applied = edit_container(path, |container| {
         or_content::template::apply_template(container, &name, &folder, &bytes, &packs)
-            .map_err(ProjectError::Refused)
+            .map_err(|why| ProjectError::Refused(why.to_string()))
     })
     .map_err(|e| Run(e.to_string()))?;
     println!("{}", applied.sentence());

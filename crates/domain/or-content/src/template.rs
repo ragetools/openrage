@@ -5,8 +5,22 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use or_project::template::{resource_name_for, Template};
+use or_project::content::ContentError;
+use or_project::template::{resource_name_for, Template, TemplateError};
 use or_project::Container;
+
+/// Why a template was not applied to a project.
+#[derive(Debug, thiserror::Error)]
+pub enum ApplyTemplateError {
+    #[error(transparent)]
+    Parse(TemplateError),
+    #[error(transparent)]
+    Instantiate(TemplateError),
+    #[error(transparent)]
+    Start(#[from] ContentError),
+    #[error("The project already holds everything the template {0} states")]
+    NothingAdded(String),
+}
 
 /// `name`, else `name_2`, `name_3` and on, the first of `taken` does not hold.
 fn free_name(name: &str, taken: &BTreeSet<String>) -> String {
@@ -76,10 +90,10 @@ pub fn apply_template(
     folder: &Path,
     bytes: &[u8],
     pack_names: &[String],
-) -> Result<Applied, String> {
-    let (template, left_out) = Template::from_json(bytes).map_err(|e| e.to_string())?;
+) -> Result<Applied, ApplyTemplateError> {
+    let (template, left_out) = Template::from_json(bytes).map_err(ApplyTemplateError::Parse)?;
     let resource = resource_name_for(project_name);
-    let instance = template.instantiate(&resource).map_err(|e| e.to_string())?;
+    let instance = (template.instantiate(&resource)).map_err(ApplyTemplateError::Instantiate)?;
     let pack = free_pack_name(&or_wardrobe::names::identifier_for(&resource), pack_names);
 
     let mut contents = Vec::new();
@@ -87,7 +101,7 @@ pub fn apply_template(
         if container.module(&module.id).is_some() {
             continue;
         }
-        crate::start_module(folder, module, &pack).map_err(|e| e.to_string())?;
+        crate::start_module(folder, module, &pack)?;
         contents.push(module.id.clone());
         container.modules.push(module.clone());
     }
@@ -110,10 +124,7 @@ pub fn apply_template(
         container.outputs.push(output);
     }
     if contents.is_empty() && builds.is_empty() {
-        return Err(format!(
-            "The project already holds everything the template {} states",
-            template.name
-        ));
+        return Err(ApplyTemplateError::NothingAdded(template.name));
     }
     Ok(Applied {
         template: template.name,

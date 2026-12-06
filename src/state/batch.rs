@@ -42,7 +42,8 @@ impl Batch {
                     lods: LodSelection::Highest,
                     textures: true,
                 };
-                let exported = or_interchange::export_scene(name, bytes, &stem, None, &options)?;
+                let exported = or_interchange::export_scene(name, bytes, &stem, None, &options)
+                    .map_err(|why| why.to_string())?;
                 let files = gltf::write(&exported.scene, &stem, Container::Glb);
                 let dest = folder.join(format!("{stem}.glb"));
                 std::fs::write(&dest, &files.primary)

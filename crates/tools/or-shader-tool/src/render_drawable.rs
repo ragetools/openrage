@@ -246,7 +246,8 @@ pub fn render_drawable(
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("drawable");
-    let exported = or_interchange::export_scene(name, bytes, stem, None, &options)?;
+    let exported = or_interchange::export_scene(name, bytes, stem, None, &options)
+        .map_err(|why| why.to_string())?;
     let surfaces = surfaces_of(&exported.scene, &found.beside);
     let (min, max) = bounds(&surfaces).ok_or_else(|| format!("{name} has no vertex to draw"))?;
     let render = render_surfaces(
@@ -309,7 +310,8 @@ pub fn render_drawable_shaded(
         .file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("drawable");
-    let exported = or_interchange::export_scene(name, bytes, stem, None, &options)?;
+    let exported = or_interchange::export_scene(name, bytes, stem, None, &options)
+        .map_err(|why| why.to_string())?;
     let mut every = surfaces_of(&exported.scene, &found.beside);
     every.extend(wheel_surfaces(bytes, &found.beside));
     let mut surfaces: Vec<_> = every

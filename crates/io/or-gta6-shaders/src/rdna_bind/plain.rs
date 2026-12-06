@@ -9,6 +9,8 @@ use naga::{
     Statement as S, Type, TypeInner,
 };
 
+use crate::ShaderError;
+
 type Ex = Handle<E>;
 
 /// Where a function of a module lies.
@@ -103,7 +105,7 @@ fn sites(
     module: &mut Module,
     info: &ModuleInfo,
     global: Handle<naga::GlobalVariable>,
-) -> Result<Vec<Site>, String> {
+) -> Result<Vec<Site>, ShaderError> {
     let places: Vec<Place> = (0..module.functions.len())
         .map(Place::Function)
         .chain((0..module.entry_points.len()).map(Place::Entry))
@@ -115,7 +117,11 @@ fn sites(
         };
         let types = match place {
             Place::Function(at) => {
-                let (handle, _) = module.functions.iter().nth(at).ok_or("no function")?;
+                let (handle, _) = module
+                    .functions
+                    .iter()
+                    .nth(at)
+                    .ok_or(ShaderError::Unplain("no function"))?;
                 &info[handle]
             }
             Place::Entry(at) => info.get_entry_point(at),
@@ -131,10 +137,14 @@ fn sites(
             let image = match *expression {
                 E::ImageSample { image, .. } | E::ImageLoad { image, .. } => Some(image),
                 E::ImageQuery { image, .. } if entry(image).is_some() || is_array(image) => {
-                    return Err("the code asks an entry of the array its size".into());
+                    return Err(ShaderError::Unplain(
+                        "the code asks an entry of the array its size",
+                    ));
                 }
                 E::AccessIndex { base, .. } if is_array(base) => {
-                    return Err("the code takes an entry of the array at a stated place".into());
+                    return Err(ShaderError::Unplain(
+                        "the code takes an entry of the array at a stated place",
+                    ));
                 }
                 _ => None,
             };
@@ -144,7 +154,7 @@ fn sites(
             let sampler = match *expression {
                 E::ImageSample { sampler, .. } => match function.expressions[sampler] {
                     E::GlobalVariable(sampler) => Some(sampler),
-                    _ => return Err("a sample's sampler is not a binding".into()),
+                    _ => return Err(ShaderError::Unplain("a sample's sampler is not a binding")),
                 },
                 _ => None,
             };
@@ -154,11 +164,15 @@ fn sites(
                 h
             };
             if rebuilt(expression, access, Some(access), &mut keep).is_none() {
-                return Err("a sample of the array has an offset".into());
+                return Err(ShaderError::Unplain("a sample of the array has an offset"));
             }
             let signed = match types[index].ty.inner_with(&module.types) {
                 TypeInner::Scalar(scalar) => scalar.kind == naga::ScalarKind::Sint,
-                _ => return Err("an entry of the array is not taken by a number".into()),
+                _ => {
+                    return Err(ShaderError::Unplain(
+                        "an entry of the array is not taken by a number",
+                    ))
+                }
             };
             let resolved = |h: Ex| types[h].ty.clone();
             found.push((
@@ -379,24 +393,24 @@ pub fn plain_textures(
     arrays: &[(u32, u32)],
     group: u32,
     first: u32,
-) -> Result<(), String> {
+) -> Result<(), ShaderError> {
     let validate = |module: &Module| {
         Validator::new(ValidationFlags::all(), Capabilities::all())
             .validate(module)
-            .map_err(|e| format!("{e:?}"))
+            .map_err(ShaderError::invalid)
     };
     if entries.is_empty() {
-        return Err("no entry of the array is known".into());
+        return Err(ShaderError::Unplain("no entry of the array is known"));
     }
     let mut work = module.clone();
     let found = work
         .global_variables
         .iter()
         .find(|(_, global)| (global.binding.as_ref()).is_some_and(|b| (b.group, b.binding) == at));
-    let (global, _) = found.ok_or("no binding there")?;
+    let (global, _) = found.ok_or(ShaderError::Unplain("no binding there"))?;
     let TypeInner::BindingArray { base, .. } = work.types[work.global_variables[global].ty].inner
     else {
-        return Err("the binding is no array".into());
+        return Err(ShaderError::Unplain("the binding is no array"));
     };
     let info = validate(&work)?;
     let sites = sites(&mut work, &info, global)?;
@@ -454,7 +468,7 @@ pub fn plain_textures(
                     })
                     .collect()
             }
-            _ => return Err("an entry of the array is no image".into()),
+            _ => return Err(ShaderError::Unplain("an entry of the array is no image")),
         };
 
     // A function is called only by one after it: the new ones come first, and the old ones move.
@@ -511,11 +525,13 @@ pub fn plain_textures(
             placed = placed || call_in_place(block, expressions, site.at, &call);
         });
         if !placed {
-            return Err("no statement of the code evaluates a sample of the array".into());
+            return Err(ShaderError::Unplain(
+                "no statement of the code evaluates a sample of the array",
+            ));
         }
         *work.functions.get_mut(*pick_at) = picked;
     }
-    validate(&work).map_err(|why| format!("the lowered stage is not valid: {why}"))?;
+    validate(&work)?;
     *module = work;
     Ok(())
 }

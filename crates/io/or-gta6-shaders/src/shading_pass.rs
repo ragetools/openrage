@@ -12,6 +12,7 @@ use crate::rdna_bind::shading::{
     feed, feed_within, parameter_of, parameter_slots, Stage, STREAM_SLOTS,
 };
 use crate::rdna_bind::{self, Native};
+use crate::ShaderError;
 use or_io::gta5::shaders::sgd5::Sgd5Table;
 
 /// The two stages of a model's shading pass, the mesh program lowered to a vertex stage, linked:
@@ -36,7 +37,7 @@ pub fn in_technique(
     mut pass: Gta6ShadingPass,
     technique: &str,
     program: &str,
-) -> Result<Gta6ShadingPass, String> {
+) -> Result<Gta6ShadingPass, ShaderError> {
     use crate::rdna_bind::forward::{faces_of, Forward};
     if let Some(blend) = pass.forward {
         // Only a lit pass blends with its second colour.
@@ -46,14 +47,10 @@ pub fn in_technique(
         };
         let blend = kind
             .blend_in(technique)
-            .map_err(|why| said("pixel", &why))?;
+            .map_err(|why| ShaderError::stage("pixel", why))?;
         pass.forward = Some(faces_of(blend, program));
     }
     Ok(pass)
-}
-
-fn native(container: &[u8]) -> Result<Native, String> {
-    rdna_bind::native(container).map_err(|why| why.to_string())
 }
 
 /// `native` lowered once for [`feed`] with `table` and `effect`; a lowering whose bindings `feed`
@@ -63,10 +60,10 @@ fn lowered_to_feed(
     half_slots: &BTreeSet<u8>,
     table: &Sgd5Table,
     effect: &Sgd5Table,
-) -> Result<crate::rdna::Lowered, String> {
+) -> Result<crate::rdna::Lowered, ShaderError> {
     let refused = |lowered: &crate::rdna::Lowered| {
         crate::rdna_bind::shading::refused_by_bindings(native, &lowered.resources, table, effect)
-            .map(|why| why.to_string())
+            .map(ShaderError::from)
     };
     rdna_bind::kept::lower_unless(native, half_slots, &refused)
 }
@@ -74,7 +71,7 @@ fn lowered_to_feed(
 /// Whether the inflated containers `first` and `pixel` are a mesh program and a pixel program
 /// that writes the targets whose contents are established: the pass that shades a model.
 pub fn is_gta6_shading_pass(first: &[u8], pixel: &[u8]) -> bool {
-    let (Ok(first), Ok(pixel)) = (native(first), native(pixel)) else {
+    let (Ok(first), Ok(pixel)) = (rdna_bind::native(first), rdna_bind::native(pixel)) else {
         return false;
     };
     first.program.kind == ShaderKind::Mesh
@@ -86,7 +83,7 @@ pub fn is_gta6_shading_pass(first: &[u8], pixel: &[u8]) -> bool {
 // A mesh program, and a pixel program that colours or lights a surface itself, to be laid over
 // the lit frame.
 pub fn is_gta6_forward_pass(first: &[u8], pixel: &[u8]) -> bool {
-    let (Ok(first), Ok(pixel)) = (native(first), native(pixel)) else {
+    let (Ok(first), Ok(pixel)) = (rdna_bind::native(first), rdna_bind::native(pixel)) else {
         return false;
     };
     first.program.kind == ShaderKind::Mesh
@@ -104,7 +101,7 @@ pub fn translate_gta6_shading(
     tables: [&Sgd5Table; 2],
     effect: &Sgd5Table,
     hardware: bool,
-) -> Result<Gta6ShadingPass, String> {
+) -> Result<Gta6ShadingPass, ShaderError> {
     let pixel = translate_gta6_pixel_stage(pixel, tables[1], effect, hardware)?;
     translate_gta6_mesh_stage(first, tables[0], effect, &pixel, hardware)
 }
@@ -126,10 +123,6 @@ fn stage_budget(vertex: bool) -> Option<Budget> {
     cfg!(target_os = "macos").then(|| Budget::metal(vertex, 0))
 }
 
-fn said(stage: &str, why: &dyn std::fmt::Display) -> String {
-    format!("{stage} program: {why}")
-}
-
 /// The inflated container `pixel` translated as the pixel stage of a shading pass; `table` is
 /// its own, `effect` the first table of the effect that runs it, and `hardware` whether the
 /// drawing adapter is hardware rather than software.
@@ -138,25 +131,30 @@ pub fn translate_gta6_pixel_stage(
     table: &Sgd5Table,
     effect: &Sgd5Table,
     hardware: bool,
-) -> Result<Gta6PixelStage, String> {
-    let pixel = native(pixel)?;
+) -> Result<Gta6PixelStage, ShaderError> {
+    let pixel = rdna_bind::native(pixel)?;
     // A forward stage whose blend no effect states is refused before it is lowered, as the
     // binder would refuse it after.
     let kind = forward_of(&picks(&pixel.program.words).exports);
     let forward = kind
-        .map(|forward| forward.blend().map_err(|why| said("pixel", &why)))
+        .map(|forward| {
+            forward
+                .blend()
+                .map_err(|why| ShaderError::stage("pixel", why))
+        })
         .transpose()?;
     let fragment = lowered_to_feed(&pixel, &BTreeSet::new(), table, effect)
-        .map_err(|why| said("pixel", &why))?;
+        .map_err(|why| ShaderError::stage("pixel", why))?;
     let half_slots = fragment.half_slots.clone();
     let (stage, merged) = match stage_budget(false) {
         Some(budget) => {
             let (stage, fitted) = feed_within(&pixel, fragment, table, effect, &budget, hardware)
-                .map_err(|why| said("pixel", &why))?;
+                .map_err(|why| ShaderError::stage("pixel", why))?;
             (stage, fitted.merged)
         }
         None => (
-            feed(&pixel, fragment, table, effect, hardware).map_err(|why| said("pixel", &why))?,
+            feed(&pixel, fragment, table, effect, hardware)
+                .map_err(|why| ShaderError::stage("pixel", why))?,
             Vec::new(),
         ),
     };
@@ -177,23 +175,24 @@ pub fn translate_gta6_mesh_stage(
     effect: &Sgd5Table,
     pixel: &Gta6PixelStage,
     hardware: bool,
-) -> Result<Gta6ShadingPass, String> {
-    let first = native(first)?;
+) -> Result<Gta6ShadingPass, ShaderError> {
+    let first = rdna_bind::native(first)?;
     // The mesh stage exports as halves what the pixel stage reads as halves.
     let slots = parameter_slots(&first.outputs);
     let halves: BTreeSet<u8> = (pixel.half_slots.iter())
         .filter_map(|slot| parameter_of(&slots, *slot))
         .collect();
-    let geometry =
-        lowered_to_feed(&first, &halves, table, effect).map_err(|why| said("mesh", &why))?;
+    let geometry = lowered_to_feed(&first, &halves, table, effect)
+        .map_err(|why| ShaderError::stage("mesh", why))?;
     let (mut mesh, mut merged) = match stage_budget(true) {
         Some(budget) => {
             let (mesh, fitted) = feed_within(&first, geometry, table, effect, &budget, hardware)
-                .map_err(|why| said("mesh", &why))?;
+                .map_err(|why| ShaderError::stage("mesh", why))?;
             (mesh, fitted.merged)
         }
         None => (
-            feed(&first, geometry, table, effect, hardware).map_err(|why| said("mesh", &why))?,
+            feed(&first, geometry, table, effect, hardware)
+                .map_err(|why| ShaderError::stage("mesh", why))?,
             Vec::new(),
         ),
     };
@@ -208,7 +207,7 @@ pub fn translate_gta6_mesh_stage(
         std::sync::Arc::make_mut(&mut pixel.module),
     );
     let linked = link::link(vertex, fragment, &link::Options::default())
-        .map_err(|why| said("pass", &why))?;
+        .map_err(|why| ShaderError::stage("pass", why))?;
     Ok(Gta6ShadingPass {
         mesh,
         pixel,
@@ -338,13 +337,13 @@ pub fn mesh_streams(
     table: &Sgd5Table,
     effect: &Sgd5Table,
     hardware: bool,
-) -> Result<BTreeSet<u32>, String> {
-    let first = native(first)?;
+) -> Result<BTreeSet<u32>, ShaderError> {
+    let first = rdna_bind::native(first)?;
     // Which slots cross as halves is the pixel stage's to say, and it moves no read of a stream.
     let geometry = lowered_to_feed(&first, &BTreeSet::new(), table, effect)
-        .map_err(|why| said("mesh", &why))?;
-    let stage =
-        feed(&first, geometry, table, effect, hardware).map_err(|why| said("mesh", &why))?;
+        .map_err(|why| ShaderError::stage("mesh", why))?;
+    let stage = feed(&first, geometry, table, effect, hardware)
+        .map_err(|why| ShaderError::stage("mesh", why))?;
     Ok(stage.streams)
 }
 
