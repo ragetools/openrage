@@ -660,4 +660,21 @@ mod tests {
         }
         files
     }
+
+    /// A window holds the lock of the project it has open, so a build meanwhile is refused, naming the project, and writes nothing.
+    #[test]
+    fn a_build_is_refused_while_a_window_holds_the_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let project = split(dir.path());
+        let held = or_project::lock::acquire(Path::new(&project), &dir.path().join("config/locks"))
+            .unwrap();
+        assert!(held.is_held(), "this system gives no lock to test with");
+        let out = dir.path().join("out");
+        let args = vec![project, "--out".into(), out.display().to_string()];
+        assert!(
+            matches!(crate::wardrobe::build_of(&args), Err(Run(why)) if why.contains("another OpenRage window has demo-")),
+            "the build went ahead"
+        );
+        assert!(!out.exists());
+    }
 }

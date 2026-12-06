@@ -170,6 +170,10 @@ does not continue the first.
   included. `["gta6", "mod", "install", INSTALL, ...]` and
   `["rpf", "defrag", ARCHIVE, "--write"]` change an install's archives in place.
 - A click in a `shots` script reaches every command of the editor.
+- Each tool's `annotations` tell a client the same: `readOnlyHint` false
+  and `destructiveHint` true on `cli`, `shots`, `extract`, `extract-many`, the
+  `wardrobe-` tools and every `rpf9-` tool given an `out` or `outDir`, and
+  `readOnlyHint` true on the rest.
 
 There is no authentication: the server trusts whoever holds its stdio, as
 `serve` does, so the client's own permission prompt is the only one.

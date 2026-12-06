@@ -225,11 +225,15 @@ const ROW_WITH: Param = (
 pub(super) fn tools() -> Vec<Value> {
     TOOLS
         .iter()
-        .map(|(name, _, about, writes, params)| {
-            if *writes {
-                tool(name, &format!("{about} {WRITES}"), params)
+        .map(|(name, _, about, writes_archive, params)| {
+            // A tool given a place to write writes a file there, whether or not it is an archive.
+            let writes = params
+                .iter()
+                .any(|(key, ..)| matches!(key.trim_end_matches('!'), "out" | "outDir"));
+            if *writes_archive {
+                tool(name, &format!("{about} {WRITES}"), writes, params)
             } else {
-                tool(name, about, params)
+                tool(name, about, writes, params)
             }
         })
         .collect()

@@ -38,14 +38,16 @@ fn get_files_by_ext(dir: &Path, ext: &str) -> Vec<std::path::PathBuf> {
             entries
                 .filter_map(|e| e.ok())
                 .map(|e| e.path())
-                .filter(|p| p.extension().map(|e| e == ext).unwrap_or(false))
+                .filter(|p| has_ext(p, ext))
                 .collect()
         })
         .unwrap_or_default()
 }
 
 fn has_ext(path: &Path, ext: &str) -> bool {
-    path.extension().and_then(OsStr::to_str) == Some(ext)
+    path.extension()
+        .and_then(OsStr::to_str)
+        .is_some_and(|e| e.eq_ignore_ascii_case(ext))
 }
 
 fn yes_no(value: bool) -> &'static str {
@@ -196,8 +198,8 @@ fn ypt_rows<T: DrawableTarget>(list: &PtxFxList<T>, totals: &mut Totals) -> Vec<
     rows
 }
 
-fn ytd_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
-    let dict = Listing::from_bytes(path, data).map_err(|e| e.to_string())?;
+fn ytd_stats(_path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
+    let dict = Listing::from_bytes(data).map_err(|e| e.to_string())?;
     let textures = dict.textures();
 
     totals.files_with_textures += 1;
@@ -582,7 +584,7 @@ fn cmd_stats(dir: &Path) -> Result<(), String> {
 }
 
 fn cmd_textures(path: &Path) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
 
     println!("\n=== ALL TEXTURES IN {} ===\n", path.display());
 
@@ -630,8 +632,8 @@ fn cmd_textures(path: &Path) -> Result<(), String> {
             return Ok(());
         }
     } else if has_ext(path, "ytd") {
-        let dict = Listing::from_bytes(path, &data)
-            .map_err(|e| format!("Failed to parse textures: {}", e))?;
+        let dict =
+            Listing::from_bytes(&data).map_err(|e| format!("Failed to parse textures: {}", e))?;
 
         for texture in dict.textures() {
             all_textures.push((
@@ -702,7 +704,7 @@ fn drawable_info<T: DrawableTarget>(drawable: &RmcDrawable<T>) -> (String, bool,
 }
 
 fn cmd_drawables(path: &Path) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
 
     println!("\n=== ALL DRAWABLES IN {} ===\n", path.display());
 
@@ -863,7 +865,7 @@ fn print_owned_composite(composite: &PhBoundComposite, indent: usize) {
 }
 
 fn cmd_bounds(path: &Path) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
 
     println!("\n=== BOUNDS IN {} ===\n", path.display());
 
@@ -1047,7 +1049,7 @@ where
 }
 
 fn cmd_skeleton(path: &Path) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
 
     println!("\n=== SKELETON IN {} ===\n", path.display());
 
@@ -1291,7 +1293,7 @@ fn cmd_clips(path: &Path) -> Result<(), String> {
         return Err("Unsupported file type. Use a .ycd file.".to_string());
     }
 
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
     let dict =
         CrClipDictionary::from_bytes(&data).map_err(|e| format!("Failed to parse YCD: {}", e))?;
     let ref_counts = clip_ref_counts(&data).map_err(|e| format!("Failed to parse YCD: {}", e))?;
@@ -1474,7 +1476,7 @@ fn cmd_cloth(path: &Path) -> Result<(), String> {
         return Err("Unsupported file type. Use a .yld file.".to_string());
     }
 
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
     let dict = PgDictionary::<CharacterCloth>::from_bytes(&data)
         .map_err(|e| format!("Failed to parse YLD: {}", e))?;
     let stated = stated_levels(&data).map_err(|e| format!("Failed to parse YLD: {}", e))?;
@@ -1676,7 +1678,7 @@ fn cmd_cloth(path: &Path) -> Result<(), String> {
 }
 
 fn cmd_pointers(path: &Path) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
     let filename = path.file_name().unwrap().to_string_lossy();
 
     println!("\n=== RAW POINTER DIAGNOSTIC: {} ===\n", filename);
@@ -1846,8 +1848,7 @@ fn cmd_pointers_ytd(path: &Path, data: &[u8]) -> Result<(), String> {
         );
     }
 
-    let dict =
-        Listing::from_bytes(path, data).map_err(|e| format!("Failed to parse textures: {}", e))?;
+    let dict = Listing::from_bytes(data).map_err(|e| format!("Failed to parse textures: {}", e))?;
     let codes = match &dict {
         Listing::Legacy(d) => &d.codes,
         Listing::Enhanced(d) => &d.codes,
@@ -2312,7 +2313,7 @@ fn hex_dump_region(data: &[u8], center: usize, context: usize, label: &str) {
 }
 
 fn cmd_layout(path: &Path) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
     let filename = path.file_name().unwrap().to_string_lossy();
 
     println!(
@@ -2438,7 +2439,7 @@ fn cmd_fxc(path: &Path) -> Result<(), String> {
         return Err("Unsupported file type. Use .fxc files.".to_string());
     }
 
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
     let filename = path.file_name().unwrap().to_string_lossy();
 
     let archive = FxcArchive::parse(&data).map_err(|e| format!("Failed to parse FXC: {}", e))?;
@@ -2654,6 +2655,15 @@ pub fn run(args: &[String]) -> ExitCode {
 mod tests {
     use super::*;
     use or_io::container::resource::{Authoring, Compression, ResourceType};
+
+    #[test]
+    fn an_extension_is_matched_whatever_its_case() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        fs::write(dir.path().join("A.YDR"), b"").expect("written");
+        assert!(has_ext(Path::new("A.YDR"), "ydr"));
+        assert!(!has_ext(Path::new("A.YDD"), "ydr"));
+        assert_eq!(get_files_by_ext(dir.path(), "ydr").len(), 1);
+    }
 
     /// ⚠ An Enhanced file laid out at the Legacy declaration reads as nonsense, so each target's own is used.
     #[test]

@@ -459,10 +459,7 @@ pub struct Retargeted {
 pub fn retarget_file(name: &str, bytes: &[u8], remap: &ParamRemap) -> Result<Retargeted, Error> {
     let ext = extension_of(name);
     if !CONVERTED.contains(&ext.as_str()) {
-        return Err(Error::Invalid {
-            what: format!("a .{ext}"),
-            why: "not a drawable, texture dictionary, drawable dictionary or fragment".into(),
-        });
+        return Err(not_converted(&ext));
     }
     let from = layout_of(&ext, bytes)?;
     let (bytes, report) = converted(&ext, from, bytes, remap)?;
@@ -539,7 +536,15 @@ fn converted(
             &GtaFragType::<Gen9>::from_bytes(bytes)?,
             remap,
         )?),
-        _ => unreachable!("retarget_file admits only the formats this converts"),
+        _ => Err(not_converted(ext)),
+    }
+}
+
+/// The refusal of a file of `ext`, which is not one of [`CONVERTED`].
+fn not_converted(ext: &str) -> Error {
+    Error::Invalid {
+        what: format!("a .{ext}"),
+        why: "not a drawable, texture dictionary, drawable dictionary or fragment".into(),
     }
 }
 

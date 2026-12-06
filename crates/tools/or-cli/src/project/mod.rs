@@ -1229,6 +1229,7 @@ fn clean_of(args: &[String]) -> Result<ExitCode, Failure> {
         return Err(Usage("expected one <project.openrage-proj>".into()));
     };
     let project = Project::load(Path::new(path)).map_err(|e| Run(format!("{path}: {e}")))?;
+    let _lock = hold_project(Path::new(path))?;
     let root = root_of(path, &flags);
     let mut resources = built_resources(&root).map_err(|e| Run(e.to_string()))?;
     if let Some(id) = flags.get(BUILD) {
@@ -1533,6 +1534,7 @@ fn build_of(args: &[String]) -> Result<ExitCode, Failure> {
         .collect();
     let (positional, flags) = parse(&args, &BUILD_FLAGS)?;
     let (project, plans) = planned(&positional, &flags)?;
+    let _lock = hold_project(Path::new(&positional[0]))?;
     let root = root_of(&positional[0], &flags);
     // ⚠ The database is asked for only by an output that moves files to a target, since without
     // one every parameter of a drawable is dropped and the command says so.
@@ -1712,5 +1714,38 @@ fn target_words(plan: &Plan) -> String {
     match plan.target {
         Some(target) => format!(", for {}", target.generation().edition_label()),
         None => String::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A window holds the lock of the project it has open, so a build or a clean meanwhile is refused, naming the project.
+    #[test]
+    fn a_build_and_a_clean_are_refused_while_a_window_holds_the_project() {
+        let work = tempfile::tempdir().unwrap();
+        let path = work.path().join("harbor.openrage-proj");
+        let container = Container {
+            modules: vec![Module::files("files")],
+            outputs: vec![Output::of(
+                OutputKind::FivemResource,
+                "fivem",
+                "harbor",
+                &["files"],
+            )],
+        };
+        Project::create(&path, &container, &[]).unwrap();
+        let held = or_project::lock::acquire(&path, &work.path().join("config/locks")).unwrap();
+        assert!(held.is_held(), "this system gives no lock to test with");
+
+        let args = vec![path.to_string_lossy().into_owned()];
+        for (verb, result) in [("build", build_of(&args)), ("clean", clean_of(&args))] {
+            assert!(
+                matches!(&result, Err(Run(why)) if why.contains("another OpenRage window has harbor.openrage-proj open")),
+                "{verb} went ahead"
+            );
+        }
+        assert!(!build_root(&path).exists());
     }
 }

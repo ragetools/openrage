@@ -276,7 +276,7 @@ fn cmd_convert(input: &Path, output: &Path) -> Result<(), String> {
     let t_total = Instant::now();
 
     let t0 = Instant::now();
-    let input_data = fs::read(input).map_err(|e| format!("Failed to read input: {}", e))?;
+    let input_data = crate::read_input(input)?;
 
     let resource_type = Subject::from_extension(input)
         .ok_or_else(|| format!("Unknown input file type: {}", input.display()))?;
@@ -315,7 +315,7 @@ fn cmd_convert(input: &Path, output: &Path) -> Result<(), String> {
     println!();
     println!("Verification: Re-reading output...");
     let t0 = Instant::now();
-    verify::verify(resource_type, output, &output_data, true)?;
+    verify::verify(resource_type, &output_data, true)?;
     let t_verify = t0.elapsed();
 
     println!();
@@ -539,7 +539,7 @@ mod tests {
             let path = dir.path().join(format!("a.{ext}"));
             fs::write(&path, &bytes).expect("written");
             let subject = Subject::from_extension(&path).expect("recognised");
-            let reported = info::info(subject, &path, &bytes, false).expect("info reads it");
+            let reported = info::info(subject, &bytes, false).expect("info reads it");
             assert_eq!(reported[key], json!(count), "{ext}: {reported}");
             info::cmd_info(&path, false).expect("info reads it");
             verify::cmd_verify(&path, false).expect("verify passes");
@@ -600,8 +600,8 @@ mod tests {
             let bytes = bytes.expect("saves");
             let path = std::path::PathBuf::from(format!("a.{ext}"));
             let subject = Subject::from_extension(&path).expect("recognised");
-            info::info(subject, &path, &bytes, false).expect("info reads it");
-            let stats = verify::verify(subject, &path, &bytes, false).expect("verify reads it");
+            info::info(subject, &bytes, false).expect("info reads it");
+            let stats = verify::verify(subject, &bytes, false).expect("verify reads it");
             assert_eq!(
                 stats["edition"],
                 json!(Generation::Gen9.edition_label()),

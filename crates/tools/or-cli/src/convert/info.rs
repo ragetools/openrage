@@ -1,4 +1,3 @@
-use std::fs;
 use std::path::Path;
 
 use serde_json::{json, Value};
@@ -59,7 +58,7 @@ impl FileProvenance {
 }
 
 pub(super) fn cmd_info(path: &Path, json: bool) -> Result<(), String> {
-    let data = fs::read(path).map_err(|e| format!("Failed to read file: {}", e))?;
+    let data = crate::read_input(path)?;
 
     let resource_type = Subject::from_extension(path)
         .ok_or_else(|| format!("Unknown file type: {}", path.display()))?;
@@ -84,7 +83,7 @@ pub(super) fn cmd_info(path: &Path, json: bool) -> Result<(), String> {
         println!();
     }
 
-    let mut doc = info(resource_type, path, &data, !json)?;
+    let mut doc = info(resource_type, &data, !json)?;
     if json {
         if let Some(m) = doc.as_object_mut() {
             m.insert("file".into(), json!(path.display().to_string()));
@@ -104,16 +103,11 @@ pub(super) fn cmd_info(path: &Path, json: bool) -> Result<(), String> {
 }
 
 /// What `info` reports of a file, as `--json` prints it; with `text`, also printed for a person.
-pub(super) fn info(
-    subject: Subject,
-    path: &Path,
-    data: &[u8],
-    text: bool,
-) -> Result<Value, String> {
+pub(super) fn info(subject: Subject, data: &[u8], text: bool) -> Result<Value, String> {
     if subject.target(data).is_gen9() {
-        info_at::<Gen9>(subject, path, data, text)
+        info_at::<Gen9>(subject, data, text)
     } else {
-        info_at::<Gen8>(subject, path, data, text)
+        info_at::<Gen8>(subject, data, text)
     }
 }
 
@@ -123,12 +117,7 @@ fn failed_to_parse<E: std::fmt::Display>(what: &'static str) -> impl FnOnce(E) -
 }
 
 /// [`info`] at the target `T` the file's RSC7 version names.
-fn info_at<T: DrawableTarget>(
-    subject: Subject,
-    path: &Path,
-    data: &[u8],
-    text: bool,
-) -> Result<Value, String>
+fn info_at<T: DrawableTarget>(subject: Subject, data: &[u8], text: bool) -> Result<Value, String>
 where
     GtaDrawable<T>: File,
     PgDictionary<GtaDrawable<T>>: File,
@@ -137,7 +126,7 @@ where
 {
     let value = match subject {
         Subject::Resource(ResourceType::Ytd) => info_ytd(
-            &Listing::from_bytes(path, data).map_err(failed_to_parse("YTD"))?,
+            &Listing::from_bytes(data).map_err(failed_to_parse("YTD"))?,
             text,
         ),
         Subject::Resource(ResourceType::Ydr) => info_ydr(

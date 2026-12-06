@@ -214,7 +214,7 @@ pub(super) fn roundtrip_one(
         readonly @ Subject::Fxc => return Err(no_writer(readonly)),
     };
 
-    verify(rt, path, &output, false).map_err(|e| format!("reload: {e}"))?;
+    verify(rt, &output, false).map_err(|e| format!("reload: {e}"))?;
 
     if let Some(dir) = out_dir {
         let name = path.file_name().unwrap_or_else(|| OsStr::new("out"));
