@@ -56,7 +56,17 @@ fn string_error_fns(text: &str) -> Vec<String> {
         let name: String = (rest.chars())
             .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
             .collect();
-        let end = rest.find(['{', ';']).unwrap_or(rest.len());
+        let mut depth = 0i32;
+        let end = (rest.char_indices())
+            .find(|&(_, c)| {
+                match c {
+                    '(' | '[' => depth += 1,
+                    ')' | ']' => depth -= 1,
+                    _ => {}
+                }
+                depth == 0 && matches!(c, '{' | ';')
+            })
+            .map_or(rest.len(), |(at, _)| at);
         let signature: String = rest[..end].split_whitespace().collect::<Vec<_>>().join(" ");
         let Some((_, returned)) = signature.rsplit_once("->") else {
             continue;
@@ -115,7 +125,8 @@ fn the_scan_finds_a_string_error_across_lines() {
     let text = "/// pub fn doc() -> Result<(), String> {}\n\
                 pub fn one() -> Result<(), String> {}\n\
                     pub fn two(\n        a: u8,\n    ) -> Result<\n        Vec<u8>,\n        String,\n    > {}\n\
+                pub fn three(a: [u8; 2]) -> Result<(), String> {}\n\
                 pub fn typed() -> Result<String, Error> {}\n\
                 pub(crate) fn private() -> Result<(), String> {}\n";
-    assert_eq!(string_error_fns(text), ["one", "two"]);
+    assert_eq!(string_error_fns(text), ["one", "two", "three"]);
 }
