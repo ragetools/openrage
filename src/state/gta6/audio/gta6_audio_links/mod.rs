@@ -15,6 +15,7 @@ use or_job::{Cancel, Progress};
 
 use super::AudioSession;
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, RunningJob};
 use crate::state::rpf::rpf9_scan::{row_at_offset, scanned_body, Row, Rpf9ScanDocument};
 use crate::state::{AppState, DocPayload, DocumentId};
@@ -100,27 +101,22 @@ impl AudioLinking {
             Arc::clone(&linking.ended),
         );
         let archive = linking.archive.clone();
-        std::thread::spawn(move || {
-            // A panic still ends the job, or the view waits on it for ever.
-            let linked =
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    match File::open(&archive) {
-                        Err(e) => Linked::Failed(format!("{}: {e}", archive.display())),
-                        Ok(file) => match wanted {
-                            Wanted::Waves { containers, fields } => {
-                                waves(&file, &containers, &fields, &cancel, &progress)
-                            }
-                            Wanted::Pool { candidates, data } => {
-                                pool(&names, &file, &data, &candidates, &cancel, &progress)
-                            }
-                        },
+        // A panic still ends the job, or the view waits on it for ever.
+        crate::state::jobs::on_worker(
+            ended,
+            || Linked::Failed(tr!("It stopped on an internal error").to_string()),
+            move || match File::open(&archive) {
+                Err(e) => Linked::Failed(format!("{}: {e}", archive.display())),
+                Ok(file) => match wanted {
+                    Wanted::Waves { containers, fields } => {
+                        waves(&file, &containers, &fields, &cancel, &progress)
                     }
-                }))
-                .unwrap_or_else(|_| {
-                    Linked::Failed(tr!("It stopped on an internal error").to_string())
-                });
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(linked);
-        });
+                    Wanted::Pool { candidates, data } => {
+                        pool(&names, &file, &data, &candidates, &cancel, &progress)
+                    }
+                },
+            },
+        );
         linking
     }
 
@@ -139,7 +135,7 @@ impl AudioLinking {
 
     /// How the look ended, `None` while it runs.
     pub(crate) fn ended(&self) -> MutexGuard<'_, Option<Linked>> {
-        self.ended.lock().unwrap_or_else(|p| p.into_inner())
+        lock(&self.ended)
     }
 }
 

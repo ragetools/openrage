@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::jobs::lock;
 
 pub(super) fn draw_ysc(ui: &mut egui::Ui, state: &AppState, doc_id: crate::state::DocumentId) {
     let Some(script) = state
@@ -65,18 +66,12 @@ fn draw_natives_download(ui: &mut egui::Ui) {
                                 let labels: Vec<String> = files.iter().map(|f| f.label()).collect();
                                 labels.join(", ")
                             });
-                    *done
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(outcome);
+                    *lock(&done) = Some(outcome);
                 });
                 ui.data_mut(|d| d.insert_temp(id, slot));
             }
         }
-        Some(slot) => match slot
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .clone()
-        {
+        Some(slot) => match lock(&slot).clone() {
             None => {
                 ui.ctx()
                     .request_repaint_after(std::time::Duration::from_millis(150));

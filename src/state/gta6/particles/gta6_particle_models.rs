@@ -18,6 +18,7 @@ use or_simulation::domain_mesh::DomainMesh;
 use super::ParticlesSession;
 use crate::state::gta6::anim::gta6_set_finding::FindEnded;
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::scanned_body;
 use crate::state::{AppState, DocumentId};
@@ -180,8 +181,10 @@ impl ModelFinding {
             finding.progress.clone(),
             Arc::clone(&finding.ended),
         );
-        std::thread::spawn(move || {
-            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        crate::state::jobs::on_worker(
+            ended,
+            move || FindEnded::Failed("The particle model search stopped unexpectedly".into()),
+            move || {
                 let (looked_for, total) = (wanted.len(), bodies.len() as u64);
                 let mut stopped = false;
                 let mut open: Option<(PathBuf, File)> = None;
@@ -213,17 +216,13 @@ impl ModelFinding {
                     true => FindEnded::Stopped,
                     false => FindEnded::Found(looked_for - wanted.len(), looked_for),
                 }
-            }))
-            .unwrap_or_else(|_| {
-                FindEnded::Failed("The particle model search stopped unexpectedly".into())
-            });
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+            },
+        );
         finding
     }
 
     fn ended(&self) -> Option<FindEnded> {
-        self.ended.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        lock(&self.ended).clone()
     }
 }
 

@@ -13,6 +13,7 @@ use or_io::gta6::hash::name_hash64;
 use or_io::gta6::headerless::{read_dictionary, Entry};
 
 use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_scan::{body_path, scanned_body, view_of, Ended, Row, READ_ONLY_BODY};
 use crate::state::{AppState, DocPayload, Document};
 
@@ -52,7 +53,7 @@ impl Built {
 
 /// Whether the index `built` holds, if any, holds `key`.
 fn holds_in(built: &Mutex<Option<Built>>, key: u64) -> bool {
-    let built = built.lock().unwrap_or_else(|p| p.into_inner());
+    let built = lock(built);
     built.as_ref().is_some_and(|b| b.keys.contains_key(&key))
 }
 
@@ -201,7 +202,7 @@ impl AppState {
         }
         let wanted: Vec<PathBuf> = {
             let held = &self.gta6_finders.texture_packs.dictionaries;
-            let open = held.built.lock().unwrap_or_else(|p| p.into_inner());
+            let open = lock(&held.built);
             let harvest = held.harvest.built.lock();
             let harvest = harvest.unwrap_or_else(|p| p.into_inner());
             let indexes = [open.as_ref(), harvest.as_ref()];
@@ -245,7 +246,7 @@ impl AppState {
                 return NamingEnded::Stopped;
             };
             let read = found.bodies.len();
-            *built.lock().unwrap_or_else(|p| p.into_inner()) = Some(found);
+            *lock(&built) = Some(found);
             NamingEnded::Dictionaries(read)
         });
         self.gta6_finders.texture_naming.push(run);
@@ -263,7 +264,7 @@ impl AppState {
                 }
                 None => Err(path.display().to_string()),
             };
-            *opening.lock().unwrap_or_else(|p| p.into_inner()) = Some((path, read));
+            *lock(&opening) = Some((path, read));
         });
     }
 
@@ -278,7 +279,7 @@ impl AppState {
         else {
             return false;
         };
-        let taken = opening.lock().unwrap_or_else(|p| p.into_inner()).take();
+        let taken = lock(opening).take();
         let Some((path, read)) = taken else {
             return false;
         };

@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use or_io::gta6::anim::{AnimAt, AnimError, AnimResource, Replaced};
 
+use crate::state::jobs::lock;
 use crate::state::{AppState, Change, DocPayload, DocumentId};
 
 fn resource(payload: &mut DocPayload) -> Option<&mut Arc<AnimResource>> {
@@ -40,7 +41,7 @@ impl AnimReplacing {
         std::thread::spawn(move || {
             let made = or_gta6_interchange::anim::replace_gta6_animation(&held, at, &from, &how)
                 .map_err(|e| e.to_string());
-            let mut ended = fill.0.lock().unwrap_or_else(|p| p.into_inner());
+            let mut ended = lock(&fill.0);
             *ended = Some((held, made));
         });
         slot
@@ -48,7 +49,7 @@ impl AnimReplacing {
 
     /// What the worker made, once it has ended; `None` while it runs and after it is taken.
     pub(crate) fn take(&self) -> Option<Made> {
-        self.0.lock().unwrap_or_else(|p| p.into_inner()).take()
+        lock(&self.0).take()
     }
 }
 

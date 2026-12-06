@@ -11,12 +11,13 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 
 use or_io::container::rpf::RpfVersion;
 
 use super::facts::{kind_id, Facts};
 use super::{Listing, Stamp};
+use crate::state::jobs::lock;
 
 /// The first line of a kept index; another version is refused.
 const FORMAT: &str = "openrage-file-index 1";
@@ -154,7 +155,7 @@ static WRITING: Mutex<()> = Mutex::new(());
 /// A ticket for a save of the index at `path`, newer than every one asked before it.
 pub(super) fn ask_save(path: &Path) -> u64 {
     static TICKETS: AtomicU64 = AtomicU64::new(1);
-    let mut newest = NEWEST.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut newest = lock(&NEWEST);
     let ticket = TICKETS.fetch_add(1, Ordering::Relaxed);
     newest.insert(path.to_path_buf(), ticket);
     ticket
@@ -168,12 +169,8 @@ pub(super) fn save_if_newest(
     keys: bool,
     listing: &Listing,
 ) -> Result<bool, KeptError> {
-    let _one = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
-    let newest = NEWEST
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .get(path)
-        .copied();
+    let _one = lock(&WRITING);
+    let newest = lock(&NEWEST).get(path).copied();
     if newest != Some(ticket) {
         return Ok(false);
     }

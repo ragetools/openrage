@@ -3,13 +3,14 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use or_gta6_script::lift::Progress;
 
 use super::build::{self, Building};
 use super::{names_dir, set_level, Ask, Gta6ScriptDocument};
+use crate::state::jobs::lock;
 use crate::state::panel_state::PanelState;
 use crate::state::SelectionKey;
 use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, RpfEntryBinding};
@@ -164,7 +165,7 @@ impl AppState {
         let run = move || {
             let done = work(&counted);
             if let Some(slot) = weak.upgrade() {
-                *slot.lock().unwrap_or_else(PoisonError::into_inner) = Some(done);
+                *lock(&slot) = Some(done);
             }
         };
         let thread = std::thread::Builder::new().name("gta6-script".to_owned());
@@ -270,11 +271,7 @@ impl AppState {
             };
             // ⚠ In this order: a thread that ended has left what it made, or has left nothing for good.
             let ended = Arc::weak_count(&job.slot) == 0;
-            let made = job
-                .slot
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .take();
+            let made = lock(&job.slot).take();
             let done = match (made, ended) {
                 (Some(done), _) => done,
                 (None, true) => {

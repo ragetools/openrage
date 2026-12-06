@@ -10,6 +10,7 @@ use or_io::container::rpf::{read_rpf9_body, Rpf9ScanFind};
 use or_job::{Cancel, Progress};
 
 use crate::state::gta6::session::{Gta6Session, Shared};
+use crate::state::jobs::lock;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::{AppState, DocPayload};
 
@@ -75,19 +76,15 @@ impl EffectsRead {
             read.progress.clone(),
             Arc::clone(&read.ended),
         );
-        std::thread::spawn(move || {
-            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                match work(&cancel, &progress) {
-                    Ok(count) => EffectsEnded::Read(count),
-                    Err(_) if cancel.is_set() => EffectsEnded::Stopped,
-                    Err(why) => EffectsEnded::Failed(why),
-                }
-            }))
-            .unwrap_or_else(|_| {
-                EffectsEnded::Failed("The effects read stopped unexpectedly".into())
-            });
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+        crate::state::jobs::on_worker(
+            ended,
+            move || EffectsEnded::Failed("The effects read stopped unexpectedly".into()),
+            move || match work(&cancel, &progress) {
+                Ok(count) => EffectsEnded::Read(count),
+                Err(_) if cancel.is_set() => EffectsEnded::Stopped,
+                Err(why) => EffectsEnded::Failed(why),
+            },
+        );
         read
     }
 
@@ -110,7 +107,7 @@ impl EffectsRead {
     }
 
     pub(in crate::state) fn ended(&self) -> Option<EffectsEnded> {
-        self.ended.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        lock(&self.ended).clone()
     }
 }
 

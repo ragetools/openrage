@@ -9,12 +9,14 @@ use std::borrow::Cow;
 use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, TryLockError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, TryLockError};
 use std::time::{Duration, Instant};
 
 use tracing::field::{Field, Visit};
 use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::layer::{Context, Layer};
+
+use crate::state::jobs::lock;
 
 /// Warnings and errors kept.
 pub const SERIOUS_CAPACITY: usize = 1_000;
@@ -166,7 +168,7 @@ impl Default for LogBuffer {
 
 impl LogBuffer {
     fn rings(&self) -> MutexGuard<'_, Rings> {
-        self.rings.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.rings)
     }
 
     pub fn push(&self, level: Level, target: impl Into<Cow<'static, str>>, message: String) {

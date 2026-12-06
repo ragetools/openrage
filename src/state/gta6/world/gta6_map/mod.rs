@@ -17,6 +17,7 @@ use or_maps::{Name, Placed, Scene};
 use or_world::gizmo::Obb;
 
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{scanned_body, view_of, Row, View};
 use crate::state::workbench::{Pick, PickKind};
@@ -747,7 +748,7 @@ impl ArchetypeSearch {
                     }
                 }
             };
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
+            *lock(&ended) = Some(outcome);
         });
         search
     }
@@ -766,7 +767,7 @@ impl ArchetypeSearch {
     }
 
     fn ended(&self) -> Option<SearchEnded> {
-        self.ended.lock().unwrap_or_else(|p| p.into_inner()).clone()
+        lock(&self.ended).clone()
     }
 }
 

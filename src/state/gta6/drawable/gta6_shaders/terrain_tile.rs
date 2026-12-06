@@ -13,6 +13,7 @@ use or_io::gta6::terrain_tile::{self, TileBounds, TileMaterial};
 use or_renderer::gta6::terrain::Tile;
 
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::{AppState, ArchiveSource, DocPayload, Document, RpfNodeBacking, RpfNodeId};
 
 /// Every tile whose bodies one archive of images holds.
@@ -159,7 +160,7 @@ fn tiles_of(
 ) -> Option<Tiles> {
     let mut read = gta6.drawable.terrain_tile.read.lock();
     if let Some(slot) = read.get(&key) {
-        return slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
+        return lock(slot).clone();
     }
     let slot = Slot::default();
     read.insert(key.clone(), Arc::clone(&slot));
@@ -178,7 +179,7 @@ fn tiles_of(
             tiles = tiles.len(),
             "read the terrain tiles of an archive of images"
         );
-        *slot.lock().unwrap_or_else(|p| p.into_inner()) = Some(tiles);
+        *lock(&slot) = Some(tiles);
         ended.fetch_add(1, Ordering::Release);
     });
     if let Err(why) = started {

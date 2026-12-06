@@ -10,6 +10,7 @@ use super::*;
 use crate::state::gta6::install::gta6_install_scan::{
     self as install, Hit, InstallFind, InstallFound, MOST_HITS,
 };
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_scan::rpf9_table::gta6_keys_held::{gta6_keys, Gta6Keys};
 use crate::state::rpf::rpf9_scan::{Ended, RowKind};
 use crate::ui::panels::inspector::rpf9_row_kind_label as kind_label;
@@ -285,7 +286,7 @@ fn find_by_kind(
             shared
         }
     };
-    let mut find = shared.lock().unwrap_or_else(|p| p.into_inner());
+    let mut find = lock(&shared);
     let (rows, examining) = find.shown(found, &text, &kinds, |a, h| line(root, a, h));
     if let Some(offset) = install::offset_in(&text) {
         ui.label(

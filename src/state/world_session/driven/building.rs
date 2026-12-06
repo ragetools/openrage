@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use or_job::Cancel;
 
+use crate::state::jobs::lock;
+
 /// The kept files a thread of the process is taking an index into.
 static HELD: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 static LET_GO: Condvar = Condvar::new();
@@ -21,7 +23,7 @@ pub(super) struct Building(PathBuf);
 impl Building {
     /// Hold `file` once no other thread does; `None` where `cancel` was set first.
     pub(super) fn of(file: &Path, cancel: &Cancel) -> Option<Self> {
-        let mut held = HELD.lock().unwrap_or_else(|p| p.into_inner());
+        let mut held = lock(&HELD);
         loop {
             if cancel.is_set() {
                 return None;
@@ -40,7 +42,7 @@ impl Building {
 
 impl Drop for Building {
     fn drop(&mut self) {
-        let mut held = HELD.lock().unwrap_or_else(|p| p.into_inner());
+        let mut held = lock(&HELD);
         held.retain(|other| *other != self.0);
         LET_GO.notify_all();
     }

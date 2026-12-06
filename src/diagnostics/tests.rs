@@ -1,13 +1,14 @@
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use super::crash::{self, CrashNotice};
 use super::log_buffer::LogBuffer;
+use crate::state::jobs::lock;
 use crate::ui::panels::log::{LogView, Threshold};
 
 /// The panic hook and the pending report are process-wide.
 fn serial() -> MutexGuard<'static, ()> {
     static SERIAL: Mutex<()> = Mutex::new(());
-    SERIAL.lock().unwrap_or_else(PoisonError::into_inner)
+    lock(&SERIAL)
 }
 
 fn view_of(buffer: &LogBuffer) -> LogView {

@@ -469,17 +469,15 @@ impl AppState {
             Arc::clone(&found.ended),
         );
         let archive = archive.to_path_buf();
-        std::thread::spawn(move || {
-            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                find_cells(&archive, &finds, &wanted, &cancel, &progress)
-            }))
-            .unwrap_or_else(|_| {
+        crate::state::jobs::on_worker(
+            ended,
+            move || {
                 Err(Some(
                     "The neighbour cell search stopped unexpectedly".into(),
                 ))
-            });
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+            },
+            move || find_cells(&archive, &finds, &wanted, &cancel, &progress),
+        );
         self.gta6_finders.neighbour_search = Some(found);
     }
 

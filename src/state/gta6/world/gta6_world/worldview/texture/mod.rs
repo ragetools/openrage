@@ -15,6 +15,7 @@ use wgpu::TextureFormat;
 
 pub use crate::render::viewport::CpuTexture;
 use crate::state::gta6::textures::gta6_texture_index::DictionaryPlaces;
+use crate::state::jobs::lock;
 
 /// The most a dictionary body read for one of its textures inflates to.
 const BODY_LIMIT: u64 = 1 << 28;
@@ -46,11 +47,7 @@ pub(super) type OpenPacks = Mutex<HashMap<u32, Arc<OpenPack>>>;
 
 /// The pack at `at` among `places`, opened by the first reader that needs it.
 fn pack_at(open: &OpenPacks, places: &Places, at: u32) -> Arc<OpenPack> {
-    let held = open
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .get(&at)
-        .cloned();
+    let held = lock(open).get(&at).cloned();
     if let Some(pack) = held {
         return pack;
     }
@@ -64,7 +61,7 @@ fn pack_at(open: &OpenPacks, places: &Places, at: u32) -> Arc<OpenPack> {
                 .collect();
             (pack, entries)
         });
-    let mut open = open.lock().unwrap_or_else(|p| p.into_inner());
+    let mut open = lock(open);
     Arc::clone(open.entry(at).or_insert_with(|| Arc::new(opened)))
 }
 

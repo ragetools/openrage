@@ -3,9 +3,11 @@
 //! runs an external program or loads a library.
 
 use std::sync::mpsc::{sync_channel, Receiver, TryRecvError};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_media::{Decoders, Frame, MediaError, VideoStream};
+
+use crate::state::jobs::lock;
 
 pub mod bink;
 
@@ -34,7 +36,7 @@ impl BikDocument {
 
     /// Locks this movie's preview, starting decode on first use.
     pub(crate) fn lock_prepared(&self) -> MutexGuard<'_, Preview> {
-        let mut preview = self.preview.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut preview = lock(&self.preview);
         preview.prepare(&self.bytes);
         preview
     }

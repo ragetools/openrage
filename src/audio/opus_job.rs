@@ -12,6 +12,7 @@ use or_io::awc::{AwcFile, AwcKey};
 use or_job::{Cancel, Progress};
 use or_media::replace::{replaced_with_markers, Length, Replaced, XmaMarkers};
 
+use crate::state::jobs::lock;
 use crate::state::DocumentId;
 
 /// The rate every Opus stream decodes and encodes at.
@@ -100,14 +101,14 @@ impl OpusJob {
             // A panic still ends the job, or the list shows it running for ever.
             let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(work, &watch)))
                 .unwrap_or_else(|_| Err(tr!("It stopped on an internal error").to_string()));
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(made);
+            *lock(&ended) = Some(made);
         });
         job
     }
 
     /// What the worker made, `None` while it runs.
     pub(crate) fn ended(&self) -> MutexGuard<'_, Option<Result<Made, String>>> {
-        self.ended.lock().unwrap_or_else(|p| p.into_inner())
+        lock(&self.ended)
     }
 }
 

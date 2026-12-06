@@ -4,6 +4,7 @@
 use super::gta6_shaded::{capture_shaded, draw_shaded, finalize_shaded, LATER_SETTLE};
 use super::*;
 use crate::render::meshes::MeshUpload;
+use crate::state::jobs::lock;
 
 /// CLI options controlling a GTA VI photography run.
 #[derive(Debug, Default, PartialEq)]
@@ -248,7 +249,7 @@ pub(super) fn photograph(
             let tx = done_tx.clone();
             workers.push(std::thread::spawn(move || loop {
                 let job = {
-                    let guard = rx.lock().unwrap_or_else(|e| e.into_inner());
+                    let guard = lock(&rx);
                     guard.recv()
                 };
                 let Ok(job) = job else { break };

@@ -200,7 +200,7 @@ fn serve(
     let names = standing.iter().flat_map(|h| h.names.clone());
     let named = crate::state::ttpf_document::learn_named(ttpf, names);
     let dictionaries = standing.iter().flat_map(|h| h.dictionaries.clone());
-    *built.lock().unwrap_or_else(|p| p.into_inner()) = Some(Built::of(dictionaries));
+    *lock(built) = Some(Built::of(dictionaries));
     named
 }
 

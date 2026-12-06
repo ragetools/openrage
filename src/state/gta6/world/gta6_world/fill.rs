@@ -23,6 +23,7 @@ use or_job::{Cancel, Progress};
 
 use super::{Area, Filled, Lanes, Light};
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 
 /// What one pass of a scan for the bodies reads before it says how far it is.
@@ -625,7 +626,7 @@ impl Drop for Fill {
 pub(in crate::state::gta6::world) type FillCache = Shared<Option<Fill>>;
 
 fn ended_of(fill: &Fill) -> Option<Ended> {
-    fill.ended.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    lock(&fill.ended).clone()
 }
 
 /// Read the world of `archive` on a worker, in place of any fill before; the plan draws what it
@@ -650,8 +651,10 @@ pub(super) fn start(
         Arc::clone(&fill.ended),
     );
     let session = world.clone();
-    std::thread::spawn(move || {
-        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+    crate::state::jobs::on_worker(
+        ended,
+        move || Ended::Failed("The world fill stopped unexpectedly".into()),
+        move || {
             match read(&archive, offsets, region, &cancel, &progress) {
                 Ok(Some(filled)) => {
                     let read = Ended::Read {
@@ -667,10 +670,8 @@ pub(super) fn start(
                 Ok(None) => Ended::Stopped,
                 Err(why) => Ended::Failed(why),
             }
-        }))
-        .unwrap_or_else(|_| Ended::Failed("The world fill stopped unexpectedly".into()));
-        *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-    });
+        },
+    );
     *world.fill.lock() = Some(fill);
 }
 

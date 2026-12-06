@@ -4,7 +4,7 @@
 //! reads them every frame, so it never shows a job its controller has dropped.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use super::{AppState, DocumentId};
 
@@ -209,6 +209,19 @@ impl AppState {
 /// Locks `cell`, taking the guard back when a thread panicked holding it.
 pub(crate) fn lock<T>(cell: &Mutex<T>) -> MutexGuard<'_, T> {
     cell.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Run `work` on a thread of its own and keep what it gives in `ended`, or what `failed` gives where it panics.
+pub(crate) fn on_worker<T: Send + 'static>(
+    ended: Arc<Mutex<Option<T>>>,
+    failed: impl FnOnce() -> T + Send + 'static,
+    work: impl FnOnce() -> T + Send + 'static,
+) {
+    std::thread::spawn(move || {
+        let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+            .unwrap_or_else(|_| failed());
+        *lock(&ended) = Some(outcome);
+    });
 }
 
 /// A path's last component, for a sentence that names a file.

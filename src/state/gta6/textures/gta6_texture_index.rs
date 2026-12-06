@@ -13,6 +13,7 @@ use or_io::gta6::hash::name_hash64;
 use or_io::gta6::TexturePack;
 
 use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_kept::word;
 use crate::state::{AppState, DocPayload, Document, DocumentId, DocumentKind};
 
@@ -514,7 +515,7 @@ impl AppState {
     fn take_opened_texture_packs(&mut self) -> bool {
         let opening = &mut self.gta6_finders.texture_packs.opening;
         let mut opened = {
-            let mut opened = opening.opened.lock().unwrap_or_else(|p| p.into_inner());
+            let mut opened = lock(&opening.opened);
             if opened.len() < opening.asked.len() {
                 return false;
             }
@@ -634,7 +635,7 @@ impl AppState {
             return None;
         }
         {
-            let built = packs.built.lock().unwrap_or_else(|p| p.into_inner());
+            let built = lock(&packs.built);
             let index = built.as_ref()?;
             if !index.whole || index.keys.contains_key(&key) {
                 return None;
@@ -688,7 +689,7 @@ impl AppState {
                 return NamingEnded::Stopped;
             };
             let packs = index.packs.len();
-            *built.lock().unwrap_or_else(|p| p.into_inner()) = Some(index);
+            *lock(&built) = Some(index);
             NamingEnded::Indexed(packs, opened)
         });
         self.gta6_finders.texture_naming.push(run);
@@ -709,18 +710,18 @@ fn open_on_a_worker(
     let open = move || {
         let ttpf =
             crate::state::ttpf_document::TtpfDocument::open_with(&path, ttpf_session, install);
-        (opened.lock().unwrap_or_else(|p| p.into_inner())).push((path, ttpf));
+        lock(&opened).push((path, ttpf));
     };
     let task = Arc::new(Mutex::new(Some(open)));
     let theirs = Arc::clone(&task);
     let ran = pool.run(move || {
-        if let Some(open) = theirs.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        if let Some(open) = lock(&theirs).take() {
             open();
         }
     });
     if let Err(error) = ran {
         tracing::warn!(%error, "no worker to open a texture pack on, so it is opened on this thread");
-        if let Some(open) = task.lock().unwrap_or_else(|p| p.into_inner()).take() {
+        if let Some(open) = lock(&task).take() {
             open();
         }
     }

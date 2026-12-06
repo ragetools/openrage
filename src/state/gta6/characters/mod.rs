@@ -16,6 +16,7 @@ use or_io::gta6::ped_assets::{self, drawable_word, PedAssetList, PedTextures};
 use or_io::gta6::ped_catalogue::{PedCatalogue, SetMember};
 
 use crate::state::gta6::drawable::gta6_shaders::ped_assets as index;
+use crate::state::jobs::lock;
 use crate::state::{AppState, DocumentId, Gta6Model};
 use or_renderer::gta6::overrides::Part;
 
@@ -30,10 +31,7 @@ const COMPOSITIONS: &str = "gta6_characters";
 type Slot<T> = Arc<Mutex<Option<Result<T, String>>>>;
 
 fn take<T>(slot: &Option<Slot<T>>) -> Option<Result<T, String>> {
-    slot.as_ref()?
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .take()
+    lock(slot.as_ref()?).take()
 }
 
 /// The kits, outfits and models of one build, read once.
@@ -294,7 +292,7 @@ impl AppState {
             .name("gta6 characters".into())
             .spawn(move || {
                 let loaded = load(&gta6, &root);
-                *into.lock().unwrap_or_else(|p| p.into_inner()) = Some(loaded);
+                *lock(&into) = Some(loaded);
             });
         if let Err(error) = spawned {
             self.characters.loading = None;
@@ -423,7 +421,7 @@ impl AppState {
             .name("gta6 character parts".into())
             .spawn(move || {
                 let read = read_parts(&parts);
-                *into.lock().unwrap_or_else(|p| p.into_inner()) = Some(read);
+                *lock(&into) = Some(read);
             });
         if let Err(error) = spawned {
             self.characters.reading = None;

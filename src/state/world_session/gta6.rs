@@ -26,6 +26,7 @@ use crate::state::gta6::world::gta6_world::worldview::stream::pick::{
 };
 use crate::state::gta6::world::gta6_world::worldview::stream::{Laid, LaidBody, Rows, World};
 use crate::state::gta6::world::gta6_world::worldview::{viewer, Viewer};
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_scan::{body_path, View};
 
 /// What a click came to: what it met, nothing, or why what it met has no name.
@@ -96,7 +97,7 @@ impl Gta6Session {
 
     /// Take the answer of the last click, where its thread gave one.
     fn take_answer(&mut self) {
-        let answer = (self.answer.lock().unwrap_or_else(|p| p.into_inner())).take();
+        let answer = lock(&self.answer).take();
         let Some((_, answer)) = answer.filter(|(asked, _)| *asked == self.asked && self.open)
         else {
             return;
@@ -141,7 +142,7 @@ impl Gta6Session {
 /// Leave `met` as the answer of the click counted `asked`, unless a later click's is held.
 // ⚠ A slower thread of an earlier click ends after a later one's: over its answer, the later click would wait for ever.
 fn answered(answer: &Mutex<Option<(u64, Answer)>>, asked: u64, met: Answer) {
-    let mut held = answer.lock().unwrap_or_else(|p| p.into_inner());
+    let mut held = lock(answer);
     if held.as_ref().is_none_or(|(later, _)| *later < asked) {
         *held = Some((asked, met));
     }

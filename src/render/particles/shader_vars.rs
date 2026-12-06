@@ -129,7 +129,7 @@ mod tests {
     /// and clear it cannot run at the same time.
     fn exclusive() -> std::sync::MutexGuard<'static, ()> {
         static GUARD: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        GUARD.lock().unwrap_or_else(|e| e.into_inner())
+        crate::state::jobs::lock(&GUARD)
     }
 
     fn effect_with(name: &str, semantic: &str) -> GrcEffect {

@@ -213,10 +213,7 @@ pub fn sorted_children_at(
     let children = session
         .node(parent)
         .map_or(&[][..], |n| n.children.as_slice());
-    let mut cache = session
-        .sorted
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut cache = crate::state::jobs::lock(&session.sorted);
     if let Some((at, by, of, sorted, _)) = cache.get(&parent) {
         if *at == epoch && *by == order && of.as_slice() == children {
             return std::sync::Arc::clone(sorted);

@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use or_job::{Cancel, Progress};
 
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::AppState;
 
@@ -79,14 +80,11 @@ impl TextureNaming {
             naming.progress.clone(),
             Arc::clone(&naming.ended),
         );
-        std::thread::spawn(move || {
-            let outcome =
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&cancel, &progress)))
-                    .unwrap_or(NamingEnded::Failed(
-                        "The texture naming job stopped unexpectedly",
-                    ));
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+        crate::state::jobs::on_worker(
+            ended,
+            move || NamingEnded::Failed("The texture naming job stopped unexpectedly"),
+            move || work(&cancel, &progress),
+        );
         naming
     }
 
@@ -104,7 +102,7 @@ impl TextureNaming {
     }
 
     fn ended(&self) -> Option<NamingEnded> {
-        *self.ended.lock().unwrap_or_else(|p| p.into_inner())
+        *lock(&self.ended)
     }
 }
 

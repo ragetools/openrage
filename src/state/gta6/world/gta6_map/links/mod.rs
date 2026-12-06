@@ -22,6 +22,7 @@ use or_renderer::LineVertex;
 
 use super::{ScannedMap, Source, BODY_LIMIT};
 use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::workbench::dressed::scene::{DressedScene, Geometry, ScenePart};
 use crate::state::workbench::PickKind;
@@ -512,39 +513,35 @@ impl ModelsRead {
             read.progress.clone(),
             Arc::clone(&read.ended),
         );
-        std::thread::spawn(move || {
-            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
-                match File::open(&archive) {
-                    Err(e) => ModelsEnded::Failed(format!("{}: {e}", archive.display())),
-                    Ok(file) => {
-                        let mut parts = Vec::new();
-                        for (k, t) in targets.iter().enumerate() {
-                            if cancel.is_set() {
-                                break;
-                            }
-                            progress.reached(k as u64, targets.len() as u64);
-                            if let Some(geometry) = model_in_place(&file, t) {
-                                parts.push(ScenePart {
-                                    geometry: Arc::new(geometry),
-                                    diffuse: None,
-                                    tint: [1.0; 3],
-                                    lift: 0.0,
-                                    garment: None,
-                                });
-                            }
+        crate::state::jobs::on_worker(
+            ended,
+            move || ModelsEnded::Failed("The map models read stopped unexpectedly".into()),
+            move || match File::open(&archive) {
+                Err(e) => ModelsEnded::Failed(format!("{}: {e}", archive.display())),
+                Ok(file) => {
+                    let mut parts = Vec::new();
+                    for (k, t) in targets.iter().enumerate() {
+                        if cancel.is_set() {
+                            break;
                         }
-                        match cancel.is_set() {
-                            true => ModelsEnded::Stopped,
-                            false => ModelsEnded::Read(parts, targets.len()),
+                        progress.reached(k as u64, targets.len() as u64);
+                        if let Some(geometry) = model_in_place(&file, t) {
+                            parts.push(ScenePart {
+                                geometry: Arc::new(geometry),
+                                diffuse: None,
+                                tint: [1.0; 3],
+                                lift: 0.0,
+                                garment: None,
+                            });
                         }
                     }
+                    match cancel.is_set() {
+                        true => ModelsEnded::Stopped,
+                        false => ModelsEnded::Read(parts, targets.len()),
+                    }
                 }
-            }))
-            .unwrap_or_else(|_| {
-                ModelsEnded::Failed("The map models read stopped unexpectedly".into())
-            });
-            *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
-        });
+            },
+        );
         read
     }
 }
@@ -583,8 +580,7 @@ impl AppState {
                 }
             }
         }
-        let ended = (place.job.as_ref())
-            .and_then(|j| j.ended.lock().unwrap_or_else(|p| p.into_inner()).take());
+        let ended = (place.job.as_ref()).and_then(|j| lock(&j.ended).take());
         let Some(ended) = ended else {
             return;
         };
