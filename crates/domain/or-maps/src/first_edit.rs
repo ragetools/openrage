@@ -505,7 +505,7 @@ impl Reach<'_> {
         let source = source_name(logical)?;
         let reached = Reached::read(&source, bytes.clone()).map_err(|why| Refusal::Unread {
             file: logical.to_string(),
-            why,
+            why: why.to_string(),
         })?;
         let fetched = Fetched {
             logical: logical.to_string(),

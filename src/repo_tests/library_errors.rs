@@ -10,6 +10,7 @@ use or_test_support::rust_files;
 const ROOTS: &[&str] = &[
     "crates/io/or-io/src",
     "crates/title/or-title/src",
+    "crates/domain/or-maps/src",
     "crates/domain/or-project/src",
     "crates/runtime/or-gta6-interchange/src",
     "crates/runtime/or-renderer/src",

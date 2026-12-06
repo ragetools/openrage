@@ -67,6 +67,15 @@ pub enum Error {
     Beyond(String),
 }
 
+/// Why the bytes of a map file do not read as one.
+#[derive(Debug, thiserror::Error)]
+pub enum Unread {
+    #[error("{0}")]
+    Typed(#[from] or_io::Error),
+    #[error("{0}")]
+    Document(#[from] or_io::meta::MetaError),
+}
+
 /// One map file of a pack, as a deletion reads it.
 struct MapFile {
     /// The source, as the pack names it.
@@ -342,7 +351,8 @@ fn map_files(
             files.push(MapFile::of(path, &file, map));
         } else if let Some(source) = map_source(folder, path)? {
             let stem = &source.opened.manifest.name;
-            files.push(MapFile::read(path, stem, source.cooked).map_err(unread)?);
+            let read = MapFile::read(path, stem, source.cooked);
+            files.push(read.map_err(|why| unread(why.to_string()))?);
         }
     }
     Ok(files)
@@ -364,10 +374,9 @@ impl MapFile {
     }
 
     /// The map file `bytes` hold, called `stem`, which the source `source` cooks to or is to be made of.
-    fn read(source: &str, stem: &str, bytes: Vec<u8>) -> Result<Self, String> {
-        let map = CMapData::from_bytes(&bytes).map_err(|e| e.to_string())?;
-        let document = MetaDocument::parse(or_io::meta::default_library(), bytes)
-            .map_err(|e| e.to_string())?;
+    fn read(source: &str, stem: &str, bytes: Vec<u8>) -> Result<Self, Unread> {
+        let map = CMapData::from_bytes(&bytes)?;
+        let document = MetaDocument::parse(or_io::meta::default_library(), bytes)?;
         let container_lods =
             MapData::new(&document.instance).map_or(0, |data| data.container_lod_count());
         Ok(Self {
@@ -384,7 +393,7 @@ pub struct Reached(MapFile);
 
 impl Reached {
     /// The map file `bytes` hold, under the name `source` its source is to have in the pack.
-    pub fn read(source: &str, bytes: Vec<u8>) -> Result<Self, String> {
+    pub fn read(source: &str, bytes: Vec<u8>) -> Result<Self, Unread> {
         let folder = source.rsplit('/').next().unwrap_or(source);
         let stem = or_source::asset::parse_folder_name(folder).map_or(folder, |(name, _)| name);
         MapFile::read(source, stem, bytes).map(Self)
