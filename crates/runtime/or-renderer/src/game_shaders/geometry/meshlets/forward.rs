@@ -363,9 +363,9 @@ impl OverPipelines {
         let key = (frame.colour, frame.depth, frame.depth_compare);
         let matches = slot.as_ref().is_some_and(|held| held.key == key);
         if !matches {
-            *slot = Some(Self::build(device, layouts, frame, key));
+            *slot = None;
         }
-        slot.as_ref().expect("populated above")
+        slot.get_or_insert_with(|| Self::build(device, layouts, frame, key))
     }
 
     fn build(device: &wgpu::Device, layouts: Layouts<'_>, frame: &Target, key: OverKey) -> Self {

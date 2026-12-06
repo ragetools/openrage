@@ -64,7 +64,7 @@ pub fn aimed_tile_rect(state: &mut AppState) -> Option<egui::Rect> {
     (state.panels.get_or_default_mut::<Tiles>().aimed.as_ref()).map(|(rect, ..)| *rect)
 }
 
-pub fn draw(ui: &mut egui::Ui, state: &mut AppState, mut bridge: Option<&mut RenderBridge>) {
+pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderBridge>) {
     // An image dropped on a tile replaces that tile's texture, as the tile's own menu does from a file the person picks.
     if let Some(image) = state
         .panels
@@ -217,7 +217,13 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, mut bridge: Option<&mut Ren
                     let avail_width = ui.available_width().max(view.cell_size + CELL_GAP);
                     let tile_size = egui::vec2(view.cell_size, view.cell_size + CAPTION_HEIGHT);
                     let stride = tile_size.x + CELL_GAP;
-                    let per_row = ((avail_width + CELL_GAP) / stride).floor().max(1.0) as usize;
+                    let grid = Grid {
+                        doc_id,
+                        view: &view,
+                        tile_size,
+                        per_row: ((avail_width + CELL_GAP) / stride).floor().max(1.0) as usize,
+                        selection,
+                    };
 
                     let prev_spacing = ui.spacing().item_spacing;
                     ui.spacing_mut().item_spacing = egui::vec2(CELL_GAP, CELL_GAP);
@@ -235,64 +241,15 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, mut bridge: Option<&mut Ren
                                         textures.len(),
                                     );
                                 }
-                                let stride = tile_size.y + CELL_GAP;
-                                let rows = textures.len().div_ceil(per_row);
-                                let (first, end) = rows_in_view(ui, rows, stride);
-                                ui.add_space(first as f32 * stride);
-                                let shown = textures.chunks(per_row).skip(first).take(end - first);
-                                for chunk in shown {
-                                    ui.horizontal(|ui| {
-                                        for tex in chunk {
-                                            let id = tex.selection_id;
-                                            let response = draw_tile(
-                                                ui,
-                                                doc_id,
-                                                tex,
-                                                *source,
-                                                &view,
-                                                selection == Some(id),
-                                                tile_size,
-                                                state,
-                                            );
-                                            (state.panels.get_or_default_mut::<Tiles>().drawn)
-                                                .push((
-                                                    response.rect,
-                                                    doc_id,
-                                                    tex.name.clone(),
-                                                    *source,
-                                                ));
-                                            if response.double_clicked() {
-                                                interaction.open_in_preview = Some(id);
-                                            } else if response.clicked()
-                                                || response.secondary_clicked()
-                                            {
-                                                // A right-click selects the tile its menu is about.
-                                                interaction.select = Some(id);
-                                            }
-                                            response.context_menu(|ui| {
-                                                let asked = &mut interaction.command;
-                                                // A GTA VI model's texture is in another document, which its commands name.
-                                                if bound {
-                                                    let name = tex.name.clone();
-                                                    let on = Target::Texture { doc: doc_id, name };
-                                                    let replace = Action::ReplaceTextureFromImage;
-                                                    commands::offer(ui, state, replace, &on, asked);
-                                                    let export = Action::ExportTexture;
-                                                    commands::offer(ui, state, export, &on, asked);
-                                                    return;
-                                                }
-                                                // What the menu offers acts on the tile selected, which the right-click that opened it made this one.
-                                                for action in [
-                                                    Action::ReplaceTextureFromImage,
-                                                    Action::ExportTexture,
-                                                ] {
-                                                    commands::offer_plain(ui, state, action, asked);
-                                                }
-                                            });
-                                        }
-                                    });
-                                }
-                                ui.add_space((rows - end) as f32 * stride);
+                                texture_grid(
+                                    ui,
+                                    state,
+                                    &grid,
+                                    textures,
+                                    *source,
+                                    bound,
+                                    &mut interaction,
+                                );
                             }
                             if let Some(parent) = state
                                 .document(doc_id)
@@ -304,58 +261,13 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, mut bridge: Option<&mut Ren
                                     ui.add_space(CELL_GAP);
                                 }
                                 section_header(ui, tr!("Clothing textures"), variants.len());
-                                let chosen = state.garment_variant(doc_id);
-                                for chunk in variants.chunks(per_row) {
-                                    ui.horizontal(|ui| {
-                                        for variant in chunk {
-                                            let response = draw_variant_tile(
-                                                ui,
-                                                state,
-                                                parent,
-                                                variant,
-                                                &view,
-                                                chosen == Some(variant.node),
-                                                tile_size,
-                                            );
-                                            if response.clicked() {
-                                                interaction.dress = Some(variant.node);
-                                            }
-                                        }
-                                    });
-                                }
+                                variant_grid(ui, state, &grid, parent, &variants, &mut interaction);
                             }
                         }
                         GalleryMode::Models => {
-                            let ModelListing::Models(models) = &models else {
-                                return;
-                            };
-                            let stride = tile_size.y + CELL_GAP;
-                            let rows = models.len().div_ceil(per_row);
-                            let (first, end) = rows_in_view(ui, rows, stride);
-                            ui.add_space(first as f32 * stride);
-                            for chunk in models.chunks(per_row).skip(first).take(end - first) {
-                                ui.horizontal(|ui| {
-                                    for model in chunk {
-                                        let id = model.selection_id;
-                                        let response = draw_model_tile(
-                                            ui,
-                                            doc_id,
-                                            model,
-                                            &view,
-                                            selection == Some(id),
-                                            tile_size,
-                                            state,
-                                            bridge.as_deref_mut(),
-                                        );
-                                        if response.double_clicked() {
-                                            interaction.open_in_geometry = Some(id);
-                                        } else if response.clicked() {
-                                            interaction.select = Some(id);
-                                        }
-                                    }
-                                });
+                            if let ModelListing::Models(models) = &models {
+                                model_grid(ui, state, &grid, models, bridge, &mut interaction);
                             }
-                            ui.add_space((rows - end) as f32 * stride);
                         }
                     }
 
@@ -394,6 +306,149 @@ struct TileInteraction {
     dress: Option<RpfNodeId>,
     /// The command a tile's menu asked for, run once the tiles are drawn.
     command: Option<commands::Command>,
+}
+
+/// What every grid of one gallery draw shares.
+struct Grid<'a> {
+    doc_id: DocumentId,
+    view: &'a ViewState,
+    tile_size: egui::Vec2,
+    per_row: usize,
+    selection: Option<crate::state::SelectionKey>,
+}
+
+/// The document's own textures, a tile each, with the menu a right-click opens on one.
+fn texture_grid(
+    ui: &mut egui::Ui,
+    state: &mut AppState,
+    grid: &Grid,
+    textures: &[DocumentTexture],
+    source: TextureSource,
+    bound: bool,
+    interaction: &mut TileInteraction,
+) {
+    let doc_id = grid.doc_id;
+    virtual_rows(ui, textures, grid, |ui, tex| {
+        let id = tex.selection_id;
+        let selected = grid.selection == Some(id);
+        let response = draw_tile(
+            ui,
+            doc_id,
+            tex,
+            source,
+            grid.view,
+            selected,
+            grid.tile_size,
+            state,
+        );
+        let drawn = (response.rect, doc_id, tex.name.clone(), source);
+        (state.panels.get_or_default_mut::<Tiles>().drawn).push(drawn);
+        if response.double_clicked() {
+            interaction.open_in_preview = Some(id);
+        } else if response.clicked() || response.secondary_clicked() {
+            // A right-click selects the tile its menu is about.
+            interaction.select = Some(id);
+        }
+        response.context_menu(|ui| {
+            let asked = &mut interaction.command;
+            // A GTA VI model's texture is in another document, which its commands name.
+            if bound {
+                let on = Target::Texture {
+                    doc: doc_id,
+                    name: tex.name.clone(),
+                };
+                for action in [Action::ReplaceTextureFromImage, Action::ExportTexture] {
+                    commands::offer(ui, state, action, &on, asked);
+                }
+                return;
+            }
+            // What the menu offers acts on the tile selected, which the right-click that opened it made this one.
+            for action in [Action::ReplaceTextureFromImage, Action::ExportTexture] {
+                commands::offer_plain(ui, state, action, asked);
+            }
+        });
+    });
+}
+
+/// A garment's texture variants, a tile each, every one laid out: a garment has few.
+fn variant_grid(
+    ui: &mut egui::Ui,
+    state: &mut AppState,
+    grid: &Grid,
+    parent: DocumentId,
+    variants: &[ClothingVariant],
+    interaction: &mut TileInteraction,
+) {
+    let chosen = state.garment_variant(grid.doc_id);
+    for chunk in variants.chunks(grid.per_row) {
+        ui.horizontal(|ui| {
+            for variant in chunk {
+                let is_chosen = chosen == Some(variant.node);
+                let response = draw_variant_tile(
+                    ui,
+                    state,
+                    parent,
+                    variant,
+                    grid.view,
+                    is_chosen,
+                    grid.tile_size,
+                );
+                if response.clicked() {
+                    interaction.dress = Some(variant.node);
+                }
+            }
+        });
+    }
+}
+
+/// The document's models, a tile each.
+fn model_grid(
+    ui: &mut egui::Ui,
+    state: &AppState,
+    grid: &Grid,
+    models: &[DocumentModel],
+    mut bridge: Option<&mut RenderBridge>,
+    interaction: &mut TileInteraction,
+) {
+    virtual_rows(ui, models, grid, |ui, model| {
+        let id = model.selection_id;
+        let response = draw_model_tile(
+            ui,
+            grid.doc_id,
+            model,
+            grid.view,
+            grid.selection == Some(id),
+            grid.tile_size,
+            state,
+            bridge.as_deref_mut(),
+        );
+        if response.double_clicked() {
+            interaction.open_in_geometry = Some(id);
+        } else if response.clicked() {
+            interaction.select = Some(id);
+        }
+    });
+}
+
+/// Rows of `items`, as many to a row as `grid` holds, `tile` drawing each item; only the rows in view are laid out.
+fn virtual_rows<I>(
+    ui: &mut egui::Ui,
+    items: &[I],
+    grid: &Grid,
+    mut tile: impl FnMut(&mut egui::Ui, &I),
+) {
+    let stride = grid.tile_size.y + CELL_GAP;
+    let rows = items.len().div_ceil(grid.per_row);
+    let (first, end) = rows_in_view(ui, rows, stride);
+    ui.add_space(first as f32 * stride);
+    for chunk in items.chunks(grid.per_row).skip(first).take(end - first) {
+        ui.horizontal(|ui| {
+            for item in chunk {
+                tile(ui, item);
+            }
+        });
+    }
+    ui.add_space((rows - end) as f32 * stride);
 }
 
 /// The rows in view, first and one past the last, of `rows` each `stride` tall from the cursor down.

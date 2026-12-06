@@ -96,9 +96,9 @@ impl GroundPipelines {
     ) -> &'a Self {
         let matches = slot.as_ref().is_some_and(|held| held.formats == formats);
         if !matches {
-            *slot = Some(Self::build(device, formats));
+            *slot = None;
         }
-        slot.as_ref().expect("populated above")
+        slot.get_or_insert_with(|| Self::build(device, formats))
     }
 
     fn build(device: &wgpu::Device, formats: &[Option<wgpu::TextureFormat>]) -> Self {

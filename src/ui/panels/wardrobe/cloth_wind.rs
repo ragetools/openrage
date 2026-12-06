@@ -33,15 +33,20 @@ impl Ui {
             of == folder && named == cloth && at.elapsed() < KEPT
         });
         if !fresh {
-            let read = wind::stated_by(folder, cloth).map_err(|e| e.to_string());
-            self.file = Some((
-                folder.to_path_buf(),
-                cloth.to_string(),
-                Instant::now(),
-                read,
-            ));
+            self.file = None;
         }
-        &self.file.as_ref().expect("just read").3
+        &self
+            .file
+            .get_or_insert_with(|| {
+                let read = wind::stated_by(folder, cloth).map_err(|e| e.to_string());
+                (
+                    folder.to_path_buf(),
+                    cloth.to_string(),
+                    Instant::now(),
+                    read,
+                )
+            })
+            .3
     }
 }
 

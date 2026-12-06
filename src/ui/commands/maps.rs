@@ -8,7 +8,7 @@ use crate::state::AppState;
 
 const NO_MAPS: &str = tr_key!("The project holds no maps: Project ▸ Add a map pack… adds some");
 
-fn has_maps(state: &AppState) -> Result<(), &'static str> {
+fn maps_in_project(state: &AppState) -> Result<(), &'static str> {
     a_project(state)?;
     none_if(!state.has_maps(), crate::i18n::tr(NO_MAPS))
 }
@@ -22,7 +22,7 @@ fn writable_maps(state: &AppState) -> Result<(), &'static str> {
         state.scanned_map().is_some(),
         crate::i18n::tr(crate::state::rpf::rpf9_scan::READ_ONLY_BODY),
     )?;
-    has_maps(state)?;
+    maps_in_project(state)?;
     none_if(
         state.maps_pack().is_some_and(|pack| pack.linked),
         crate::i18n::tr(LINKED),
@@ -88,7 +88,7 @@ fn an_archetype_to_remove(state: &AppState) -> Result<(), &'static str> {
 }
 
 fn a_change_to_take_back(state: &AppState) -> Result<(), &'static str> {
-    has_maps(state)?;
+    maps_in_project(state)?;
     none_if(
         state.workbench.maps.undo.is_empty(),
         tr!("No change to a map has been made to take back"),
@@ -96,7 +96,7 @@ fn a_change_to_take_back(state: &AppState) -> Result<(), &'static str> {
 }
 
 fn a_change_to_make_again(state: &AppState) -> Result<(), &'static str> {
-    has_maps(state)?;
+    maps_in_project(state)?;
     none_if(
         state.workbench.maps.redo.is_empty(),
         tr!("No change to a map has been taken back to make again"),
