@@ -12,6 +12,7 @@ const ROOTS: &[&str] = &[
     "crates/title/or-title/src",
     "crates/domain/or-maps/src",
     "crates/domain/or-project/src",
+    "crates/domain/or-wardrobe/src",
     "crates/runtime/or-gta6-interchange/src",
     "crates/runtime/or-renderer/src",
 ];

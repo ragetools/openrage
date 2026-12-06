@@ -143,7 +143,7 @@ pub(in crate::state::workbench) fn pack_bytes(path: &Path) -> Result<(Vec<u8>, P
         let bytes = std::fs::read(path).map_err(|e| tr!("cannot be read: {e}", e = e))?;
         return Ok((bytes, path.to_path_buf()));
     }
-    let (name, bytes) = or_wardrobe::facts::cooked(path)?;
+    let (name, bytes) = or_wardrobe::facts::cooked(path).map_err(|e| e.to_string())?;
     Ok((bytes, PathBuf::from(name)))
 }
 
