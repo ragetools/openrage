@@ -22,22 +22,6 @@ const fn palette_rgb_to_rgba(rgb: [u8; 3]) -> [f32; 4] {
     ]
 }
 
-/// The header every bound starts with.
-pub(crate) fn header(bound: &PhBoundAny) -> &PhBound {
-    match bound {
-        PhBoundAny::PhBoundSphere(b) => &b.base,
-        PhBoundAny::PhBoundCapsule(b) => &b.base,
-        PhBoundAny::PhBoundBox(b) => &b.base,
-        PhBoundAny::PhBoundGeometry(b) => &b.base,
-        PhBoundAny::PhBoundBVH(b) => &b.base.base,
-        PhBoundAny::PhBoundComposite(b) => &b.base,
-        PhBoundAny::PhBoundDisc(b) => &b.base,
-        PhBoundAny::PhBoundCylinder(b) => &b.base,
-        PhBoundAny::PhBoundPlane(b) => &b.base,
-        PhBoundAny::Base(b) => b,
-    }
-}
-
 /// The bounding box's corners.
 pub(crate) fn header_aabb(header: &PhBound) -> (Vec3, Vec3) {
     let max = &header.bounding_box_max_xyz_margin_w;

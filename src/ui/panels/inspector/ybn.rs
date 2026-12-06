@@ -40,7 +40,7 @@ pub(super) fn draw_ybn(
 }
 
 pub(super) fn draw_bound_grid(ui: &mut egui::Ui, id: &str, target: &PhBoundAny) {
-    let header = crate::render::bound_meshes::header(target);
+    let header = target.header();
     grid(ui, id, |ui| {
         row(
             ui,

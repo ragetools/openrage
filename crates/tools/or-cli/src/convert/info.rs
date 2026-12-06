@@ -25,8 +25,8 @@ use or_io::mrf::{MvNetworkDef, NodeBody};
 use or_io::Generation;
 
 use crate::format_summary::{
-    active_lods, animation_count, bound_header, cloth_report, effect_names, entries_of,
-    fragment_bones, has_models, truncate_name, YldValidation,
+    active_lods, animation_count, cloth_report, effect_names, entries_of, fragment_bones,
+    has_models, truncate_name, YldValidation,
 };
 use crate::texture::Listing;
 
@@ -719,7 +719,7 @@ fn info_ynv(mesh: &CNavMesh, text: bool) -> Value {
 }
 
 fn info_ybn(bound: &PhBoundAny, text: bool) -> Value {
-    let kind = bound_header(bound).r#type;
+    let kind = bound.header().r#type;
     if text {
         println!("Physics bound:");
         println!("  Type: {:?}", kind);
@@ -730,7 +730,7 @@ fn info_ybn(bound: &PhBoundAny, text: bool) -> Value {
 
 /// A bound slot's type, or `(none)` for an empty one.
 fn owned_bound_type(bound: Option<&PhBoundAny>) -> String {
-    bound.map_or("(none)".into(), |b| format!("{:?}", bound_header(b).r#type))
+    bound.map_or("(none)".into(), |b| format!("{:?}", b.header().r#type))
 }
 
 fn info_yld(report: &YldValidation, text: bool) -> Value {

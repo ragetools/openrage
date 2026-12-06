@@ -91,7 +91,7 @@ fn asset_facts(asset: &or_io::Asset) -> Facts {
         }
         Asset::DrawableDictGen9(d) => vec![("Drawables".into(), d.entries.len().to_string())],
         Asset::Bounds(b) => {
-            let header = crate::render::bound_meshes::header(b);
+            let header = b.header();
             let (min, max) = (
                 header.bounding_box_min(),
                 &header.bounding_box_max_xyz_margin_w,

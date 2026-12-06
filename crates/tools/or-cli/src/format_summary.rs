@@ -3,8 +3,8 @@
 use or_io::container::resource::{ResourceEnvelope, Rsc7};
 use or_io::gta5::drawable::DrawableTarget;
 use or_io::gta5::{
-    CharacterCloth, CrClipDictionary, File, FragType, GtaDrawable, PgDictionary, PhBound,
-    PhBoundAny, PhVerletCloth, PtxFxList, RmcDrawable,
+    CharacterCloth, CrClipDictionary, File, FragType, GtaDrawable, PgDictionary, PhVerletCloth,
+    PtxFxList, RmcDrawable,
 };
 use or_io::{Diagnostic, Diagnostics};
 
@@ -14,22 +14,6 @@ pub(crate) fn truncate_name(name: &str, max_len: usize) -> String {
     }
     let keep: String = name.chars().take(max_len.saturating_sub(3)).collect();
     format!("{keep}...")
-}
-
-/// The header every bound starts with.
-pub(crate) fn bound_header(bound: &PhBoundAny) -> &PhBound {
-    match bound {
-        PhBoundAny::PhBoundSphere(b) => &b.base,
-        PhBoundAny::PhBoundCapsule(b) => &b.base,
-        PhBoundAny::PhBoundBox(b) => &b.base,
-        PhBoundAny::PhBoundGeometry(b) => &b.base,
-        PhBoundAny::PhBoundBVH(b) => &b.base.base,
-        PhBoundAny::PhBoundComposite(b) => &b.base,
-        PhBoundAny::PhBoundDisc(b) => &b.base,
-        PhBoundAny::PhBoundCylinder(b) => &b.base,
-        PhBoundAny::PhBoundPlane(b) => &b.base,
-        PhBoundAny::Base(b) => b,
-    }
 }
 
 /// Whether any level of detail holds a model.

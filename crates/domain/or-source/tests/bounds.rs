@@ -245,21 +245,6 @@ fn matrix(translation: [f32; 3]) -> Mat34V {
     }
 }
 
-fn header_of(bound: &PhBoundAny) -> &PhBound {
-    match bound {
-        PhBoundAny::PhBoundSphere(b) => &b.base,
-        PhBoundAny::PhBoundCapsule(b) => &b.base,
-        PhBoundAny::PhBoundBox(b) => &b.base,
-        PhBoundAny::PhBoundGeometry(b) => &b.base,
-        PhBoundAny::PhBoundBVH(b) => &b.base.base,
-        PhBoundAny::PhBoundComposite(b) => &b.base,
-        PhBoundAny::PhBoundDisc(b) => &b.base,
-        PhBoundAny::PhBoundCylinder(b) => &b.base,
-        PhBoundAny::PhBoundPlane(b) => &b.base,
-        PhBoundAny::Base(b) => b,
-    }
-}
-
 /// A composite of `children`, each with its matrix, its box and its flags, a child that is null among them, and a tree over the boxes.
 fn composite(children: Vec<Option<PhBoundAny>>) -> PhBoundAny {
     let vec3 = |[x, y, z]: [f32; 3]| Vec3V {
@@ -272,7 +257,7 @@ fn composite(children: Vec<Option<PhBoundAny>>) -> PhBoundAny {
         .iter()
         .map(|child| match child {
             Some(child) => {
-                let h = header_of(child);
+                let h = child.header();
                 let max = &h.bounding_box_max_xyz_margin_w;
                 (h.bounding_box_min(), [max.x, max.y, max.z])
             }
