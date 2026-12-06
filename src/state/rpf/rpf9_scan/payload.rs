@@ -144,9 +144,11 @@ pub(super) fn body_payload(
                 // Keep the stated model name so a hash-named tree row can show the drawable's
                 // or fragment's own leaf name in place of its hash.
                 let label = if fragment { "fragment" } else { "drawable" };
+                let stub = Some(if fragment { "#ft" } else { "#dr" });
                 let kind = or_io::container::rpf::Rpf9Kind {
                     label,
-                    extension: Some(if fragment { "#ft" } else { "#dr" }),
+                    extension: stub,
+                    game_extension: stub,
                 };
                 crate::state::gta6::install::gta6_learned_names::learn(
                     &gta6.install,
