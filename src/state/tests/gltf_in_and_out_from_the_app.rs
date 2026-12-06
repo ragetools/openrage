@@ -686,7 +686,7 @@ fn an_import_the_library_refuses_says_why_and_changes_nothing() {
         egui::Rect::EVERYTHING,
         &format!("It cannot replace {name}, which is unchanged:"),
     );
-    find(&asked, egui::Rect::EVERYTHING, &why);
+    find(&asked, egui::Rect::EVERYTHING, &why.to_string());
     assert!(
         !find(&asked, egui::Rect::EVERYTHING, "Replace").enabled,
         "{name}: a refused import can still be applied"

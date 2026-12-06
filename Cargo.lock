@@ -3214,6 +3214,7 @@ dependencies = [
  "or-test-support",
  "serde",
  "serde_json",
+ "thiserror 2.0.18",
 ]
 
 [[package]]

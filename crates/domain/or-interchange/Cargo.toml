@@ -11,6 +11,8 @@ description = "A drawable as an external DCC tool sees it, and the interchange f
 [dependencies]
 or-io.workspace = true
 
+thiserror.workspace = true
+
 # glTF is JSON, and the document types are ordinary structs.
 serde.workspace = true
 serde_json.workspace = true

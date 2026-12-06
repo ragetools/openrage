@@ -227,8 +227,8 @@ fn imported(
         fill_missing: choice.fill_missing,
         keep_skinning: choice.keep_skinning,
     };
-    let (saved, report) =
-        or_interchange::replace_mesh(name, bytes, choice.entry, &scene, &options)?;
+    let (saved, report) = or_interchange::replace_mesh(name, bytes, choice.entry, &scene, &options)
+        .map_err(|why| why.to_string())?;
     Ok((Box::new(handler.open(Path::new(name), &saved)?), report))
 }
 
@@ -484,7 +484,8 @@ impl AppState {
                             &stem,
                             choice.entry,
                             &options,
-                        );
+                        )
+                        .map_err(|why| why.to_string());
                         Some(Worked::Export(made))
                     }),
                 )
