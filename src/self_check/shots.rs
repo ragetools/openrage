@@ -542,9 +542,18 @@ impl Shell {
         self.renderer
             .update_buffers(&device, &queue, &mut encoder, &primitives, &screen);
         let recording = std::time::Instant::now();
-        let dirty = self.bridge.end_frame(&mut encoder, state);
+        let inputs = self.bridge.camera_inputs();
+        let camera = state
+            .step_viewport_camera_with(inputs, |state, framing| {
+                self.bridge.framing_bounds(state, framing)
+            })
+            .clone();
+        self.bridge.set_camera(camera);
+        let ended = self.bridge.end_frame(&mut encoder, state);
+        state.perf.gpu_usage = ended.gpu_usage;
+        state.perf.gpu_stages = ended.gpu_stages;
         self.submitted.0 = recording.elapsed();
-        if dirty || self.bridge.texture_id().is_none() {
+        if ended.dirty || self.bridge.texture_id().is_none() {
             if let Some(previous) = self.bridge.texture_id() {
                 self.renderer.free_texture(&previous);
             }

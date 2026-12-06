@@ -285,9 +285,7 @@ impl RenderBridge {
         self.begin_frame();
         self.set_desired_size(px, px);
         self.frame.mode = ShadingMode::Shaded;
-        self.frame.camera = state
-            .step_viewport_camera_with(self.frame.inputs, self.gta6.overrides.framed_beside())
-            .clone();
+        self.step_camera(state);
         self.renderer.resize(&self.device, px, px);
         self.refresh_day(state);
         self.refresh_key_light(state);
@@ -331,6 +329,15 @@ impl RenderBridge {
     /// Whether Material fallback textures are still decoding in `material_maps`.
     pub fn material_maps_waiting(&self) -> bool {
         !self.doc_cache.maps_waiting.is_empty()
+    }
+
+    /// Steps the active camera by this frame's inputs, framing it where it frames, and draws through it.
+    fn step_camera(&mut self, state: &mut AppState) {
+        let inputs = self.frame.inputs;
+        let camera = state
+            .step_viewport_camera_with(inputs, |state, framing| self.framing_bounds(state, framing))
+            .clone();
+        self.frame.camera = camera;
     }
 
     fn ensure_photo_readback(&mut self, px: u32) -> (wgpu::Buffer, wgpu::Buffer) {
@@ -380,7 +387,8 @@ impl RenderBridge {
             self.frame.mode = ShadingMode::Shaded;
             let mut enc_whole = self.device.create_command_encoder(&Default::default());
             crate::photo::timing::time("12b cap: end_frame", || {
-                self.end_frame(&mut enc_whole, state);
+                self.step_camera(state);
+                let _ = self.end_frame(&mut enc_whole, state);
             });
             crate::render::read_back::encode_copy(
                 &mut enc_whole,
@@ -401,7 +409,8 @@ impl RenderBridge {
             self.frame.mode = ShadingMode::Shaded;
             let mut enc_pic = self.device.create_command_encoder(&Default::default());
             crate::photo::timing::time("12b cap: end_frame", || {
-                self.end_frame(&mut enc_pic, state);
+                self.step_camera(state);
+                let _ = self.end_frame(&mut enc_pic, state);
             });
             state.drivers.world_background.ground = was;
             crate::render::read_back::encode_copy(
@@ -442,7 +451,8 @@ impl RenderBridge {
         self.frame.mode = ShadingMode::Shaded;
         let mut encoder = self.device.create_command_encoder(&Default::default());
         crate::photo::timing::time("12b cap: end_frame", || {
-            self.end_frame(&mut encoder, state);
+            self.step_camera(state);
+            let _ = self.end_frame(&mut encoder, state);
         });
         crate::render::read_back::encode_copy(
             &mut encoder,

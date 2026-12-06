@@ -5,7 +5,7 @@ use crate::render::meshes::{on_model, Model};
 use crate::state::selection_lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
-use crate::state::{AppState, DictPart, DocPayload, SelectionKey};
+use crate::state::{AppState, DictPart, DocPayload, Framing, SelectionKey};
 
 #[cfg(test)]
 pub fn compute_active_doc_bounds(state: &AppState) -> Option<(Vec3, f32)> {
@@ -28,8 +28,20 @@ pub(crate) fn compute_active_doc_bounds_with(
     (row.bounds?)(&request)
 }
 
+/// The sphere `framing` frames a camera on, with `beside` the GTA VI parts drawn beside the model.
+pub(crate) fn framing_bounds(
+    state: &AppState,
+    framing: Framing,
+    beside: Option<&[or_renderer::gta6::overrides::Part]>,
+) -> Option<(Vec3, f32)> {
+    match framing {
+        Framing::Active => compute_active_doc_bounds_with(state, beside),
+        Framing::Selection => compute_selection_bounds_with(state, beside),
+    }
+}
+
 /// What Frame selection frames: the selected model or geometry, else what Frame all frames.
-pub(crate) fn compute_selection_bounds_with(
+fn compute_selection_bounds_with(
     state: &AppState,
     beside: Option<&[or_renderer::gta6::overrides::Part]>,
 ) -> Option<(Vec3, f32)> {

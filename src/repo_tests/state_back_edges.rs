@@ -73,7 +73,6 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "CpuTexture",
     ),
     ("rpf/rpf9_scan/payload.rs", "the GTA VI cloth reader"),
-    ("viewport_camera.rs", "the viewport's bounds"),
     (
         "workbench/dressed/alone.rs",
         "the game scene's carried parts and surfaces",
