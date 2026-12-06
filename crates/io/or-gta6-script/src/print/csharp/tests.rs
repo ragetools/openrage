@@ -299,11 +299,11 @@ mod casts {
         };
         assert_eq!(
             written(&runtime("System.Convert.ToInt32"), &project),
-            "local_0 = System.Convert.ToInt32(p1)"
+            "local_0 = System.Convert.ToInt32((object)p1)"
         );
         assert_eq!(
             written(&runtime("System.Convert.ToInt64"), &project),
-            "local_0 = (int)System.Convert.ToInt64(p1)"
+            "local_0 = (int)System.Convert.ToInt64((object)p1)"
         );
     }
 

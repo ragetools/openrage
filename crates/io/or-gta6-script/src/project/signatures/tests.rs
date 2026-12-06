@@ -20,6 +20,7 @@ const DECLARATIONS: &str = r#"
         public static class type_8000002E
         {
             public static VmValue Method_12() => Vm.Builtin(46, 12, 1)[0];
+            public static VmValue Method_13(VmValue p0, VmValue p1, VmValue p2) => Vm.Builtin(46, 13, 1, p0, p1, p2)[0];
         }
     }
     public static class Imports
@@ -1052,4 +1053,129 @@ fn a_function_that_hands_on_what_a_slot_yields_hands_back_the_object_the_slot_do
     assert_eq!(result(&project, 0x20), task);
     assert_eq!(result(&project, 0x30), task);
     assert_eq!(result(&project, 0x40), Kind::Unknown);
+}
+
+#[test]
+fn a_function_that_hands_back_tasks_it_makes_done_hands_back_the_task() {
+    // `return Task.FromResult(true);` of a method that fills a slot whose result is a `Task<bool>`.
+    let done = |value: &str| {
+        format!(
+            "return Builtins.type_8000002E.Method_13(Vm.Intrinsic(\"stack_value_address\", 1, {value})[0], \
+             Vm.TypedIntrinsic(\"typeof\", new VmType(\"type_00000001000000E1\", 24, 0x759, 0)), \
+             Vm.TypedIntrinsic(\"typeof\", new VmType(\"System.Boolean\", 1, 0x3, 0)));"
+        )
+    };
+    let slot = "return Virtual.type_00000001000000C1.Method_3(p0, p1);";
+    let either = |then: &str| format!("if (((as_u32(p1) == 0))) {{ {} }} {then}", done("0"));
+    let functions = [
+        function("VmValue", 0x10, 2, &either(&done("1"))),
+        function("VmValue", 0x20, 2, "return func_000010(p0, p1);"),
+        // A line the other function of which hands back what nothing knows.
+        function("VmValue", 0x30, 2, &done("p1")),
+        function("VmValue", 0x40, 2, "return p1;"),
+        // A task beside the result of a slot every function of whose line hands back the same task.
+        function("VmValue", 0x50, 2, &either(slot)),
+        // A task beside a truth of its own.
+        function(
+            "VmValue",
+            0x60,
+            2,
+            "if (((as_u32(p1) == 0))) { return 1; } return func_000010(p0, p1);",
+        ),
+    ];
+    let mut names = Names::default();
+    let path = "System.Threading.Tasks.Task.FromResult";
+    names.builtins.insert((0x2E, 13), path.to_owned());
+    let mut project = parts_named(&[listing(1, &functions)], &names);
+    let ty = |n: u64| TypeKey(0x0000_0001_0000_0000 | n);
+    project.types.insert(ty(0xC1), fills(None, 0x10));
+    project.types.insert(ty(2), fills(None, 0x30));
+    project.types.insert(ty(3), fills(Some(ty(2)), 0x40));
+    settle(&mut project);
+
+    // `Task<T>`, which C# writes `Task` where no list names `Task<T>` itself.
+    let task = Kind::Object("System.Threading.Tasks.Task".to_owned());
+    assert_eq!(result(&project, 0x10), task);
+    assert_eq!(result(&project, 0x20), task);
+    // An override declares what the method it overrides declares.
+    assert_eq!(result(&project, 0x30), Kind::Unknown);
+    assert_eq!(result(&project, 0x40), Kind::Unknown);
+    assert_eq!(result(&project, 0x50), task);
+    assert_eq!(result(&project, 0x60), Kind::Unknown);
+}
+
+#[test]
+fn a_pointer_parameter_the_typed_head_reads_as_an_object_is_a_hint_of_that_object() {
+    // `void func(object p0, void* p1)`: the head the types pass writes reads `p0` as an object.
+    let text = listing(
+        1,
+        &[function(
+            "void",
+            0x10,
+            2,
+            "Native.DEMO.USE(p0); Native.DEMO.USE(p1); return;",
+        )],
+    );
+    let listing = Listing::open(&text).expect("the listing opens");
+    let read = listing.functions().next().expect("one function");
+    let mut f = cfg::lower(read.expect("the function reads")).expect("the function lowers");
+    let mut project = Project::default();
+    let pointer = Param {
+        kind: Kind::Pointer,
+        cells: 1,
+    };
+    let signature = Signature {
+        params: vec![pointer.clone(), pointer],
+        returns: 0,
+        result: Kind::Unknown,
+    };
+    project.signatures.insert(key(0x10), signature);
+    let object = Kind::Object("System.Object".to_owned());
+    for (cell, kind) in [(0, object.clone()), (1, Kind::Pointer)] {
+        let mut info = crate::ir::VarInfo::new(Width::Cell);
+        info.kind = kind;
+        f.head.vars.insert(Var::Param(cell), info);
+    }
+    assert_eq!(typed_param_hints(&f, &project), vec![(0, object)]);
+}
+
+#[test]
+fn a_line_one_function_of_which_reads_a_pointer_as_an_object_takes_that_object() {
+    let functions = [
+        function("void", 0x10, 2, "return;"),
+        function("void", 0x20, 2, "return;"),
+        function("void", 0x30, 2, "return;"),
+        // A line where the object meets an `int`.
+        function("void", 0x40, 2, "return;"),
+        function("void", 0x50, 2, "return;"),
+    ];
+    let mut project = parts_of(&[listing(1, &functions)]);
+    project.types.insert(invented(0xF1), fills(None, 0x10));
+    project
+        .types
+        .insert(invented(0xF2), fills(Some(invented(0xF1)), 0x20));
+    project
+        .types
+        .insert(invented(0xF3), fills(Some(invented(0xF1)), 0x30));
+    project.types.insert(invented(0xF4), fills(None, 0x40));
+    project
+        .types
+        .insert(invented(0xF5), fills(Some(invented(0xF4)), 0x50));
+    settle(&mut project);
+    let object = Kind::Object("System.Object".to_owned());
+    let mut set = |at: u32, kind: Kind| {
+        let held = project.signatures.get_mut(&key(at)).expect("a signature");
+        held.params[1].kind = kind;
+    };
+    set(0x10, Kind::Unknown);
+    set(0x20, object.clone());
+    set(0x30, Kind::Pointer);
+    set(0x40, object.clone());
+    set(0x50, Kind::I32);
+    let filled = shared::overridden_refined(&mut project, &BTreeMap::new());
+
+    assert_eq!(param(&project, 0x10, 1), object);
+    assert_eq!(param(&project, 0x30, 1), object);
+    assert_eq!(param(&project, 0x50, 1), Kind::I32);
+    assert_eq!(filled, vec![(key(0x10), 1, false), (key(0x30), 1, false)]);
 }

@@ -550,3 +550,99 @@ fn enum_switch_subject_casts_cell_via_underlying_int_and_keeps_primitive_int_sin
     assert!(!text_int.contains("(ZqSigned)(int)"), "{text_int}");
     reads_back(&f_int, &text_int, options, &project, &names);
 }
+
+#[test]
+fn a_key_of_a_dictionary_of_an_enum_is_handed_as_a_value_of_the_enum() {
+    const DICTIONARY: TypeKey = TypeKey(0x8000_004A);
+    const KEYED: TypeKey = TypeKey(0x0000_0007_0000_0002);
+    const MAP: TypeKey = TypeKey(0x0000_0007_0000_0003);
+    let mut names = Names::default();
+    let generic = "System.Collections.Generic.Dictionary_2".to_owned();
+    names.types.insert(DICTIONARY.0, generic);
+    names
+        .methods
+        .insert((DICTIONARY, 9), "ContainsKey".to_owned());
+    let mut project = with_enum(KEYED, &[1, 2]);
+    let map = TypeFacts {
+        generic: Some((DICTIONARY, vec![KEYED, KEYED])),
+        ..TypeFacts::default()
+    };
+    project.types.insert(MAP, map);
+    let call = Expr::Call {
+        callee: crate::ir::Callee::Virtual {
+            class: MAP.to_string(),
+            method: "Method_9".to_owned(),
+            ty: MAP.to_string(),
+            slot: 9,
+        },
+        args: vec![param(0), param(1)],
+        returns: Some(1),
+    };
+    let typed = kinds(&[
+        (Var::Param(0), Kind::Object(MAP.to_string())),
+        (Var::Param(1), Kind::I32),
+    ]);
+    let f = function_of(typed, vec![simple(Stmt::Eval(call))]);
+    let options = Options::at(crate::Level::Source);
+    let text = written_in(&f, &Context::new(&names, &project, options));
+    let key = format!("({KEYED})p1)");
+    assert!(text.contains(&key), "{key} in\n{text}");
+    let read = reparse::agrees_source_named(&f, &text, options, &project, &names);
+    assert_eq!(read, Ok(()), "{text}");
+}
+
+#[test]
+fn a_variable_of_an_enum_beside_an_integer_is_read_as_the_integer_under_the_enum() {
+    const KEYED: TypeKey = TypeKey(0x0000_0007_0000_0002);
+    let names = Names::default();
+    let project = with_enum(KEYED, &[1, 2]);
+    let masked = Expr::Binary {
+        op: BinOp::And,
+        at: Kind::I32,
+        l: Box::new(local(1)),
+        r: Box::new(Expr::Const(crate::ir::Const::i32(0x2000_0000))),
+    };
+    let held = Kind::Value {
+        ty: KEYED.to_string(),
+        cells: 1,
+    };
+    // A choice of it or a zero is a value of the enum as well.
+    let chosen = Expr::Binary {
+        op: BinOp::Or,
+        at: Kind::I32,
+        l: Box::new(Expr::Select {
+            cond: Box::new(param(0)),
+            then: Box::new(local(1)),
+            els: Box::new(Expr::Const(crate::ir::Const::i32(0))),
+        }),
+        r: Box::new(Expr::Const(crate::ir::Const::i32(4))),
+    };
+    let typed = kinds(&[(Var::Local(1), held), (Var::Param(0), Kind::Bool)]);
+    let f = function_of(
+        typed,
+        vec![simple(Stmt::Eval(native("USE", vec![masked, chosen])))],
+    );
+    let options = Options::at(crate::Level::Source);
+    let text = written_in(&f, &Context::new(&names, &project, options));
+    assert!(text.contains("(int)local_1 & 0x20000000"), "{text}");
+    assert!(text.contains("(int)(p0 ? local_1 : 0) | 4"), "{text}");
+    let read = reparse::agrees_source_named(&f, &text, options, &project, &names);
+    assert_eq!(read, Ok(()), "{text}");
+    // An integer given a value of it is given the integer under it.
+    let given = assign(Var::Local(2), local(1));
+    let typed = kinds(&[
+        (
+            Var::Local(1),
+            Kind::Value {
+                ty: KEYED.to_string(),
+                cells: 1,
+            },
+        ),
+        (Var::Local(2), Kind::I32),
+    ]);
+    let f = function_of(typed, vec![simple(given)]);
+    let text = written_in(&f, &Context::new(&names, &project, options));
+    assert!(text.contains("local_2 = (int)local_1;"), "{text}");
+    let read = reparse::agrees_source_named(&f, &text, options, &project, &names);
+    assert_eq!(read, Ok(()), "{text}");
+}

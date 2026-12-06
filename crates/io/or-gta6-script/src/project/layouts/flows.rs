@@ -492,6 +492,65 @@ pub fn solve(
     reached: &Reached,
     initial_held: &ValueHeld,
 ) -> (FieldKinds, ValueHeld) {
+    let ways = Ways {
+        flows,
+        unread,
+        called,
+        reached,
+        initial_held,
+    };
+    solve_ways(project, &ways, candidates, true)
+}
+
+/// The type of objects every store seen puts in each reference field of `candidates` that some store puts an object in, the fields no call types: what [`solve`] gives where no way in through a base of no type, no address lent and no code left unread is taken to write the field.
+// ⚠ A likely reading, never a proof: across every program some way in of no type always may write
+// any field, so the proof types none of them.
+pub(super) fn seen_stores(
+    project: &Project,
+    flows: &[Flow],
+    called: &BTreeMap<(TypeKey, u32), TypeKey>,
+    candidates: &BTreeSet<(TypeKey, u32)>,
+) -> BTreeMap<(TypeKey, u32), TypeKey> {
+    let ways = Ways {
+        flows,
+        unread: &BTreeSet::new(),
+        called,
+        reached: &Reached::new(),
+        initial_held: &ValueHeld::new(),
+    };
+    let (kinds, _) = solve_ways(project, &ways, candidates, false);
+    (kinds.into_iter())
+        .filter_map(|(place, kind)| match kind {
+            Kind::Object(name) => Some((place, TypeKey::of_name(&name)?)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// What [`solve`] reads besides the fields it types.
+#[derive(Clone, Copy)]
+struct Ways<'a> {
+    flows: &'a [Flow],
+    unread: &'a BTreeSet<u32>,
+    called: &'a BTreeMap<(TypeKey, u32), TypeKey>,
+    reached: &'a Reached,
+    initial_held: &'a ValueHeld,
+}
+
+/// [`solve`], where `shut` takes the ways in through a base of no type to write any field they may.
+fn solve_ways(
+    project: &Project,
+    ways: &Ways<'_>,
+    candidates: &BTreeSet<(TypeKey, u32)>,
+    shut: bool,
+) -> (FieldKinds, ValueHeld) {
+    let Ways {
+        flows,
+        unread,
+        called,
+        reached,
+        initial_held,
+    } = *ways;
     let mut held: BTreeMap<(TypeKey, u32), Val> =
         candidates.iter().map(|place| (*place, Val::None)).collect();
     let mut reached_held: BTreeMap<(TypeKey, u32), TypeKey> = BTreeMap::new();
@@ -510,12 +569,16 @@ pub fn solve(
         let mut next = BTreeMap::new();
         let mut next_reached_held = BTreeMap::new();
         for place in candidates {
-            let value = match open(project, &pass, unread, place.0, place.1) {
+            let opened = match shut {
+                true => open(project, &pass, unread, place.0, place.1),
+                false => (project.types.get(&place.0)).is_some_and(|ty| !ty.is_value()),
+            };
+            let value = match opened {
                 // ⚠ A store through a base of no type at an offset no constant gives may put
                 // its object in a field at any offset.
                 true => {
                     let mut vals = pass.put.get(place).cloned().unwrap_or_default();
-                    for at in [place.1, u32::MAX] {
+                    for at in [place.1, u32::MAX].into_iter().filter(|_| shut) {
                         vals.extend(pass.blind_put.get(&at).into_iter().flatten());
                     }
                     joined(project, &vals)
@@ -551,4 +614,127 @@ pub fn solve(
         reached_held = next_reached_held;
     }
     (BTreeMap::new(), BTreeMap::new())
+}
+
+/// Why the stores may not type the field at `place`: each way in that shuts it, read against the fields `project` settled.
+#[cfg(test)]
+pub(super) fn explain(
+    project: &Project,
+    flows: &[Flow],
+    unread: &BTreeSet<u32>,
+    place: (TypeKey, u32),
+) -> Vec<String> {
+    let mut called = BTreeMap::new();
+    for (owner, fields) in &project.fields {
+        for field in fields {
+            if let Some(ty) = object_of(project, &field.kind) {
+                called.insert((*owner, field.offset), ty);
+            }
+        }
+    }
+    let held = BTreeMap::new();
+    let reached_held = BTreeMap::new();
+    let reader = Reader {
+        project,
+        called: &called,
+        held: &held,
+        reached_held: &reached_held,
+    };
+    let pass = reader.pass(flows);
+    let mut out = vec![format!(
+        "place {}:{:#x}: unread has it {} any {}; blind has it {} any {}; lent_low {:?}; lent_by {:?}; put {:?}; open {}",
+        place.0,
+        place.1,
+        unread.contains(&place.1),
+        unread.contains(&u32::MAX),
+        pass.blind.contains(&place.1),
+        pass.blind.contains(&u32::MAX),
+        pass.lent_low,
+        pass.lent_by.get(&place.0),
+        pass.put.get(&place),
+        open(project, &pass, unread, place.0, place.1),
+    )];
+    let mut shown = 0;
+    for flow in flows {
+        let base = reader.origin(&flow.function, &flow.base);
+        let at = flow.offset;
+        let shuts = match (base, &flow.does) {
+            (Val::Any, Does::Store(values)) => {
+                (at == place.1 || at == u32::MAX) && reader.put(&flow.function, values) == Val::Any
+            }
+            (Val::Any, Does::Cover(bytes)) => {
+                let mut blind = BTreeSet::new();
+                cover(&mut blind, at, *bytes);
+                blind.contains(&place.1) || blind.contains(&u32::MAX)
+            }
+            (Val::Any, Does::Lend) => at <= place.1,
+            (Val::Of(ty), _) => {
+                let mut line = Some(place.0);
+                let mut on = false;
+                for _ in 0..MAX_BASES {
+                    let Some(at_ty) = line else { break };
+                    on |= at_ty == ty;
+                    line = project.types.get(&at_ty).and_then(|f| f.base);
+                }
+                (on || project.is_a(ty, place.0))
+                    && (at == u32::MAX || (matches!(flow.does, Does::Lend) && at <= place.1))
+            }
+            _ => false,
+        };
+        if shuts && shown < 12 {
+            shown += 1;
+            out.push(format!("  shut by {flow:?} (base {base:?})"));
+        }
+    }
+    out
+}
+
+/// How many fields of `candidates` each way of shutting a field shuts, read against the fields `project` settled.
+#[cfg(test)]
+pub(super) fn census(
+    project: &Project,
+    flows: &[Flow],
+    unread: &BTreeSet<u32>,
+    candidates: &BTreeSet<(TypeKey, u32)>,
+) -> Vec<String> {
+    let called = BTreeMap::new();
+    let held = BTreeMap::new();
+    let reached_held = BTreeMap::new();
+    let reader = Reader {
+        project,
+        called: &called,
+        held: &held,
+        reached_held: &reached_held,
+    };
+    let pass = reader.pass(flows);
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for (owner, offset) in candidates {
+        let why = if project.types.get(owner).is_none_or(TypeFacts::is_value) {
+            "value"
+        } else if unread.contains(&u32::MAX) {
+            "unread any"
+        } else if unread.contains(offset) {
+            "unread at"
+        } else if pass.blind.contains(&u32::MAX) {
+            "blind any"
+        } else if pass.blind.contains(offset) {
+            "blind at"
+        } else if pass.lent_low.is_some_and(|low| low <= *offset) {
+            "lent low"
+        } else if !open(project, &pass, unread, *owner, *offset) {
+            "lent by"
+        } else {
+            "open"
+        };
+        *counts.entry(why).or_default() += 1;
+    }
+    let mut out: Vec<String> = counts.iter().map(|(k, v)| format!("{k}: {v}")).collect();
+    out.push(format!(
+        "flows {}, blind {:?}, lent_low {:?}, unread {:?}",
+        flows.len(),
+        pass.blind.iter().take(40).collect::<Vec<_>>(),
+        pass.lent_low,
+        unread.iter().take(40).collect::<Vec<_>>()
+    ));
+    out
 }

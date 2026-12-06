@@ -5545,3 +5545,246 @@ fn a_task_done_with_cells_on_the_stack_is_handed_their_value_and_reads_back() {
     reparse::agrees_source(&f, &text, cx.options, false)
         .expect("a task done with cells on the stack reads back");
 }
+
+#[test]
+fn a_choice_of_a_truth_or_a_reference_and_a_constant_writes_the_constant_as_false_true_or_null() {
+    use crate::reparse;
+    let scene = TypeKey(0x0000_0001_0000_0F03);
+    let mut h = kinds(&[
+        (
+            Var::Param(0),
+            Kind::Array(Box::new(Kind::Object(scene.to_string()))),
+        ),
+        (Var::Param(1), Kind::I32),
+    ]);
+    h.params = 2;
+    h.returns = Returns::Cell;
+    let element = intrinsic("array_get_u64", vec![param(0), int(3)]);
+    let set = Expr::binary(BinOp::Ne, param(0), int(0));
+    let guarded = Expr::Select {
+        cond: Box::new(set.clone()),
+        then: Box::new(element),
+        els: Box::new(int(0)),
+    };
+    let less = Expr::binary(BinOp::Lt, param(1), int(5));
+    let either = Expr::Select {
+        cond: Box::new(set),
+        then: Box::new(int(1)),
+        els: Box::new(less),
+    };
+    let body = vec![
+        tree::Stmt::If {
+            cond: Expr::binary(BinOp::Eq, either, int(0)),
+            then: vec![tree::Stmt::Return(Some(int(0)))],
+            els: Vec::new(),
+        },
+        tree::Stmt::Return(Some(guarded)),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let project = Project::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(text.contains("? p0[3] : null"), "{text}");
+    assert!(text.contains("? true : p1 < 5"), "{text}");
+    assert!(!text.contains("== 0)"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a choice of a truth or a reference and its constant reads back");
+}
+
+#[test]
+fn a_truth_compared_with_a_0_or_1_on_either_side_is_written_as_the_truth_and_reads_back() {
+    use crate::reparse;
+    let mut h = kinds(&[(Var::Param(0), Kind::Bool), (Var::Param(1), Kind::I32)]);
+    h.params = 2;
+    let less = || Expr::binary(BinOp::Lt, param(1), int(5));
+    let tested = |cond: Expr| tree::Stmt::If {
+        cond,
+        then: vec![tree::Stmt::Return(None)],
+        els: Vec::new(),
+    };
+    let body = vec![
+        tested(Expr::binary(BinOp::Ne, int(1), less())),
+        tested(Expr::binary(BinOp::Ne, int(0), less())),
+        tested(Expr::binary(BinOp::Eq, param(0), int(1))),
+        tested(Expr::binary(BinOp::Ne, int(1), param(0))),
+        tested(Expr::binary(BinOp::Eq, int(0), param(0))),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let project = Project::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(text.contains("if (!(p1 < 5))"), "{text}");
+    assert!(text.contains("if (p1 < 5)"), "{text}");
+    assert!(
+        text.contains("if (p0)") && text.contains("if (!p0)"),
+        "{text}"
+    );
+    assert!(!text.contains(" 1") && !text.contains(" 0"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a truth compared with a 0 or 1 reads back");
+}
+
+#[test]
+fn an_array_of_truths_and_a_truth_variable_take_and_give_truths_and_read_back() {
+    use crate::reparse;
+    let mut h = kinds(&[
+        (Var::Param(0), Kind::Array(Box::new(Kind::Bool))),
+        (Var::Param(1), Kind::I32),
+        (Var::Local(0), Kind::Bool),
+    ]);
+    h.params = 2;
+    let less = || Expr::binary(BinOp::Lt, param(1), int(5));
+    let byte_of = |e: Expr| Expr::Cast {
+        to: Scalar::U8,
+        e: Box::new(Expr::Cast {
+            to: Scalar::I32,
+            e: Box::new(e),
+        }),
+    };
+    let body = vec![
+        simple(Stmt::Eval(intrinsic(
+            "array_set_u8",
+            vec![param(0), int(0), int(1)],
+        ))),
+        simple(Stmt::Eval(intrinsic(
+            "array_set_u8",
+            vec![param(0), int(1), byte_of(less())],
+        ))),
+        simple(Stmt::Assign {
+            target: Var::Local(0),
+            value: byte_of(less()),
+        }),
+        tree::Stmt::If {
+            cond: Expr::binary(
+                BinOp::Eq,
+                intrinsic("array_get_u8", vec![param(0), int(2)]),
+                int(0),
+            ),
+            then: vec![tree::Stmt::Return(None)],
+            els: Vec::new(),
+        },
+        simple(Stmt::Eval(native("USE", vec![local(0)]))),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let project = Project::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(text.contains("p0[0] = true;"), "{text}");
+    assert!(text.contains("p0[1] = p1 < 5;"), "{text}");
+    assert!(
+        text.contains(" = p1 < 5;") && !text.contains("(byte)"),
+        "{text}"
+    );
+    assert!(text.contains("if (!p0[2])"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("an array of truths and a truth variable read back");
+}
+
+#[test]
+fn a_comparison_of_a_long_and_a_ulong_writes_both_sides_of_one_type_and_reads_back() {
+    use crate::reparse;
+    let mut h = kinds(&[(Var::Param(0), Kind::I64), (Var::Param(1), Kind::U64)]);
+    h.params = 2;
+    let big = || constant_of(0xC82C_4ABA_AC78_97A2, Kind::U64);
+    let compared = |op: BinOp, at: Kind, l: Expr, r: Expr| Expr::Binary {
+        op,
+        at,
+        l: Box::new(l),
+        r: Box::new(r),
+    };
+    let masked = compared(
+        BinOp::And,
+        Kind::U64,
+        param(1),
+        Expr::Cast {
+            to: Scalar::U64,
+            e: Box::new(param(0)),
+        },
+    );
+    let tested = |cond: Expr| tree::Stmt::If {
+        cond,
+        then: vec![tree::Stmt::Return(None)],
+        els: Vec::new(),
+    };
+    // The printer casts the `long` of a bitwise operator itself: what it yields is a `ulong`.
+    let bare = compared(BinOp::And, Kind::Unknown, param(1), param(0));
+    let body = vec![
+        tested(compared(BinOp::Eq, Kind::Unknown, param(0), big())),
+        tested(compared(BinOp::Ne, Kind::Unknown, masked, param(0))),
+        tested(compared(BinOp::Eq, Kind::Unknown, bare, param(0))),
+        tested(compared(BinOp::Gt, Kind::I64, param(0), big())),
+        tested(compared(BinOp::Le, Kind::U64, param(0), big())),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let project = Project::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(
+        text.contains("if (p0 == unchecked((long)0xC82C4ABAAC7897A2))"),
+        "{text}"
+    );
+    assert!(
+        text.contains("if ((p1 & (ulong)p0) != (ulong)p0)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("if ((p1 & (ulong)p0) == (ulong)p0)"),
+        "{text}"
+    );
+    assert!(
+        text.contains("if (p0 > unchecked((long)0xC82C4ABAAC7897A2))"),
+        "{text}"
+    );
+    assert!(
+        text.contains("if ((ulong)p0 <= 0xC82C4ABAAC7897A2)"),
+        "{text}"
+    );
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a comparison of a long and a ulong reads back");
+}
+
+#[test]
+fn a_cell_converted_by_the_runtime_is_handed_as_an_object_and_reads_back() {
+    use crate::reparse;
+    let wide = TypeKey(0x0000_0001_0000_0E02);
+    let mut project = Project::default();
+    project.types.insert(
+        wide,
+        crate::project::TypeFacts {
+            flags: 0x08,
+            byte_size: 4,
+            constants: vec![0, 1],
+            ..Default::default()
+        },
+    );
+    let converted = |arg: Expr| Expr::Call {
+        callee: Callee::Builtin {
+            path: "System.Convert.ToInt32".to_owned(),
+            ty: 0,
+            method: 0,
+        },
+        args: vec![arg],
+        returns: Some(1),
+    };
+    let boxed = intrinsic(&format!("box<{wide}>"), vec![param(1)]);
+    let mut h = kinds(&[(Var::Param(1), Kind::I32)]);
+    h.params = 2;
+    let body = vec![
+        simple(Stmt::Eval(native("USE", vec![converted(boxed)]))),
+        simple(Stmt::Eval(native("USE", vec![converted(param(0))]))),
+        simple(Stmt::Eval(native("USE", vec![converted(param(1))]))),
+    ];
+    let f = function_of(h, body);
+    let names = Names::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(text.contains("ToInt32((object)box<"), "{text}");
+    assert!(text.contains("ToInt32((object)p0)"), "{text}");
+    assert!(text.contains("ToInt32(p1)"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a cell converted by the runtime reads back");
+}

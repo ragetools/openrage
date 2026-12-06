@@ -1815,3 +1815,113 @@ fn a_value_of_cells_its_head_does_not_count_stored_whole_is_as_many_cells_as_was
         Kind::Array(Box::new(Kind::Aggregate(3)))
     );
 }
+
+/// The runtime's `Dictionary_2`, a class `TryGetValue` fills a value of, an enum of keys, and an instance of the first over the other two, with its slot 27 named `TryGetValue`.
+const DICTIONARY: TypeKey = TypeKey(0x8000_004A);
+const HELD: TypeKey = TypeKey(0x0000_0007_0000_0001);
+const KEYED: TypeKey = TypeKey(0x0000_0007_0000_0002);
+const MAP: TypeKey = TypeKey(0x0000_0007_0000_0003);
+
+fn dictionaries() -> (Names, Project) {
+    use crate::project::TypeFacts;
+    let mut names = Names::default();
+    let generic = "System.Collections.Generic.Dictionary_2".to_owned();
+    names.types.insert(DICTIONARY.0, generic);
+    names
+        .methods
+        .insert((DICTIONARY, 27), "TryGetValue".to_owned());
+    let mut project = Project::default();
+    let class = TypeFacts {
+        byte_size: 16,
+        ..TypeFacts::default()
+    };
+    let keys = TypeFacts {
+        byte_size: 4,
+        flags: 0x08,
+        constants: vec![1, 2],
+        ..TypeFacts::default()
+    };
+    let map = TypeFacts {
+        generic: Some((DICTIONARY, vec![KEYED, HELD])),
+        ..TypeFacts::default()
+    };
+    project.types.insert(HELD, class);
+    project.types.insert(KEYED, keys);
+    project.types.insert(MAP, map);
+    (names, project)
+}
+
+/// `p0.TryGetValue(p1, out <into>)` on the instance, its truth assigned to local 7.
+fn tried(into: Expr) -> Stmt {
+    let callee = Callee::Virtual {
+        class: MAP.to_string(),
+        method: "Method_27".to_owned(),
+        ty: MAP.to_string(),
+        slot: 27,
+    };
+    let call = Expr::Call {
+        callee,
+        args: vec![param(0), param(1), into],
+        returns: Some(1),
+    };
+    set(7, call)
+}
+
+#[test]
+fn a_local_a_dictionary_fills_through_out_is_of_the_type_argument_it_fills_it_with() {
+    let (names, project) = dictionaries();
+    let read = |stmts: Vec<Stmt>| {
+        let mut f = function(stmts);
+        run_in(&mut f, &kinded(&names, &project), &mut Stats::default());
+        f
+    };
+    let f = read(vec![
+        tried(address(1)),
+        used(vec![load(Scalar::U64, local(1), 8)]),
+    ]);
+    assert_eq!(kind_of(&f, Var::Local(1)), object(&HELD.to_string()));
+    // ⚠ An address handed anywhere else may give the local another value.
+    let f = read(vec![tried(address(1)), used(vec![address(1)])]);
+    assert_ne!(kind_of(&f, Var::Local(1)), object(&HELD.to_string()));
+}
+
+#[test]
+fn the_index_of_a_dictionarys_setter_is_of_its_key_apart_from_the_value() {
+    let (mut names, project) = dictionaries();
+    names
+        .methods
+        .insert((DICTIONARY, 15), "set_Item".to_owned());
+    let callee = Callee::Virtual {
+        class: MAP.to_string(),
+        method: "Method_15".to_owned(),
+        ty: MAP.to_string(),
+        slot: 15,
+    };
+    let taken = |argc, n| generic::argument(&project, &names, &callee, argc, n);
+    assert_eq!(taken(3, 1), Some((KEYED, false)));
+    assert_eq!(taken(3, 2), Some((HELD, false)));
+    assert_eq!(taken(2, 1), Some((KEYED, false)));
+    assert_eq!(taken(2, 0), None);
+}
+
+#[test]
+fn a_local_given_an_element_of_a_dictionary_is_of_the_type_of_its_values() {
+    let (mut names, project) = dictionaries();
+    names
+        .methods
+        .insert((DICTIONARY, 14), "get_Item".to_owned());
+    let callee = Callee::Virtual {
+        class: MAP.to_string(),
+        method: "Method_14".to_owned(),
+        ty: MAP.to_string(),
+        slot: 14,
+    };
+    let call = Expr::Call {
+        callee,
+        args: vec![param(0), param(1)],
+        returns: Some(1),
+    };
+    let mut f = function(vec![set(2, call)]);
+    run_in(&mut f, &kinded(&names, &project), &mut Stats::default());
+    assert_eq!(kind_of(&f, Var::Local(2)), object(&HELD.to_string()));
+}

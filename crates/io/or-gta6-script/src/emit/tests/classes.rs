@@ -267,3 +267,36 @@ fn binding() -> Unit {
         front: None,
     }
 }
+
+#[test]
+fn a_field_of_an_instance_of_a_generic_type_is_declared_as_the_type_and_its_arguments() {
+    // ⚠ Spelled by its own hash, the instance is a type no file declares.
+    let mut project = Project::default();
+    let instance = TypeFacts {
+        generic: Some((TypeKey(0x8000_004A), vec![TypeKey(0x44)])),
+        ..TypeFacts::default()
+    };
+    project.types.insert(TypeKey(0x33), instance);
+    let mut holder = class(0x11, ClassKind::Class);
+    let listed = Kind::Object(TypeKey(0x33).to_string());
+    holder.fields = vec![
+        field(0x8, 8, listed.clone(), false),
+        field(0x10, 8, Kind::Array(Box::new(listed)), false),
+    ];
+    let unit = Unit {
+        program: PROGRAM,
+        imports: Vec::new(),
+        classes: vec![holder],
+        functions: Vec::new(),
+        front: None,
+    };
+    let mut names = Names::default();
+    names
+        .types
+        .insert(0x8000_004A, "System.Collections.Generic.List`1".to_owned());
+    let shown = crate::project::types::display(&project, &names, TypeKey(0x33));
+    assert_ne!(shown, TypeKey(0x33).to_string());
+    let text = file(&unit, &names, &project, unworded()).text;
+    assert!(text.contains(&format!("    {shown} f_8;\n")), "{text}");
+    assert!(text.contains(&format!("    {shown}[] f_10;\n")), "{text}");
+}

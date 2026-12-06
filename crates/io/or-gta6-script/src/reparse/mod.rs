@@ -22,8 +22,8 @@ use super::passes::{async_await, closures};
 use super::print::{
     axis, bare_elsewhere, bits_equal, bound_in_place_with, callee_name, cells_of,
     clear_matches_var, compared_with_one, declared_at, field_store_addr, fits_int, handed_result,
-    hoisted_at, made_in_place, reads_through, reads_through_expr, script_enum, true_csharp,
-    whole_var, Handed, Tally,
+    hoisted_at, made_in_place, one_or_zero, reads_through, reads_through_expr, script_enum,
+    true_csharp, whole_var, Handed, Tally,
 };
 use super::project::TypeFacts;
 use super::tree;
@@ -653,9 +653,12 @@ fn neg(e: Sk) -> Sk {
 /// `l mark r`: a test against zero is the truth of `l`, and a chain of `&&` or `||` is one list.
 fn binary(mark: &'static str, l: Sk, r: Sk) -> Sk {
     let zero = matches!(r, Sk::Num(0, _));
+    let zero_left = matches!(l, Sk::Num(0, _));
     match mark {
         "!=" if zero => truth(l),
         "==" if zero => not(l),
+        "!=" if zero_left => truth(r),
+        "==" if zero_left => not(r),
         "&&" | "||" => {
             let mut items = Vec::new();
             for side in [truth(l), truth(r)] {
@@ -3026,6 +3029,17 @@ impl Held<'_> {
         self.sharp.is_some()
     }
 
+    /// The side of `l == r` beside a constant 1 that is 0 or 1 by [`one_or_zero`], under its integer readings.
+    fn one_beside<'e>(&self, l: &'e Expr, r: &'e Expr) -> Option<&'e Expr> {
+        let one = |e: &Expr| matches!(under_casts(e), Expr::Const(c) if c.bits == 1 && !c.kind.is_float());
+        match (one(l), one(r)) {
+            (false, true) => Some(l),
+            (true, false) => Some(r),
+            _ => None,
+        }
+        .filter(|side| one_or_zero(self.head, side))
+    }
+
     /// Whether the text is true C#, as the printer asks it of its own options.
     fn true_sharp(&self) -> bool {
         self.sharp.is_some_and(|options| true_csharp(&options))
@@ -3622,6 +3636,22 @@ impl Held<'_> {
                     BinOp::Ne => not(self.sk(l, d)?),
                     _ => truth(self.sk(l, d)?),
                 }
+            }
+            // ⚠ True C# writes a truth asked whether it is 1 as itself, or as its negation; the text
+            // does not hold whether the printer proved it a truth, so either reading is this one.
+            Expr::Binary {
+                op: op @ (BinOp::Eq | BinOp::Ne),
+                at,
+                l,
+                r,
+            } if self.true_sharp() && !at.is_float() && self.one_beside(l, r).is_some() => {
+                let written = binary(op.symbol(), self.sk(l, d)?, self.sk(r, d)?);
+                let side = self.sk(self.one_beside(l, r).unwrap_or(l), d)?;
+                let tested = match op {
+                    BinOp::Ne => not(side),
+                    _ => truth(side),
+                };
+                Sk::Op(EITHER, vec![written, tested])
             }
             Expr::Binary { .. } => {
                 // A long sum is a chain down its left side: walked, not recursed into.

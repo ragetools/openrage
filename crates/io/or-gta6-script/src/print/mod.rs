@@ -1195,6 +1195,21 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// Writes `stmts` as [`Writer::simples`] does, in an `unsafe` block where a pointer is among them.
+    // ⚠ Those beside an `await` are of the statement that waits, whose own block C# refuses.
+    fn guarded_simples(&mut self, stmts: &[Stmt], indent: usize) {
+        for stmt in stmts {
+            let start = self.held.as_ref().map(Vec::len);
+            let declares =
+                (self.declares(stmt)).map(|var| (self.declared_type(var), self.var(var)));
+            self.pointer.set(false);
+            self.simples(std::slice::from_ref(stmt), indent);
+            if let Some(start) = start {
+                self.guard(start, indent, declares);
+            }
+        }
+    }
+
     /// Ends the statement whose lines are the held ones from `start`, written at `indent`: one with a pointer in it stands in an `unsafe` block where C# lets it.
     fn guard(&mut self, start: usize, indent: usize, declares: Option<(String, String)>) {
         let Some(held) = self.held.as_mut() else {
@@ -1683,6 +1698,11 @@ impl<'a> Writer<'a> {
                 format!("{prefix}{expr}")
             }
         };
+        // ⚠ C# converts a value of an enum to no integer unasked (CS0266).
+        let integer = target_kind.is_some_and(|kind| kind.is_integer() && *kind != Kind::Bool);
+        if integer && self.enum_side(value).is_some() {
+            return wrap(&target_prefix, &rhs);
+        }
         let rhs_kind = self.kind_of(bits(value));
         // What `long` arithmetic comes to is no `ulong` without the cast: `(ulong)(1L << n)`.
         let long = rhs_kind == Kind::I64 || self.prints_long(value);
@@ -2362,7 +2382,7 @@ impl<'a> Writer<'a> {
                 let Some(read) = async_await::reading(sugar) else {
                     return self.lowered(sugar, indent);
                 };
-                self.simples(read.shown, indent);
+                self.guarded_simples(read.shown, indent);
                 // `await` binds as a unary operator does: a choice or a comparison it awaits is in parentheses.
                 let awaited = self.expr(bits(read.awaited), UNARY);
                 match read.taken {
@@ -2378,7 +2398,7 @@ impl<'a> Writer<'a> {
                     // asks the awaiter, which the store's own text says.
                     async_await::Taken::Stored(_) | async_await::Taken::Nothing => {
                         self.line(indent, &format!("await {awaited};"));
-                        self.simples(after, indent);
+                        self.guarded_simples(after, indent);
                     }
                 }
             }
@@ -3340,6 +3360,13 @@ impl<'a> Writer<'a> {
                     }
                     _ => self.head.vars.get(&target).map(|info| info.kind.clone()),
                 };
+                // A truth read as a narrower or wider integer is still the truth a `bool` is given.
+                if self.sharp && kind == Some(Kind::Bool) && !std::ptr::eq(unread(value), value) {
+                    let truth = unread(value);
+                    if self.truthy(truth) {
+                        return self.expr(truth, 0);
+                    }
+                }
                 if let Some(text) = self
                     .assigned_implied(kind.as_ref(), value)
                     .filter(|text| !self.load_needs_bytes(value, text))
@@ -3405,6 +3432,68 @@ impl<'a> Writer<'a> {
             return Vec::new();
         };
         self.answered(args, &signature.params)
+    }
+
+    /// The integer under the script enum a value of `e` is, where true C# writes it as that enum.
+    fn enum_side(&self, e: &Expr) -> Option<(String, Scalar)> {
+        if !(self.sharp && self.options.on(Pass::Kinds)) {
+            return None;
+        }
+        let Kind::Value { ty, cells: 1 } = self.kind_of(bits(e)) else {
+            return None;
+        };
+        let of = crate::project::types::enumeration(self.project, TypeKey::of_name(&ty)?)?;
+        let under = match of.underlying {
+            Kind::I8 => Scalar::I8,
+            Kind::U8 => Scalar::U8,
+            Kind::I16 => Scalar::I16,
+            Kind::U16 => Scalar::U16,
+            Kind::I32 => Scalar::I32,
+            Kind::U32 => Scalar::U32,
+            Kind::I64 => Scalar::I64,
+            _ => Scalar::U64,
+        };
+        Some((ty, under))
+    }
+
+    /// The operands of `l op r` with each value of a script enum read as the integer under it, where the other is no value of that enum and no zero it is compared with; `None` where neither needs it.
+    // ⚠ C# applies no operator to an enum and an integer other than a constant zero (CS0019), and
+    // the cast reads the same bits.
+    fn enum_operands(&self, op: BinOp, l: &Expr, r: &Expr) -> Option<(Expr, Expr)> {
+        if op.is_logical() {
+            return None;
+        }
+        let (left, right) = (self.enum_side(l), self.enum_side(r));
+        let same = matches!((&left, &right), (Some((a, _)), Some((b, _))) if a == b);
+        let zero = |e: &Expr| matches!(op, BinOp::Eq | BinOp::Ne) && is_zero(e);
+        if same || (left.is_none() && right.is_none()) || zero(l) || zero(r) {
+            return None;
+        }
+        let read = |side: Option<(String, Scalar)>, e: &Expr| match side {
+            Some((_, under)) => Expr::cast(under, e.clone()),
+            None => e.clone(),
+        };
+        Some((read(left, l), read(right, r)))
+    }
+
+    /// The script enum argument `n` of a call of a runtime collection's member is handed a value of as the collection's type argument, its name and the integer under it; `None` for any other argument.
+    fn collection_enum(
+        &self,
+        callee: &Callee,
+        argc: usize,
+        n: usize,
+    ) -> Option<(TypeKey, String, &'static str)> {
+        if !self.sharp {
+            return None;
+        }
+        let (key, false) =
+            crate::passes::types::generic::argument(self.project, self.names, callee, argc, n)?
+        else {
+            return None;
+        };
+        let of = crate::project::types::enumeration(self.project, key)?;
+        let via = enum_underlying_keyword(&of.underlying);
+        Some((key, self.type_name(&key.to_string()), via))
     }
 
     /// The runs of one-cell arguments that each answer one parameter of several cells, where what is called states its parameters and every argument answers one: true C# hands each run as one tuple.
@@ -3593,6 +3682,23 @@ impl<'a> Writer<'a> {
                 }
             } else {
                 item
+            };
+            // ⚠ A `Cell` converts to both `bool` and `char`, which `Convert` takes alike (CS0121):
+            // it is handed the object it boxes.
+            let item = match self.converts_cell(callee, args.len(), arg) {
+                true => {
+                    let (operand, binds) = self.spelled(bits(arg));
+                    format!("(object){}", cast_wrap("object", operand, binds))
+                }
+                false => item,
+            };
+            // A key, a value or an element of a runtime collection whose type argument is a script
+            // enum is a value of that enum, which no integer is to C#.
+            let item = match self.collection_enum(callee, args.len(), n) {
+                Some((key, ty_name, via)) => {
+                    self.enum_array_element(key, &ty_name, via, None, arg, item)
+                }
+                None => item,
             };
             items.push(item);
         }
@@ -4042,6 +4148,8 @@ impl<'a> Writer<'a> {
                         Kind::Array(of) if reference(&of) || *of == Kind::Pointer => *of,
                         _ => Kind::U64,
                     },
+                    // The byte of an element of an array of truths is the truth it holds.
+                    Some(Scalar::U8) if self.sharp && self.truths_array(&args[0]) => Kind::Bool,
                     Some(ty) => ty.kind(),
                     None => {
                         let shaped = yielded_shape(self.names, callee, *returns);
@@ -4095,8 +4203,48 @@ impl<'a> Writer<'a> {
                 offset,
                 bytes,
             } => self.extracted_kind(value, *offset, *bytes),
+            Expr::Select { then, els, .. } if self.sharp => self.choice_kind(then, els),
             _ => Kind::Unknown,
         }
+    }
+
+    /// The kind of a choice whose arms are truths, or references of one kind, where an arm that is a constant 0 or 1 stands for `false`, `true` or `null`.
+    fn choice_kind(&self, then: &Expr, els: &Expr) -> Kind {
+        let none = |e: &Expr| zero_or_one(e) == Some(false);
+        match (self.arm_kind(then), self.arm_kind(els)) {
+            (Some(Kind::Bool), None | Some(Kind::Bool)) | (None, Some(Kind::Bool)) => Kind::Bool,
+            // A zero is a value of every enum to C#, as it is a null of every reference.
+            (Some(kind), None) if self.held_whole(&kind) && none(els) => kind,
+            (None, Some(kind)) if self.held_whole(&kind) && none(then) => kind,
+            (Some(a), Some(b)) if self.held_whole(&a) && a == b => a,
+            _ => Kind::Unknown,
+        }
+    }
+
+    /// Whether a value of `kind` is one a constant zero is also a value of to C#: a reference, or a value of a script enum.
+    fn held_whole(&self, kind: &Kind) -> bool {
+        let enumerated = |ty: &str| {
+            TypeKey::of_name(ty)
+                .and_then(|key| crate::project::types::enumeration(self.project, key))
+                .is_some()
+        };
+        match kind {
+            Kind::Value { ty, cells: 1 } => enumerated(ty),
+            kind => reference(kind),
+        }
+    }
+
+    /// The kind an arm of a choice gives it, a truth as `bool`; `None` for a constant 0 or 1, which takes the other arm's.
+    // ⚠ A choice's kind is read once: asking a nested choice twice per arm is exponential in its depth.
+    fn arm_kind(&self, e: &Expr) -> Option<Kind> {
+        let e = bits(e);
+        if zero_or_one(e).is_some() {
+            return None;
+        }
+        if !matches!(unread(e), Expr::Select { .. }) && self.truthy(e) {
+            return Some(Kind::Bool);
+        }
+        Some(self.kind_of(e))
     }
 
     /// Whether `callee` with `argc` arguments is a known .NET bool-returning method (`TryGetValue`, `Contains`, `ContainsKey`, `Remove`, `MoveNext`, `Equals`).
@@ -4219,6 +4367,29 @@ impl<'a> Writer<'a> {
         }
     }
 
+    /// Whether `array` is an array of truths, whose elements C# reads and writes as `bool`.
+    // ⚠ The runtime's `System.Boolean` is a type of the program's like any other: only its name says it is `bool`.
+    fn truths_array(&self, array: &Expr) -> bool {
+        let Kind::Array(of) = self.kind_of(bits(array)) else {
+            return false;
+        };
+        match *of {
+            Kind::Bool => true,
+            Kind::Object(ty) | Kind::Value { ty, .. } => self.type_name(&ty) == "bool",
+            _ => false,
+        }
+    }
+
+    /// The side of `l == r` that is a truth where the other is the constant 0, or the constant 1 beside what [`one_or_zero`] holds; and whether that constant is 1.
+    fn truth_beside_constant<'e>(&self, l: &'e Expr, r: &'e Expr) -> Option<(&'e Expr, bool)> {
+        let beside = |side: &'e Expr, constant: &Expr| {
+            let one = zero_or_one(constant)?;
+            let held = !one || one_or_zero(self.head, side);
+            (held && self.truthy(unread(side))).then_some((unread(side), one))
+        };
+        beside(l, r).or_else(|| beside(r, l))
+    }
+
     /// Whether `load` reads the one byte of a field of `owner` the project proves a `bool`, as the byte it is.
     fn truth_field(&self, owner: TypeKey, load: &Expr) -> bool {
         let Expr::Load {
@@ -4292,6 +4463,17 @@ impl<'a> Writer<'a> {
                                 && cells_of(other, this.head) == Some(*cells);
                             if typed {
                                 return "default".to_owned();
+                            }
+                        }
+                    }
+                    // ⚠ C# chooses between no `int` and a `bool` or a reference: the constant
+                    // beside one is the `false`, `true` or `null` it stands for.
+                    if this.sharp {
+                        if let Some(one) = zero_or_one(chosen) {
+                            match this.arm_kind(other) {
+                                Some(Kind::Bool) => return one.to_string(),
+                                Some(kind) if reference(&kind) && !one => return "null".to_owned(),
+                                _ => {}
                             }
                         }
                     }
@@ -4632,6 +4814,9 @@ impl<'a> Writer<'a> {
         if let Some(written) = self.enum_binary(op, at, l, r) {
             return written;
         }
+        if let Some((l, r)) = self.enum_operands(op, l, r) {
+            return self.binary(op, at, &l, &r);
+        }
         // A test against zero needs no wider reading of a value whose own form holds it narrower.
         let tested = self.sharp && matches!(op, BinOp::Eq | BinOp::Ne) && !at.is_float();
         let l = match tested && is_zero(r) {
@@ -4659,6 +4844,10 @@ impl<'a> Writer<'a> {
         // ⚠ C# compares no `bool` with an `int`: a comparison asked whether it came to one is itself.
         if let (true, Some(compared)) = (tested, compared_with_one(op, at, l, r)) {
             return self.truth(compared, op == BinOp::Ne, false);
+        }
+        // ⚠ Nor a truth with a 0 or 1 on either side: `1 != f` is `!f`, and `0 != f` is `f`.
+        if let (true, Some((side, one))) = (tested, self.truth_beside_constant(l, r)) {
+            return self.truth(side, (op == BinOp::Eq) != one, false);
         }
         let typed = match self.sharp {
             true => self.typed(op, at, l, r),
@@ -4740,17 +4929,32 @@ impl<'a> Writer<'a> {
             };
             Some(format!("{helper}({})", this.expr(printed, 0)))
         };
-        // In true C#, bitwise `&`/`|`/`^` refuses mixed `ulong` and `long` operands (CS0019).
+        // In true C#, bitwise `&`/`|`/`^` refuses mixed `ulong` and `long` operands (CS0019), and
+        // a comparison finds them ambiguous (CS0034).
+        // ⚠ An equality asks for the same bits under either sign, so a constant takes the other
+        // side's; an order asks the sign the comparison is made at, and one of no proved sign stays.
+        let equality = matches!(op, BinOp::Eq | BinOp::Ne);
+        let ordering = matches!(op, BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge);
+        let mixed = matches!(op, BinOp::And | BinOp::Or | BinOp::Xor) || equality || ordering;
         let (cast_l_64, cast_r_64): (Option<&'static str>, Option<&'static str>) =
-            if self.sharp && matches!(op, BinOp::And | BinOp::Or | BinOp::Xor) {
+            if self.sharp && mixed {
                 let (l_in, r_in) = if whole { (bits(l), bits(r)) } else { (l, r) };
+                let constant = |e: &Expr| matches!(e, Expr::Const(_));
                 match (self.printed_64_kind(l_in), self.printed_64_kind(r_in)) {
                     (Some(Kind::U64), Some(Kind::I64)) => match at {
+                        _ if equality && constant(l_in) => (Some("long"), None),
+                        _ if equality && constant(r_in) => (None, Some("ulong")),
                         Kind::I64 => (Some("long"), None),
+                        Kind::U64 => (None, Some("ulong")),
+                        _ if ordering => (None, None),
                         _ => (None, Some("ulong")),
                     },
                     (Some(Kind::I64), Some(Kind::U64)) => match at {
+                        _ if equality && constant(l_in) => (Some("ulong"), None),
+                        _ if equality && constant(r_in) => (None, Some("long")),
                         Kind::U64 => (Some("ulong"), None),
+                        Kind::I64 => (None, Some("long")),
+                        _ if ordering => (None, None),
                         _ => (None, Some("long")),
                     },
                     _ => (None, None),
@@ -5058,7 +5262,8 @@ impl<'a> Writer<'a> {
                 }
                 self.printed_64_kind(l)
             }
-            Expr::Binary { op, l, r, .. } if !op.is_logical() && !op.is_comparison() => {
+            Expr::Binary { op, at, l, r } if !op.is_logical() && !op.is_comparison() => {
+                let bitwise = matches!(op, BinOp::And | BinOp::Or | BinOp::Xor);
                 match (self.printed_64_kind(l), self.printed_64_kind(r)) {
                     (Some(Kind::U64), None | Some(Kind::U64)) | (None, Some(Kind::U64)) => {
                         Some(Kind::U64)
@@ -5066,6 +5271,12 @@ impl<'a> Writer<'a> {
                     (Some(Kind::I64), None | Some(Kind::I64)) | (None, Some(Kind::I64)) => {
                         Some(Kind::I64)
                     }
+                    // `binary` casts one side of a bitwise operator to the other's: `long` where
+                    // the operator is at that sign, else `ulong`.
+                    (Some(_), Some(_)) if bitwise && self.sharp => match at {
+                        Kind::I64 => Some(Kind::I64),
+                        _ => Some(Kind::U64),
+                    },
                     _ => None,
                 }
             }
@@ -5383,6 +5594,15 @@ impl<'a> Writer<'a> {
             base = &**addr;
         }
         let embedded = fields.len() > 1;
+        // ⚠ A field another file declares a pointer shows no pointer in this text, which the
+        // statement's `unsafe` block in an `async` method must hear of.
+        let pointed = !embedded
+            && self
+                .field_named(addr, offset)
+                .is_some_and(|field| field.kind == Kind::Pointer);
+        if pointed {
+            self.points();
+        }
         // The receiver is no pointer to C#: what it holds is written with a dot, the bytes at 0 too.
         let sharp = self.sharp && self.options.on(Pass::Fields);
         // ⚠ Not in a lambda's body written where it is bound: its object is a variable there.
@@ -5806,6 +6026,17 @@ impl<'a> Writer<'a> {
         fits.then_some(("int", value))
     }
 
+    /// Whether `arg` is the one argument of a `System.Convert` member and C# reads it as a `Cell`: a value boxed by `box<T>`, or one of no proved kind.
+    fn converts_cell(&self, callee: &Callee, argc: usize, arg: &Expr) -> bool {
+        let Callee::Builtin { path, .. } = callee else {
+            return false;
+        };
+        let handle = matches!(bits(arg), Expr::Var(var) if self.handles.contains_key(var));
+        let celled = self.boxed(arg).is_some()
+            || (!handle && self.written_kind(bits(arg)) == Some(Kind::Unknown));
+        self.sharp && argc == 1 && path.starts_with("System.Convert.To") && celled
+    }
+
     /// The two values a type's own `==` or `!=` compares, and whether it is `==`.
     // Only for values of several cells: two cells compared whole are written with the same
     // signs, and the operator of a type must not read as that.
@@ -6066,7 +6297,7 @@ impl<'a> Writer<'a> {
                     self.kind_of(array),
                     Kind::Array(of)
                         if *of == ty.kind() || (*of == Kind::Hash && ty == Scalar::U32)
-                );
+                ) || (ty == Scalar::U8 && self.sharp && self.truths_array(array));
                 Some(match own {
                     true => (element, POSTFIX),
                     false => self.read_as(ty, element, POSTFIX),
@@ -6097,6 +6328,7 @@ impl<'a> Writer<'a> {
         } else {
             None
         };
+        let truths = self.sharp && self.truths_array(array);
         let value = match (name.strip_prefix("array_set_")?, cells) {
             ("ref" | "u64" | "slots", [value]) => {
                 let rhs = self.value(value);
@@ -6142,6 +6374,11 @@ impl<'a> Writer<'a> {
                 }
                 _ => self.stored(Scalar::U16, value),
             },
+            // An element of an array of truths is given `true`, `false` or a truth.
+            ("u8", [value]) if truths && zero_or_one(value).is_some() => {
+                (zero_or_one(value) == Some(true)).to_string()
+            }
+            ("u8", [value]) if truths && self.truthy(unread(value)) => self.expr(unread(value), 0),
             ("u8", [value]) => match elem_kind.as_ref() {
                 Some(kind @ (Kind::U8 | Kind::I8 | Kind::Bool)) => {
                     if self.implies() {
@@ -7449,6 +7686,18 @@ pub(super) fn compared_with_one<'e>(
     (asked && is).then_some(compared)
 }
 
+/// Whether `e`, under its integer readings, is 0 or 1 and nothing else by its form or by the `bool` its variable is declared: what true C# writes asked whether it is 1 as itself.
+// ⚠ Shared with `reparse.rs`, which reads `x` for `x == 1` only of such an `x`: any other value is compared as it stands.
+pub(super) fn one_or_zero(head: &Head, e: &Expr) -> bool {
+    match unread(e) {
+        Expr::Var(var) => head
+            .vars
+            .get(var)
+            .is_some_and(|info| info.kind == Kind::Bool),
+        e => yields_truth(e),
+    }
+}
+
 /// Whether `e` yields 0 or 1 and nothing else by its own form: a truth, a negation, a comparison, `&&` or `||`.
 fn yields_truth(e: &Expr) -> bool {
     match e {
@@ -7548,6 +7797,16 @@ pub(super) fn in_element(
     };
     let end = u64::from(offset) + u64::from(bytes);
     bytes > 0 && bytes < total && end <= u64::from(total)
+}
+
+/// Whether a constant 0 or 1 under its integer readings is 1; `None` for anything else.
+fn zero_or_one(e: &Expr) -> Option<bool> {
+    match unread(e) {
+        Expr::Const(c) if c.bits <= 1 && (c.kind.is_integer() || c.kind == Kind::Bool) => {
+            Some(c.bits == 1)
+        }
+        _ => None,
+    }
 }
 
 /// Whether `e` is a constant with no bit set, under any reading of it.

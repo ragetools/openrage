@@ -2644,3 +2644,233 @@ fn a_reference_field_whose_reads_no_layout_has_likely_holds_the_one_argument_or_
     assert_eq!(on, of(APART));
     assert_eq!((added, gone), (Some(Kind::F32), None));
 }
+
+#[test]
+fn an_array_of_a_builtin_type_whose_every_element_stored_is_an_array_of_one_kind_holds_those_arrays(
+) {
+    let array = |name: &str, flags: u32| Expr::NewArray {
+        ty: VmType {
+            name: name.to_owned(),
+            byte_size: 4,
+            id: 9,
+            flags,
+        },
+        len: Box::new(int(3)),
+        wrapper: "NewArray".to_owned(),
+    };
+    let set_ref = |value: Expr| {
+        Stmt::Eval(Expr::Call {
+            callee: Callee::Intrinsic {
+                name: "array_set_ref".to_owned(),
+                ty: None,
+                wrapper: None,
+            },
+            args: vec![load(Scalar::U64, local(0), 8), int(0), value],
+            returns: Some(0),
+        })
+    };
+    let with = |elements: Vec<Expr>| {
+        let mut body = vec![
+            set(Var::Local(0), made()),
+            // `System.Array`, a builtin no program states.
+            store(StoreKind::Ref, local(0), 8, array("type_80000014", 0x22)),
+        ];
+        body.extend(elements.into_iter().map(set_ref));
+        let project = read_twice(classes(), &[function(0x40, body)]);
+        project.field(MADE, 8).map(|field| field.kind.clone())
+    };
+    let floats = Kind::Array(Box::new(Kind::Value {
+        ty: "type_8000000F".to_owned(),
+        cells: 1,
+    }));
+    let arrays = Kind::Array(Box::new(Kind::Object("type_80000014".to_owned())));
+    let floating = || array("type_8000000F", 0x04);
+    assert_eq!(
+        with(vec![floating(), floating(), int(0)]),
+        Some(Kind::Array(Box::new(floats)))
+    );
+    // An element stored that is no such array, or none stored at all.
+    assert_eq!(with(vec![floating(), param(1)]), Some(arrays.clone()));
+    assert_eq!(with(Vec::new()), Some(arrays));
+}
+
+#[test]
+fn a_reference_field_every_store_seen_puts_one_type_in_likely_holds_it() {
+    let with = |reads: &[(Scalar, u32)], cast: Option<TypeKey>| {
+        let mut body = vec![
+            set(Var::Local(0), made()),
+            store(StoreKind::Ref, local(0), 8, object(LOWER)),
+            // A store of what is not proved through a base of no type: no proof types the field.
+            store(StoreKind::Ref, param(0), 8, param(1)),
+        ];
+        for (ty, at) in reads {
+            let read = load(*ty, load(Scalar::U64, local(0), 8), *at);
+            body.push(set(Var::Local(1), read));
+        }
+        if let Some(ty) = cast {
+            let to = Expr::Call {
+                callee: Callee::Intrinsic {
+                    name: format!("cast<{ty}>"),
+                    ty: None,
+                    wrapper: None,
+                },
+                args: vec![load(Scalar::U64, local(0), 8)],
+                returns: Some(1),
+            };
+            body.push(set(Var::Local(2), to));
+        }
+        let mut project = read_thrice(classes(), &[function(0x40, body)]);
+        let kind = |project: &Project| project.field(MADE, 8).map(|f| f.kind.clone());
+        let off = kind(&project);
+        switch_likely(&mut project, true);
+        let on = kind(&project);
+        switch_likely(&mut project, false);
+        (off, on, kind(&project))
+    };
+    let lower = Some(Kind::Object(LOWER.to_string()));
+    let pointer = Some(Kind::Pointer);
+    assert_eq!(
+        with(&[], None),
+        (pointer.clone(), lower.clone(), pointer.clone())
+    );
+    assert_eq!(with(&[], Some(LOWER)).1, lower);
+    // Read past the bytes of `LOWER`, or cast to a type apart from it: the stores seen are not all.
+    assert_eq!(with(&[(Scalar::I32, 0x30)], None).1, pointer);
+    assert_eq!(with(&[], Some(APART)).1, pointer);
+}
+
+#[test]
+#[ignore = "says why the fields OPENRAGE_EXPLAIN_FIELDS names (type_X:offset, hex, comma-separated) are not typed, over the compiled programs of OPENRAGE_GTA6_SCRIPTS read as an export reads them; run by name"]
+fn explains_why_a_field_is_untyped() {
+    use crate::project::index;
+    let Some(dir) = std::env::var_os("OPENRAGE_GTA6_SCRIPTS") else {
+        return;
+    };
+    let asked = std::env::var("OPENRAGE_EXPLAIN_FIELDS").unwrap_or_default();
+    let mut paths: Vec<std::path::PathBuf> = std::fs::read_dir(dir)
+        .expect("the folder reads")
+        .filter_map(|entry| Some(entry.ok()?.path()))
+        .filter(|path| path.is_file())
+        .collect();
+    paths.sort();
+    let bodies: Vec<Vec<u8>> = (paths.iter())
+        .filter_map(|path| std::fs::read(path).ok())
+        .collect();
+    let tables = index::tables(bodies.iter().map(Vec::as_slice));
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let project = crate::par::pooled(threads, || {
+        let parts = index::parts(&paths);
+        let mut project = index::merge(parts.into_iter().filter_map(Result::ok).collect());
+        for _ in 0..index::READINGS {
+            let typed = {
+                let reading = index::for_reading(&project);
+                crate::par::map(bodies.iter().collect(), |body: &Vec<u8>| {
+                    index::typed_part(body, &tables, &reading).ok()
+                })
+            };
+            index::refine(&mut project, typed.into_iter().flatten().collect());
+        }
+        project
+    });
+    let rows = &project.rows;
+    let mut candidates = BTreeSet::new();
+    for (owner, fields) in &project.fields {
+        for field in fields {
+            if field.bytes == 8 && field.kind == Kind::Pointer {
+                candidates.insert((*owner, field.offset));
+            }
+        }
+    }
+    for line in flows::census(&project, &rows.flows, &rows.unread, &candidates) {
+        eprintln!("EXPLAIN: {line}");
+    }
+    let mut called = BTreeMap::new();
+    for (owner, fields) in &project.fields {
+        for field in fields.iter().filter(|field| field.bytes == 8) {
+            if let Some(ty) = object_of(&project, &field.kind) {
+                called.insert((*owner, field.offset), ty);
+            }
+        }
+    }
+    let seen = flows::seen_stores(&project, &rows.flows, &called, &candidates);
+    let likely = likely_fields(&project);
+    let put = seen
+        .iter()
+        .filter(|(place, ty)| likely.get(place).is_some_and(|l| l.ty == **ty))
+        .count();
+    eprintln!(
+        "EXPLAIN: untyped reference fields {}, one type every store seen puts {}, likely so {put}, likely in all {}",
+        candidates.len(),
+        seen.len(),
+        likely.len()
+    );
+    if let Some(out) = std::env::var_os("OPENRAGE_EXPLAIN_OUT") {
+        let lines: Vec<String> = (likely.iter())
+            .map(|((owner, offset), l)| {
+                format!(
+                    "{owner}\t{offset}\t{}\t{}",
+                    l.ty,
+                    seen.contains_key(&(*owner, *offset))
+                )
+            })
+            .collect();
+        std::fs::write(out, lines.join("\n")).expect("the list writes");
+    }
+    for one in asked.split(',').filter(|one| !one.is_empty()) {
+        let Some((ty, offset)) = one.split_once(':') else {
+            continue;
+        };
+        let (Some(ty), Ok(offset)) = (TypeKey::of_name(ty), u32::from_str_radix(offset, 16)) else {
+            continue;
+        };
+        let owner = declarer(
+            &project.types,
+            ty,
+            &FieldFacts {
+                offset,
+                bytes: 8,
+                kind: Kind::Pointer,
+            },
+        )
+        .unwrap_or(ty);
+        let settled =
+            (project.fields.get(&owner).into_iter().flatten()).find(|field| field.offset == offset);
+        eprintln!("EXPLAIN: {one}: declared by {owner}, settled {settled:?}");
+        for (key, fields) in &rows.fields {
+            for row in fields.iter().filter(|row| row.offset == offset) {
+                if declarer(&project.types, *key, row) == Some(owner) {
+                    eprintln!("EXPLAIN:   row through {key}: {row:?}");
+                }
+            }
+        }
+        for (what, map) in [
+            ("made", &rows.made),
+            ("held", &rows.held),
+            ("cast", &rows.cast),
+        ] {
+            for ((key, at), types) in map {
+                let row = FieldFacts {
+                    offset: *at,
+                    bytes: 8,
+                    kind: Kind::Pointer,
+                };
+                if *at == offset && declarer(&project.types, *key, &row) == Some(owner) {
+                    eprintln!("EXPLAIN:   {what} through {key}: {types:?}");
+                }
+            }
+        }
+        eprintln!(
+            "EXPLAIN:   seen stores put {:?}, likely {:?}",
+            seen.get(&(owner, offset)),
+            likely.get(&(owner, offset))
+        );
+        if let Some(ty) = seen.get(&(owner, offset)) {
+            for line in likely::explain_put(&project, (owner, offset), *ty) {
+                eprintln!("EXPLAIN:   {line}");
+            }
+        }
+        for line in flows::explain(&project, &rows.flows, &rows.unread, (owner, offset)) {
+            eprintln!("EXPLAIN: {line}");
+        }
+    }
+}

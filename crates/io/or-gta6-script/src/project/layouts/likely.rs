@@ -1,10 +1,12 @@
 //! Likely field types: a reference field no store, call or way in types, whose every read fits the
-//! layout of one script type alone, likely holds that type.
+//! layout of one script type alone, likely holds that type; one the stores seen put objects of one
+//! type in, likely holds that.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::{
-    agreed, declarer, holds_bytes, note, through_field, waits, Fact, FieldFacts, Project, UNTYPED,
+    agreed, declarer, flows, holds_bytes, note, object_of, through_field, waits, Fact, FieldFacts,
+    Project, UNTYPED,
 };
 use crate::ir::{Kind, TypeKey};
 
@@ -15,21 +17,23 @@ pub struct Likely {
     pub rows: Vec<(TypeKey, FieldFacts)>,
 }
 
-/// The script type each reference field of no proved type likely holds, among the types its home program and the programs it imports define: the least derived type whose layout has a field of the width and kind of every row read through it, where every other that has them derives from it; else the one argument of the field's generic instance, or the one least derived type of all, whose layout has room for every row.
+/// The script type each reference field of no proved type likely holds: the one every store seen puts (`put_in`); else, among the types its home program and the programs it imports define, the least derived type whose layout has a field of the width and kind of every row read through it, where every other that has them derives from it; else the one argument of the field's generic instance, or the one least derived type of all, whose layout has room for every row.
 // ⚠ A likely reading, never a proof: the field may hold an object of a type whose layout agrees
-// with the reads by chance. A field some store puts an object in is left as it settled.
+// with the reads by chance, or a way in no reading types may put another. A field some store puts
+// an object in is never typed by its reads alone.
 pub fn likely_fields(project: &Project) -> BTreeMap<(TypeKey, u32), Likely> {
     let stored = stored(project);
+    let reads = untyped_reads(project);
+    let mut likely = put_in(project, &reads);
     let mut seen_by: BTreeMap<u32, Vec<TypeKey>> = BTreeMap::new();
-    let mut likely = BTreeMap::new();
-    for ((owner, offset), rows) in untyped_reads(project) {
+    for ((owner, offset), rows) in reads {
         let open = project.field(owner, offset).is_some_and(|field| {
             field.offset == offset && field.bytes == 8 && field.kind == Kind::Pointer
         });
         let Some(facts) = project.types.get(&owner).filter(|_| open) else {
             continue;
         };
-        if stored.contains(&(owner, offset)) {
+        if stored.contains(&(owner, offset)) || likely.contains_key(&(owner, offset)) {
             continue;
         }
         let ends = rows
@@ -67,6 +71,60 @@ pub fn likely_fields(project: &Project) -> BTreeMap<(TypeKey, u32), Likely> {
         }
     }
     likely
+}
+
+/// The type each reference field of no proved type likely holds where every store seen puts an object of it, and every read through the field and every cast of what it holds fits that type.
+// ⚠ The proof leaves these fields untyped: some way in through a base of no type may write any of them.
+fn put_in(
+    project: &Project,
+    reads: &BTreeMap<(TypeKey, u32), Vec<FieldFacts>>,
+) -> BTreeMap<(TypeKey, u32), Likely> {
+    let mut called = BTreeMap::new();
+    let mut open = BTreeSet::new();
+    for (owner, fields) in &project.fields {
+        for field in fields.iter().filter(|field| field.bytes == 8) {
+            if field.kind == Kind::Pointer {
+                open.insert((*owner, field.offset));
+            } else if let Some(ty) = object_of(project, &field.kind) {
+                called.insert((*owner, field.offset), ty);
+            }
+        }
+    }
+    let casts = cast(project);
+    let put = flows::seen_stores(project, &project.rows.flows, &called, &open);
+    let mut likely = BTreeMap::new();
+    for (place, ty) in put {
+        let rows = reads.get(&place).map_or(&[][..], Vec::as_slice);
+        let end = rows
+            .iter()
+            .map(|row| u64::from(row.offset) + u64::from(row.bytes))
+            .max();
+        let holding = end.is_none_or(|end| holds_bytes(project, ty, end));
+        let roomy = rows.iter().all(|row| room_for(project, ty, row));
+        let cast = (casts.get(&place).into_iter().flatten())
+            .all(|other| project.is_a(ty, *other) || project.is_a(*other, ty));
+        if holding && roomy && cast && object_type(project, ty) {
+            let rows = lacking(project, ty, rows);
+            likely.insert(place, Likely { ty, rows });
+        }
+    }
+    likely
+}
+
+/// The types a cast of what each reference field holds names, by the type that declares it.
+fn cast(project: &Project) -> BTreeMap<(TypeKey, u32), BTreeSet<TypeKey>> {
+    let mut cast: BTreeMap<(TypeKey, u32), BTreeSet<TypeKey>> = BTreeMap::new();
+    for (&(ty, offset), types) in &project.rows.cast {
+        let row = FieldFacts {
+            offset,
+            bytes: 8,
+            kind: Kind::Pointer,
+        };
+        if let Some(owner) = declarer(&project.types, ty, &row) {
+            cast.entry((owner, offset)).or_default().extend(types);
+        }
+    }
+    cast
 }
 
 /// The rows read through each reference field of no proved type, by the type that declares it and its offset.
@@ -261,4 +319,28 @@ pub fn switch_likely(project: &mut Project, on: bool) -> bool {
         }
     }
     changed
+}
+
+/// Why [`put_in`] takes or leaves the type `ty` for the field at `place`: the reads through it and the casts of it, each with whether it fits.
+#[cfg(test)]
+pub(super) fn explain_put(project: &Project, place: (TypeKey, u32), ty: TypeKey) -> Vec<String> {
+    let reads = untyped_reads(project);
+    let rows = reads.get(&place).map_or(&[][..], Vec::as_slice);
+    let mut out: Vec<String> = rows
+        .iter()
+        .map(|row| {
+            let end = u64::from(row.offset) + u64::from(row.bytes);
+            format!(
+                "read {row:?}: holds {} room {}",
+                holds_bytes(project, ty, end),
+                room_for(project, ty, row)
+            )
+        })
+        .collect();
+    for other in cast(project).get(&place).into_iter().flatten() {
+        let related = project.is_a(ty, *other) || project.is_a(*other, ty);
+        out.push(format!("cast {other}: related {related}"));
+    }
+    out.push(format!("object type {}", object_type(project, ty)));
+    out
 }

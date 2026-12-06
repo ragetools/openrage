@@ -29,7 +29,7 @@ mod runtime_interfaces;
 mod stubs;
 mod unsafety;
 mod written;
-use declarations::{declared_names, field_line, member_access, modified, opened};
+use declarations::{declared_names, field_line, kind_shown, member_access, modified, opened};
 use declared_globals::globals;
 pub(crate) use declared_globals::held;
 use member_sigs::{
@@ -48,7 +48,7 @@ use stubs::{
     lacks_bare_constructor, memberless, unfilled_slot_stubs, CONSTRUCTOR_RANK, INSTANCE,
     INTERFACE_SLOTS, UNFILLED_SLOTS,
 };
-use unsafety::{join_laid, unsafe_where_pointed};
+use unsafety::{join_laid, pointed_types, unsafe_where_pointed};
 use written::written_source;
 
 /// Writes one program: a lifted listing at `Lifted`, else its free functions and then its classes as source.
@@ -101,7 +101,7 @@ fn source(unit: &Unit, cx: &Context<'_>, stats: &Stats) -> String {
         false => body,
     };
     let body = match cx.options.on(Pass::Modifiers) {
-        true => unsafe_where_pointed(&body),
+        true => unsafe_where_pointed(&body, &pointed_types(unit, cx, &declared_names(unit, cx))),
         false => body,
     };
     // The classes call the program's own functions by their names alone.

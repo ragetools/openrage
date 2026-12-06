@@ -218,7 +218,7 @@ pub(super) fn field_line(
             format!("Cells{}", field.bytes / 8)
         }
         Kind::Unknown => format!("Bytes{}", field.bytes),
-        kind => print::kind_text(kind, cx.names, true),
+        kind => kind_shown(kind, cx),
     };
     let fixed = if field.is_static { "static " } else { "" };
     let fixed = format!("{word}{fixed}");
@@ -232,4 +232,24 @@ pub(super) fn field_line(
         ),
         None => writeln!(out, "{fixed}{ty} f_{:X};", field.offset),
     };
+}
+
+/// The C# type a declaration writes of `kind`: an instance of a generic type no list names as that type and its arguments, as the code that uses it names it.
+// ⚠ Spelled by its own hash, such an instance is a type no file declares.
+pub(super) fn kind_shown(kind: &Kind, cx: &Context<'_>) -> String {
+    match kind {
+        Kind::Object(listed) | Kind::Value { ty: listed, .. } => {
+            let instance = TypeKey::of_name(listed).filter(|key| {
+                let generic =
+                    (cx.project.types.get(key)).is_some_and(|facts| facts.generic.is_some());
+                generic && cx.names.listed_type(listed).is_none()
+            });
+            match instance {
+                Some(key) => types::display(cx.project, cx.names, key),
+                None => print::kind_text(kind, cx.names, true),
+            }
+        }
+        Kind::Array(of) => format!("{}[]", kind_shown(of, cx)),
+        _ => print::kind_text(kind, cx.names, true),
+    }
 }
