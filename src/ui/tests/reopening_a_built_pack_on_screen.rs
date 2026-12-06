@@ -187,9 +187,7 @@ fn a_pack_whose_own_name_is_refused_asks_for_the_name_of_the_pack() {
     made_in(&mut shell, &made);
     click_on(&mut shell, "Import as project");
 
-    until(&mut shell, "the refusal", |s| {
-        !s.state.workbench.reopen.is_running()
-    });
+    shell.until("the refusal", |s| !s.state.workbench.reopen.is_running());
     shell.settled();
     assert!(
         shows(&shell, "Pack name"),
