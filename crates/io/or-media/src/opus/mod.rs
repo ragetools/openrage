@@ -88,15 +88,15 @@ fn layout(channels: u8) -> Result<Channels, MediaError> {
     }
 }
 
-/// Told how many of a work's steps are done, of how many; `false` stops the work with an error.
-pub type Watch<'a> = &'a dyn Fn(u64, u64) -> bool;
+/// Told how many of a work's steps are done, of how many; `false` stops the work with [`MediaError::Stopped`].
+pub type KeepGoing<'a> = &'a dyn Fn(u64, u64) -> bool;
 
 pub(crate) fn stopped() -> MediaError {
-    MediaError::Decode("the work was stopped".to_string())
+    MediaError::Stopped
 }
 
 /// A tick per step of a work of `total` steps, each told to `watch`.
-pub(crate) fn ticks<'a>(watch: Watch<'a>, total: u64) -> impl Fn() -> bool + 'a {
+pub(crate) fn ticks<'a>(watch: KeepGoing<'a>, total: u64) -> impl Fn() -> bool + 'a {
     let done = std::cell::Cell::new(0u64);
     move || {
         done.set(done.get() + 1);
@@ -258,7 +258,7 @@ pub fn replaced_watched(
     pcm: &[u8],
     rate: u32,
     channels: u16,
-    watch: Watch<'_>,
+    watch: KeepGoing<'_>,
 ) -> Result<AwcFile, MediaError> {
     replaced_scaled(file, stream, pcm, rate, channels, 1.0, watch)
 }
@@ -271,7 +271,7 @@ pub fn replaced_scaled(
     rate: u32,
     channels: u16,
     scale: f64,
-    watch: Watch<'_>,
+    watch: KeepGoing<'_>,
 ) -> Result<AwcFile, MediaError> {
     let refuse = |why: String| Err(MediaError::Encode(why));
     let Some(s) = file.streams.get(stream) else {
@@ -335,7 +335,7 @@ pub(crate) fn encoded_mono(
     id: u32,
     pcm: &[i16],
     settings: Settings,
-    watch: Watch<'_>,
+    watch: KeepGoing<'_>,
 ) -> Result<(OpusStream, Vec<u16>), MediaError> {
     let Ok(samples) = u32::try_from(pcm.len()) else {
         return Err(MediaError::Encode(
@@ -510,5 +510,24 @@ mod tests {
             ..stream(500, packets)
         };
         assert!(decode(&three).is_err());
+    }
+
+    #[test]
+    fn a_watch_that_says_stop_ends_the_work_as_stopped() {
+        let settings = Settings {
+            bitrate: 32_000,
+            voice: false,
+        };
+        let packets = encode(&tone(2000, 1, 440.0, 4000.0), 1, settings).expect("it encodes");
+        let stream = OpusStream {
+            id: 1,
+            channels: 1,
+            samples: 2000,
+            packets,
+        };
+        assert_eq!(
+            crate::awc::opus_pcm(&[stream], &|_, _| false),
+            Err(MediaError::Stopped)
+        );
     }
 }

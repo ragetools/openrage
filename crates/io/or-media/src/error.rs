@@ -22,4 +22,7 @@ pub enum MediaError {
     /// An encoder, or the route to one, refused what it was given to encode.
     #[error("{0}")]
     Encode(String),
+    /// The caller asked the work to stop before it finished.
+    #[error("the work was stopped")]
+    Stopped,
 }

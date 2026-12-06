@@ -12,7 +12,7 @@ pub use or_io::awc::replace::XmaMarkers;
 use or_io::awc::wav::read_wav_samples;
 use or_io::awc::{AwcChunkKind, AwcFile, AwcKey};
 
-use crate::opus::{self, Watch};
+use crate::opus::{self, KeepGoing};
 use crate::resample::{deinterleave, interleave, mix, resample, resampled_len};
 use crate::{awc, spectra, Codec, MediaError};
 
@@ -151,7 +151,7 @@ pub fn replaced(
     wav: &[u8],
     key: AwcKey,
     length: Length,
-    watch: Watch<'_>,
+    watch: KeepGoing<'_>,
 ) -> Result<Replaced, MediaError> {
     replaced_with_markers(file, stream, wav, key, length, XmaMarkers::Keep, watch)
 }
@@ -164,7 +164,7 @@ pub fn replaced_with_markers(
     key: AwcKey,
     length: Length,
     markers: XmaMarkers,
-    watch: Watch<'_>,
+    watch: KeepGoing<'_>,
 ) -> Result<Replaced, MediaError> {
     let target = target(file, stream)?;
     let (samples, rate, channels) =
@@ -242,7 +242,7 @@ fn fit(
     channels: u16,
     target: &Target,
     length: Length,
-    watch: Watch<'_>,
+    watch: KeepGoing<'_>,
 ) -> Result<(Vec<i16>, Vec<Fitted>), MediaError> {
     let mut fitted = Vec::new();
     let planar = deinterleave(samples, usize::from(channels));

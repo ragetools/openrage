@@ -289,7 +289,7 @@ pub fn opus_groups(file: &AwcFile, stream: usize) -> Result<Vec<OpusStream>, Med
 }
 
 /// `groups` decoded and interleaved, each channel as long as the first; `watch` hears each packet.
-pub fn opus_pcm(groups: &[OpusStream], watch: opus::Watch<'_>) -> Result<Vec<i16>, MediaError> {
+pub fn opus_pcm(groups: &[OpusStream], watch: opus::KeepGoing<'_>) -> Result<Vec<i16>, MediaError> {
     let tick = opus::ticks(watch, groups.iter().map(|g| g.packets.len() as u64).sum());
     // A stereo channel is two of the output; the first group's decode bounds what it states.
     let frames = groups.first().map_or(0, |g| g.samples as usize);
