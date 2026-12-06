@@ -11,7 +11,7 @@
 use std::collections::HashMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use glam::Vec3;
 use or_io::container::rpf::{
@@ -30,6 +30,7 @@ use or_world_gta6::edit::entities::{
 
 use crate::state::document::MetaDocument;
 use crate::state::edit_history::{Change, Swap};
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{body_path, scanned_body, Ended as ScanEnded, Row, View};
 use crate::state::workbench::{Pick, PickKind};
@@ -248,7 +249,7 @@ impl Swap for MapPart {
 
 type Ended = Result<Option<Made>, String>;
 
-struct Job {
+pub(in crate::state::gta6::world) struct Job {
     map: PathBuf,
     /// The revision of each document the job read from, which must hold when it ends.
     revisions: Vec<(PathBuf, u64)>,
@@ -264,12 +265,7 @@ impl Drop for Job {
     }
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::world) struct EntityJobCache(Arc<Mutex<Option<Job>>>);
-
-fn running_job(world: &crate::state::gta6::world::WorldSession) -> MutexGuard<'_, Option<Job>> {
-    world.entity_job.0.lock().unwrap_or_else(|p| p.into_inner())
-}
+pub(in crate::state::gta6::world) type EntityJobCache = Shared<Option<Job>>;
 
 fn has_ended(job: &Job) -> bool {
     job.ended
@@ -281,7 +277,7 @@ fn has_ended(job: &Job) -> bool {
 /// The edit while it reads, as the job list draws it.
 // ponytail: listed as an archetype search, whose Stop stops it, as the world's fill is.
 pub(super) fn job(world: &crate::state::gta6::world::WorldSession) -> Option<RunningJob> {
-    let held = running_job(world);
+    let held = world.entity_job.lock();
     let job = held.as_ref().filter(|job| !has_ended(job))?;
     Some(RunningJob {
         kind: JobKind::ArchetypeSearch,
@@ -296,7 +292,7 @@ pub(super) fn job(world: &crate::state::gta6::world::WorldSession) -> Option<Run
 }
 
 pub(super) fn stop(world: &crate::state::gta6::world::WorldSession) {
-    if let Some(job) = running_job(world).as_ref() {
+    if let Some(job) = world.entity_job.lock().as_ref() {
         job.cancel.set();
     }
 }
@@ -552,14 +548,14 @@ impl AppState {
             .unwrap_or_else(|_| Err("The map entity edit stopped unexpectedly".into()));
             *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
         });
-        *running_job(&self.gta6.world) = Some(job);
+        *self.gta6.world.entity_job.lock() = Some(job);
         Ok(())
     }
 
     /// Say in the job list how the edit that ended went, and make it where it was made.
     pub(super) fn poll_entity_edit(&mut self) {
         let job = {
-            let mut held = running_job(&self.gta6.world);
+            let mut held = self.gta6.world.entity_job.lock();
             if !held.as_ref().is_some_and(has_ended) {
                 return;
             }

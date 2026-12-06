@@ -19,7 +19,7 @@ use crate::state::models::{models_in, ModelListing};
 use crate::state::preview_scene::{
     mesh_sources_in, skeleton_data_from, skeleton_sources_in, SkeletonSource,
 };
-use crate::state::texture_resolution::{report, resolve, ResolutionRule};
+use crate::state::textures::resolution::{report, resolve, ResolutionRule};
 use crate::state::textures::{textures_in, TextureListing};
 use crate::state::{AppState, DocPayload, Document, DocumentId, SelectionKey};
 
@@ -348,11 +348,12 @@ const VIEWER: &[&str] = &[
     "src/state/animation_session.rs",
     "src/state/capabilities.rs",
     "src/state/models.rs",
-    "src/state/particle_textures.rs",
     "src/state/preview_scene.rs",
     "src/state/selection_lookup.rs",
-    "src/state/texture_resolution.rs",
-    "src/state/textures.rs",
+    "src/state/textures/mod.rs",
+    "src/state/textures/particle.rs",
+    "src/state/textures/resolution.rs",
+    "src/state/textures/rows.rs",
     "src/ui/panels/gallery.rs",
     "src/ui/panels/hierarchy/ypt",
     "src/ui/panels/inspector/ypt",
@@ -374,12 +375,12 @@ const NOT_THE_VIEWERS: &[(&str, &str, &str)] = &[
         "the ground under the particle simulation's effect, which builds from a Legacy list only",
     ),
     (
-        "src/state/textures.rs",
+        "src/state/textures/mod.rs",
         "legacy_dictionary",
         "the texture editor's, which has no Enhanced twin: the encoder writes the Legacy layout",
     ),
     (
-        "src/state/textures.rs",
+        "src/state/textures/mod.rs",
         "legacy_dictionary_mut",
         "the texture editor's",
     ),

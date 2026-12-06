@@ -2,9 +2,10 @@
 //! frame never waits on unmasking the keys or reading the names.
 
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use crate::state::gta6::session::Shared;
 use crate::state::rpf::rpf9_scan::rpf9_table;
 use crate::state::rpf::Rpf9Session;
 
@@ -24,27 +25,23 @@ const AGAIN: Duration = Duration::from_secs(2);
 
 #[derive(Clone)]
 pub(in crate::state::rpf) struct KeysHeldCache {
-    answer: Arc<Mutex<(Option<Instant>, Gta6Keys)>>,
+    answer: Shared<(Option<Instant>, Gta6Keys)>,
     asking: Arc<AtomicBool>,
 }
 
 impl Default for KeysHeldCache {
     fn default() -> Self {
         Self {
-            answer: Arc::new(Mutex::new((None, Gta6Keys::Asking))),
+            answer: Shared::new((None, Gta6Keys::Asking)),
             asking: Arc::new(AtomicBool::new(false)),
         }
     }
 }
 
-fn answer(cache: &KeysHeldCache) -> MutexGuard<'_, (Option<Instant>, Gta6Keys)> {
-    cache.answer.lock().unwrap_or_else(|p| p.into_inner())
-}
-
 /// What is known of GTA VI's keys now; a worker asks again once the answer is [`AGAIN`] old.
 pub(crate) fn gta6_keys(rpf9: &Rpf9Session) -> Gta6Keys {
     let cache = &rpf9.keys_held;
-    let mut held = answer(cache);
+    let mut held = cache.answer.lock();
     let stale = held.0.is_none_or(|at| at.elapsed() >= AGAIN);
     if stale && !cache.asking.swap(true, Ordering::Relaxed) {
         held.0 = Some(Instant::now());
@@ -55,16 +52,16 @@ pub(crate) fn gta6_keys(rpf9: &Rpf9Session) -> Gta6Keys {
                 Err(why) => Gta6Keys::Missing(why),
                 Ok(_) => {
                     // The count said before stands while the resolver is built.
-                    let before = match &answer(cache).1 {
+                    let before = match &cache.answer.lock().1 {
                         Gta6Keys::Held { names } => *names,
                         _ => None,
                     };
-                    answer(cache).1 = Gta6Keys::Held { names: before };
+                    cache.answer.lock().1 = Gta6Keys::Held { names: before };
                     let names = Some(rpf9_table::resolver().len());
                     Gta6Keys::Held { names }
                 }
             };
-            answer(cache).1 = now;
+            cache.answer.lock().1 = now;
             cache.asking.store(false, Ordering::Relaxed);
         });
     }

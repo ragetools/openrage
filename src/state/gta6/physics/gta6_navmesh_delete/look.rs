@@ -6,19 +6,20 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::container::rpf::{navigation_cells, Gta6Mount, GtaViKeys};
 use or_io::gta6::headerless::NavMesh;
 
 #[cfg(test)]
 use super::super::PhysicsSession;
+use crate::state::gta6::session::Shared;
 use crate::state::rpf::rpf9_scan::rpf9_table;
 use crate::state::AppState;
 
 /// What the looks through one archive's table found: per cell, whether it may hold a body of it.
 #[derive(Debug, Default)]
-struct Looks {
+pub(super) struct Looks {
     running: bool,
     found: BTreeMap<u32, bool>,
     /// Whether a look was made with no key, so what it found is dropped once a key is held.
@@ -35,16 +36,7 @@ impl Looks {
     }
 }
 
-#[derive(Clone, Default)]
-pub(super) struct LooksCache(Arc<Mutex<BTreeMap<PathBuf, Looks>>>);
-
-impl LooksCache {
-    fn lock(&self) -> MutexGuard<'_, BTreeMap<PathBuf, Looks>> {
-        self.0
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-}
+pub(super) type LooksCache = Shared<BTreeMap<PathBuf, Looks>>;
 
 /// The cells of `near` whose body is not open, but those `found` says the archive holds no body of.
 fn closed_of(near: &[(u32, Option<Arc<NavMesh>>)], found: &BTreeMap<u32, bool>) -> Vec<String> {

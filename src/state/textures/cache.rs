@@ -27,8 +27,8 @@ use std::collections::HashMap;
 use or_io::authoring::fit_within;
 use or_io::codec::texture::{decode_level, ChannelView, RgbaImage, TextureSource};
 
-use super::document::DocumentId;
-use super::textures::Texture;
+use crate::state::document::DocumentId;
+use crate::state::textures::Texture;
 
 pub type TextureKey = (DocumentId, String, ChannelView);
 
@@ -57,8 +57,8 @@ pub struct TextureCache {
     tick: u64,
     bytes: usize,
     budget: usize,
-    /// The tiles decoding off this thread (`texture_tiles`).
-    pub(super) tiles: super::texture_tiles::TileJobs,
+    /// The tiles decoding off this thread (`tiles`).
+    pub(in crate::state) tiles: crate::state::textures::tiles::TileJobs,
 }
 
 impl TextureCache {
@@ -162,7 +162,7 @@ impl TextureCache {
     }
 
     /// Keeps `rgba` under `key` as it is: its channels and its size are the caller's.
-    pub(super) fn keep(
+    pub(in crate::state) fn keep(
         &mut self,
         ctx: &egui::Context,
         key: TextureKey,
@@ -239,7 +239,7 @@ impl TextureCache {
 ///
 /// ⚠ Decoding a stored level is not the same as resampling level 0 to the
 /// same size: the game's own chain is what the artist shipped.
-pub(super) fn fitting_level(texture: &impl TextureSource, limit: u32) -> u32 {
+pub(in crate::state) fn fitting_level(texture: &impl TextureSource, limit: u32) -> u32 {
     let (width, height) = texture.stored_size();
     let format = texture.pixel_format();
     let levels = texture.stored_levels();

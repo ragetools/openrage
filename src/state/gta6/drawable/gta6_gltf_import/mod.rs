@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use or_interchange::{ImportReport, Scene};
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Role, Rpf9Sections};
@@ -17,6 +17,7 @@ use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6::drawable::gta6_edit::EditSections;
+use crate::state::gta6::session::Shared;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The most bytes an import reads of a body again.
@@ -41,20 +42,11 @@ pub(in crate::state) struct Choice {
 /// The imports made to each scanned body, by its document's path, oldest first.
 type ImportsMap = BTreeMap<PathBuf, Vec<Held>>;
 
-#[derive(Clone, Default)]
-pub(super) struct GltfImportsCache(Arc<Mutex<ImportsMap>>);
-
-fn imports(drawable: &super::DrawableSession) -> MutexGuard<'_, ImportsMap> {
-    drawable
-        .gltf_imports
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
+pub(super) type GltfImportsCache = Shared<ImportsMap>;
 
 /// Forget the imports of the body at `path`, which opens anew with none.
 pub(in crate::state) fn forget(drawable: &super::DrawableSession, path: &Path) {
-    imports(drawable).remove(path);
+    drawable.gltf_imports.lock().remove(path);
 }
 
 /// What a worker needs to replace a scanned body's geometry from a glTF, and the mesh it read.
@@ -90,7 +82,7 @@ impl Gta6Import {
             );
             return Some(Err(why.to_string()));
         };
-        let earlier = path.and_then(|p| imports(&state.gta6.drawable).get(p).cloned());
+        let earlier = path.and_then(|p| state.gta6.drawable.gltf_imports.lock().get(p).cloned());
         let earlier = earlier.unwrap_or_default();
         Some(Ok(Self {
             archive: archive.to_path_buf(),
@@ -256,7 +248,7 @@ struct Imports {
 
 impl Swap for Imports {
     fn swap(&mut self, _: &mut DocPayload) -> bool {
-        let mut held = self.cache.0.lock().unwrap_or_else(|p| p.into_inner());
+        let mut held = self.cache.lock();
         let now = held.entry(self.path.clone()).or_default();
         std::mem::swap(now, &mut self.other);
         true
@@ -306,12 +298,20 @@ impl AppState {
         let min = std::mem::replace(&mut held.box_min, box_min);
         let max = std::mem::replace(&mut held.box_max, box_max);
         let cache = self.gta6.drawable.gltf_imports.clone();
-        let mut list = imports(&self.gta6.drawable)
+        let mut list = self
+            .gta6
+            .drawable
+            .gltf_imports
+            .lock()
             .get(&path)
             .cloned()
             .unwrap_or_default();
         list.push((code, scene, choice));
-        let other = imports(&self.gta6.drawable)
+        let other = self
+            .gta6
+            .drawable
+            .gltf_imports
+            .lock()
             .insert(path.clone(), list)
             .unwrap_or_default();
         let mut change = Change::part("gta6 gltf import", before, move |p| {
@@ -342,7 +342,8 @@ pub(in crate::state) fn edited_save(
     gta6: &crate::state::gta6::session::Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
     let save = crate::state::gta6::textures::gta6_embedded_edit::edited_save(document, gta6)?;
-    let held = (document.path.as_deref()).and_then(|p| imports(&gta6.drawable).get(p).cloned());
+    let held =
+        (document.path.as_deref()).and_then(|p| gta6.drawable.gltf_imports.lock().get(p).cloned());
     let Some(held) = held.filter(|h| !h.is_empty()) else {
         return Some(save);
     };

@@ -5,7 +5,7 @@
 //! process-global mutable statics.
 
 use std::ops::Deref;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 #[derive(Default)]
 pub(crate) struct Gta6SessionInner {
@@ -33,5 +33,30 @@ impl Deref for Gta6Session {
 
     fn deref(&self) -> &Self::Target {
         &self.0
+    }
+}
+
+/// A cell of a session: a clone shares it with a worker, and a lock outlives a thread that panicked holding it.
+pub(crate) struct Shared<T>(Arc<Mutex<T>>);
+
+impl<T> Shared<T> {
+    pub(crate) fn new(value: T) -> Self {
+        Self(Arc::new(Mutex::new(value)))
+    }
+
+    pub(crate) fn lock(&self) -> MutexGuard<'_, T> {
+        crate::state::jobs::lock(&self.0)
+    }
+}
+
+impl<T> Clone for Shared<T> {
+    fn clone(&self) -> Self {
+        Self(Arc::clone(&self.0))
+    }
+}
+
+impl<T: Default> Default for Shared<T> {
+    fn default() -> Self {
+        Self(Arc::default())
     }
 }

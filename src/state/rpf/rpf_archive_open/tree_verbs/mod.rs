@@ -10,7 +10,7 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fs::File;
 use std::io::{BufWriter, Cursor, Read, Seek, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use or_io::container::rpf::gta6_container_write::Rpf9NewBody;
 use or_io::container::rpf::{
@@ -26,7 +26,8 @@ use plan_job::{plan_save_with, Tick, Unplanned};
 use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, DocumentId, RpfNodeId};
 use crate::state::extract_job::{plan, ExtractItem, TypeFilter};
-use crate::state::jobs::{lock, JobKind, Outcome, Then};
+use crate::state::gta6::session::Shared;
+use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
 use crate::state::rpf::rpf_session::RpfEditSession;
 use crate::state::rpf::Rpf9Session;
@@ -267,17 +268,17 @@ type PlannedList = Vec<(DocumentId, Result<Plan, Unplanned>)>;
 
 #[derive(Clone, Default)]
 pub(in crate::state::rpf) struct TreeVerbsCache {
-    ended: Arc<Mutex<Vec<Ended>>>,
-    planned: Arc<Mutex<PlannedList>>,
-    asked: Arc<Mutex<Option<Plan>>>,
-    held: Arc<Mutex<Option<Plan>>>,
-    in_place: Arc<Mutex<Vec<in_place::Ended>>>,
-    in_place_asked: Arc<Mutex<Option<DocumentId>>>,
+    ended: Shared<Vec<Ended>>,
+    planned: Shared<PlannedList>,
+    asked: Shared<Option<Plan>>,
+    held: Shared<Option<Plan>>,
+    in_place: Shared<Vec<in_place::Ended>>,
+    in_place_asked: Shared<Option<DocumentId>>,
 }
 
 #[cfg(test)]
 fn push_ended(rpf9: &Rpf9Session, entry: Ended) {
-    lock(&rpf9.tree_verbs.ended).push(entry);
+    rpf9.tree_verbs.ended.lock().push(entry);
 }
 
 /// A clear headerless resource of a GTA VI tree, decoded, in the loose form OpenRage reopens; `None`
@@ -792,7 +793,7 @@ impl AppState {
             }
         };
         // The plan the dialog showed is the one written; a save asked with no dialog plans first.
-        let held = (lock(&self.gta6.rpf9.tree_verbs.held).take())
+        let held = (self.gta6.rpf9.tree_verbs.held.lock().take())
             .filter(|plan| plan.doc_id == doc_id && plan.at == at && plan.source == source);
         let out = out.to_path_buf();
         let rpf9 = self.gta6.rpf9.clone();
@@ -805,7 +806,7 @@ impl AppState {
                     .and_then(|keys| write_tree(&rpf9, &source, &edits, &out, &keys)),
             };
             let said = said.map(|saved| (saved, adopt::reopened(&out, crypto, &listed)));
-            lock(&rpf9.tree_verbs.ended).push((doc_id, at, out, said));
+            rpf9.tree_verbs.ended.lock().push((doc_id, at, out, said));
         });
         Some(true)
     }
@@ -851,7 +852,7 @@ impl AppState {
                     planned,
                 })
             });
-            lock(&rpf9.tree_verbs.planned).push((doc_id, plan));
+            rpf9.tree_verbs.planned.lock().push((doc_id, plan));
         });
         true
     }
@@ -859,7 +860,7 @@ impl AppState {
     /// The short title and the full sentence of the planned save whose question waits, for a tree
     /// this app shows.
     pub(crate) fn planned_save_question(&self) -> Option<(&'static str, String)> {
-        let asked = lock(&self.gta6.rpf9.tree_verbs.asked);
+        let asked = self.gta6.rpf9.tree_verbs.asked.lock();
         let plan = asked.as_ref().filter(|p| self.shows(p))?;
         let file = crate::state::jobs::file_name(&plan.source);
         let title = planned_title(&plan.planned);
@@ -873,7 +874,13 @@ impl AppState {
 
     /// Answer the planned save's question: `go` asks where the copy goes and writes it there.
     pub(crate) fn answer_planned_save(&mut self, go: bool) {
-        let plan = lock(&self.gta6.rpf9.tree_verbs.asked).take_if(|p| self.shows(p));
+        let plan = self
+            .gta6
+            .rpf9
+            .tree_verbs
+            .asked
+            .lock()
+            .take_if(|p| self.shows(p));
         let Some(plan) = plan.filter(|_| go) else {
             return;
         };
@@ -885,7 +892,7 @@ impl AppState {
             return;
         };
         let doc_id = plan.doc_id;
-        *lock(&self.gta6.rpf9.tree_verbs.held) = Some(plan);
+        *self.gta6.rpf9.tree_verbs.held.lock() = Some(plan);
         // Save as… asks what every save asks, the retail gate included, then writes the plan held.
         let previous = self.active_document.replace(doc_id);
         self.save_active_document_as(out);
@@ -895,7 +902,7 @@ impl AppState {
     /// Hold each tree's save planned for its question, which says what the save writes and why.
     fn ask_where_planned_saves_go(&mut self) {
         let arrived: Vec<_> = {
-            let mut planned = lock(&self.gta6.rpf9.tree_verbs.planned);
+            let mut planned = self.gta6.rpf9.tree_verbs.planned.lock();
             let (here, others): (Vec<_>, Vec<_>) = (std::mem::take(&mut *planned).into_iter())
                 .partition(|(doc_id, _)| self.document(*doc_id).is_some());
             *planned = others;
@@ -926,7 +933,7 @@ impl AppState {
                 self.plan_tree_save(doc_id, move || Ok(keys));
                 continue;
             }
-            *lock(&self.gta6.rpf9.tree_verbs.asked) = Some(plan);
+            *self.gta6.rpf9.tree_verbs.asked.lock() = Some(plan);
         }
     }
 
@@ -935,7 +942,7 @@ impl AppState {
         self.ask_where_planned_saves_go();
         self.poll_in_place_saves();
         let done: Vec<_> = {
-            let mut ended = lock(&self.gta6.rpf9.tree_verbs.ended);
+            let mut ended = self.gta6.rpf9.tree_verbs.ended.lock();
             // A save of another app's document is left for that app's poll, as a plan is.
             let (here, others): (Vec<_>, Vec<_>) = (std::mem::take(&mut *ended).into_iter())
                 .partition(|(doc_id, ..)| self.document(*doc_id).is_some());

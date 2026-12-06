@@ -9,16 +9,16 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 
 use or_io::container::rpf::{debug_name_from_virtual, Rpf9Kind};
 
 use super::InstallSession;
+use crate::state::gta6::session::Shared;
 
 /// The learned-names store, keyed by `(archive file, body offset)`.
 #[derive(Clone, Default)]
 pub(crate) struct LearnedNamesState {
-    store: Arc<Mutex<HashMap<(PathBuf, u64), String>>>,
+    store: Shared<HashMap<(PathBuf, u64), String>>,
 }
 
 /// Keep the stated name of a body `virtual_section` is the virtual section of, where that kind
@@ -35,11 +35,7 @@ pub fn learn(
     if stem.is_empty() {
         return None;
     }
-    let mut store = install
-        .learned_names
-        .store
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut store = install.learned_names.store.lock();
     store
         .entry((archive.to_path_buf(), offset))
         .or_insert_with(|| stem.to_owned());
@@ -48,11 +44,7 @@ pub fn learn(
 
 /// The stem learned for the body at `offset` of `archive`, where one was kept; `None` otherwise.
 pub fn lookup(install: &InstallSession, archive: &Path, offset: u64) -> Option<String> {
-    let store = install
-        .learned_names
-        .store
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let store = install.learned_names.store.lock();
     store.get(&(archive.to_path_buf(), offset)).cloned()
 }
 

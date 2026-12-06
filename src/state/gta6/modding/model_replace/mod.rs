@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_interchange::Scene;
 use or_io::container::rpf::{Rpf9Role, Rpf9Sections};
@@ -19,7 +19,7 @@ use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6::drawable::gta6_edit::EditSections;
-use crate::state::gta6::session::Gta6Session;
+use crate::state::gta6::session::{Gta6Session, Shared};
 use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::{AppState, DocPayload, DocumentId};
 
@@ -53,21 +53,13 @@ struct Ended {
 /// Per-session geometry replaces held per body and finished worker results.
 #[derive(Clone, Default)]
 pub(super) struct ModelReplaceCache {
-    held: Arc<Mutex<BTreeMap<PathBuf, Vec<Held>>>>,
-    ended: Arc<Mutex<Vec<Ended>>>,
-}
-
-fn held(modding: &ModdingSession) -> MutexGuard<'_, BTreeMap<PathBuf, Vec<Held>>> {
-    modding
-        .model_replace
-        .held
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
+    held: Shared<BTreeMap<PathBuf, Vec<Held>>>,
+    ended: Shared<Vec<Ended>>,
 }
 
 /// Forget the replaces of the body at `path`, which opens anew with none.
 pub(crate) fn forget(modding: &ModdingSession, path: &Path) {
-    held(modding).remove(path);
+    modding.model_replace.held.lock().remove(path);
 }
 
 fn how(h: &Held) -> or_gta6_interchange::import::geometry::GeometryReplace {
@@ -156,7 +148,7 @@ struct Replaces {
 
 impl Swap for Replaces {
     fn swap(&mut self, _: &mut DocPayload) -> bool {
-        let mut map = held(&self.modding);
+        let mut map = self.modding.model_replace.held.lock();
         let now = map.entry(self.path.clone()).or_default();
         std::mem::swap(now, &mut self.other);
         true
@@ -170,7 +162,8 @@ pub(crate) fn edited_save(
     gta6: &Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
     let save = crate::state::gta6::drawable::gta6_gltf_import::edited_save(document, gta6)?;
-    let list = (document.path.as_deref()).and_then(|p| held(&gta6.modding).get(p).cloned());
+    let list = (document.path.as_deref())
+        .and_then(|p| gta6.modding.model_replace.held.lock().get(p).cloned());
     let Some(list) = list.filter(|l| !l.is_empty()) else {
         return Some(save);
     };
@@ -235,7 +228,12 @@ impl AppState {
         let (archive, offset) = crate::state::rpf::rpf9_scan::scanned_body(&path)
             .map(|(archive, offset)| (archive.to_path_buf(), offset))
             .ok_or_else(no_file)?;
-        let earlier = held(&self.gta6.modding)
+        let earlier = self
+            .gta6
+            .modding
+            .model_replace
+            .held
+            .lock()
             .get(&path)
             .cloned()
             .unwrap_or_default();
@@ -247,7 +245,7 @@ impl AppState {
             level = at.level,
             mesh = name
         ));
-        let ended_slot = Arc::clone(&self.gta6.modding.model_replace.ended);
+        let ended_slot = self.gta6.modding.model_replace.ended.clone();
         std::thread::spawn(move || {
             let read = std::fs::read(&mesh)
                 .map_err(|e| tr!("{mesh} did not read: {e}", e = e, mesh = name))
@@ -271,25 +269,22 @@ impl AppState {
                 }
                 Err(why) => (Err(why), Arc::new(Scene::default())),
             };
-            ended_slot
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .push(Ended {
-                    doc,
-                    path,
-                    mesh,
-                    held: Held { code, at, scene },
-                    made: worked,
-                });
+            ended_slot.lock().push(Ended {
+                doc,
+                path,
+                mesh,
+                held: Held { code, at, scene },
+                made: worked,
+            });
         });
         Ok(())
     }
 
     /// Put each finished geometry replace into its document, or say why it was refused.
     pub(in crate::state) fn poll_gta6_geometry_replaces(&mut self) {
-        let ended_slot = Arc::clone(&self.gta6.modding.model_replace.ended);
+        let ended_slot = self.gta6.modding.model_replace.ended.clone();
         let done: Vec<Ended> = {
-            let mut list = ended_slot.lock().unwrap_or_else(|p| p.into_inner());
+            let mut list = ended_slot.lock();
             let (mine, rest) = std::mem::take(&mut *list)
                 .into_iter()
                 .partition(|e| self.document(e.doc).is_some());
@@ -343,9 +338,18 @@ impl AppState {
         };
         let min = std::mem::replace(&mut drawable.box_min, box_min);
         let max = std::mem::replace(&mut drawable.box_max, box_max);
-        let mut list = held(&modding).get(&path).cloned().unwrap_or_default();
+        let mut list = modding
+            .model_replace
+            .held
+            .lock()
+            .get(&path)
+            .cloned()
+            .unwrap_or_default();
         list.push(new);
-        let other = held(&modding)
+        let other = modding
+            .model_replace
+            .held
+            .lock()
             .insert(path.clone(), list)
             .unwrap_or_default();
         let mut change = Change::part("gta6 geometry replace", before, move |p| {

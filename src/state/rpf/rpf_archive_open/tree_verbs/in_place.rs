@@ -11,7 +11,7 @@ use or_io::container::rpf::{Gta6Mount, GtaViKeys};
 use or_project::install::journal::InstallJournal;
 
 use super::plan_job::{self, Unplanned};
-use super::{adopt, lock, top_rpf9, tree_edits, tree_writer, write_plan, Edit};
+use super::{adopt, top_rpf9, tree_edits, tree_writer, write_plan, Edit};
 use crate::state::document::DocumentId;
 use crate::state::jobs::{file_name, JobKind, Outcome, Then};
 use crate::state::rpf::Rpf9Session;
@@ -132,14 +132,14 @@ impl AppState {
         if self.prefs.skip_gta6_in_place_warning {
             self.save_in_place_with(doc_id, keys);
         } else {
-            *lock(&self.gta6.rpf9.tree_verbs.in_place_asked) = Some(doc_id);
+            *self.gta6.rpf9.tree_verbs.in_place_asked.lock() = Some(doc_id);
         }
         true
     }
 
     /// The name of the archive whose save in place waits on its question.
     pub(crate) fn gta6_in_place_question(&self) -> Option<String> {
-        let asked = *lock(&self.gta6.rpf9.tree_verbs.in_place_asked);
+        let asked = *self.gta6.rpf9.tree_verbs.in_place_asked.lock();
         let (source, _) = self.gta6_in_place_target(asked?)?;
         Some(file_name(&source))
     }
@@ -157,7 +157,7 @@ impl AppState {
         answer: InPlaceAnswer,
         keys: impl FnOnce() -> Result<Arc<GtaViKeys>, String> + Send + 'static,
     ) {
-        let Some(doc_id) = lock(&self.gta6.rpf9.tree_verbs.in_place_asked).take() else {
+        let Some(doc_id) = self.gta6.rpf9.tree_verbs.in_place_asked.lock().take() else {
             return;
         };
         match answer {
@@ -209,7 +209,10 @@ impl AppState {
             let said = (keys().map_err(Unplanned::Refused))
                 .and_then(|keys| write_in_place(&rpf9, &source, &root, &edits, &keys))
                 .map(|()| adopt::reopened(&source, crypto, &listed));
-            lock(&rpf9.tree_verbs.in_place).push((doc_id, at, source, said));
+            rpf9.tree_verbs
+                .in_place
+                .lock()
+                .push((doc_id, at, source, said));
         });
         true
     }
@@ -217,7 +220,7 @@ impl AppState {
     /// Say how each save in place ended, the tree reading the archive as it now is.
     pub(super) fn poll_in_place_saves(&mut self) {
         let done: Vec<Ended> = {
-            let mut ended = lock(&self.gta6.rpf9.tree_verbs.in_place);
+            let mut ended = self.gta6.rpf9.tree_verbs.in_place.lock();
             let (here, others): (Vec<_>, Vec<_>) = (std::mem::take(&mut *ended).into_iter())
                 .partition(|(doc_id, ..)| self.document(*doc_id).is_some());
             *ended = others;
@@ -408,8 +411,8 @@ mod tests {
         let (title, _) = state.planned_save_question().expect("asked");
         assert_eq!(title, "Save a patched copy");
         // The dialog's answer, a new file, holds the plan for the save to write.
-        let plan = lock(&state.gta6.rpf9.tree_verbs.asked).take();
-        *lock(&state.gta6.rpf9.tree_verbs.held) = plan;
+        let plan = state.gta6.rpf9.tree_verbs.asked.lock().take();
+        *state.gta6.rpf9.tree_verbs.held.lock() = plan;
         let out = dir.path().join("copy.rpf");
         assert_eq!(
             state.save_gta6_tree_with(DOC, &out, synthetic_keys),

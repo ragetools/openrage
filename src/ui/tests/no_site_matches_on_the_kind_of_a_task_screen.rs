@@ -47,7 +47,7 @@ const ENGINE: &[(&str, &str)] = &[
 /// The files that name the weapons content to read or write it with the weapons engine and not to decide what a screen shows, with why.
 const WEAPONS_ENGINE: &[(&str, &str)] = &[
     (
-        "state/workbench/weapons.rs",
+        "state/workbench/weapons/mod.rs",
         "reads, scans and plans every weapons content with `or_weapons`, and the Weapons screen's own selection",
     ),
     (
@@ -79,11 +79,11 @@ const PARTICLES_ENGINE: &[(&str, &str)] = &[
 /// The files that name the maps content to read or write it with the maps engine and not to decide what a screen shows, with why.
 const MAPS_ENGINE: &[(&str, &str)] = &[
     (
-        "state/workbench/maps.rs",
+        "state/workbench/maps/mod.rs",
         "reads, scans and plans every maps content with `or_maps`, and the Map screen's own selection",
     ),
     (
-        "state/workbench/maps_edit.rs",
+        "state/workbench/maps/edit.rs",
         "writes the map files and type files of a maps content with `or_maps`, and the Undo of those writes",
     ),
     (

@@ -14,7 +14,8 @@ use crate::render::gta6_drawable::{meshes_at, srgb_key};
 use crate::state::gta6::bodies::gta6_resource::{drawable_lines_stamp, texture_name};
 use crate::state::gta6::particles::gta6_particle_models::{found_count, found_drawable};
 use crate::state::gta6::particles::gta6_particles::sprites::{self, Sprite, SHAPE_SLOT};
-use crate::state::{texture_resolution, AppState, DocumentId};
+use crate::state::textures::resolution;
+use crate::state::{AppState, DocumentId};
 
 /// Each image by the name it is cached under; `None` for a name no texture was found for.
 type Images = HashMap<String, Option<Arc<Image>>>;
@@ -167,8 +168,8 @@ fn model_textures(
 }
 
 /// The texture `name` resolves to among the open packs and documents.
-fn resolved<'a>(state: &'a AppState, name: &str) -> Option<texture_resolution::Resolved<'a>> {
-    texture_resolution::resolve(state, None, None, name)
+fn resolved<'a>(state: &'a AppState, name: &str) -> Option<resolution::Resolved<'a>> {
+    resolution::resolve(state, None, None, name)
 }
 
 /// The first level of the texture `sprite`'s key resolves to, as its slot is drawn.

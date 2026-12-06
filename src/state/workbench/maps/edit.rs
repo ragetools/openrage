@@ -2,7 +2,7 @@
 //! that move along them.
 //!
 //! ⚠ **Thin by design.** Each edit is an operation of `or_maps::operation`, the vocabulary `openrage-cli maps apply` applies a list of,
-//! done to the session the workspace holds its pack open in (`maps_session.rs`): the map file or the type file a source cooks to
+//! done to the session the workspace holds its pack open in (`session.rs`): the map file or the type file a source cooks to
 //! changes in memory, and the source's XML is written when the project is saved. A step of Undo keeps the inverses the session gave,
 //! each of which states the state of its source it applies to, so a step applies only in its order. What an operation went without or
 //! left to another file, its notes, is said as a warning where `maps apply` prints a note.
@@ -18,7 +18,7 @@ use or_maps::Maps;
 use or_project::ModuleKind;
 use or_world::transform::Pose;
 
-use super::maps::{Pick, PickKind, Step, KEPT};
+use super::{Pick, PickKind, Step, KEPT};
 use crate::state::AppState;
 
 /// The reason alone of a record the session could not give, which is what a toast reads.
@@ -666,7 +666,7 @@ impl AppState {
         }
     }
 
-    pub(super) fn push_maps_step(&mut self, step: Step) {
+    pub(in crate::state::workbench) fn push_maps_step(&mut self, step: Step) {
         let work = &mut self.workbench.maps;
         work.undo.push(step);
         if work.undo.len() > KEPT {

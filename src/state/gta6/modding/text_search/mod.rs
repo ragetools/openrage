@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs::File;
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::MutexGuard;
 
 use or_io::container::rpf::{
     write_rpf9_resource, GtaViKeys, NameResolver, Rpf9ArchiveWriter, Rpf9Form, Rpf9Place,
@@ -17,7 +17,8 @@ use or_io::gta6::text::{TextItem, TextQuery};
 use or_io::gta6::text_language::{read_table, tables_of, LanguageTable};
 use or_job::{Cancel, Progress};
 
-use crate::state::jobs::{file_name, lock, JobKind, Outcome, RunningJob, Then};
+use crate::state::gta6::session::Shared;
+use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
 use crate::state::rpf::rpf_archive_open::tree_verbs::{
     as_read_said, patched_said, plan_save, with_kept, write_planned, Found as RowAt, Replaced,
@@ -76,12 +77,12 @@ struct Running {
 /// Per-session text search & text edit save state.
 #[derive(Clone, Default)]
 pub(super) struct TextSearchCache {
-    running: std::sync::Arc<Mutex<Option<Running>>>,
-    found: std::sync::Arc<Mutex<Option<Searched>>>,
+    running: Shared<Option<Running>>,
+    found: Shared<Option<Searched>>,
     /// How each archive of a save of edits ended, said once by the poll.
-    saved: std::sync::Arc<Mutex<Vec<Result<String, String>>>>,
+    saved: Shared<Vec<Result<String, String>>>,
     /// The body a line opened and the key to show in it, until its view is drawn.
-    focus: std::sync::Arc<Mutex<Option<(PathBuf, u32)>>>,
+    focus: Shared<Option<(PathBuf, u32)>>,
 }
 
 /// Why a search or a save is not started while one runs.
@@ -91,17 +92,17 @@ fn busy() -> String {
 
 /// What the last search found, which the view reads and edits.
 pub(crate) fn found(modding: &super::ModdingSession) -> MutexGuard<'_, Option<Searched>> {
-    lock(&modding.text_search.found)
+    modding.text_search.found.lock()
 }
 
 /// Whether a search or a save runs.
 pub(crate) fn running(modding: &super::ModdingSession) -> bool {
-    lock(&modding.text_search.running).is_some()
+    modding.text_search.running.lock().is_some()
 }
 
 /// The key to show in the body opened at `path`, once: the one the line that opened it holds.
 pub(crate) fn take_focus(modding: &super::ModdingSession, path: &Path) -> Option<u32> {
-    let mut focus = lock(&modding.text_search.focus);
+    let mut focus = modding.text_search.focus.lock();
     let key = focus
         .as_ref()
         .filter(|(at, _)| at == path)
@@ -112,7 +113,7 @@ pub(crate) fn take_focus(modding: &super::ModdingSession, path: &Path) -> Option
 
 /// The search or save running, as the job list draws it.
 pub(in crate::state) fn job(modding: &super::ModdingSession) -> Option<RunningJob> {
-    let running = lock(&modding.text_search.running);
+    let running = modding.text_search.running.lock();
     let run = running.as_ref()?;
     let now = run.progress.snapshot();
     Some(RunningJob {
@@ -126,7 +127,7 @@ pub(in crate::state) fn job(modding: &super::ModdingSession) -> Option<RunningJo
 
 /// Ask the search or save running to stop: it ends at the next table.
 pub(in crate::state) fn stop(modding: &super::ModdingSession) {
-    if let Some(run) = lock(&modding.text_search.running).as_ref() {
+    if let Some(run) = modding.text_search.running.lock().as_ref() {
         run.cancel.set();
     }
 }
@@ -390,13 +391,13 @@ impl AppState {
         })?;
         let registered = registered_languages(&self.gta6.audio);
         let cache = self.gta6.modding.text_search.clone();
-        *lock(&cache.found) = Some(Searched {
+        *cache.found.lock() = Some(Searched {
             query: query.trim().to_string(),
             root: root.clone(),
             ..Searched::default()
         });
         let (cancel, progress) = (Cancel::new(), Progress::new());
-        *lock(&cache.running) = Some(Running {
+        *cache.running.lock() = Some(Running {
             doing: tr!(
                 "Searching every GTA VI text table under {folder}",
                 folder = root.display()
@@ -424,7 +425,7 @@ impl AppState {
                 )
             }))
             .unwrap_or_else(|_| Err(tr!("It stopped on an internal error").to_string()));
-            if let Some(held) = lock(&cache.found).as_mut() {
+            if let Some(held) = cache.found.lock().as_mut() {
                 held.stopped = cancel.is_set();
                 match ran {
                     Ok(searched) => {
@@ -437,7 +438,7 @@ impl AppState {
                     Err(why) => held.ended = Some(Err(why)),
                 }
             }
-            *lock(&cache.running) = None;
+            *cache.running.lock() = None;
         });
         Ok(())
     }
@@ -462,7 +463,7 @@ impl AppState {
             move || rpf9_table::keys(&rpf9),
             None,
         );
-        *lock(&self.gta6.modding.text_search.focus) = Some((path.clone(), key));
+        *self.gta6.modding.text_search.focus.lock() = Some((path.clone(), key));
         self.load_file(path);
     }
 
@@ -502,7 +503,7 @@ impl AppState {
         }
         let cache = self.gta6.modding.text_search.clone();
         let (cancel, progress) = (Cancel::new(), Progress::new());
-        *lock(&cache.running) = Some(Running {
+        *cache.running.lock() = Some(Running {
             doing: tr!("Saving the edited GTA VI texts into new copies of their archives")
                 .to_string(),
             cancel,
@@ -534,8 +535,8 @@ impl AppState {
                 }
                 Err(why) => said.push(Err(why)),
             }
-            lock(&cache.saved).extend(said);
-            *lock(&cache.running) = None;
+            cache.saved.lock().extend(said);
+            *cache.running.lock() = None;
         });
         Ok(())
     }
@@ -571,7 +572,7 @@ impl AppState {
             self.jobs.record(JobKind::TextSearch, outcome, said);
         }
         let saved: Vec<Result<String, String>> =
-            std::mem::take(&mut *lock(&self.gta6.modding.text_search.saved));
+            std::mem::take(&mut *self.gta6.modding.text_search.saved.lock());
         for said in saved {
             match said {
                 Ok(said) => self.show_toast(said),
@@ -584,7 +585,7 @@ impl AppState {
 /// The lines of `archive` saved as `edits` wrote them: each takes the text written, and keeps an
 /// edit typed since that differs from it.
 fn saved_edits(cache: &TextSearchCache, archive: &Path, edits: &[Edit]) {
-    let mut found = lock(&cache.found);
+    let mut found = cache.found.lock();
     let Some(searched) = found.as_mut() else {
         return;
     };

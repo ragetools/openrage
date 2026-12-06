@@ -2,18 +2,20 @@
 
 use or_io::codec::texture::GrcTextureFormat;
 
-use super::particle_target::ParticleTarget;
-use super::selection::{DictPart, SelectionKey};
-use super::selection_lookup::{
+use crate::state::particle_target::ParticleTarget;
+use crate::state::selection::{DictPart, SelectionKey};
+use crate::state::selection_lookup::{
     texture_selection_key, ypt_active_model_for_textures, ypt_model_texture_lookup,
     ypt_model_texture_names,
 };
-use super::textures::rows::row;
-use super::textures::{DocumentTexture, Texture, TextureListing, TextureSource, NO_DICTIONARY};
-use super::DocPayload;
+use crate::state::textures::rows::row;
+use crate::state::textures::{
+    DocumentTexture, Texture, TextureListing, TextureSource, NO_DICTIONARY,
+};
+use crate::state::DocPayload;
 
 /// The textures of the model `selection` names where it names one, else the list's own.
-pub(super) fn list<T: ParticleTarget>(
+pub(in crate::state) fn list<T: ParticleTarget>(
     payload: &DocPayload,
     selection: Option<SelectionKey>,
 ) -> TextureListing {
@@ -65,7 +67,7 @@ pub(super) fn list<T: ParticleTarget>(
 }
 
 /// The texture `name` of `source` in a particle list, where the preview decodes it.
-pub(super) fn at<'p, T: ParticleTarget>(
+pub(in crate::state) fn at<'p, T: ParticleTarget>(
     payload: &'p DocPayload,
     source: TextureSource,
     name: &str,

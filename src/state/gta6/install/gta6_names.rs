@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::container::rpf::RPF9_MAGIC;
 use or_io::gta6::names::{
@@ -16,6 +16,7 @@ use or_io::gta6::texture_names::{name_keys_by, parameter_name};
 use or_job::{Cancel, Progress};
 
 use super::InstallSession;
+use crate::state::gta6::session::Shared;
 use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
 use crate::state::jobs::file_name;
 use crate::state::AppState;
@@ -29,30 +30,18 @@ struct Served {
 
 #[derive(Clone, Default)]
 pub(crate) struct NamesState {
-    held: Arc<Mutex<BTreeMap<PathBuf, Arc<Labels>>>>,
-    served: Arc<Mutex<Option<Served>>>,
+    held: Shared<BTreeMap<PathBuf, Arc<Labels>>>,
+    served: Shared<Option<Served>>,
     /// Whether a harvest runs, which the folder's bar says and one harvest at a time needs.
     harvesting: Arc<AtomicBool>,
     /// The textures the harvested archives' models name by key, once asked for.
-    uses: Arc<Mutex<Option<Arc<TextureUses>>>>,
-}
-
-fn held(install: &InstallSession) -> MutexGuard<'_, BTreeMap<PathBuf, Arc<Labels>>> {
-    install.names.held.lock().unwrap_or_else(|p| p.into_inner())
-}
-
-fn served(install: &InstallSession) -> MutexGuard<'_, Option<Served>> {
-    install
-        .names
-        .served
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
+    uses: Shared<Option<Arc<TextureUses>>>,
 }
 
 /// The names kept of the bodies of `archive`, by offset; none where none were kept.
 // Read once an archive until a harvest ends, which forgets them all.
 pub(crate) fn labels(install: &InstallSession, archive: &Path) -> Arc<Labels> {
-    let mut held = held(install);
+    let mut held = install.names.held.lock();
     if let Some(labels) = held.get(archive) {
         return labels.clone();
     }
@@ -67,13 +56,17 @@ pub(crate) fn labels(install: &InstallSession, archive: &Path) -> Arc<Labels> {
 pub(crate) fn add_labels(install: &InstallSession, archive: &Path, more: Labels) {
     let mut all = (*labels(install, archive)).clone();
     all.extend(more);
-    held(install).insert(archive.to_path_buf(), Arc::new(all));
+    install
+        .names
+        .held
+        .lock()
+        .insert(archive.to_path_buf(), Arc::new(all));
 }
 
 /// The vocabulary of every archive harvested: empty until the kept one is read, on a worker the
 /// first ask starts, since it holds every name.
 pub(crate) fn vocabulary(install: &InstallSession) -> Arc<Vocabulary> {
-    let mut slot = served(install);
+    let mut slot = install.names.served.lock();
     let served = slot.get_or_insert_with(Served::default);
     if !std::mem::replace(&mut served.asked, true) {
         let root = crate::state::prefs::config_root();
@@ -111,13 +104,9 @@ fn serve(install: &InstallSession, mut vocabulary: Vocabulary) {
         vocabulary: Arc::new(vocabulary),
         asked: true,
     };
-    *served(install) = Some(now);
+    *install.names.served.lock() = Some(now);
     // The textures the archives' models name are read again when next asked.
-    *uses_slot(install) = None;
-}
-
-fn uses_slot(install: &InstallSession) -> MutexGuard<'_, Option<Arc<TextureUses>>> {
-    install.names.uses.lock().unwrap_or_else(|p| p.into_inner())
+    *install.names.uses.lock() = None;
 }
 
 /// The textures the models of every archive harvested name by key: none until the kept ones are
@@ -125,7 +114,7 @@ fn uses_slot(install: &InstallSession) -> MutexGuard<'_, Option<Arc<TextureUses>
 // ponytail: a read that began before a harvest ended serves what it read after it; the harvest
 // after that, or a restart, serves the files as they are.
 pub(crate) fn texture_uses(install: &InstallSession) -> Arc<TextureUses> {
-    let mut slot = uses_slot(install);
+    let mut slot = install.names.uses.lock();
     if let Some(uses) = &*slot {
         return Arc::clone(uses);
     }
@@ -135,7 +124,7 @@ pub(crate) fn texture_uses(install: &InstallSession) -> Arc<TextureUses> {
         let worker_install = install.clone();
         std::thread::spawn(move || {
             let kept = names::load_texture_uses(&root);
-            *uses_slot(&worker_install) = Some(Arc::new(kept));
+            *worker_install.names.uses.lock() = Some(Arc::new(kept));
         });
     }
     none
@@ -364,7 +353,7 @@ impl AppState {
             // The harvest wrote each archive's labels anew: they are read again when next asked.
             // ⚠ Not where the kept vocabulary is first read: that forgets the names a session
             // added, and a weapon opened after it finds no part.
-            self::held(&install).clear();
+            install.names.held.lock().clear();
             match named {
                 Some((keys, false)) => NamingEnded::Names {
                     names: held,

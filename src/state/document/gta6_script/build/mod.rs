@@ -7,7 +7,6 @@ use std::io::Read as _;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
 
 use or_gta6_script::lift::Progress;
 use or_gta6_script::par;
@@ -17,6 +16,7 @@ use or_gta6_script::{Names, Project};
 use or_io::container::rpf::{Gta6Mount, GtaViKeys, RPF9_MAGIC};
 
 use super::lists::PROJECT_FILE;
+use crate::state::gta6::session::Shared;
 
 /// The nested archives followed below the archive: a ring of them must end.
 const MAX_DEPTH: usize = 8;
@@ -27,7 +27,7 @@ const PART_FILE: &str = ".project.json.part";
 /// Held while a project is written: two builds at once would write one part file.
 #[derive(Clone, Default)]
 pub(in super::super) struct BuildState {
-    writing: Arc<Mutex<()>>,
+    writing: Shared<()>,
 }
 
 /// How far a build has come, as the thread doing it says.
@@ -338,7 +338,7 @@ fn put_file(
     part_name: &str,
     bytes: &[u8],
 ) -> Result<PathBuf, String> {
-    let _writing = state.writing.lock().unwrap_or_else(PoisonError::into_inner);
+    let _writing = state.writing.lock();
     let failed = |at: &Path, e: std::io::Error| format!("{}: {e}", at.display());
     std::fs::create_dir_all(folder).map_err(|e| failed(folder, e))?;
     let (part, file) = (folder.join(part_name), folder.join(name));

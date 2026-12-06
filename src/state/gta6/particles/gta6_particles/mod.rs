@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::container::rpf::{Rpf9Resource, Rpf9Role, Rpf9Signature};
 use or_io::decl::{Bool8, Gen8, Hash32, Owned, Record, Ref};
@@ -18,6 +18,7 @@ use or_io::gta6::headerless::{
 };
 
 use super::ParticlesSession;
+use crate::state::gta6::session::Shared;
 use crate::state::DocPayload;
 
 pub(crate) mod sprites;
@@ -37,18 +38,8 @@ const GTA5_ZCULL_MODES: i32 = 3;
 /// The size of the behaviour that opens most rules' lists, which no keyframed value classes.
 const FIRST_BEHAVIOUR: u64 = 0x10;
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::particles) struct ScannedParticlesCache(
-    Arc<Mutex<BTreeMap<PathBuf, Arc<Vec<String>>>>>,
-);
-
-fn scanned(particles: &ParticlesSession) -> MutexGuard<'_, BTreeMap<PathBuf, Arc<Vec<String>>>> {
-    particles
-        .scanned
-        .0
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(in crate::state::gta6::particles) type ScannedParticlesCache =
+    Shared<BTreeMap<PathBuf, Arc<Vec<String>>>>;
 
 /// A scanned particle effects list as GTA V's, where it reads; its own lines are kept for `path`.
 pub(in crate::state) fn opened(
@@ -65,7 +56,10 @@ pub(in crate::state) fn opened(
     let list = read_particle_effects(virtual_section, Some(physical)).ok()?;
     let mut ypt = as_ypt(&list);
     or_particle_model::list::canonical(&mut ypt);
-    scanned(particles).insert(path.to_path_buf(), Arc::new(lines(&list)));
+    particles
+        .scanned
+        .lock()
+        .insert(path.to_path_buf(), Arc::new(lines(&list)));
     sprites::keep(particles, path, &list);
     spawners::keep(particles, path, &list);
     crate::state::gta6::particles::gta6_particle_models::keep(particles, path, &list);
@@ -74,7 +68,7 @@ pub(in crate::state) fn opened(
 
 /// The lines of the GTA VI list the document at `path` opened from; `None` for any other.
 pub(crate) fn scanned_lines(particles: &ParticlesSession, path: &Path) -> Option<Arc<Vec<String>>> {
-    scanned(particles).get(path).cloned()
+    particles.scanned.lock().get(path).cloned()
 }
 
 /// Whether `doc` is a scanned GTA VI list, saved in place, so no rule is made in it from nothing.

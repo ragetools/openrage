@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::container::rpf::Rpf9Sections;
 use or_io::gta6::headerless::{relinked, with_links, write_links, NavMesh, NavRebuild};
@@ -13,27 +13,18 @@ use crate::state::document::{DocPayload, Document};
 use crate::state::edit_history::Swap;
 use crate::state::extract_job::ExtractItem;
 use crate::state::gta6::drawable::gta6_edit::{self, EditSections};
+use crate::state::gta6::session::Shared;
 use crate::state::{gta6::physics::gta6_navmesh, rpf::rpf9_scan};
 
 /// Per cell an edit was made in, each neighbouring body it renumbered, as it opened.
 type Relinks = BTreeMap<PathBuf, BTreeMap<PathBuf, Arc<NavMesh>>>;
 
-#[derive(Clone, Default)]
-pub(super) struct RelinksCache(Arc<Mutex<Relinks>>);
-
-fn relinks(physics: &PhysicsSession) -> MutexGuard<'_, Relinks> {
-    physics
-        .navmesh_delete
-        .relinks
-        .0
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(super) type RelinksCache = Shared<Relinks>;
 
 /// The cell whose edit holds the body at `path` with its special links renumbered; `None` where
 /// none does.
 pub(in crate::state) fn renumbered_by(physics: &PhysicsSession, path: &Path) -> Option<PathBuf> {
-    let held: Vec<(PathBuf, Arc<NavMesh>)> = (relinks(physics).iter())
+    let held: Vec<(PathBuf, Arc<NavMesh>)> = (physics.navmesh_delete.relinks.lock().iter())
         .filter_map(|(cell, bodies)| Some((cell.clone(), Arc::clone(bodies.get(path)?))))
         .collect();
     if held.is_empty() {
@@ -47,7 +38,7 @@ pub(in crate::state) fn renumbered_by(physics: &PhysicsSession, path: &Path) -> 
 
 /// Put back each body the edits of the cell at `path` renumbered, whose own body opens again.
 pub(in crate::state) fn forget(physics: &PhysicsSession, path: &Path) {
-    let Some(bodies) = relinks(physics).remove(path) else {
+    let Some(bodies) = physics.navmesh_delete.relinks.lock().remove(path) else {
         return;
     };
     for (body, opened) in bodies {
@@ -100,9 +91,14 @@ pub(in crate::state) fn apply(
         let Some(held) = gta6_navmesh::replace(physics, &body, Arc::new(after)) else {
             continue;
         };
-        (relinks(physics).entry(path.to_path_buf()).or_default())
-            .entry(body.clone())
-            .or_insert_with(|| Arc::clone(&held));
+        (physics
+            .navmesh_delete
+            .relinks
+            .lock()
+            .entry(path.to_path_buf())
+            .or_default())
+        .entry(body.clone())
+        .or_insert_with(|| Arc::clone(&held));
         parts.push(Box::new(BodyPart {
             physics: physics.clone(),
             path: body,
@@ -136,9 +132,10 @@ pub(in crate::state) fn beside(physics: &PhysicsSession, document: &Document) ->
     let Some(path) = document.path.as_deref() else {
         return Vec::new();
     };
-    let held: Vec<(PathBuf, Arc<NavMesh>)> = (relinks(physics).get(path).into_iter())
-        .flat_map(|bodies| bodies.iter().map(|(p, m)| (p.clone(), Arc::clone(m))))
-        .collect();
+    let held: Vec<(PathBuf, Arc<NavMesh>)> =
+        (physics.navmesh_delete.relinks.lock().get(path).into_iter())
+            .flat_map(|bodies| bodies.iter().map(|(p, m)| (p.clone(), Arc::clone(m))))
+            .collect();
     let mut items = Vec::new();
     for (body, opened) in held {
         let Some(now) = gta6_navmesh::scanned_cell(physics, &body) else {

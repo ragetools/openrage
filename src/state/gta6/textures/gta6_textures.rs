@@ -10,6 +10,7 @@ use or_io::codec::texture::GrcTextureFormat;
 
 use crate::state::document::DocPayload;
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
+use crate::state::gta6::session::Shared;
 use crate::state::selection::{DictPart, SelectionKey};
 use crate::state::selection_lookup::texture_selection_key;
 use crate::state::textures::{
@@ -117,13 +118,7 @@ pub fn sized_for_gta6(
         .iter()
         .for_each(|t| (&t.name, t.width).hash(&mut hasher));
     let asked = hasher.finish();
-    let mut kept = state
-        .gta6
-        .textures
-        .sized
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut kept = state.gta6.textures.sized.lock();
     if let Some((_, sizes)) = kept.as_ref().filter(|(at, _)| *at == asked) {
         for (t, (width, height, format)) in textures.iter_mut().zip(sizes) {
             (t.width, t.height, t.format) = (*width, *height, *format);
@@ -138,7 +133,7 @@ pub fn sized_for_gta6(
                 .map_or(GrcTextureFormat::None, |f| f.format());
         // Packs first: their directory states the size without reading the texture from disk.
         } else if let Some(found) =
-            crate::state::texture_resolution::resolve(state, None, None, &t.name)
+            crate::state::textures::resolution::resolve(state, None, None, &t.name)
         {
             let texture = found.texture;
             (t.width, t.height) = (texture.width().into(), texture.height().into());
@@ -156,8 +151,7 @@ pub fn sized_for_gta6(
 /// What [`sized_for_gta6`] last found, by what it was asked: each texture's size and format.
 type Sized = Option<(u64, Vec<(u32, u32, GrcTextureFormat)>)>;
 
-#[derive(Clone, Default)]
-pub(super) struct SizedCache(std::sync::Arc<std::sync::Mutex<Sized>>);
+pub(super) type SizedCache = Shared<Sized>;
 
 /// The directory entry an open pack holds for texture `name`, a GTA VI drawable's key by the name it is known by.
 pub fn open_pack_entry(state: &crate::state::AppState, name: &str) -> Option<or_io::gta6::Entry> {
@@ -214,7 +208,7 @@ pub fn resolved_for_gta6(
     if !matches!(state.document(doc)?.payload, DocPayload::Gta6Drawable(_)) {
         return None;
     }
-    let resolved = crate::state::texture_resolution::resolve(state, None, selection, name)?;
+    let resolved = crate::state::textures::resolution::resolve(state, None, selection, name)?;
     Some(resolved.texture.into_owned())
 }
 
@@ -247,7 +241,7 @@ impl crate::state::AppState {
             document: doc,
             entry: None,
         };
-        let found = crate::state::texture_resolution::probe(self, Some(from), None, name).found;
+        let found = crate::state::textures::resolution::probe(self, Some(from), None, name).found;
         (found.map(|origin| origin.document)).ok_or(crate::i18n::tr(UNRESOLVED))
     }
 

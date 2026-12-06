@@ -165,7 +165,7 @@ impl ClipRegionsController {
                                 shared[0]
                                     .as_deref()
                                     .map(|bytes| {
-                                        super::sky_textures::decode(bytes, Arc::clone(&sky_crypto))
+                                        super::textures::sky::decode(bytes, Arc::clone(&sky_crypto))
                                     })
                                     .unwrap_or_default(),
                             ),
@@ -173,7 +173,7 @@ impl ClipRegionsController {
                                 shared[1]
                                     .as_deref()
                                     .map(|bytes| {
-                                        super::sky_textures::decode_water(
+                                        super::textures::sky::decode_water(
                                             bytes,
                                             Arc::clone(&sky_crypto),
                                         )

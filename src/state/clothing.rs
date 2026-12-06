@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use super::document::{DocPayload, DocumentId, RpfNodeId};
-use super::texture_resolution::stem;
+use super::textures::resolution::stem;
 use super::{AppState, DocumentKind, RpfEntryBinding};
 
 /// One dictionary that dresses a garment.

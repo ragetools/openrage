@@ -110,9 +110,21 @@ fn a_child_finds_its_parent_in_a_map_body_open_and_a_line_joins_them() {
         vec![vec![[5.0; 3], [6.0, 7.0, 8.0]]],
     );
     let world = crate::state::gta6::world::WorldSession::default();
-    opened(&world).insert(parent_at.clone(), Ok(Arc::new(MapBody::Data(parent))));
-    links(&world).insert(child_at.clone(), Ok(Arc::new(child_links)));
-    links(&world).insert(parent_at.clone(), Ok(Arc::new(parent_links)));
+    world
+        .map
+        .opened
+        .lock()
+        .insert(parent_at.clone(), Ok(Arc::new(MapBody::Data(parent))));
+    world
+        .links
+        .links
+        .lock()
+        .insert(child_at.clone(), Ok(Arc::new(child_links)));
+    world
+        .links
+        .links
+        .lock()
+        .insert(parent_at.clone(), Ok(Arc::new(parent_links)));
 
     let shown = shown(&world, &child_at, &child);
     let found: Vec<_> = (shown.parents.iter())

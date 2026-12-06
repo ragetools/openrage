@@ -16,6 +16,7 @@ use or_io::container::rpf::{
 use or_io::gta6::hash::name_hash64;
 use or_io::meta::{MetaInstance, Value};
 
+use crate::state::gta6::session::Shared;
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
 use crate::state::rpf::rpf9_kept::word;
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
@@ -401,19 +402,14 @@ pub(in crate::state) fn tile_keys(
 type Slot = Arc<Mutex<Option<Arc<Index>>>>;
 type LayerIndexMap = BTreeMap<PathBuf, Slot>;
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::drawable) struct LayerIndexCache(Arc<Mutex<LayerIndexMap>>);
+pub(in crate::state::gta6::drawable) type LayerIndexCache = Shared<LayerIndexMap>;
 
 /// The index of the install or folder at `root` where one is read.
 fn held(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     root: &Path,
 ) -> Option<Arc<Index>> {
-    let built = drawable
-        .layer_index
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let built = drawable.layer_index.lock();
     let slot = Arc::clone(built.get(root)?);
     let index = slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
     index
@@ -427,11 +423,7 @@ pub(crate) fn under(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     root: &Path,
 ) -> Option<Arc<Index>> {
-    let mut built = drawable
-        .layer_index
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut built = drawable.layer_index.lock();
     if let Some(slot) = built.get(root) {
         return slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
     }

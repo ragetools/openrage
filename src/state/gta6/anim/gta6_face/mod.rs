@@ -3,7 +3,6 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
 
 use or_io::container::rpf::{Rpf9Role, Rpf9Signature};
 use or_io::gta6::anim::{
@@ -15,7 +14,7 @@ use or_io::gta6::headerless::{
 };
 
 use super::AnimSession;
-use crate::state::jobs::lock;
+use crate::state::gta6::session::Shared;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// The first bone of every face skeleton.
@@ -28,8 +27,8 @@ type FaceSkeletons = BTreeMap<PathBuf, Vec<(u32, Skeleton)>>;
 /// Per-session face skeletons and expression sets learned from scanned bodies.
 #[derive(Clone, Default)]
 pub(super) struct FaceCache {
-    faces: Arc<Mutex<FaceSkeletons>>,
-    expressions: Arc<Mutex<BTreeMap<PathBuf, Expressions>>>,
+    faces: Shared<FaceSkeletons>,
+    expressions: Shared<BTreeMap<PathBuf, Expressions>>,
 }
 
 /// What a headerless body opened from a scan adds to what the Animation workspace plays with.
@@ -52,7 +51,10 @@ pub(in crate::state) fn learn(
     if signature.to_string() == EXPRESSIONS_SIGNATURE {
         let learned = match read_expressions(virtual_section) {
             Ok(set) => {
-                lock(&anim.face.expressions).insert(path.to_path_buf(), set.clone());
+                anim.face
+                    .expressions
+                    .lock()
+                    .insert(path.to_path_buf(), set.clone());
                 Learned::Expressions(Box::new(set))
             }
             Err(e) => {
@@ -74,7 +76,7 @@ pub(in crate::state) fn learn(
         _ => None,
     };
     if !faces.is_empty() {
-        lock(&anim.face.faces).insert(path.to_path_buf(), faces);
+        anim.face.faces.lock().insert(path.to_path_buf(), faces);
     }
     lone
 }
@@ -215,12 +217,12 @@ pub(crate) fn track_detail(set: &Expressions, group: ExpressionGroup, track: usi
 
 /// The expression set opened at `path`, if one did.
 pub(crate) fn expression_set(anim: &AnimSession, path: &Path) -> Option<Expressions> {
-    lock(&anim.face.expressions).get(path).cloned()
+    anim.face.expressions.lock().get(path).cloned()
 }
 
 /// Whether an expression set opened at `path`.
 pub(crate) fn is_expression_set(anim: &AnimSession, path: &Path) -> bool {
-    lock(&anim.face.expressions).contains_key(path)
+    anim.face.expressions.lock().contains_key(path)
 }
 
 /// The face skeleton the head named `head` is posed by, else the entry names looked for.
@@ -266,7 +268,7 @@ pub(crate) fn palette_bones(drawable: &Drawable) -> Vec<u32> {
 
 /// The face skeleton of an open dictionary's entry of code `code`, read whole.
 fn open_face(state: &AppState, code: u32) -> Option<Skeleton> {
-    let faces = lock(&state.gta6.anim.face.faces);
+    let faces = state.gta6.anim.face.faces.lock();
     state.documents.iter().find_map(|d| {
         let DocPayload::Gta6Drawable(resource) = &d.payload else {
             return None;

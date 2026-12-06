@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use glam::{Mat3, Mat4, Vec3};
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9ZlibRun};
@@ -20,7 +20,8 @@ use or_io::gta6::map::{Archetype, ArchetypeClass, InstanceList, MapBody, MapData
 use or_job::{Cancel, Progress};
 use or_renderer::LineVertex;
 
-use super::{opened, ScannedMap, Source, BODY_LIMIT};
+use super::{ScannedMap, Source, BODY_LIMIT};
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::workbench::dressed::scene::{DressedScene, Geometry, ScenePart};
 use crate::state::workbench::PickKind;
@@ -40,9 +41,13 @@ type KeysBy = BTreeMap<PathBuf, HashMap<u32, Vec<u64>>>;
 
 #[derive(Clone)]
 pub(in crate::state::gta6::world) struct LinksCache {
-    links: Arc<Mutex<LinksBy>>,
-    interiors: Arc<Mutex<InteriorsBy>>,
-    keys: Arc<Mutex<KeysBy>>,
+    /// What each scanned map body opened links to, or why that was refused, by its path.
+    links: Shared<LinksBy>,
+    /// The interiors read, by the body open or the archive searched that holds them and their name word.
+    interiors: Shared<InteriorsBy>,
+    /// Each drawable dictionary body of an archive whose index is whole, by the key of each of its
+    /// drawables: every body that holds the key.
+    keys: Shared<KeysBy>,
     /// Names each scene of models read, so the viewport builds its draws again for a new one alone.
     reads: Arc<AtomicU64>,
 }
@@ -50,32 +55,12 @@ pub(in crate::state::gta6::world) struct LinksCache {
 impl Default for LinksCache {
     fn default() -> Self {
         Self {
-            links: Arc::default(),
-            interiors: Arc::default(),
-            keys: Arc::default(),
+            links: Shared::default(),
+            interiors: Shared::default(),
+            keys: Shared::default(),
             reads: Arc::new(AtomicU64::new(1)),
         }
     }
-}
-
-/// What each scanned map body opened links to, or why that was refused, by its path.
-fn links(world: &crate::state::gta6::world::WorldSession) -> MutexGuard<'_, LinksBy> {
-    world.links.links.lock().unwrap_or_else(|p| p.into_inner())
-}
-
-/// The interiors read, by the body open or the archive searched that holds them and their name word.
-fn interiors(world: &crate::state::gta6::world::WorldSession) -> MutexGuard<'_, InteriorsBy> {
-    world
-        .links
-        .interiors
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
-
-/// Each drawable dictionary body of an archive whose index is whole, by the key of each of its
-/// drawables: every body that holds the key.
-fn dictionary_keys(world: &crate::state::gta6::world::WorldSession) -> MutexGuard<'_, KeysBy> {
-    world.links.keys.lock().unwrap_or_else(|p| p.into_inner())
 }
 
 /// Keep what the map body at `path`, which the map reader read, links to.
@@ -91,7 +76,7 @@ pub(super) fn keep(
     if let Ok(Links::Types(found)) = &read {
         keep_interiors(world, path, found);
     }
-    links(world).insert(
+    world.links.links.lock().insert(
         path.to_path_buf(),
         read.map(Arc::new).map_err(|e| e.to_string()),
     );
@@ -105,7 +90,7 @@ pub(crate) fn interior_in(
     held_by: &[&Path],
     word: u64,
 ) -> Option<Arc<Interior>> {
-    let kept = interiors(world);
+    let kept = world.links.interiors.lock();
     (held_by.iter()).find_map(|p| kept.get(&(p.to_path_buf(), word)).cloned())
 }
 
@@ -115,7 +100,7 @@ pub(crate) fn keep_interiors(
     held_by: &Path,
     found: &[Interior],
 ) {
-    let mut kept = interiors(world);
+    let mut kept = world.links.interiors.lock();
     for interior in found {
         kept.insert(
             (held_by.to_path_buf(), interior.name_word),
@@ -147,7 +132,7 @@ pub(crate) fn interior_of(
     }
     let held_by = match source {
         Source::Open(path) => {
-            if let Some(Err(why)) = links(&gta6.world).get(path) {
+            if let Some(Err(why)) = gta6.world.links.links.lock().get(path) {
                 return Some(Err(why.clone()));
             }
             path.clone()
@@ -156,7 +141,10 @@ pub(crate) fn interior_of(
             .0
             .to_path_buf(),
     };
-    interiors(&gta6.world)
+    gta6.world
+        .links
+        .interiors
+        .lock()
         .get(&(held_by, a.name_word))
         .cloned()
         .map(Ok)
@@ -209,7 +197,7 @@ pub(super) fn shown(
     path: &Path,
     m: &MapData,
 ) -> Shown {
-    let read = links(world).get(path).cloned();
+    let read = world.links.links.lock().get(path).cloned();
     let links_of = match read {
         None => return Shown::default(),
         Some(Err(why)) => {
@@ -223,14 +211,14 @@ pub(super) fn shown(
     let Links::Data(l) = &*links_of else {
         return Shown::default();
     };
-    let maps: HashMap<u32, (PathBuf, Arc<MapBody>)> = (opened(world).iter())
+    let maps: HashMap<u32, (PathBuf, Arc<MapBody>)> = (world.map.opened.lock().iter())
         .filter_map(|(p, b)| match b.as_ref().ok().map(|b| (&**b, b)) {
             Some((MapBody::Data(d), b)) => Some((d.name, (p.clone(), Arc::clone(b)))),
             _ => None,
         })
         .collect();
     let parent_links: HashMap<PathBuf, Arc<Links>> = {
-        let kept = links(world);
+        let kept = world.links.links.lock();
         (maps.values())
             .filter_map(|(p, _)| Some((p.clone(), Arc::clone(kept.get(p)?.as_ref().ok()?))))
             .collect()
@@ -299,7 +287,7 @@ pub(super) fn index_dictionaries(
     (cancel, progress): (&Cancel, &Progress),
     (done, total): (&mut u64, u64),
 ) {
-    if dictionary_keys(world).contains_key(archive) {
+    if world.links.keys.lock().contains_key(archive) {
         return;
     }
     let mut keys: HashMap<u32, Vec<u64>> = HashMap::new();
@@ -313,7 +301,7 @@ pub(super) fn index_dictionaries(
             keys.entry(code).or_default().push(*offset);
         }
     }
-    dictionary_keys(world).insert(archive.to_path_buf(), keys);
+    world.links.keys.lock().insert(archive.to_path_buf(), keys);
     world.map.known.fetch_add(1, Ordering::Relaxed);
 }
 
@@ -367,7 +355,7 @@ pub(super) fn dictionary_models(
     let Some(archive) = archive else {
         return;
     };
-    let index = dictionary_keys(world);
+    let index = world.links.keys.lock();
     let Some(keys) = index.get(archive) else {
         return;
     };

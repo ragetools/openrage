@@ -13,6 +13,8 @@ use or_io::gta6::headerless::{read_dictionary, Entry};
 use or_io::gta6::ttpf::Texture;
 use or_renderer::game_shaders::meshlets::Volume;
 
+use crate::state::gta6::session::Shared;
+
 /// The install's texture archive, whose dictionaries the game holds whatever is drawn.
 const ARCHIVE: &str = "textures.rpf";
 /// The bytes of a dictionary body kept to read its entries' names: more than any virtual section holds.
@@ -26,8 +28,7 @@ pub(crate) type Slices = Arc<Volume>;
 type Slot = Arc<Mutex<Option<Option<Slices>>>>;
 type GlobalTexturesMap = BTreeMap<(PathBuf, u32), Slot>;
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::drawable) struct GlobalTexturesCache(Arc<Mutex<GlobalTexturesMap>>);
+pub(in crate::state::gta6::drawable) type GlobalTexturesCache = Shared<GlobalTexturesMap>;
 
 /// The texture whose name hashes to `name` in the archive under `root`: `Err` while a worker reads
 /// it, which the first ask starts; `None` where no dictionary of the archive holds it.
@@ -36,11 +37,7 @@ pub(crate) fn under(
     root: &Path,
     name: u32,
 ) -> Result<Option<Slices>, ()> {
-    let mut read = drawable
-        .global_textures
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut read = drawable.global_textures.lock();
     let key = (root.to_path_buf(), name);
     if let Some(slot) = read.get(&key) {
         return slot

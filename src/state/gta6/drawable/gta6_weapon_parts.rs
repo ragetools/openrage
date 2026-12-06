@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use glam::Mat4;
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Role, Rpf9ZlibRun};
@@ -12,6 +12,8 @@ use or_io::gta6::headerless::{self, Resource, Skeleton};
 use or_io::gta6::names::Labels;
 use or_io::gta6::texture_names::stem;
 use or_renderer::gta6::overrides::Part;
+
+use crate::state::gta6::session::Shared;
 
 /// The most of a part that is read: no model of a weapon nears it.
 const BODY_LIMIT: u64 = 256 << 20;
@@ -33,20 +35,11 @@ pub(crate) fn state_parts(table: std::collections::HashMap<String, Vec<String>>)
 
 type PartsMap = BTreeMap<PathBuf, Arc<Vec<Part>>>;
 
-#[derive(Clone, Default)]
-pub(super) struct WeaponPartsCache(Arc<Mutex<PartsMap>>);
-
-fn held(drawable: &super::DrawableSession) -> MutexGuard<'_, PartsMap> {
-    drawable
-        .weapon_parts
-        .0
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(super) type WeaponPartsCache = Shared<PartsMap>;
 
 /// The parts kept for the weapon the scanned body at `path` is; `None` for any other body.
 pub(crate) fn of(drawable: &super::DrawableSession, path: &Path) -> Option<Arc<Vec<Part>>> {
-    held(drawable).get(path).cloned()
+    drawable.weapon_parts.lock().get(path).cloned()
 }
 
 /// Read and keep the parts of `read`, the body at `path` of `archive`, where its skeleton offers a
@@ -77,8 +70,12 @@ pub(in crate::state) fn keep(
         })
         .unwrap_or_default();
     match parts.is_empty() {
-        true => held(&gta6.drawable).remove(path),
-        false => held(&gta6.drawable).insert(path.to_path_buf(), Arc::new(parts)),
+        true => gta6.drawable.weapon_parts.lock().remove(path),
+        false => gta6
+            .drawable
+            .weapon_parts
+            .lock()
+            .insert(path.to_path_buf(), Arc::new(parts)),
     };
 }
 

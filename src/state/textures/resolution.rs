@@ -27,12 +27,12 @@ use std::path::Path;
 
 use or_io::gta5::data::asset_name::AssetName;
 
-use super::document::{DocPayload, Document, DocumentId};
-use super::preview_scene::MeshSource;
-use super::source_textures::texture_embedded_in;
-use super::textures;
-use super::{AppState, DocumentKind};
+use crate::state::document::{DocPayload, Document, DocumentId};
+use crate::state::preview_scene::MeshSource;
+use crate::state::textures;
+use crate::state::textures::source::texture_embedded_in;
 use crate::state::Workspace;
+use crate::state::{AppState, DocumentKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ResolutionRule {
@@ -213,7 +213,7 @@ fn subject(state: &AppState, from: Option<MeshSource>) -> Option<&Document> {
 fn embedded<'a>(
     state: &'a AppState,
     from: Option<MeshSource>,
-    selection: Option<super::SelectionKey>,
+    selection: Option<crate::state::SelectionKey>,
     name: &str,
 ) -> Option<(&'a Document, textures::Texture<'a>)> {
     let doc = subject(state, from)?;
@@ -252,7 +252,7 @@ fn clothing<'a>(
 pub fn resolve<'a>(
     state: &'a AppState,
     from: Option<MeshSource>,
-    selection: Option<super::SelectionKey>,
+    selection: Option<crate::state::SelectionKey>,
     name: &str,
 ) -> Option<Resolved<'a>> {
     if let Some((doc, texture)) = clothing(state, from) {
@@ -309,7 +309,7 @@ pub fn resolve<'a>(
 pub fn probe(
     state: &AppState,
     from: Option<MeshSource>,
-    selection: Option<super::SelectionKey>,
+    selection: Option<crate::state::SelectionKey>,
     name: &str,
 ) -> TextureOutcome {
     if let Some((doc, _)) = clothing(state, from) {
@@ -356,7 +356,7 @@ pub fn probe(
 /// What `wanted` names, each with the mesh source that asks for it, resolve to.
 pub fn report(
     state: &AppState,
-    selection: Option<super::SelectionKey>,
+    selection: Option<crate::state::SelectionKey>,
     wanted: impl IntoIterator<Item = (Option<MeshSource>, String)>,
     epoch: u64,
 ) -> TextureResolutionReport {
@@ -471,14 +471,15 @@ fn rank_candidates(state: &AppState, from: Option<MeshSource>, name: &str) -> Ve
 }
 
 fn holds(
-    ttpf: &super::ttpf_document::TtpfSession,
+    ttpf: &crate::state::ttpf_document::TtpfSession,
     asker: Option<&Document>,
     doc: &Document,
     name: &str,
 ) -> bool {
     // ⚠ A scanned GTA VI dictionary reads as a Legacy one, and serves only a GTA VI asker.
-    let gta6 = super::ttpf_document::is_gta_vi;
-    if gta6(Some(doc)) && (!gta6(asker) || super::ttpf_document::refused(ttpf, doc, name).is_some())
+    let gta6 = crate::state::ttpf_document::is_gta_vi;
+    if gta6(Some(doc))
+        && (!gta6(asker) || crate::state::ttpf_document::refused(ttpf, doc, name).is_some())
     {
         return false;
     }
@@ -487,7 +488,7 @@ fn holds(
         DocPayload::Resource(or_io::Asset::TextureDictGen9(dict)) => {
             textures::find_in_dictionary_g9(Some(dict), name).is_some_and(textures::decodes_g9)
         }
-        payload => super::ttpf_document::holds(asker, payload, name),
+        payload => crate::state::ttpf_document::holds(asker, payload, name),
     }
 }
 
@@ -501,7 +502,7 @@ fn fetch<'a>(payload: &'a DocPayload, name: &str) -> Option<textures::Texture<'a
                 .filter(|t| textures::decodes_g9(t))
                 .map(|t| textures::Texture::Enhanced(Cow::Borrowed(t)))
         }
-        _ => super::ttpf_document::fetch(payload, name),
+        _ => crate::state::ttpf_document::fetch(payload, name),
     }
 }
 
@@ -514,7 +515,7 @@ fn document_label(doc: &Document) -> String {
         .unwrap_or_else(|| doc.name.clone())
 }
 
-pub(super) fn stem(doc: &Document) -> Option<String> {
+pub(in crate::state) fn stem(doc: &Document) -> Option<String> {
     doc.path
         .as_ref()
         .and_then(|p| p.file_stem())
@@ -561,7 +562,7 @@ pub(crate) fn wanted_dictionaries(stem: &str) -> Vec<String> {
 }
 
 /// The active document's stem, when a texture report about it names a missing texture.
-pub(super) fn stem_missing_textures(state: &AppState) -> Option<(DocumentId, String)> {
+pub(in crate::state) fn stem_missing_textures(state: &AppState) -> Option<(DocumentId, String)> {
     if state.textures.report.missing().is_empty() {
         return None;
     }
@@ -646,7 +647,7 @@ impl AppState {
     pub fn attach_texture_dictionary(&mut self, doc: DocumentId) -> Result<(), String> {
         if !self
             .document(doc)
-            .is_some_and(|d| d.payload.kind() == super::DocumentKind::Ytd)
+            .is_some_and(|d| d.payload.kind() == crate::state::DocumentKind::Ytd)
         {
             return Err("Only a texture dictionary can be attached".to_string());
         }
@@ -670,17 +671,17 @@ impl AppState {
         }
 
         let bytes = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let Some(kind) = super::DocumentKind::from_path(path) else {
+        let Some(kind) = crate::state::DocumentKind::from_path(path) else {
             return Err(format!("{}: no loader for this file type", path.display()));
         };
         let provider = self.keys.provider();
-        let payload = super::document::io::parse_payload(path, kind, &bytes, provider)
+        let payload = crate::state::document::io::parse_payload(path, kind, &bytes, provider)
             .map_err(|e| format!("{}: {e}", path.display()))?;
-        if payload.kind() != super::DocumentKind::Ytd {
+        if payload.kind() != crate::state::DocumentKind::Ytd {
             return Err(format!("{} is not a texture dictionary", path.display()));
         }
 
-        let resource = super::document::io::resource_image_for(kind, &bytes);
+        let resource = crate::state::document::io::resource_image_for(kind, &bytes);
         let id = self.alloc_doc_id();
         self.documents
             .push(Document::new(id, Some(path.to_path_buf()), payload).with_resource(resource));
@@ -692,7 +693,7 @@ impl AppState {
     pub fn attach_texture_dictionary_from_archive(
         &mut self,
         parent: DocumentId,
-        entry: super::RpfNodeId,
+        entry: crate::state::RpfNodeId,
     ) -> Result<DocumentId, String> {
         if let Some(existing) = self.document(parent).and_then(|doc| match &doc.payload {
             DocPayload::Rpf(rpf) => rpf.entry_documents.get(&entry).copied(),
@@ -702,7 +703,7 @@ impl AppState {
             return Ok(existing);
         }
 
-        let binding = super::RpfEntryBinding {
+        let binding = crate::state::RpfEntryBinding {
             parent_doc_id: parent,
             entry_id: entry,
         };
@@ -710,7 +711,7 @@ impl AppState {
             let id = self.open_archive_entry_now(binding)?;
             let is_dictionary = self
                 .document(id)
-                .is_some_and(|d| d.payload.kind() == super::DocumentKind::Ytd);
+                .is_some_and(|d| d.payload.kind() == crate::state::DocumentKind::Ytd);
             (id, is_dictionary)
         };
         if !payload_is_a_dictionary {
@@ -739,7 +740,7 @@ impl AppState {
             self.drop_document(doc);
         } else {
             // ⚠ The attachment ends with the document, so a Cancel keeps both.
-            self.request_close(vec![doc], super::AfterClose::Nothing);
+            self.request_close(vec![doc], crate::state::AfterClose::Nothing);
         }
     }
 
@@ -764,9 +765,9 @@ impl AppState {
     ///
     /// ⚠ Not [`Self::open_rpf_entry`]: that one may parse on a worker thread,
     /// so it cannot hand back the id a caller has to record against.
-    pub(super) fn open_archive_entry_now(
+    pub(in crate::state) fn open_archive_entry_now(
         &mut self,
-        binding: super::RpfEntryBinding,
+        binding: crate::state::RpfEntryBinding,
     ) -> Result<DocumentId, String> {
         let (entry_path, bytes) = {
             let parent = self
@@ -794,12 +795,13 @@ impl AppState {
             display_path.push(part);
         }
 
-        let kind = super::DocumentKind::from_path(&display_path)
+        let kind = crate::state::DocumentKind::from_path(&display_path)
             .ok_or_else(|| format!("No loader registered for {entry_path}"))?;
         let provider = self.keys.provider();
-        let payload = super::document::io::parse_payload(&display_path, kind, &bytes, provider)
-            .map_err(|e| format!("{entry_path}: {e}"))?;
-        let resource = super::document::io::resource_image_for(kind, &bytes);
+        let payload =
+            crate::state::document::io::parse_payload(&display_path, kind, &bytes, provider)
+                .map_err(|e| format!("{entry_path}: {e}"))?;
+        let resource = crate::state::document::io::resource_image_for(kind, &bytes);
         Ok(self.attach_hidden_document(display_path, payload, binding, resource))
     }
 
@@ -864,7 +866,7 @@ impl AppState {
         }
     }
 
-    pub(super) fn forget_texture_resolution(&mut self, id: DocumentId) {
+    pub(in crate::state) fn forget_texture_resolution(&mut self, id: DocumentId) {
         self.textures.clear_for_document(id);
     }
 
@@ -906,7 +908,7 @@ impl AppState {
             return false;
         }
 
-        let id = match self.open_archive_entry_now(super::RpfEntryBinding {
+        let id = match self.open_archive_entry_now(crate::state::RpfEntryBinding {
             parent_doc_id: binding.parent_doc_id,
             entry_id: sibling_node,
         }) {
@@ -949,7 +951,7 @@ impl AppState {
             if self.rpf_entry_is_open(binding.parent_doc_id, node) {
                 continue;
             }
-            let opened = self.open_archive_entry_now(super::RpfEntryBinding {
+            let opened = self.open_archive_entry_now(crate::state::RpfEntryBinding {
                 parent_doc_id: binding.parent_doc_id,
                 entry_id: node,
             });
@@ -1008,7 +1010,7 @@ impl AppState {
 
     /// Open a dictionary on disk as an auto-opened document. `false` when it
     /// is missing, already open, or does not parse.
-    pub(super) fn open_texture_dictionary_file(&mut self, path: &Path) -> bool {
+    pub(in crate::state) fn open_texture_dictionary_file(&mut self, path: &Path) -> bool {
         let already_open = self
             .documents
             .iter()
@@ -1019,18 +1021,19 @@ impl AppState {
         let Ok(bytes) = std::fs::read(path) else {
             return false;
         };
-        let Some(kind) = super::DocumentKind::from_path(path) else {
+        let Some(kind) = crate::state::DocumentKind::from_path(path) else {
             return false;
         };
         let provider = self.keys.provider();
-        let payload = match super::document::io::parse_payload(path, kind, &bytes, provider) {
+        let payload = match crate::state::document::io::parse_payload(path, kind, &bytes, provider)
+        {
             Ok(payload) => payload,
             Err(error) => {
                 tracing::warn!(%error, path = %path.display(), "texture dictionary failed to open");
                 return false;
             }
         };
-        let resource = super::document::io::resource_image_for(kind, &bytes);
+        let resource = crate::state::document::io::resource_image_for(kind, &bytes);
         let id = self.alloc_doc_id();
         self.documents
             .push(Document::new(id, Some(path.to_path_buf()), payload).with_resource(resource));
@@ -1041,9 +1044,9 @@ impl AppState {
 
     fn sibling_archive_entry(
         &self,
-        binding: super::RpfEntryBinding,
+        binding: crate::state::RpfEntryBinding,
         name: &str,
-    ) -> Option<(super::RpfNodeId, String)> {
+    ) -> Option<(crate::state::RpfNodeId, String)> {
         let parent = self.document(binding.parent_doc_id)?;
         let DocPayload::Rpf(rpf) = &parent.payload else {
             return None;
@@ -1058,7 +1061,7 @@ impl AppState {
         Some((sibling, path))
     }
 
-    fn rpf_entry_is_open(&self, parent: DocumentId, entry: super::RpfNodeId) -> bool {
+    fn rpf_entry_is_open(&self, parent: DocumentId, entry: crate::state::RpfNodeId) -> bool {
         self.document(parent).is_some_and(|doc| match &doc.payload {
             DocPayload::Rpf(rpf) => rpf.entry_documents.contains_key(&entry),
             _ => false,
@@ -1069,8 +1072,8 @@ impl AppState {
         &mut self,
         path: std::path::PathBuf,
         payload: DocPayload,
-        binding: super::RpfEntryBinding,
-        resource: Option<std::sync::Arc<super::document::ResourceImage>>,
+        binding: crate::state::RpfEntryBinding,
+        resource: Option<std::sync::Arc<crate::state::document::ResourceImage>>,
     ) -> DocumentId {
         let id = self.alloc_doc_id();
         let mut doc = Document::new(id, Some(path), payload).with_resource(resource);

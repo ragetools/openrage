@@ -4,11 +4,12 @@
 
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Content, Rpf9Scan};
 use or_title::TimecycleData;
 
+use crate::state::gta6::session::Shared;
 use crate::state::AppState;
 
 /// The archive of an install the tables of the day are in.
@@ -19,15 +20,14 @@ const TEXT_LIMIT: u64 = 16 << 20;
 type Read = Arc<OnceLock<Arc<TimecycleData>>>;
 
 #[derive(Default)]
-struct Held {
+pub(in crate::state::gta6::drawable) struct Held {
     /// The archive found for the document asked for last, so that a frame does not look again.
     asked: Option<(Option<PathBuf>, Option<PathBuf>)>,
     /// Each archive read or being read.
     read: Vec<(PathBuf, Read)>,
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::drawable) struct TimecycleCache(Arc<Mutex<Option<Held>>>);
+pub(in crate::state::gta6::drawable) type TimecycleCache = Shared<Option<Held>>;
 
 /// The install's folder where one is set, else the folder above the active document that holds
 /// the archive.
@@ -66,13 +66,7 @@ fn read(archive: &Path) -> Result<TimecycleData, String> {
 /// them; `None` before, and where no install is found or it states none.
 pub(crate) fn timecycle(state: &AppState) -> Option<Arc<TimecycleData>> {
     let document = state.active_document().and_then(|d| d.path.clone());
-    let mut held = state
-        .gta6
-        .drawable
-        .timecycle
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut held = state.gta6.drawable.timecycle.lock();
     let held = held.get_or_insert_with(Held::default);
     if held.asked.as_ref().map(|(of, _)| of) != Some(&document) {
         let archive = archive_of(state, document.as_deref());

@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::container::rpf::Rpf9Sections;
 use or_io::gta5::navmesh::NO_NEIGHBOUR;
@@ -18,6 +18,7 @@ use or_io::gta6::headerless::{
 
 use super::PhysicsSession;
 use crate::state::edit_history::{Change, Swap};
+use crate::state::gta6::session::Shared;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 pub(crate) mod links;
@@ -35,22 +36,14 @@ pub(in crate::state) struct Deletion {
 
 #[derive(Clone, Default)]
 pub(super) struct NavMeshDeleteCache {
-    deletions: Arc<Mutex<BTreeMap<PathBuf, Vec<Deletion>>>>,
+    deletions: Shared<BTreeMap<PathBuf, Vec<Deletion>>>,
     relinks: links::RelinksCache,
     looks: look::LooksCache,
 }
 
-fn deletions(physics: &PhysicsSession) -> MutexGuard<'_, BTreeMap<PathBuf, Vec<Deletion>>> {
-    physics
-        .navmesh_delete
-        .deletions
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
 /// Drop the deletions kept for `path`, whose body opens again as it is stored.
 pub(in crate::state) fn forget(physics: &PhysicsSession, path: &Path) {
-    deletions(physics).remove(path);
+    physics.navmesh_delete.deletions.lock().remove(path);
     links::forget(physics, path);
 }
 
@@ -79,7 +72,7 @@ impl Swap for CellPart {
             return false;
         };
         self.cell = now;
-        let mut made = deletions(&self.physics);
+        let mut made = self.physics.navmesh_delete.deletions.lock();
         std::mem::swap(
             made.entry(self.path.clone()).or_default(),
             &mut self.deletions,
@@ -260,14 +253,27 @@ impl AppState {
         };
         let edited = view_after(&before, &made)?;
         let relinks = links::planned(&physics, path, cell, &made)?;
-        let own = |p: &Path| deletions(&physics).get(p).is_some_and(|d| !d.is_empty());
+        let own = |p: &Path| {
+            physics
+                .navmesh_delete
+                .deletions
+                .lock()
+                .get(p)
+                .is_some_and(|d| !d.is_empty())
+        };
         if let Some((_, body)) = relinks.iter().find(|(p, _)| own(p.as_path())) {
             return Err(tr!(
                 "The special links of the neighbouring cell {cell} would be renumbered, but its body holds deletions of its own, which its own save writes: undo them first.",
                 cell = body.cell
             ));
         }
-        let mut planned = deletions(&physics).get(path).cloned().unwrap_or_default();
+        let mut planned = physics
+            .navmesh_delete
+            .deletions
+            .lock()
+            .get(path)
+            .cloned()
+            .unwrap_or_default();
         planned.push(step);
         tried(path, planned)?;
         let held =
@@ -277,7 +283,7 @@ impl AppState {
             *view = edited;
         }
         let earlier = {
-            let mut made = deletions(&physics);
+            let mut made = physics.navmesh_delete.deletions.lock();
             let list = made.entry(path.to_path_buf()).or_default();
             let earlier = list.clone();
             list.push(step);
@@ -352,7 +358,13 @@ pub(in crate::state) fn saved_with(
     _cell: &NavMesh,
 ) -> (Vec<Deletion>, Vec<Arc<NavMesh>>) {
     (
-        deletions(physics).get(path).cloned().unwrap_or_default(),
+        physics
+            .navmesh_delete
+            .deletions
+            .lock()
+            .get(path)
+            .cloned()
+            .unwrap_or_default(),
         Vec::new(),
     )
 }

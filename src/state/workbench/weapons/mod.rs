@@ -4,6 +4,8 @@
 //! ⚠ **Thin by design.** Every rule, every read and every write of a weapon's files is `or-weapons`'s, through the typed family of
 //! `or-io`; this keeps what the scan read, what is selected and the steps Undo moves along, and asks for a change.
 
+pub(super) mod scene;
+
 use std::path::{Path, PathBuf};
 
 use or_io::meta::typed::weapon::CWeaponInfo;
@@ -119,7 +121,7 @@ impl WeaponsWork {
     /// Submit or clear the preview scene request, poll for completion, and report whether a read is still in flight.
     pub fn sync_preview(
         &mut self,
-        request: Option<super::weapons_scene::Request>,
+        request: Option<scene::Request>,
         crypto: std::sync::Arc<dyn or_io::container::rpf::crypto::RpfCryptoProvider>,
     ) -> bool {
         match request {

@@ -15,6 +15,7 @@ use or_job::{Cancel, Progress};
 use or_renderer::FlyCamera;
 use or_world_gta6::streaming_rules::FOCUS_JUMP_DISTANCE;
 
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::prefs::Game;
 use crate::ui::panels::log::grouped;
@@ -247,12 +248,11 @@ impl PickStanding {
     }
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::world) struct ViewerCache(Arc<Mutex<Viewer>>);
+pub(in crate::state::gta6::world) type ViewerCache = Shared<Viewer>;
 
 /// The viewer, locked: the screen draws from it and the render bridge asks it what draws.
 pub(crate) fn viewer(world: &crate::state::gta6::world::WorldSession) -> MutexGuard<'_, Viewer> {
-    world.viewer.0.lock().unwrap_or_else(|p| p.into_inner())
+    world.viewer.lock()
 }
 
 impl Viewer {

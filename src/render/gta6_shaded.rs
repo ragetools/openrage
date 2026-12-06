@@ -8,7 +8,8 @@ use or_renderer::game_shaders::mesh::{Image, Material, Surface};
 
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name, texture_name};
 use crate::state::gta6::drawable::gta6_shaders::Status;
-use crate::state::{texture_resolution, AppState, DocPayload};
+use crate::state::textures::resolution;
+use crate::state::{AppState, DocPayload};
 
 /// The name hashes of the shaders of the active document's GTA VI drawable; `None` where the
 /// active document shows none.
@@ -307,8 +308,7 @@ pub(super) fn stored_level(
     key: u64,
 ) -> Option<StoredLevel> {
     use or_io::codec::texture::TextureSource;
-    let resolved =
-        texture_resolution::resolve(state, None, selection, &texture_name(&state.gta6, key))?;
+    let resolved = resolution::resolve(state, None, selection, &texture_name(&state.gta6, key))?;
     let texture = &resolved.texture;
     let (format, size) = (texture.pixel_format(), texture.stored_size());
     let level = format.mip_level_range(size.0, size.1, 0);

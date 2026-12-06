@@ -5,7 +5,6 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::container::rpf::Rpf9Sections;
 use or_io::gta6::headerless::{
@@ -19,6 +18,7 @@ use super::super::PhysicsSession;
 use super::{bound_mut, geometry_mut, shape_mut};
 use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
+use crate::state::gta6::session::Shared;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// What a reshape of a GTA VI bound that changes a count, or a child's type, sets.
@@ -56,24 +56,8 @@ type Key = (PathBuf, DocumentId);
 
 #[derive(Clone, Default)]
 pub(in crate::state::gta6::physics) struct BoundReshapeCache {
-    made: Arc<Mutex<BTreeMap<Key, Vec<Made>>>>,
-    saved: Arc<Mutex<BTreeMap<Key, Vec<Made>>>>,
-}
-
-fn made(physics: &PhysicsSession) -> MutexGuard<'_, BTreeMap<Key, Vec<Made>>> {
-    physics
-        .bound_reshape
-        .made
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-fn saved_made(physics: &PhysicsSession) -> MutexGuard<'_, BTreeMap<Key, Vec<Made>>> {
-    physics
-        .bound_reshape
-        .saved
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+    made: Shared<BTreeMap<Key, Vec<Made>>>,
+    saved: Shared<BTreeMap<Key, Vec<Made>>>,
 }
 
 /// The changes of `made` a body that holds `held` holds not yet, or why none are made.
@@ -85,7 +69,13 @@ fn unsaved<'a>(made: &'a [Made], held: &[Made]) -> Result<&'a [Made], String> {
 
 /// `made` less the changes the body at `key` already holds.
 fn pending(physics: &PhysicsSession, key: &Key, made: &[Made]) -> Result<Vec<Made>, String> {
-    let held = saved_made(physics).get(key).cloned().unwrap_or_default();
+    let held = physics
+        .bound_reshape
+        .saved
+        .lock()
+        .get(key)
+        .cloned()
+        .unwrap_or_default();
     unsaved(made, &held).map(<[Made]>::to_vec)
 }
 
@@ -95,8 +85,8 @@ pub(crate) fn saved_over(physics: &PhysicsSession, document: &Document) {
         return;
     };
     let key = (path, document.id);
-    if let Some(made) = made(physics).get(&key).cloned() {
-        saved_made(physics).insert(key, made);
+    if let Some(made) = physics.bound_reshape.made.lock().get(&key).cloned() {
+        physics.bound_reshape.saved.lock().insert(key, made);
     }
 }
 
@@ -138,7 +128,12 @@ struct MadePart {
 impl Swap for MadePart {
     fn swap(&mut self, _: &mut DocPayload) -> bool {
         std::mem::swap(
-            made(&self.physics).entry(self.key.clone()).or_default(),
+            self.physics
+                .bound_reshape
+                .made
+                .lock()
+                .entry(self.key.clone())
+                .or_default(),
             &mut self.made,
         );
         true
@@ -398,7 +393,13 @@ impl AppState {
         let (op, label, mut change) = changed(b, holder, edit)?;
         let last = counts(b);
         let key = (path.clone(), doc);
-        let earlier = made(&physics).get(&key).cloned().unwrap_or_default();
+        let earlier = physics
+            .bound_reshape
+            .made
+            .lock()
+            .get(&key)
+            .cloned()
+            .unwrap_or_default();
         let mut planned = earlier.clone();
         planned.push(Made { op, began });
         let outcome = pending(&physics, &key, &planned).and_then(|p| tried(&path, holder, p, last));
@@ -410,7 +411,11 @@ impl AppState {
             }
             return Err(why);
         }
-        made(&physics).insert(key.clone(), planned);
+        physics
+            .bound_reshape
+            .made
+            .lock()
+            .insert(key.clone(), planned);
         if let Change::Part { parts, .. } = &mut change {
             parts.push(Box::new(MadePart {
                 physics,
@@ -483,7 +488,13 @@ pub(super) fn saved(physics: &PhysicsSession, document: &Document) -> Result<Vec
         return Ok(Vec::new());
     };
     let key = (path, document.id);
-    let made = made(physics).get(&key).cloned().unwrap_or_default();
+    let made = physics
+        .bound_reshape
+        .made
+        .lock()
+        .get(&key)
+        .cloned()
+        .unwrap_or_default();
     pending(physics, &key, &made)
 }
 

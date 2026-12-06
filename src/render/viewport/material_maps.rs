@@ -57,7 +57,7 @@ pub(super) fn in_pack(
     selection: Option<crate::state::SelectionKey>,
     name: &str,
 ) -> Option<PackMap> {
-    let found = crate::state::texture_resolution::probe(state, from, selection, name).found?;
+    let found = crate::state::textures::resolution::probe(state, from, selection, name).found?;
     let doc = state.document(found.document)?;
     let DocPayload::Ttpf(pack) = &doc.payload else {
         return None;

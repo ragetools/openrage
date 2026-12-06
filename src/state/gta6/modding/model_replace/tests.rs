@@ -201,11 +201,31 @@ fn a_geometry_replaced_in_the_app_is_a_step_that_undoes_and_a_save_makes_again()
         std::thread::sleep(Duration::from_millis(5));
         state.poll_gta6_geometry_replaces();
     }
-    assert_eq!(held(&state.gta6.modding).get(&path).map(Vec::len), Some(1));
+    assert_eq!(
+        state
+            .gta6
+            .modding
+            .model_replace
+            .held
+            .lock()
+            .get(&path)
+            .map(Vec::len),
+        Some(1)
+    );
     state.active_document = Some(doc);
     assert!(state.undo().is_some());
     assert_eq!(shown(&state, doc), 3, "undone, it is as it opened");
-    assert_eq!(held(&state.gta6.modding).get(&path).map(Vec::len), Some(0));
+    assert_eq!(
+        state
+            .gta6
+            .modding
+            .model_replace
+            .held
+            .lock()
+            .get(&path)
+            .map(Vec::len),
+        Some(0)
+    );
     assert!(state.redo().is_some());
     assert_eq!(shown(&state, doc), 4);
 
@@ -223,5 +243,11 @@ fn a_geometry_replaced_in_the_app_is_a_step_that_undoes_and_a_save_makes_again()
 
     // The body opened anew holds none of its replaces.
     crate::state::rpf::rpf9_scan::read_body(&state.gta6, &path, &path, 0).expect("it opens again");
-    assert!(!held(&state.gta6.modding).contains_key(&path));
+    assert!(!state
+        .gta6
+        .modding
+        .model_replace
+        .held
+        .lock()
+        .contains_key(&path));
 }

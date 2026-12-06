@@ -5,13 +5,13 @@
 use std::collections::BTreeMap;
 use std::io;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::container::rpf::{seal_rpf9_scan, unseal_rpf9_scan, Rpf9Signature};
 use or_io::gta6::hash::{name_hash32, name_hash64};
 use or_io::gta6::headerless::{stated_words, Entry, Resource};
 
 use super::InstallSession;
+use crate::state::gta6::session::Shared;
 
 /// The version of what the kept file holds: a change to it takes another.
 const VERSION: u64 = 1;
@@ -20,20 +20,12 @@ const MOST_BYTES: usize = 1 << 28;
 
 #[derive(Clone, Default)]
 pub(crate) struct KeyWordsState {
-    words: Arc<Mutex<BTreeMap<u64, u32>>>,
-}
-
-fn words(install: &InstallSession) -> MutexGuard<'_, BTreeMap<u64, u32>> {
-    install
-        .key_words
-        .words
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+    words: Shared<BTreeMap<u64, u32>>,
 }
 
 /// The 32-bit name hash a drawable's key record or a typed name stated for texture `key`.
 pub(crate) fn word(install: &InstallSession, key: u64) -> Option<u32> {
-    words(install).get(&key).copied()
+    install.key_words.words.lock().get(&key).copied()
 }
 
 /// Keep the hashes of the name `text`, where it is a name and not a `hash_` key.
@@ -43,7 +35,11 @@ pub(crate) fn typed(install: &InstallSession, text: &str) {
         .get(..5)
         .is_some_and(|p| p.eq_ignore_ascii_case("hash_"));
     if !text.is_empty() && !hashed {
-        words(install).insert(name_hash64(text.as_bytes()), name_hash32(text.as_bytes()));
+        install
+            .key_words
+            .words
+            .lock()
+            .insert(name_hash64(text.as_bytes()), name_hash32(text.as_bytes()));
     }
 }
 
@@ -69,7 +65,7 @@ pub(in crate::state) fn learn(
     let found: Vec<(u64, u32)> = (codes.into_iter())
         .flat_map(|code| stated_words(virtual_section, role, code))
         .collect();
-    words(install).extend(found);
+    install.key_words.words.lock().extend(found);
 }
 
 fn kept_file() -> Option<PathBuf> {
@@ -112,7 +108,7 @@ pub(in crate::state) fn keep(install: &InstallSession) {
     };
     // The kept words may not have been read yet this session; a key's word is one value.
     read_kept(install);
-    let plain = encode(&words(install));
+    let plain = encode(&install.key_words.words.lock());
     let kept = seal_rpf9_scan(&plain).and_then(|sealed| {
         if let Some(folder) = file.parent() {
             std::fs::create_dir_all(folder)?;
@@ -133,7 +129,7 @@ pub(in crate::state) fn read_kept(install: &InstallSession) {
         return;
     };
     match decode(&sealed) {
-        Ok(found) => words(install).extend(found),
+        Ok(found) => install.key_words.words.lock().extend(found),
         Err(error) => tracing::info!("{}: {error}", file.display()),
     }
 }

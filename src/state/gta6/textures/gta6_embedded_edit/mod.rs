@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::authoring::{encode_texture_with_options, FormatChoice, TextureBuildOptions};
 use or_io::codec::texture::{max_mip_levels, RgbaImage, TextureSource as _};
@@ -22,8 +22,8 @@ use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6::drawable::gta6_edit::EditSections;
-use crate::state::gta6::session::Gta6Session;
-use crate::state::texture_edit::TextureEdit;
+use crate::state::gta6::session::{Gta6Session, Shared};
+use crate::state::textures::edit::TextureEdit;
 use crate::state::{AppState, DocPayload, DocumentId};
 
 /// What a document holds in place of the texture a body embeds under a key.
@@ -37,25 +37,16 @@ pub(in crate::state) enum Held {
 
 /// What each scanned body's embedded textures were edited to, by its document's path and the
 /// texture's key.
-#[derive(Clone, Default)]
-pub(super) struct EmbeddedEditCache(Arc<Mutex<BTreeMap<PathBuf, BTreeMap<u64, Held>>>>);
-
-fn edits(textures: &TexturesSession) -> MutexGuard<'_, BTreeMap<PathBuf, BTreeMap<u64, Held>>> {
-    textures
-        .embedded_edit
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
+pub(super) type EmbeddedEditCache = Shared<BTreeMap<PathBuf, BTreeMap<u64, Held>>>;
 
 /// Forget the edits of the body at `path`, which opens anew with none.
 pub(in crate::state) fn forget(textures: &TexturesSession, path: &Path) {
-    edits(textures).remove(path);
+    textures.embedded_edit.lock().remove(path);
 }
 
 /// What the document holds for the embedded texture `key` of the body at `path`, if it edited it.
 pub(in crate::state) fn edited(textures: &TexturesSession, path: &Path, key: u64) -> Option<Held> {
-    edits(textures).get(path)?.get(&key).cloned()
+    textures.embedded_edit.lock().get(path)?.get(&key).cloned()
 }
 
 /// The pixels the embedded texture `key` of the body at `path` was replaced with, if it was.
@@ -117,7 +108,14 @@ fn shown_keys(gta6: &crate::state::gta6::session::Gta6Session, path: &Path) -> B
     let head = crate::state::gta6::drawable::gta6_head::head_of(&gta6.drawable, path);
     let read = (head.iter()).flat_map(|h| (**h).as_ref().ok().map(|h| &h.textures));
     let mut keys: BTreeSet<u64> = read.flatten().flatten().map(|t| t.key).collect();
-    for (key, held) in edits(&gta6.textures).get(path).into_iter().flatten() {
+    for (key, held) in gta6
+        .textures
+        .embedded_edit
+        .lock()
+        .get(path)
+        .into_iter()
+        .flatten()
+    {
         match held {
             Held::Texture(_) => keys.insert(*key),
             Held::Removed => keys.remove(key),
@@ -135,7 +133,10 @@ fn embedded_key(state: &AppState, doc: DocumentId, name: &str) -> Option<(PathBu
 
 /// Whether [`shown`] finds a texture, without copying its pixels: the preview asks every frame.
 fn is_shown(gta6: &crate::state::gta6::session::Gta6Session, path: &Path, key: u64) -> bool {
-    match edits(&gta6.textures)
+    match gta6
+        .textures
+        .embedded_edit
+        .lock()
         .get(path)
         .and_then(|held| held.get(&key))
     {
@@ -264,7 +265,7 @@ struct Step {
 
 impl Swap for Step {
     fn swap(&mut self, _: &mut DocPayload) -> bool {
-        let mut held = edits(&self.textures);
+        let mut held = self.textures.embedded_edit.lock();
         let textures = held.entry(self.path.clone()).or_default();
         let now = match self.other.take() {
             Some(entry) => textures.insert(self.key, entry),
@@ -384,7 +385,11 @@ impl AppState {
         held: Held,
         label: String,
     ) {
-        let was = edits(&self.gta6.textures)
+        let was = self
+            .gta6
+            .textures
+            .embedded_edit
+            .lock()
             .entry(path.clone())
             .or_default()
             .insert(key, held);
@@ -488,7 +493,7 @@ pub(in crate::state) fn edited_save(
     let fragment = matches!(**resource, Resource::DrawableWithBound(_));
     let held: Vec<(u64, Held)> = (document.path.as_deref())
         .and_then(|p| {
-            let textures = edits(&gta6.textures);
+            let textures = gta6.textures.embedded_edit.lock();
             let held = textures.get(p)?;
             Some(held.iter().map(|(k, v)| (*k, v.clone())).collect())
         })

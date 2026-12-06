@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::time::{Instant, UNIX_EPOCH};
 
 use or_io::container::rpf::rpf9_scan::Rpf9BodyReader;
@@ -22,6 +22,7 @@ use or_io::gta6::map::{Aabb, MapBody, LOD_LEVELS};
 use or_job::{Cancel, Progress};
 
 use super::{Area, Filled, Lanes, Light};
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 
 /// What one pass of a scan for the bodies reads before it says how far it is.
@@ -606,7 +607,7 @@ enum Ended {
     Failed(String),
 }
 
-struct Fill {
+pub(in crate::state::gta6::world) struct Fill {
     archive: PathBuf,
     cancel: Cancel,
     progress: Progress,
@@ -621,12 +622,7 @@ impl Drop for Fill {
     }
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::world) struct FillCache(Arc<Mutex<Option<Fill>>>);
-
-fn held(world: &crate::state::gta6::world::WorldSession) -> MutexGuard<'_, Option<Fill>> {
-    world.fill.0.lock().unwrap_or_else(|p| p.into_inner())
-}
+pub(in crate::state::gta6::world) type FillCache = Shared<Option<Fill>>;
 
 fn ended_of(fill: &Fill) -> Option<Ended> {
     fill.ended.lock().unwrap_or_else(|p| p.into_inner()).clone()
@@ -675,25 +671,27 @@ pub(super) fn start(
         .unwrap_or_else(|_| Ended::Failed("The world fill stopped unexpectedly".into()));
         *ended.lock().unwrap_or_else(|p| p.into_inner()) = Some(outcome);
     });
-    *held(&world) = Some(fill);
+    *world.fill.lock() = Some(fill);
 }
 
 /// Whether a fill is running.
 pub(crate) fn running(world: &crate::state::gta6::world::WorldSession) -> bool {
-    held(world)
+    world
+        .fill
+        .lock()
         .as_ref()
         .is_some_and(|fill| ended_of(fill).is_none())
 }
 
 pub(crate) fn stop(world: &crate::state::gta6::world::WorldSession) {
-    if let Some(fill) = held(world).as_ref() {
+    if let Some(fill) = world.fill.lock().as_ref() {
         fill.cancel.set();
     }
 }
 
 /// The fill while it runs, as the job list draws it.
 pub(crate) fn job(world: &crate::state::gta6::world::WorldSession) -> Option<RunningJob> {
-    let held = held(world);
+    let held = world.fill.lock();
     let fill = held.as_ref().filter(|fill| ended_of(fill).is_none())?;
     Some(RunningJob {
         kind: JobKind::ArchetypeSearch,
@@ -709,7 +707,7 @@ pub(crate) fn job(world: &crate::state::gta6::world::WorldSession) -> Option<Run
 
 /// How the fill ended, as the job list says it, once.
 pub(crate) fn ended(world: &crate::state::gta6::world::WorldSession) -> Option<(Outcome, String)> {
-    let mut held = held(world);
+    let mut held = world.fill.lock();
     let fill = held.as_mut().filter(|fill| !fill.said)?;
     let told = match ended_of(fill)? {
         Ended::Read {

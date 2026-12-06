@@ -1,9 +1,11 @@
 use std::path::PathBuf;
 use std::sync::atomic::AtomicU64;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use or_io::container::rpf::Rpf9Role;
 use or_io::gta5::shaders::shader_defs::ShaderDefinitions;
+
+use crate::state::gta6::session::Shared;
 
 pub(crate) mod gta6_meta_save;
 pub(crate) mod gta6_other_bodies;
@@ -27,9 +29,9 @@ pub(super) struct KeptState {
 /// Per-session GTA VI effect database, learned counter and kept-file load state.
 #[derive(Clone, Default)]
 pub(super) struct EffectsSession {
-    pub(super) effects: Arc<Mutex<EffectsCache>>,
+    pub(super) effects: Shared<EffectsCache>,
     pub(super) learned: Arc<AtomicU64>,
-    pub(super) kept_state: Arc<Mutex<KeptState>>,
+    pub(super) kept_state: Shared<KeptState>,
 }
 
 /// Per-instance body, effect, save-cipher and MoVE-network caches owned by

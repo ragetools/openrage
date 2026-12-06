@@ -4,7 +4,7 @@ use or_io::authoring::{EncodeQuality, FormatChoice, TextureBuildOptions};
 use or_io::codec::texture::GrcTextureFormat;
 
 use super::{combo_box, kept_together, ENHANCED_TEXTURES};
-use crate::state::texture_edit::TextureEdit;
+use crate::state::textures::edit::TextureEdit;
 use crate::state::textures::TextureSource;
 use crate::state::SelectionKey;
 use crate::state::{textures, AppState, DocPayload, TextureResolution};
@@ -68,7 +68,7 @@ pub(super) fn draw_encoding_bar(
     let pack = bound == Some(Ok(()));
     // A texture the drawable embeds is replaced in the drawable, in any format and mips.
     let reshapes = pack && state.bound_texture_pack(doc_id, texture.name()) == Ok(doc_id);
-    let why_kept = crate::i18n::tr(crate::state::texture_edit::PACK_KEEPS_ITS_FORMAT);
+    let why_kept = crate::i18n::tr(crate::state::textures::edit::PACK_KEEPS_ITS_FORMAT);
     let why_not_reencoded: &str = if pack { why_kept } else { &why_not_edited };
     let mut apply = false;
     let mut import = false;

@@ -3,12 +3,14 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 use std::time::SystemTime;
 
 use or_gta6_script::project::index;
 use or_gta6_script::{Names, Project};
 use or_io::gta5::script::natives::NativeDb;
+
+use crate::state::gta6::session::Shared;
 
 /// The name of the file an export writes its project to.
 pub const PROJECT_FILE: &str = "project.json";
@@ -221,7 +223,7 @@ struct Kept {
 /// The project read last, kept for the next script: a whole install's is hundreds of megabytes of text, read in seconds.
 #[derive(Clone, Default)]
 pub(super) struct ListsState {
-    kept: Arc<Mutex<Kept>>,
+    kept: Shared<Kept>,
 }
 
 /// The project of a file as its bytes read.
@@ -235,7 +237,7 @@ fn read_project(file: &Path) -> Result<Project, String> {
 // scripts opened together read it once.
 pub(super) fn project(state: &ListsState, folders: &[Option<&Path>]) -> Found {
     let mut found = Found::default();
-    let mut kept = state.kept.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut kept = state.kept.lock();
     for folder in folders.iter().flatten() {
         let file = folder.join(PROJECT_FILE);
         let Ok(meta) = std::fs::metadata(&file) else {

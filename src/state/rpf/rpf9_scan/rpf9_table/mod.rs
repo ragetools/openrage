@@ -6,10 +6,11 @@ use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use or_io::container::rpf::{open_at, GtaViKeys, NameResolver, RPF9_MAGIC};
 
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::file_name;
 use crate::state::rpf::Rpf9Session;
 use crate::state::DocPayload;
@@ -43,9 +44,9 @@ type HeldKeys = BTreeMap<KeySource, Result<Arc<GtaViKeys>, String>>;
 /// Per-session cache of unmasked GTA VI keys, resolver warm-up flag, and unopened-table toasts.
 #[derive(Clone, Default)]
 pub(in crate::state::rpf) struct Rpf9TableCache {
-    keys: Arc<Mutex<HeldKeys>>,
+    keys: Shared<HeldKeys>,
     warming: Arc<AtomicBool>,
-    offers: Arc<Mutex<BTreeMap<PathBuf, String>>>,
+    offers: Shared<BTreeMap<PathBuf, String>>,
 }
 
 /// GTA VI's keys as the app loads them, held with the failure when none are found: unmasking a
@@ -69,11 +70,7 @@ fn keys_from(rpf9: &Rpf9Session, exe: Option<PathBuf>) -> Result<Arc<GtaViKeys>,
         exe,
         std::env::var_os(or_io::container::rpf::GTA6_SNAPSHOT_ENV),
     );
-    let mut held = rpf9
-        .table
-        .keys
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let mut held = rpf9.table.keys.lock();
     if let Some(keys) = held.get(&source) {
         return keys.clone();
     }
@@ -136,13 +133,6 @@ pub(crate) fn warm_names(rpf9: &Rpf9Session) {
     });
 }
 
-fn offers(rpf9: &Rpf9Session) -> MutexGuard<'_, BTreeMap<PathBuf, String>> {
-    rpf9.table
-        .offers
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
 /// On the load's worker, keep why the scan lists the RPF9 archive at `path` where its table does not open.
 pub(in crate::state) fn offer(rpf9: &Rpf9Session, path: &Path) {
     let mut head = [0u8; 4];
@@ -156,20 +146,27 @@ pub(in crate::state) fn offer(rpf9: &Rpf9Session, path: &Path) {
     let keys = keys(rpf9);
     if let Err(why) = table_opens(path, keys.as_deref().map_err(Clone::clone)) {
         // What `offer_unopened` kept of the tree's own open says more, and stays.
-        offers(rpf9).entry(path.to_path_buf()).or_insert(why);
+        rpf9.table
+            .offers
+            .lock()
+            .entry(path.to_path_buf())
+            .or_insert(why);
     }
 }
 
 /// On the load's worker, keep `why` the RPF9 archive at `path` did not open as a tree with the keys held, for the toast its scan's tab says.
 pub(in crate::state) fn offer_unopened(rpf9: &Rpf9Session, path: &Path, why: String) {
-    offers(rpf9).insert(path.to_path_buf(), scanned(path, why));
+    rpf9.table
+        .offers
+        .lock()
+        .insert(path.to_path_buf(), scanned(path, why));
 }
 
 impl crate::state::AppState {
     /// Say in a toast why the scan lists each archive whose tab is open, once that tab is open.
     pub(in crate::state) fn poll_table_opens(&mut self) {
         let opened: Vec<PathBuf> = {
-            let offers = offers(&self.gta6.rpf9);
+            let offers = self.gta6.rpf9.table.offers.lock();
             if offers.is_empty() {
                 return;
             }
@@ -184,7 +181,7 @@ impl crate::state::AppState {
                 .collect()
         };
         for path in opened {
-            let why = offers(&self.gta6.rpf9).remove(&path);
+            let why = self.gta6.rpf9.table.offers.lock().remove(&path);
             if let Some(why) = why {
                 self.show_info_toast(why);
             }

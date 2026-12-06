@@ -59,7 +59,7 @@ impl Gta6Export {
                 if textures.iter().any(|(n, _)| *n == name) {
                     continue;
                 }
-                let found = crate::state::texture_resolution::resolve(state, None, chosen, &name);
+                let found = crate::state::textures::resolution::resolve(state, None, chosen, &name);
                 if let Some(found) = found {
                     textures.push((name, found.texture.into_owned()));
                 }

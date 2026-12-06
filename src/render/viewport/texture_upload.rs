@@ -1,7 +1,7 @@
 use or_io::codec::texture::{decode_level, ChannelView, GrcTextureFormat};
 
 use crate::render::gpu_budget::TextureStamp;
-use crate::state::texture_resolution;
+use crate::state::textures::resolution;
 use crate::state::textures::Texture;
 use crate::state::{AppState, MeshSource, SelectionKey};
 
@@ -26,7 +26,7 @@ fn find_texture_for_selection<'a>(
     selection: Option<SelectionKey>,
     name: &str,
 ) -> Option<Texture<'a>> {
-    let found = texture_resolution::resolve(state, from, selection, name)?;
+    let found = resolution::resolve(state, from, selection, name)?;
     if found.also_in.is_empty() {
         tracing::trace!(texture = name, source = %found.origin.describe(), "texture resolved");
     } else {

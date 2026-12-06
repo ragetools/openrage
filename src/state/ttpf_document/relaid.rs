@@ -8,7 +8,7 @@ use or_io::gta6::{Entry, Format, TtpfError};
 use super::{edited, Replaced, TtpfDocument};
 use crate::state::document::DocPayload;
 use crate::state::edit_history::Change;
-use crate::state::texture_edit::TextureEdit;
+use crate::state::textures::edit::TextureEdit;
 
 /// Texture `name` of the pack `payload` is, from `image`: replaced in its own shape when the image has its size and `choice` its format, or is resampled to the size of a texture stored through the BCPack coder, else given the image's size, that format and `options`' mips; `None` for any other document.
 pub(in crate::state) fn import(

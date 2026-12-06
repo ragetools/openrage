@@ -9,9 +9,8 @@ use or_renderer::game_shaders::mesh::{Image, Material, Surface};
 use std::collections::HashMap;
 
 use crate::state::selection_lookup::ydd_selected_entry_index;
-use crate::state::{
-    texture_resolution, AppState, DocPayload, DocumentId, MeshSource, SelectionKey, Workspace,
-};
+use crate::state::textures::resolution;
+use crate::state::{AppState, DocPayload, DocumentId, MeshSource, SelectionKey, Workspace};
 
 /// The most detailed level of `drawable` as a scene; its own textures are left out, since the app finds each texture itself.
 fn scene_of<T: Extracted>(drawable: &RmcDrawable<T>) -> Scene {
@@ -176,8 +175,7 @@ fn surfaces_with_wheels(
         if name.is_empty() || found.contains_key(&name) {
             continue;
         }
-        let Some(resolved) = texture_resolution::resolve(state, from, selection, &binding.texture)
-        else {
+        let Some(resolved) = resolution::resolve(state, from, selection, &binding.texture) else {
             continue;
         };
         let source = resolved.origin.document;

@@ -14,6 +14,7 @@ use or_io::container::rpf::{Rpf9BodyKind, Rpf9Content};
 use or_io::gta6::hash::name_hash64;
 use or_io::gta6::skin_tones::{self, SkinTones};
 
+use crate::state::gta6::session::Shared;
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
@@ -175,8 +176,7 @@ fn read(root: &Path) -> Option<SkinTones> {
 type Slot = Arc<Mutex<Option<Option<Arc<SkinTones>>>>>;
 type SkinTonesMap = BTreeMap<PathBuf, Slot>;
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::drawable) struct SkinTonesCache(Arc<Mutex<SkinTonesMap>>);
+pub(in crate::state::gta6::drawable) type SkinTonesCache = Shared<SkinTonesMap>;
 
 /// The skin tones of the install at `root`: `Err` while a worker reads them, which the first ask
 /// starts; `None` where no archive holds them.
@@ -184,11 +184,7 @@ fn under(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     root: &Path,
 ) -> Result<Option<Arc<SkinTones>>, ()> {
-    let mut read_ = drawable
-        .skin_tones
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut read_ = drawable.skin_tones.lock();
     if let Some(slot) = read_.get(root) {
         return slot
             .lock()
