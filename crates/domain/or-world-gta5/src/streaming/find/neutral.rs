@@ -17,7 +17,7 @@ use or_world::place::PastedPlace;
 use or_world::sentence;
 
 use super::{
-    answering, find, names_of, placements_of, Asked, Budget, Detail, GroundFound, Install,
+    answering, find, names_of, placements_of, Budget, Detail, FindScope, GroundFound, Install,
     MapFound, SearchNames,
 };
 use crate::catalogue::Catalogue;
@@ -195,9 +195,9 @@ pub(crate) fn ask(
         search: &kept.search,
         placements: &none,
     };
-    let asked = Asked {
+    let asked = FindScope {
         near: None,
-        limit: ask.most,
+        most: ask.most,
     };
     let mut collision = WorldCollision::new(world, source, COLLISION_BUDGET);
     let found = find(text, &install, &asked, Some(&mut collision))

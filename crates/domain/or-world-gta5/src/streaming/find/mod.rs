@@ -206,11 +206,11 @@ pub struct Install<'a> {
 
 /// From where a question is asked, and how much of an answer is wanted.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Asked {
+pub struct FindScope {
     /// The view, in metres, which a model's placements are ordered from.
     pub near: Option<Vec3>,
     /// The most models, the most maps, and the most maps and bounds named under a place.
-    pub limit: usize,
+    pub most: usize,
 }
 
 /// A file of the mount, by its stem and where the mount lists it.
@@ -464,7 +464,7 @@ fn model_found(
     hash: u32,
     rank: Rank,
     install: &Install<'_>,
-    asked: &Asked,
+    asked: &FindScope,
     work: &mut Work,
 ) -> ModelFound {
     let world = install.world;
@@ -616,42 +616,42 @@ fn hash_found(hash: u32, install: &Install<'_>) -> HashFound {
 pub fn find(
     text: &str,
     install: &Install<'_>,
-    asked: &Asked,
+    asked: &FindScope,
     collision: Option<&mut WorldCollision<'_>>,
 ) -> Result<Found, Refused> {
     let mut found = Found::default();
     let world = install.world;
     match read_pasted(text)? {
         Pasted::Place(place) => {
-            found.place = Some(place_found(&place, world, asked.limit, collision));
+            found.place = Some(place_found(&place, world, asked.most, collision));
         }
         Pasted::Hash(hash) => {
             found.hash = Some(hash_found(hash, install));
-            if asked.limit > 0 && world.archetype(hash).is_some() {
+            if asked.most > 0 && world.archetype(hash).is_some() {
                 let name = name_of(install.names, hash);
                 let model = model_found(name, hash, Rank::Exact, install, asked, &mut found.work);
                 found.models.push(model);
             }
-            if let Some(map) = world.map(hash).filter(|_| asked.limit > 0) {
+            if let Some(map) = world.map(hash).filter(|_| asked.most > 0) {
                 found.maps.push(map_found(map, Rank::Exact));
             }
         }
         Pasted::Text(text) => {
             let text = text.to_ascii_lowercase();
             // One past the count asked for, which says whether more answer.
-            let most = asked.limit.saturating_add(1);
+            let most = asked.most.saturating_add(1);
             let search = install.search;
             let declared = |hash: u32| world.archetype(hash).is_some();
             let mut models = models_named(&text, declared, search, most, &mut found.work);
-            found.more_models = models.len() > asked.limit;
-            models.truncate(asked.limit);
+            found.more_models = models.len() > asked.most;
+            models.truncate(asked.most);
             for (name, hash, rank) in models {
                 let model = model_found(Some(name), hash, rank, install, asked, &mut found.work);
                 found.models.push(model);
             }
             let mut maps = search.maps.matching(&text, most, &mut found.work);
-            found.more_maps = maps.len() > asked.limit;
-            maps.truncate(asked.limit);
+            found.more_maps = maps.len() > asked.most;
+            maps.truncate(asked.most);
             found.maps.extend(maps.into_iter().filter_map(|(at, rank)| {
                 Some(map_found(world.map(search.maps.names[at].1)?, rank))
             }));

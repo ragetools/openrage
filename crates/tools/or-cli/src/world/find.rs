@@ -8,7 +8,7 @@ use glam::Vec3;
 use or_title::{MapMode, MountedGame};
 use or_world::place::{read_pasted, Pasted};
 use or_world_gta5::find::{
-    find, models_asked, names_of, place_maps, placements_of, Asked, Budget, Detail, Found,
+    find, models_asked, names_of, place_maps, placements_of, Budget, Detail, FindScope, Found,
     GroundFound, Install, ModelFound, ModelPlacements, Named, Rank, SearchNames,
 };
 use or_world_gta5::script_text::{ScriptForm, ScriptForms};
@@ -490,9 +490,9 @@ pub(super) fn said(
         placements: &placements,
     };
     let mut collision = WorldCollision::new(&index, &source, COLLISION_BUDGET);
-    let asked = Asked {
+    let asked = FindScope {
         near: question.near,
-        limit,
+        most: limit,
     };
     let found = find(text, &install, &asked, Some(&mut collision)).map_err(|e| e.to_string())?;
     // The placements of the model the text names, which is the one a person would go to.

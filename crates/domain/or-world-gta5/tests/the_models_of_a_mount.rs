@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use glam::Vec3;
-use or_world_gta5::find::{find, names_of, place_maps, Asked, Install, Rank, SearchNames};
+use or_world_gta5::find::{find, names_of, place_maps, FindScope, Install, Rank, SearchNames};
 use or_world_gta5::model_catalogue::{Model, Query, Sort};
 use or_world_gta5::world_index::{refresh, Kept, KeptError, KeptState, RULES, VERSION};
 use or_world_gta5::ArchetypeKind;
@@ -715,9 +715,9 @@ fn a_text_lists_the_models_a_search_of_the_install_lists_for_it_in_its_order() {
             search: &search,
             placements: &placements,
         };
-        let asked = Asked {
+        let asked = FindScope {
             near: None,
-            limit: usize::MAX - 1,
+            most: usize::MAX - 1,
         };
         let found = find(text, &install, &asked, None).expect("a question");
         let rows = found.models.into_iter();
