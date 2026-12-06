@@ -12,7 +12,7 @@ use or_io::decl::File;
 use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::texture_dict::gen8::PROCESSED;
 use or_io::gta5::PgDictionary;
-use or_source::optimise::{apply, plan, How, Options, Scale};
+use or_source::optimise::{apply, plan, Options, Rebuild, Scale};
 
 const DXT1: GrcTextureFormat = GrcTextureFormat::DXT1;
 const DXT5: GrcTextureFormat = GrcTextureFormat::DXT5;
@@ -94,7 +94,7 @@ fn a_texture_that_stores_one_mip_gets_its_chain_and_keeps_the_blocks_it_had() {
     let found = plan(&folder, &Options::safe(true)).unwrap();
     assert_eq!(found.changes.len(), 1, "{found:?}");
     assert_eq!(found.changes[0].texture, "flat");
-    assert_eq!(found.changes[0].how, How::Mips);
+    assert_eq!(found.changes[0].how, Rebuild::Mips);
     let done = apply(&folder, &Options::safe(true), &nothing_stops).unwrap();
     assert_eq!(done.changes.len(), 1);
 
@@ -181,7 +181,7 @@ fn a_ratio_or_a_side_drops_the_top_levels_and_keeps_the_others_as_they_were() {
         let found = plan(&folder, &options).unwrap();
         assert_eq!(
             found.changes[0].how,
-            How::Halved(dropped as u32),
+            Rebuild::Halved(dropped as u32),
             "{found:?}"
         );
         apply(&folder, &options, &nothing_stops).unwrap();

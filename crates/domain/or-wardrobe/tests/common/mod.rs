@@ -121,11 +121,11 @@ pub fn snapshot(dir: &Path) -> BTreeMap<String, Vec<u8>> {
 }
 /// A drawables source folder at `dir` that `describe` accepts, called `name`: its manifest and the one file a dictionary holds.
 pub fn drawables_source(dir: &Path, name: &str) {
-    use or_source::asset::{AssetManifest, How, Origin, Source};
+    use or_source::asset::{AssetManifest, Origin, OriginKind, Source};
     use or_source::create::AUTHORED_TARGET;
     std::fs::create_dir_all(dir).unwrap();
     let origin = Origin {
-        how: How::Authored,
+        how: OriginKind::Authored,
         from_game: false,
         virtual_path: None,
         game_build: None,

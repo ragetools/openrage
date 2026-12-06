@@ -31,7 +31,7 @@ use or_io::gta5::PgDictionary;
 use or_io::Generation;
 use sha2::{Digest, Sha256};
 
-use crate::asset::{folder_name, sha256_hex, AssetManifest, How, Origin, Source, MANIFEST};
+use crate::asset::{folder_name, sha256_hex, AssetManifest, Origin, OriginKind, Source, MANIFEST};
 use crate::json::canonical;
 use crate::textures::{self, Extraction};
 use crate::Problem;
@@ -150,7 +150,7 @@ where
     or_particle_model::list::canonical(&mut list);
 
     let origin = Origin {
-        how: How::Extracted,
+        how: OriginKind::Extracted,
         from_game: how.from_game,
         virtual_path: how.virtual_path.map(str::to_string),
         game_build: None,

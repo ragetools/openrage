@@ -12,8 +12,8 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 
 use crate::asset::{
-    folder_name, new_id, parse_folder_name, sha256_hex, unsafe_file_name, AssetManifest, How,
-    Source, SourceKind, MANIFEST,
+    folder_name, new_id, parse_folder_name, sha256_hex, unsafe_file_name, AssetManifest,
+    OriginKind, Source, SourceKind, MANIFEST,
 };
 use crate::{bounds, cook, fragment, git, metadata, models, particles, paths, textures, Problem};
 
@@ -399,9 +399,9 @@ fn decompile_with(
             .insert("reference_skeleton".into(), skeleton.into());
     }
     source.manifest.origin.how = if facts.from_game {
-        How::Extracted
+        OriginKind::Extracted
     } else {
-        How::Imported
+        OriginKind::Imported
     };
     source.manifest.origin.game_build = facts.game_build.clone();
     source.write_manifest()?;

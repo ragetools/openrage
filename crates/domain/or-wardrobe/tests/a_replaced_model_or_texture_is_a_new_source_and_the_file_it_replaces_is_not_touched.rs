@@ -186,7 +186,10 @@ fn a_picture_replaces_a_texture_as_an_authored_source_with_no_dds() {
         .unwrap();
     assert_eq!(named, "textures/jbib_diff_003_a_uni.textures.src");
     let source = or_source::asset::Source::open(&at.join(&named)).unwrap();
-    assert_eq!(source.manifest.origin.how, or_source::asset::How::Authored);
+    assert_eq!(
+        source.manifest.origin.how,
+        or_source::asset::OriginKind::Authored
+    );
     assert!(at
         .join(&named)
         .join("textures/jbib_diff_003_a_uni.png")

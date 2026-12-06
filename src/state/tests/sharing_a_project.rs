@@ -121,10 +121,10 @@ mod the_check {
 
     /// A source taken from the game, written from outside the app: only its `asset.json`, so the scan could not read it.
     fn write_a_source_of_the_game(folder: &Path, name: &str) {
-        use or_source::asset::{AssetManifest, How, Origin, MANIFEST};
+        use or_source::asset::{AssetManifest, Origin, OriginKind, MANIFEST};
 
         let origin = Origin {
-            how: How::Extracted,
+            how: OriginKind::Extracted,
             from_game: true,
             virtual_path: Some(format!("common.rpf/{name}.ytd")),
             game_build: None,

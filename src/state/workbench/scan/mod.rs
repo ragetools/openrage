@@ -450,7 +450,7 @@ fn came_from(origin: &or_source::asset::Origin) -> String {
     match (origin.how, origin.from_game, origin.virtual_path.as_deref()) {
         (_, true, Some(path)) => tr!("The game: {path}", path = path),
         (_, true, None) => tr!("The game").to_string(),
-        (or_source::asset::How::Authored, ..) => tr!("Made in OpenRage").to_string(),
+        (or_source::asset::OriginKind::Authored, ..) => tr!("Made in OpenRage").to_string(),
         (_, false, Some(path)) => tr!("A file you imported: {path}", path = path),
         (_, false, None) => tr!("A file you imported").to_string(),
     }

@@ -134,7 +134,10 @@ fn a_dropped_image_becomes_an_authored_textures_source_of_its_garment_in_every_f
     );
     for texture in &made {
         let source = or_source::asset::Source::open(&module.join(texture)).unwrap();
-        assert_eq!(source.manifest.origin.how, or_source::asset::How::Authored);
+        assert_eq!(
+            source.manifest.origin.how,
+            or_source::asset::OriginKind::Authored
+        );
         assert_eq!(
             source.manifest.target,
             or_source::create::AUTHORED_TARGET,

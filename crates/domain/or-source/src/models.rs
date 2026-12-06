@@ -31,7 +31,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::asset::{
-    folder_name, sha256_hex, unsafe_file_name, AssetManifest, How, Origin, Source, MANIFEST,
+    folder_name, sha256_hex, unsafe_file_name, AssetManifest, Origin, OriginKind, Source, MANIFEST,
 };
 use crate::drawable_values::{
     apply, describe_into, names_of, BoneRule, Edited, Extent, Material, ModelRule, Real, Sphere,
@@ -527,7 +527,7 @@ fn publish(
     parts: Parts,
 ) -> Result<PathBuf, Vec<Problem>> {
     let origin = Origin {
-        how: How::Extracted,
+        how: OriginKind::Extracted,
         from_game: how.from_game,
         virtual_path: how.virtual_path.map(str::to_string),
         game_build: None,

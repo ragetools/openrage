@@ -20,7 +20,7 @@ use or_io::container::resource::Rsc7;
 use or_io::container::ResourceEnvelope;
 use or_io::decl::{File, Gen8, Gen9};
 use or_io::gta5::{GtaDrawable, PgDictionary, RmcDrawable};
-use or_source::asset::{How, Source};
+use or_source::asset::{OriginKind, Source};
 use or_source::models::{self, Dictionary, Extraction, Rules};
 use serde::Serialize;
 
@@ -567,7 +567,7 @@ fn source_of(
     };
     let refuse = |p: or_source::Problem| p.to_string();
     let mut source = Source::open(&folder).map_err(refuse)?;
-    source.manifest.origin.how = How::Imported;
+    source.manifest.origin.how = OriginKind::Imported;
     source.manifest.origin.extra.insert(
         "doctored".into(),
         serde_json::json!({ "op": op.label(), "lines": lines }),
