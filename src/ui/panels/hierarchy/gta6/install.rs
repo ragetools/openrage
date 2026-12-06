@@ -113,7 +113,7 @@ fn bar(
     root: &Path,
     found: Option<&Mutex<InstallFound>>,
 ) -> Option<(PathBuf, Hit, bool)> {
-    let running = found.is_some_and(|f| install::lock(f).ended.is_none());
+    let running = found.is_some_and(|f| crate::state::jobs::lock(f).ended.is_none());
     ui.horizontal_wrapped(|ui| {
         ui.strong(tr!("Every archive of this folder"));
         if running {
@@ -137,7 +137,7 @@ fn bar(
     });
     let found = found?;
     let key = found as *const Mutex<InstallFound> as usize;
-    let found = install::lock(found);
+    let found = crate::state::jobs::lock(found);
     ui.label(egui::RichText::new(status(&found)).color(theme::TEXT_SECONDARY));
     if found.cut {
         ui.colored_label(

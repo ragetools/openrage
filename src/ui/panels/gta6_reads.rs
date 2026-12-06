@@ -2,13 +2,14 @@
 //! `AppState` that opened it, since another `AppState` numbers its documents from the same start.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::gta6::anim::CameraCut;
 use or_io::gta6::anim_scene::AnimSceneBody;
 use or_io::gta6::mission_other::OtherElement;
 use or_io::gta6::names::Vocabulary;
 
+use crate::state::jobs::lock;
 use crate::state::DocumentId;
 
 /// A clip dictionary's table at root 0x60, or why it does not read.
@@ -49,29 +50,25 @@ pub(crate) struct Gta6Reads {
     decoded: Mutex<Option<DecodedRun>>,
 }
 
-fn held<T>(slot: &Mutex<T>) -> MutexGuard<'_, T> {
-    slot.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 impl Gta6Reads {
     /// Each clip dictionary's table, by document, read the first time it is opened.
     pub(crate) fn cuts(&self) -> MutexGuard<'_, BTreeMap<DocumentId, Cuts>> {
-        held(&self.cuts)
+        lock(&self.cuts)
     }
 
     /// Each anim scene document's tree as last typed.
     pub(crate) fn typed(&self) -> MutexGuard<'_, BTreeMap<DocumentId, Typed>> {
-        held(&self.typed)
+        lock(&self.typed)
     }
 
     /// The edited metadata document last drawn and its current form, `None` where that does not write.
     pub(crate) fn form(&self) -> MutexGuard<'_, Option<KeptForm>> {
-        held(&self.form)
+        lock(&self.form)
     }
 
     /// The run last opened, decoded with its key labels.
     pub(crate) fn decoded(&self) -> MutexGuard<'_, Option<DecodedRun>> {
-        held(&self.decoded)
+        lock(&self.decoded)
     }
 
     /// Drop what was read of the document `id`, which has closed.

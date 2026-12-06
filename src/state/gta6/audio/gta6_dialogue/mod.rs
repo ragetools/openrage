@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, MutexGuard};
 
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Content, Rpf9ScanFind, Rpf9ZlibRun};
 use or_io::gta6::audio::data::{AudioData, AudioDataKind};
@@ -18,7 +18,7 @@ use or_io::gta6::text_language::{registered, LanguageArchives, Scanned};
 use or_job::{Cancel, Progress};
 
 use super::AudioSession;
-use crate::state::gta6::session::Gta6Session;
+use crate::state::gta6::session::{Gta6Session, Shared};
 use crate::state::jobs::{JobKind, RunningJob};
 use crate::state::rpf::rpf9_scan::{body_path, Row, View};
 use crate::state::{AppState, DocPayload};
@@ -82,20 +82,18 @@ type RadioResults = BTreeMap<PathBuf, Arc<Result<Radio, String>>>;
 /// Per-session dialogue, radio and RBF0 strict-note caches.
 #[derive(Clone, Default)]
 pub(super) struct DialogueCache {
-    lines: Arc<Mutex<Lines>>,
-    notes: Arc<Mutex<BTreeMap<PathBuf, String>>>,
-    found: Arc<Mutex<BTreeMap<PathBuf, (usize, LanguageArchives)>>>,
-    radios: Arc<Mutex<RadioResults>>,
-    asked: Arc<Mutex<Option<(PathBuf, u32)>>>,
-    indexing: Arc<Mutex<Option<Indexing>>>,
+    lines: Shared<Lines>,
+    /// Why the strict tree of each RBF0 body opened does not read, by the body's path.
+    notes: Shared<BTreeMap<PathBuf, String>>,
+    found: Shared<BTreeMap<PathBuf, (usize, LanguageArchives)>>,
+    radios: Shared<RadioResults>,
+    /// The stream a view asked to hear, by the path its audio container opens under.
+    asked: Shared<Option<(PathBuf, u32)>>,
+    indexing: Shared<Option<Indexing>>,
 }
 
 pub(crate) fn lines(audio: &AudioSession) -> MutexGuard<'_, Lines> {
-    audio
-        .dialogue
-        .lines
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
+    audio.dialogue.lines.lock()
 }
 
 /// A language archive's place among its file's, as a table with no registered name is told.
@@ -241,15 +239,6 @@ impl Lines {
     }
 }
 
-/// Why the strict tree of each RBF0 body opened does not read, by the body's path.
-fn notes(audio: &AudioSession) -> MutexGuard<'_, BTreeMap<PathBuf, String>> {
-    audio
-        .dialogue
-        .notes
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
-
 /// What opening the metadata body `find` at `path` adds. An RBF0 body is read as its strict
 /// element tree, and where that fails the body still opens as the lenient reader's tree, under
 /// a note; a PSO body's dialogue lines are kept.
@@ -266,8 +255,8 @@ pub(in crate::state) fn opened(
         return note_body(audio, bytes);
     }
     match or_io::gta6::ui_tree::read(bytes) {
-        Ok(_) => notes(audio).remove(path),
-        Err(e) => notes(audio).insert(
+        Ok(_) => audio.dialogue.notes.lock().remove(path),
+        Err(e) => audio.dialogue.notes.lock().insert(
             path.to_path_buf(),
             tr!(
                 "The strict RBF0 reader does not read this body ({e}), so the tree shown is the lenient reader's alone",
@@ -280,7 +269,7 @@ pub(in crate::state) fn opened(
 /// Why the tree of the RBF0 body at `path` is the lenient reader's alone; `None` where the strict
 /// reader reads it too.
 pub(crate) fn strict_note(audio: &AudioSession, path: &Path) -> Option<String> {
-    notes(audio).get(path).cloned()
+    audio.dialogue.notes.lock().get(path).cloned()
 }
 
 /// Keeps the dialogue lines `body` states.
@@ -333,13 +322,7 @@ pub(crate) fn table_language(state: &AppState, path: &Path) -> Option<String> {
         _ => None,
     })?;
     let found = scan.found();
-    let mut kept = state
-        .gta6
-        .audio
-        .dialogue
-        .found
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut kept = state.gta6.audio.dialogue.found.lock();
     let known = kept.entry(archive.to_path_buf()).or_default();
     if known.0 != found.rows.len() {
         let bodies = found.rows.iter().filter_map(|row| match row {
@@ -369,12 +352,7 @@ pub(crate) fn radio_of(
     path: &Path,
     data: &AudioData,
 ) -> Arc<Result<Radio, String>> {
-    let mut radios = gta6
-        .audio
-        .dialogue
-        .radios
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut radios = gta6.audio.dialogue.radios.lock();
     if let Some(radio) = radios.get(path) {
         return Arc::clone(radio);
     }
@@ -397,15 +375,6 @@ pub(crate) fn radio_of(
     radio
 }
 
-/// The stream a view asked to hear, by the path its audio container opens under.
-fn asked(audio: &AudioSession) -> MutexGuard<'_, Option<(PathBuf, u32)>> {
-    audio
-        .dialogue
-        .asked
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
-
 /// The stream of the audio container opened at `path` that a view asked to hear, once: its
 /// place among `rows`, where a row or one of its channels has the stream's id.
 pub(crate) fn play_asked(
@@ -413,7 +382,7 @@ pub(crate) fn play_asked(
     path: &Path,
     rows: &[crate::audio::AwcStreamRow],
 ) -> Option<usize> {
-    let mut asked = asked(audio);
+    let mut asked = audio.dialogue.asked.lock();
     let stream = match asked.as_ref() {
         Some((container, stream)) if container == path => *stream,
         _ => return None,
@@ -495,22 +464,14 @@ struct Indexing {
     progress: Progress,
 }
 
-fn indexing(audio: &AudioSession) -> MutexGuard<'_, Option<Indexing>> {
-    audio
-        .dialogue
-        .indexing
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
-
 /// Whether an index is running.
 pub(crate) fn running(audio: &AudioSession) -> bool {
-    indexing(audio).is_some()
+    audio.dialogue.indexing.lock().is_some()
 }
 
 /// The index still running, as the job list draws it.
 pub(in crate::state) fn job(audio: &AudioSession) -> Option<RunningJob> {
-    let indexing = indexing(audio);
+    let indexing = audio.dialogue.indexing.lock();
     let run = indexing.as_ref()?;
     Some(RunningJob {
         kind: JobKind::AudioLinks,
@@ -524,7 +485,7 @@ pub(in crate::state) fn job(audio: &AudioSession) -> Option<RunningJob> {
 
 /// Ask the index to stop.
 pub(in crate::state) fn stop(audio: &AudioSession) {
-    if let Some(run) = indexing(audio).as_ref() {
+    if let Some(run) = audio.dialogue.indexing.lock().as_ref() {
         run.cancel.set();
     }
 }
@@ -758,7 +719,7 @@ impl AppState {
             return Err(tr!("Open the scan of a GTA VI archive first: the index reads the conversation bodies, text tables, sounds and audio containers the open scans found.").to_string());
         }
         let (cancel, progress) = (Cancel::new(), Progress::new());
-        *indexing(&self.gta6.audio) = Some(Indexing {
+        *self.gta6.audio.dialogue.indexing.lock() = Some(Indexing {
             cancel: cancel.clone(),
             progress: progress.clone(),
         });
@@ -771,7 +732,7 @@ impl AppState {
             }))
             .unwrap_or_else(|_| Err(tr!("It stopped on an internal error").to_string()));
             lines(&gta6.audio).said = Some(said);
-            *indexing(&gta6.audio) = None;
+            *gta6.audio.dialogue.indexing.lock() = None;
         });
         Ok(())
     }
@@ -786,7 +747,7 @@ impl AppState {
             self.show_error_toast(tr!("No audio container of the indexed scans holds this stream: index the open scans with the scan of its archive open."));
             return;
         };
-        *asked(&self.gta6.audio) = Some((
+        *self.gta6.audio.dialogue.asked.lock() = Some((
             body_path(&archive, container, View::Audio),
             stream & STREAM_ID,
         ));

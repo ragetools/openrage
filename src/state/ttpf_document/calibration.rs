@@ -5,13 +5,14 @@
 //! estimate, which the inspector, the gallery and an export say.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use or_io::gta6::bcpack::calibrate::{cache_path, member_key, save_cache};
 use or_io::gta6::ttpf::calibrate_packs_from;
 use or_io::gta6::TexturePack;
 use or_job::{Cancel, Progress};
 
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::AppState;
 
@@ -43,14 +44,7 @@ use super::TtpfSession;
 
 #[derive(Clone, Default)]
 pub(crate) struct CalibrationState {
-    run: Arc<Mutex<Option<Calibration>>>,
-}
-
-fn run(ttpf: &TtpfSession) -> MutexGuard<'_, Option<Calibration>> {
-    ttpf.calibration
-        .run
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+    run: Shared<Option<Calibration>>,
 }
 
 fn ended(calibration: &Calibration) -> Option<Ended> {
@@ -153,7 +147,7 @@ fn work(folder: &Path, cancel: &Cancel, progress: &Progress) -> Ended {
 
 /// The calibration running, as the job list draws it.
 pub(in crate::state) fn job(ttpf: &TtpfSession) -> Option<RunningJob> {
-    let held = run(ttpf);
+    let held = ttpf.calibration.run.lock();
     let calibration = held.as_ref().filter(|running| ended(running).is_none())?;
     Some(RunningJob {
         kind: JobKind::TextureCalibration,
@@ -169,7 +163,7 @@ pub(in crate::state) fn job(ttpf: &TtpfSession) -> Option<RunningJob> {
 
 /// Ask the calibration to stop; it says it stopped once its worker sees the stop.
 pub(in crate::state) fn stop(ttpf: &TtpfSession) {
-    if let Some(calibration) = run(ttpf).as_ref() {
+    if let Some(calibration) = ttpf.calibration.run.lock().as_ref() {
         calibration.cancel.set();
     }
 }
@@ -177,7 +171,7 @@ pub(in crate::state) fn stop(ttpf: &TtpfSession) {
 impl AppState {
     /// Fit the BCPack coder's tables from every texture pack under `folder`, on a worker.
     pub fn calibrate_texture_decoding(&mut self, folder: &Path) {
-        let mut held = run(&self.gta6.ttpf);
+        let mut held = self.gta6.ttpf.calibration.run.lock();
         if (held.as_ref()).is_some_and(|running| ended(running).is_none()) {
             drop(held);
             self.show_info_toast(tr!(
@@ -211,7 +205,7 @@ impl AppState {
     /// what it kept.
     pub(in crate::state) fn poll_texture_calibration(&mut self) {
         let how = {
-            let mut held = run(&self.gta6.ttpf);
+            let mut held = self.gta6.ttpf.calibration.run.lock();
             let Some(how) = held.as_ref().and_then(ended) else {
                 return;
             };

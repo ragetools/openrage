@@ -17,7 +17,8 @@ use or_simulation::domain_mesh::DomainMesh;
 
 use super::ParticlesSession;
 use crate::state::gta6::anim::gta6_set_finding::FindEnded;
-use crate::state::jobs::{lock, JobKind, Outcome, RunningJob, Then};
+use crate::state::gta6::session::Shared;
+use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::scanned_body;
 use crate::state::{AppState, DocumentId};
 
@@ -37,9 +38,9 @@ pub(crate) struct Named {
 /// Per-session particle model caches: named models per list, found drawables, and built mesh surfaces.
 #[derive(Clone, Default)]
 pub(super) struct ParticleModelsCache {
-    kept: Arc<Mutex<BTreeMap<PathBuf, Arc<Named>>>>,
-    found: Arc<Mutex<BTreeMap<u32, Arc<Drawable>>>>,
-    surfaces: Arc<Mutex<BTreeMap<u32, Arc<DomainMesh>>>>,
+    kept: Shared<BTreeMap<PathBuf, Arc<Named>>>,
+    found: Shared<BTreeMap<u32, Arc<Drawable>>>,
+    surfaces: Shared<BTreeMap<u32, Arc<DomainMesh>>>,
 }
 
 /// What `list` names.
@@ -65,17 +66,21 @@ pub(crate) fn named(list: &ParticleEffects) -> Named {
 
 /// Keep what `list`, opened from `path`, names.
 pub(in crate::state) fn keep(particles: &ParticlesSession, path: &Path, list: &ParticleEffects) {
-    lock(&particles.models.kept).insert(path.to_path_buf(), Arc::new(named(list)));
+    particles
+        .models
+        .kept
+        .lock()
+        .insert(path.to_path_buf(), Arc::new(named(list)));
 }
 
 /// What the list opened from `path` names, if a GTA VI list opened from it.
 pub(crate) fn kept(particles: &ParticlesSession, path: &Path) -> Option<Arc<Named>> {
-    lock(&particles.models.kept).get(path).cloned()
+    particles.models.kept.lock().get(path).cloned()
 }
 
 /// How many drawables the searches have found, which grows as one finds more.
 pub(crate) fn found_count(particles: &ParticlesSession) -> usize {
-    lock(&particles.models.found).len()
+    particles.models.found.lock().len()
 }
 
 /// Whether the list opened from `path` names a drawable or a mesh domain's model.
@@ -85,7 +90,7 @@ pub(crate) fn names_drawables(particles: &ParticlesSession, path: &Path) -> bool
 
 /// The drawable of name hash `hash` a search found, if one did.
 pub(crate) fn found_drawable(particles: &ParticlesSession, hash: u32) -> Option<Arc<Drawable>> {
-    lock(&particles.models.found).get(&hash).cloned()
+    particles.models.found.lock().get(&hash).cloned()
 }
 
 /// The triangles of the first level of `drawable` that holds models, in the drawable's frame; a
@@ -107,12 +112,16 @@ fn triangles(drawable: &Drawable) -> Vec<[Vec3; 3]> {
 
 /// The surface of the model of name hash `hash`, once a search found it and it covers an area.
 fn surface(particles: &ParticlesSession, hash: u32) -> Option<Arc<DomainMesh>> {
-    if let Some(surface) = lock(&particles.models.surfaces).get(&hash) {
+    if let Some(surface) = particles.models.surfaces.lock().get(&hash) {
         return Some(Arc::clone(surface));
     }
     let drawable = found_drawable(particles, hash)?;
     let surface = Arc::new(DomainMesh::new(triangles(&drawable))?);
-    lock(&particles.models.surfaces).insert(hash, Arc::clone(&surface));
+    particles
+        .models
+        .surfaces
+        .lock()
+        .insert(hash, Arc::clone(&surface));
     Some(surface)
 }
 
@@ -157,7 +166,7 @@ pub(in crate::state) struct ModelFinding {
 impl ModelFinding {
     /// Read the dictionary bodies `bodies` until every drawable of `wanted` is found, on a worker.
     fn start(
-        found: Arc<Mutex<BTreeMap<u32, Arc<Drawable>>>>,
+        found: Shared<BTreeMap<u32, Arc<Drawable>>>,
         bodies: Vec<PathBuf>,
         mut wanted: BTreeSet<u32>,
     ) -> Self {
@@ -197,7 +206,7 @@ impl ModelFinding {
                     };
                     for (code, drawable) in drawables_at(file, offset, &wanted) {
                         wanted.remove(&code);
-                        lock(&found).insert(code, Arc::new(drawable));
+                        found.lock().insert(code, Arc::new(drawable));
                     }
                 }
                 match stopped {
@@ -267,7 +276,7 @@ impl AppState {
             );
         }
         self.gta6_finders.particle_model_finding = Some(ModelFinding::start(
-            Arc::clone(&self.gta6.particles.models.found),
+            self.gta6.particles.models.found.clone(),
             bodies,
             wanted,
         ));
@@ -347,7 +356,11 @@ impl AppState {
 /// Hold `drawable` as a search would have found it under `hash`.
 #[cfg(test)]
 pub(crate) fn found_for_tests(particles: &ParticlesSession, hash: u32, drawable: Drawable) {
-    lock(&particles.models.found).insert(hash, Arc::new(drawable));
+    particles
+        .models
+        .found
+        .lock()
+        .insert(hash, Arc::new(drawable));
 }
 
 /// A drawable of one triangle in its first level, in a box from the origin to `box_max`.

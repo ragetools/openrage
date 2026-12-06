@@ -8,13 +8,14 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, MutexGuard};
 
 use or_io::gta6::map::lanes::{self, Junction, LaneBody, Link, NodeAddress, PathNode};
 use or_io::gta6::map::lights::{self, LightEffect, LightOwner, MapLights, Pose};
 use or_io::gta6::map::world::{Grid, PlacementIndex, PlacementRow, WorldKind};
 use or_io::gta6::map::{self, MapBody, MapData, MapTypes};
 
+use crate::state::gta6::session::Shared;
 use crate::state::gta6::world::gta6_map::ScannedMap;
 
 /// A light as the plan draws it: where it stands on the ground plane, its colour and its range.
@@ -225,12 +226,11 @@ pub struct World {
     pub area: Option<Arc<Area>>,
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::world) struct WorldCache(Arc<Mutex<World>>);
+pub(in crate::state::gta6::world) type WorldCache = Shared<World>;
 
 /// What is kept, locked: the plan draws from it and the readers add to it.
 pub(crate) fn world(session: &super::WorldSession) -> MutexGuard<'_, World> {
-    session.world.0.lock().unwrap_or_else(|p| p.into_inner())
+    session.world.lock()
 }
 
 /// Keep what the world readers read of the scanned body at `path`, after the map reader kept it.

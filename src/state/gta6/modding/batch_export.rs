@@ -15,6 +15,7 @@ use or_job::{Cancel, Progress, Report, Snapshot};
 
 use super::ModdingSession;
 use crate::state::batch::Batch;
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::JobKind;
 use crate::state::rpf::rpf_session::RpfEditSession;
 use crate::state::{
@@ -176,16 +177,11 @@ fn mount_of(
     }
 }
 
-#[derive(Clone, Default)]
-pub(super) struct SeenRpf9Cache(std::sync::Arc<std::sync::Mutex<BTreeMap<PathBuf, bool>>>);
+pub(super) type SeenRpf9Cache = Shared<BTreeMap<PathBuf, bool>>;
 
 /// Whether the file at `path` begins with an RPF9 header, read once per path: the menu asks every frame.
 fn begins_rpf9(modding: &ModdingSession, path: &Path) -> bool {
-    let mut seen = modding
-        .batch_export
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut seen = modding.batch_export.lock();
     *seen.entry(path.to_path_buf()).or_insert_with(|| {
         let mut head = [0u8; 4];
         std::fs::File::open(path).is_ok_and(|mut file| file.read_exact(&mut head).is_ok())

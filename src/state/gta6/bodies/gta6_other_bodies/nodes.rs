@@ -3,33 +3,26 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::gta6::move_network::{kind_name, MoveBody, MoveCondition, MoveOutline, MoveTransition};
 
 use super::super::BodiesSession;
+use crate::state::gta6::session::Shared;
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::bodies) struct OutlinesCache(
-    Arc<Mutex<BTreeMap<PathBuf, Arc<MoveOutline>>>>,
-);
-
-fn outlines(bodies: &BodiesSession) -> MutexGuard<'_, BTreeMap<PathBuf, Arc<MoveOutline>>> {
-    bodies
-        .outlines
-        .0
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(in crate::state::gta6::bodies) type OutlinesCache = Shared<BTreeMap<PathBuf, Arc<MoveOutline>>>;
 
 /// Keep `outline` for the document at `path`.
 pub(super) fn keep(bodies: &BodiesSession, path: &Path, outline: MoveOutline) {
-    outlines(bodies).insert(path.to_path_buf(), Arc::new(outline));
+    bodies
+        .outlines
+        .lock()
+        .insert(path.to_path_buf(), Arc::new(outline));
 }
 
 /// The network the document at `path` opened from; `None` for any other document.
 pub(crate) fn outline(bodies: &BodiesSession, path: &Path) -> Option<Arc<MoveOutline>> {
-    outlines(bodies).get(path).cloned()
+    bodies.outlines.lock().get(path).cloned()
 }
 
 /// A node's kind and id, as the document's lines name it.

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::container::rpf::{
     open_at, read_rpf9_body, Gta6Mount, GtaViKeys, Rpf9BodyKind, Rpf9Content, Rpf9Place,
@@ -13,6 +13,7 @@ use or_io::container::rpf::{
 use or_io::gta6::other_bodies::OtherBody;
 
 use crate::state::document::{DocumentId, HexDocument, MetaDocument, RpfNodeId};
+use crate::state::gta6::session::Shared;
 use crate::state::rpf::Rpf9Session;
 use crate::state::{document, AppState, DocPayload, RpfEntryBinding};
 
@@ -36,16 +37,9 @@ type NamedMap = BTreeMap<PathBuf, (PathBuf, RpfEntryBinding)>;
 
 #[derive(Clone, Default)]
 pub(in crate::state::rpf) struct TreeOpenCache {
-    rows: Arc<Mutex<BTreeMap<PathBuf, Row>>>,
-    named: Arc<Mutex<NamedMap>>,
-    copies: Arc<Mutex<BTreeMap<PathBuf, PathBuf>>>,
-}
-
-fn rows(rpf9: &Rpf9Session) -> MutexGuard<'_, BTreeMap<PathBuf, Row>> {
-    rpf9.tree_open
-        .rows
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+    rows: Shared<BTreeMap<PathBuf, Row>>,
+    named: Shared<NamedMap>,
+    copies: Shared<BTreeMap<PathBuf, PathBuf>>,
 }
 
 /// Leave the read the load worker opens `path`, the body of `place`, with: the body `edited` a save into the row left, a ciphered row's decipher, or a clear row's table; a headerless resource's row, whose body starts past the slot at `row_start`, reads as a scan does.
@@ -65,25 +59,18 @@ pub(in crate::state) fn leave(
     };
     if row.edited.is_some() {
         crate::state::rpf::rpf9_scan::forget_ciphered(rpf9, path);
-        rows(rpf9).insert(path.to_path_buf(), row);
+        rpf9.tree_open.rows.lock().insert(path.to_path_buf(), row);
     } else if place.ciphered {
-        rows(rpf9).remove(path);
+        rpf9.tree_open.rows.lock().remove(path);
         crate::state::rpf::rpf9_scan::remember_ciphered(rpf9, path, place.base, place.entry);
     } else if place.offset == row_start {
         crate::state::rpf::rpf9_scan::forget_ciphered(rpf9, path);
-        rows(rpf9).insert(path.to_path_buf(), row);
+        rpf9.tree_open.rows.lock().insert(path.to_path_buf(), row);
     } else {
         // A row whose edit is gone reads what the file holds again.
         crate::state::rpf::rpf9_scan::forget_ciphered(rpf9, path);
-        rows(rpf9).remove(path);
+        rpf9.tree_open.rows.lock().remove(path);
     }
-}
-
-fn named(rpf9: &Rpf9Session) -> MutexGuard<'_, NamedMap> {
-    rpf9.tree_open
-        .named
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 /// Name the body `path` of the tree row `node` of `parent` as a GTA V entry's document is named: the archive's path joined with the row's path in the tree, its hash name where it has no name.
@@ -102,25 +89,42 @@ pub(in crate::state) fn name(state: &AppState, path: &Path, parent: DocumentId, 
         parent_doc_id: parent,
         entry_id: node,
     };
-    named(&state.gta6.rpf9).insert(path.to_path_buf(), (shown, row));
+    state
+        .gta6
+        .rpf9
+        .tree_open
+        .named
+        .lock()
+        .insert(path.to_path_buf(), (shown, row));
 }
 
 /// The path the body at `path` shows once the tree opened it; `None` for any other path.
 pub(in crate::state) fn shown(rpf9: &Rpf9Session, path: &Path) -> Option<PathBuf> {
-    named(rpf9).get(path).map(|(shown, _)| shown.clone())
+    rpf9.tree_open
+        .named
+        .lock()
+        .get(path)
+        .map(|(shown, _)| shown.clone())
 }
 
 /// The tree row the body at `path` was opened from, while the tree holding it is open.
 pub(in crate::state) fn row_of(state: &AppState, path: &Path) -> Option<RpfEntryBinding> {
-    let row = named(&state.gta6.rpf9).get(path).map(|(_, row)| *row)?;
+    let row = state
+        .gta6
+        .rpf9
+        .tree_open
+        .named
+        .lock()
+        .get(path)
+        .map(|(_, row)| *row)?;
     state.document(row.parent_doc_id).is_some().then_some(row)
 }
 
 /// Show every body the tree `tree` opened under the copy `to` it became, in place of the archive `from`.
 // The body's own path stays its key: every read, origin and held edit of the body is keyed by it.
 pub(in crate::state) fn follow_copy(rpf9: &Rpf9Session, tree: DocumentId, from: &Path, to: &Path) {
-    let mut copies = copies(rpf9);
-    for (body, (shown, row)) in named(rpf9).iter_mut() {
+    let mut copies = rpf9.tree_open.copies.lock();
+    for (body, (shown, row)) in rpf9.tree_open.named.lock().iter_mut() {
         if row.parent_doc_id != tree {
             continue;
         }
@@ -131,16 +135,9 @@ pub(in crate::state) fn follow_copy(rpf9: &Rpf9Session, tree: DocumentId, from: 
     }
 }
 
-fn copies(rpf9: &Rpf9Session) -> MutexGuard<'_, BTreeMap<PathBuf, PathBuf>> {
-    rpf9.tree_open
-        .copies
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
 /// The archive file the body at `path` shows under after its tree was saved as a copy.
 pub(in crate::state) fn copy_of(rpf9: &Rpf9Session, path: &Path) -> Option<PathBuf> {
-    copies(rpf9).get(path).cloned()
+    rpf9.tree_open.copies.lock().get(path).cloned()
 }
 
 /// What a row's read gives the views.
@@ -160,7 +157,7 @@ pub(in crate::state) fn read(
     archive: &Path,
     offset: u64,
 ) -> Option<Result<TableRead, String>> {
-    let row = rows(rpf9).get(path).cloned()?;
+    let row = rpf9.tree_open.rows.lock().get(path).cloned()?;
     if let Some(edited) = &row.edited {
         return Some(read_edited(rpf9, path, archive, offset, edited));
     }

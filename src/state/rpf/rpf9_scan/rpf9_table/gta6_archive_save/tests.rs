@@ -188,7 +188,7 @@ fn a_row_saved_on_its_own_is_a_listed_job_whose_stop_leaves_no_file_and_logs_not
         body_path(&source, start, View::Bytes),
         DocPayload::Meta(meta),
     );
-    ended(&state.gta6.rpf9).push((
+    state.gta6.rpf9.archive_save.lock().push((
         crate::state::DocumentId(9_000),
         out.clone(),
         Err(Unplanned::Stopped),

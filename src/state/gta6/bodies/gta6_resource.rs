@@ -527,18 +527,9 @@ fn kept_effects_path() -> Option<std::path::PathBuf> {
 
 fn effects(bodies: &BodiesSession) -> MutexGuard<'_, EffectsCache> {
     let path = kept_effects_path();
-    let mut cache = bodies
-        .effects
-        .effects
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut cache = bodies.effects.effects.lock();
     if cache.ensure_loaded(path.clone()) {
-        bodies
-            .effects
-            .kept_state
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .loaded_for = Some(path);
+        bodies.effects.kept_state.lock().loaded_for = Some(path);
     }
     cache
 }
@@ -548,11 +539,7 @@ fn effects(bodies: &BodiesSession) -> MutexGuard<'_, EffectsCache> {
 /// ⚠ The kept file is tens of megabytes of JSON: read on the UI thread it held a frame half a second.
 pub(in crate::state) fn kept_effects_ready(bodies: &BodiesSession) -> bool {
     let path = kept_effects_path();
-    let mut kept = bodies
-        .effects
-        .kept_state
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut kept = bodies.effects.kept_state.lock();
     if kept.loaded_for.as_ref() == Some(&path) {
         return true;
     }

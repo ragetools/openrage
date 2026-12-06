@@ -13,6 +13,7 @@ use or_io::gta6::ped_assets::{self, PedAssetList, PedTextures};
 use or_io::gta6::ped_catalogue::{self, PedCatalogue};
 use or_renderer::gta6::ped::Worn;
 
+use crate::state::gta6::session::Shared;
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
 /// The largest body read.
@@ -266,8 +267,8 @@ type DressedMap = Option<Arc<BTreeMap<u64, PedTextures>>>;
 
 #[derive(Clone, Default)]
 pub(in crate::state::gta6::drawable) struct PedAssetsCache {
-    built: Arc<Mutex<BuiltMap>>,
-    dressed: Arc<Mutex<DressedMap>>,
+    built: Shared<BuiltMap>,
+    dressed: Shared<DressedMap>,
 }
 
 /// The index of the install or folder at `root`: `None` while a worker reads it, which the first
@@ -276,11 +277,7 @@ pub(crate) fn under(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     root: &Path,
 ) -> Option<Arc<Index>> {
-    let mut built = drawable
-        .ped_assets
-        .built
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut built = drawable.ped_assets.built.lock();
     if let Some(slot) = built.get(root) {
         return slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
     }
@@ -307,11 +304,7 @@ pub(crate) fn dress(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     parts: Option<BTreeMap<u64, PedTextures>>,
 ) {
-    *drawable
-        .ped_assets
-        .dressed
-        .lock()
-        .unwrap_or_else(|p| p.into_inner()) = parts.map(Arc::new);
+    *drawable.ped_assets.dressed.lock() = parts.map(Arc::new);
 }
 
 /// What [`dress`] gave the drawable named `name`.
@@ -319,23 +312,13 @@ pub(crate) fn dressed(
     drawable: &crate::state::gta6::drawable::DrawableSession,
     name: &str,
 ) -> Option<PedTextures> {
-    let dressed = drawable
-        .ped_assets
-        .dressed
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .clone();
+    let dressed = drawable.ped_assets.dressed.lock().clone();
     dressed?.get(&ped_assets::drawable_word(name)).cloned()
 }
 
 /// The key of every texture [`dress`] gave a drawable.
 pub(crate) fn dressed_keys(drawable: &crate::state::gta6::drawable::DrawableSession) -> Vec<u64> {
-    let dressed = drawable
-        .ped_assets
-        .dressed
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .clone();
+    let dressed = drawable.ped_assets.dressed.lock().clone();
     let parts = dressed.iter().flat_map(|parts| parts.values());
     parts
         .flat_map(|t| {

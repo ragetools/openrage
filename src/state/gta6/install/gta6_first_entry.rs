@@ -8,28 +8,20 @@ use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::container::rpf::{rpf9_first_entry_end, Rpf9BodyKind, Rpf9ScanError, Rpf9ScanFind};
 use or_job::{Cancel, Step};
 
 use super::InstallSession;
 use crate::state::document::HexDocument;
+use crate::state::gta6::session::Shared;
 use crate::state::rpf::rpf9_scan::{Ended, Found, Row};
 
 /// Where each first entry whose end is not stated, and each nested archive, ends, by archive and
 /// offset, as its list gave it.
 #[derive(Clone, Default)]
 pub(crate) struct FirstEntryState {
-    given: Arc<Mutex<BTreeMap<(PathBuf, u64), u64>>>,
-}
-
-fn given(install: &InstallSession) -> MutexGuard<'_, BTreeMap<(PathBuf, u64), u64>> {
-    install
-        .first_entry
-        .given
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+    given: Shared<BTreeMap<(PathBuf, u64), u64>>,
 }
 
 /// Whether `find` is a first entry whose length the scan stated, so a read gives it an end.
@@ -82,7 +74,11 @@ pub(in crate::state) fn note(
     let Some(end) = end else {
         return false;
     };
-    given(install).insert((archive.to_path_buf(), find.offset), end);
+    install
+        .first_entry
+        .given
+        .lock()
+        .insert((archive.to_path_buf(), find.offset), end);
     true
 }
 
@@ -92,7 +88,10 @@ pub(in crate::state) fn noted_end(
     archive: &Path,
     offset: u64,
 ) -> Option<u64> {
-    given(install)
+    install
+        .first_entry
+        .given
+        .lock()
         .get(&(archive.to_path_buf(), offset))
         .copied()
 }

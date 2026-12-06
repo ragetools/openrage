@@ -16,6 +16,7 @@ use or_job::{Cancel, Progress};
 
 use crate::state::document::{DocPayload, HexDocument, MetaDocument};
 use crate::state::extract_job::{run_extraction, ExtractItem, OnClash};
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, lock, JobKind, RunningJob};
 use crate::state::rpf::rpf9_counted_names::counted_scan;
 use crate::state::rpf::rpf9_kept::Kept;
@@ -496,7 +497,10 @@ pub(in crate::state) fn read_body(
         use crate::state::rpf::rpf_archive_open::tree_open::TableRead;
         return match read? {
             TableRead::Body(find, bytes) => {
-                origins(&gta6.rpf9).insert(path.to_path_buf(), (find, false));
+                gta6.rpf9
+                    .origins
+                    .lock()
+                    .insert(path.to_path_buf(), (find, false));
                 body_payload(gta6, path, archive, find, bytes)
             }
             TableRead::Plain(payload) => Ok(payload),
@@ -519,7 +523,10 @@ pub(in crate::state) fn read_body(
             ) {
                 Some(opened) => {
                     let (find, hex) = opened?;
-                    origins(&gta6.rpf9).insert(path.to_path_buf(), (find, false));
+                    gta6.rpf9
+                        .origins
+                        .lock()
+                        .insert(path.to_path_buf(), (find, false));
                     return Ok(DocPayload::Hex(hex));
                 }
                 None => return Err(e.to_string()),
@@ -527,7 +534,10 @@ pub(in crate::state) fn read_body(
         }
         Ok(read) => read,
     };
-    origins(&gta6.rpf9).insert(path.to_path_buf(), (find, path == archive));
+    gta6.rpf9
+        .origins
+        .lock()
+        .insert(path.to_path_buf(), (find, path == archive));
     body_payload(gta6, path, archive, find, bytes)
 }
 
@@ -553,16 +563,11 @@ type OriginsMap = BTreeMap<PathBuf, (Rpf9ScanFind, bool)>;
 
 /// What the scan found of each body opened from its list, by the path [`body_path`] made, read
 /// when it opened, and whether the body is a file of its own.
-#[derive(Clone, Default)]
-pub(in crate::state::rpf) struct OriginsCache(Arc<Mutex<OriginsMap>>);
-
-fn origins(rpf9: &Rpf9Session) -> MutexGuard<'_, OriginsMap> {
-    (rpf9.origins.0.lock()).unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(in crate::state::rpf) type OriginsCache = Shared<OriginsMap>;
 
 /// The find the body at `path` was read from once it has opened, and whether it is a file of its own.
 pub(crate) fn scan_origin(rpf9: &Rpf9Session, path: &Path) -> Option<(Rpf9ScanFind, bool)> {
-    origins(rpf9).get(path).copied()
+    rpf9.origins.lock().get(path).copied()
 }
 
 /// Whether the document at `path` is a body read from a GTA VI archive.
@@ -957,11 +962,10 @@ type Skeleton = or_io::gta6::headerless::Skeleton;
 type SkeletonsMap = BTreeMap<PathBuf, Result<Skeleton, String>>;
 
 /// What each scanned drawable or fragment opened says of its skeleton, read on the load's worker.
-#[derive(Clone, Default)]
-pub(in crate::state::rpf) struct SkeletonsCache(Arc<Mutex<SkeletonsMap>>);
+pub(in crate::state::rpf) type SkeletonsCache = Shared<SkeletonsMap>;
 
 pub(in crate::state) fn skeletons(rpf9: &Rpf9Session) -> MutexGuard<'_, SkeletonsMap> {
-    (rpf9.skeletons.0.lock()).unwrap_or_else(|poisoned| poisoned.into_inner())
+    rpf9.skeletons.lock()
 }
 
 /// The skeleton of the scanned drawable or fragment a path [`body_path`] made names, read when it opened.

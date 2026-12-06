@@ -2,6 +2,7 @@
 //! the decipher on the load worker, and the view the deciphered body opens in.
 
 use super::*;
+use crate::state::gta6::session::Shared;
 use crate::state::rpf::Rpf9Session;
 
 /// The payload a decrypted, inflated body opens as: a PSO or RBF through the metadata reader, text
@@ -36,7 +37,7 @@ fn decrypted_payload(
 /// A request to decipher a content-ciphered entry: the enciphered leaf `entry` within the archive
 /// whose header is at absolute `base` in the file the synthetic body path names.
 #[derive(Clone, Copy)]
-pub(super) struct CipheredRequest {
+pub(in crate::state::rpf) struct CipheredRequest {
     base: u64,
     entry: u32,
 }
@@ -44,28 +45,23 @@ pub(super) struct CipheredRequest {
 /// Requests the GTA VI archive explorer left for its content-ciphered opens, keyed by the synthetic
 /// body path [`body_path`] made, taken by [`read_body`] when it opens that path. A request is a few
 /// words, not the plaintext, and the decipher runs on the load worker, not the UI thread.
-#[derive(Clone, Default)]
-pub(in crate::state::rpf) struct CipheredCache(Arc<Mutex<BTreeMap<PathBuf, CipheredRequest>>>);
+pub(in crate::state::rpf) type CipheredCache = Shared<BTreeMap<PathBuf, CipheredRequest>>;
 
 /// Keep a request to decipher the leaf `entry` of the archive at `base`, for the next open of `path`.
 pub(crate) fn remember_ciphered(rpf9: &Rpf9Session, path: &Path, base: u64, entry: u32) {
-    (rpf9.ciphered.0.lock())
-        .unwrap_or_else(|p| p.into_inner())
+    rpf9.ciphered
+        .lock()
         .insert(path.to_path_buf(), CipheredRequest { base, entry });
 }
 
 /// Drop any pending decrypt request remembered for `path`.
 pub(crate) fn forget_ciphered(rpf9: &Rpf9Session, path: &Path) {
-    (rpf9.ciphered.0.lock())
-        .unwrap_or_else(|p| p.into_inner())
-        .remove(path);
+    rpf9.ciphered.lock().remove(path);
 }
 
 /// Take the decrypt request remembered for `path`, if any; a body opens from it once.
 pub(super) fn take_ciphered(rpf9: &Rpf9Session, path: &Path) -> Option<CipheredRequest> {
-    (rpf9.ciphered.0.lock())
-        .unwrap_or_else(|p| p.into_inner())
-        .remove(path)
+    rpf9.ciphered.lock().remove(path)
 }
 
 /// Decipher and inflate the content-ciphered leaf `entry_index` of the archive whose header is at

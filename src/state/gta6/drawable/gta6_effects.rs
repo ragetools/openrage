@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 use or_io::container::rpf::{read_rpf9_body, Rpf9ScanFind};
 use or_job::{Cancel, Progress};
 
-use crate::state::gta6::session::Gta6Session;
+use crate::state::gta6::session::{Gta6Session, Shared};
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::{AppState, DocPayload};
 
@@ -200,25 +200,16 @@ fn every_container(
 /// started for; `None` beside a folder where none was started.
 type InstallReadSlot = Option<(std::path::PathBuf, Option<EffectsRead>)>;
 
-#[derive(Clone, Default)]
-pub(super) struct InstallReadCache(Arc<Mutex<InstallReadSlot>>);
-
-fn install_read(drawable: &super::DrawableSession) -> std::sync::MutexGuard<'_, InstallReadSlot> {
-    drawable
-        .install_read
-        .0
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
+pub(super) type InstallReadCache = Shared<InstallReadSlot>;
 
 /// The install folder's effects read while it runs, as the job list draws it.
 pub(in crate::state) fn install_job(drawable: &super::DrawableSession) -> Option<RunningJob> {
-    install_read(drawable).as_ref()?.1.as_ref()?.job()
+    drawable.install_read.lock().as_ref()?.1.as_ref()?.job()
 }
 
 /// Ask the install folder's effects read to stop.
 pub(in crate::state) fn stop_install_read(drawable: &super::DrawableSession) {
-    if let Some((_, Some(read))) = install_read(drawable).as_ref() {
+    if let Some((_, Some(read))) = drawable.install_read.lock().as_ref() {
         read.stop();
     }
 }
@@ -262,7 +253,7 @@ impl AppState {
         if !crate::state::gta6::bodies::gta6_resource::kept_effects_ready(&self.gta6.bodies) {
             return;
         }
-        let mut read = install_read(&self.gta6.drawable);
+        let mut read = self.gta6.drawable.install_read.lock();
         if read.as_ref().is_some_and(|(tried, _)| tried == root) {
             return;
         }
@@ -287,7 +278,7 @@ impl AppState {
         // say the end in its own job list, and the one that asked would wait for it for ever.
         let root = crate::state::gta6::install::gta_vi::install(&self.prefs).map(|(_, root)| root);
         if let Some((_, read)) =
-            (install_read(&self.gta6.drawable).as_mut()).filter(|(of, _)| root == Some(of))
+            (self.gta6.drawable.install_read.lock().as_mut()).filter(|(of, _)| root == Some(of))
         {
             if let Some(end) = read.as_ref().and_then(EffectsRead::ended) {
                 ended.push(end);

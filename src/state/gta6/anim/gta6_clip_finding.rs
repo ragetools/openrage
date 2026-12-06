@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9ZlibRun};
 use or_io::gta6::anim::AnimResource;
@@ -13,6 +13,7 @@ use or_job::{Cancel, Progress};
 
 use super::AnimSession;
 use crate::state::gta6::anim::gta6_set_finding::FindEnded;
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{body_path, view_of, Row, View};
 use crate::state::{AppState, DocPayload, DocumentId};
@@ -30,14 +31,7 @@ pub(crate) struct ClipAt {
 }
 
 /// The clips found so far, by clip key, for this session.
-#[derive(Clone, Default)]
-pub(super) struct ClipsCache(Arc<Mutex<BTreeMap<u64, ClipAt>>>);
-
-impl ClipsCache {
-    fn lock(&self) -> MutexGuard<'_, BTreeMap<u64, ClipAt>> {
-        self.0.lock().unwrap_or_else(|p| p.into_inner())
-    }
-}
+pub(super) type ClipsCache = Shared<BTreeMap<u64, ClipAt>>;
 
 /// The clip of key `key` a search found, if one did.
 pub(crate) fn found_clip(anim: &AnimSession, key: u64) -> Option<ClipAt> {

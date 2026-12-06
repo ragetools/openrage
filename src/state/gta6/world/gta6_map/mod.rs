@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use glam::{Quat, Vec3};
 use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Role, Rpf9ZlibRun};
@@ -16,6 +16,7 @@ use or_job::{Cancel, Progress};
 use or_maps::{Name, Placed, Scene};
 use or_world::gizmo::Obb;
 
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{scanned_body, view_of, Row, View};
 use crate::state::workbench::{Pick, PickKind};
@@ -30,14 +31,10 @@ type Opened = BTreeMap<PathBuf, Result<Arc<MapBody>, String>>;
 /// What each scanned map body opened read to, by its path.
 #[derive(Clone, Default)]
 pub(in crate::state::gta6::world) struct MapCache {
-    opened: Arc<Mutex<Opened>>,
-    found: Arc<Mutex<FoundBy>>,
-    models: Arc<Mutex<ModelsBy>>,
+    opened: Shared<Opened>,
+    found: Shared<FoundBy>,
+    models: Shared<ModelsBy>,
     known: Arc<AtomicU64>,
-}
-
-fn opened(world: &super::WorldSession) -> MutexGuard<'_, Opened> {
-    world.map.opened.lock().unwrap_or_else(|p| p.into_inner())
 }
 
 /// An archetype a search of a scan found, with the offset of the body that holds it.
@@ -50,17 +47,9 @@ pub(crate) struct Found {
 /// The archetypes found so far, by the archive searched and their name word.
 type FoundBy = BTreeMap<PathBuf, BTreeMap<u64, Found>>;
 
-fn found(world: &super::WorldSession) -> MutexGuard<'_, FoundBy> {
-    world.map.found.lock().unwrap_or_else(|p| p.into_inner())
-}
-
 /// The drawable and fragment bodies found so far, by the archive searched and the word their stated
 /// name hashes to: each one's offset.
 type ModelsBy = BTreeMap<PathBuf, BTreeMap<u64, u64>>;
-
-fn models(world: &super::WorldSession) -> MutexGuard<'_, ModelsBy> {
-    world.map.models.lock().unwrap_or_else(|p| p.into_inner())
-}
 
 /// Keep what the map reader reads of the scanned body at `path`, when its root is a map class.
 pub(in crate::state) fn keep(
@@ -83,7 +72,11 @@ pub(in crate::state) fn keep(
     if matches!(read, Ok(ref body) if matches!(**body, MapBody::Types(_))) {
         world.map.known.fetch_add(1, Ordering::Relaxed);
     }
-    opened(world).insert(path.to_path_buf(), read.map_err(|e| e.to_string()));
+    world
+        .map
+        .opened
+        .lock()
+        .insert(path.to_path_buf(), read.map_err(|e| e.to_string()));
     kept
 }
 
@@ -91,7 +84,11 @@ pub(in crate::state) fn keep(
 #[cfg(test)]
 pub(crate) fn keep_read(world: &super::WorldSession, path: &Path, body: MapBody) {
     world.map.known.fetch_add(1, Ordering::Relaxed);
-    opened(world).insert(path.to_path_buf(), Ok(Arc::new(body)));
+    world
+        .map
+        .opened
+        .lock()
+        .insert(path.to_path_buf(), Ok(Arc::new(body)));
 }
 
 /// What the map reader read of the scanned body at `path`, or why it refused it; `None` for a body that is no map body.
@@ -99,7 +96,7 @@ pub(crate) fn opened_map(
     world: &super::WorldSession,
     path: &Path,
 ) -> Option<Result<Arc<MapBody>, String>> {
-    opened(world).get(path).cloned()
+    world.map.opened.lock().get(path).cloned()
 }
 
 /// Where an entity's archetype was found.
@@ -283,7 +280,7 @@ impl AppState {
         }
         let archive = (self.scanned_map()).and_then(|s| scanned_body(&s.path));
         if let Some((archive, _)) = archive {
-            if let Some(held) = found(&self.gta6.world).get(archive) {
+            if let Some(held) = self.gta6.world.map.found.lock().get(archive) {
                 held.values().for_each(|f| each(&f.archetype));
             }
         }
@@ -341,13 +338,17 @@ impl AppState {
         let archive = scanned_body(&path).map(|(a, _)| a.to_path_buf());
         let from_scan: Vec<Found> = (archive.as_ref())
             .and_then(|a| {
-                found(&self.gta6.world)
+                self.gta6
+                    .world
+                    .map
+                    .found
+                    .lock()
                     .get(a)
                     .map(|f| f.values().cloned().collect())
             })
             .unwrap_or_default();
         let bodies = (archive.as_ref())
-            .and_then(|a| models(&self.gta6.world).get(a).cloned())
+            .and_then(|a| self.gta6.world.map.models.lock().get(a).cloned())
             .unwrap_or_default();
         let mut known: Vec<(Source, &Archetype)> = Vec::new();
         for (p, b) in &open {
@@ -700,14 +701,14 @@ impl ArchetypeSearch {
                                     offset: *offset,
                                     archetype,
                                 };
-                                (found(&world).entry(archive.clone()).or_default())
+                                (world.map.found.lock().entry(archive.clone()).or_default())
                                     .insert(at.archetype.name_word, at);
                                 world.map.known.fetch_add(1, Ordering::Relaxed);
                             }
                         }
                     }
                     // A model a search found before is not looked for again.
-                    if let Some(known) = models(&world).get(&archive) {
+                    if let Some(known) = world.map.models.lock().get(&archive) {
                         wanted.models.retain(|w| !known.contains_key(w));
                     }
                     let models = wanted.models.len();
@@ -721,7 +722,7 @@ impl ArchetypeSearch {
                             continue;
                         };
                         if wanted.models.remove(&word) {
-                            (self::models(&world).entry(archive.clone()).or_default())
+                            (world.map.models.lock().entry(archive.clone()).or_default())
                                 .insert(word, *offset);
                             world.map.known.fetch_add(1, Ordering::Relaxed);
                         }

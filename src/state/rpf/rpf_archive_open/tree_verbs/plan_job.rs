@@ -3,13 +3,14 @@
 
 use std::fs::File;
 use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use or_io::container::rpf::gta6_patch::plan_patch_with;
 use or_io::container::rpf::{BodyPatch, GtaViKeys, PatchRefusal, Rpf9ArchiveWriter};
 use or_job::{Cancel, Progress};
 
-use super::{lock, stored_body, Planned, Replaced};
+use super::{stored_body, Planned, Replaced};
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, JobKind, RunningJob};
 use crate::state::rpf::Rpf9Session;
 
@@ -37,25 +38,24 @@ impl From<String> for Unplanned {
 
 /// A save being planned, or written to the copy `writing` names: its archive's name, its stop, and
 /// how far it has got.
-struct Planning {
+pub(in crate::state::rpf) struct Planning {
     file: String,
     writing: Option<String>,
     cancel: Cancel,
     progress: Progress,
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::rpf) struct PlanJobCache(Arc<Mutex<Vec<Arc<Planning>>>>);
+pub(in crate::state::rpf) type PlanJobCache = Shared<Vec<Arc<Planning>>>;
 
 /// Takes its plan out of its session's planning list however the plan ends, a panic included.
 struct Listed {
-    list: Arc<Mutex<Vec<Arc<Planning>>>>,
+    list: PlanJobCache,
     job: Arc<Planning>,
 }
 
 impl Drop for Listed {
     fn drop(&mut self) {
-        lock(&self.list).retain(|job| !Arc::ptr_eq(job, &self.job));
+        self.list.lock().retain(|job| !Arc::ptr_eq(job, &self.job));
     }
 }
 
@@ -128,8 +128,8 @@ fn run_listed<T>(
         cancel: Cancel::new(),
         progress: Progress::new(),
     });
-    let list = Arc::clone(&rpf9.plan_job.0);
-    lock(&list).push(Arc::clone(&job));
+    let list = rpf9.plan_job.clone();
+    list.lock().push(Arc::clone(&job));
     let listed = Listed { list, job };
     let ran = run(&listed.job);
     if listed.job.cancel.is_set() {
@@ -140,7 +140,7 @@ fn run_listed<T>(
 
 /// Each save being planned or written, as the job list draws it.
 pub(in crate::state) fn jobs(rpf9: &Rpf9Session) -> Vec<RunningJob> {
-    (lock(&rpf9.plan_job.0).iter())
+    (rpf9.plan_job.lock().iter())
         .map(|job| {
             let at = job.progress.snapshot();
             let (done, total) = (
@@ -187,9 +187,7 @@ pub(in crate::state) fn jobs(rpf9: &Rpf9Session) -> Vec<RunningJob> {
 
 /// Stop every save being planned or written: each ends within a part of the optimal parse or of the copy, and leaves no file.
 pub(in crate::state) fn stop(rpf9: &Rpf9Session) {
-    lock(&rpf9.plan_job.0)
-        .iter()
-        .for_each(|job| job.cancel.set());
+    rpf9.plan_job.lock().iter().for_each(|job| job.cancel.set());
 }
 
 /// How far `got` bytes are from the `want` a row or a chunk states.

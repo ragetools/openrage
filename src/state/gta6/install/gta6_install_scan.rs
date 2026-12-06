@@ -4,12 +4,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use or_job::{Cancel, Progress};
 
 use super::InstallSession;
+use crate::state::gta6::session::Shared;
+use crate::state::jobs::lock;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use crate::state::rpf::rpf9_scan::{
     body_path, opens_as_bytes, Ended, Row, RowKind, Rpf9ScanDocument, View,
@@ -68,19 +70,7 @@ impl Drop for InstallScan {
 
 #[derive(Clone, Default)]
 pub(crate) struct InstallScanState {
-    install: Arc<Mutex<Option<InstallScan>>>,
-}
-
-fn install(session: &InstallSession) -> MutexGuard<'_, Option<InstallScan>> {
-    session
-        .install_scan
-        .install
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-}
-
-pub(crate) fn lock(found: &Mutex<InstallFound>) -> MutexGuard<'_, InstallFound> {
-    found.lock().unwrap_or_else(|p| p.into_inner())
+    install: Shared<Option<InstallScan>>,
 }
 
 /// Scan every archive under `root` on a worker, in place of the scan of any folder before.
@@ -106,7 +96,7 @@ pub(crate) fn start(session: &InstallSession, root: &Path) {
         .unwrap_or_else(|_| Ended::Failed("The install scan stopped unexpectedly".into()));
         lock(&found).ended = Some(ended);
     });
-    *install(session) = Some(scan);
+    *session.install_scan.install.lock() = Some(scan);
 }
 
 /// What the scan of the archives under `root` has found, while it is the scan held.
@@ -114,26 +104,29 @@ pub(crate) fn found_under(
     session: &InstallSession,
     root: &Path,
 ) -> Option<Arc<Mutex<InstallFound>>> {
-    let held = install(session);
+    let held = session.install_scan.install.lock();
     let scan = held.as_ref().filter(|scan| scan.root == root)?;
     Some(Arc::clone(&scan.found))
 }
 
 pub(crate) fn stop(session: &InstallSession) {
-    if let Some(scan) = install(session).as_ref() {
+    if let Some(scan) = session.install_scan.install.lock().as_ref() {
         scan.cancel.set();
     }
 }
 
 pub(crate) fn stopping(session: &InstallSession) -> bool {
-    install(session)
+    session
+        .install_scan
+        .install
+        .lock()
         .as_ref()
         .is_some_and(|scan| scan.cancel.is_set())
 }
 
 /// The scan while it runs, as the job list draws it.
 pub(in crate::state) fn job(session: &InstallSession) -> Option<RunningJob> {
-    let held = install(session);
+    let held = session.install_scan.install.lock();
     let scan = held.as_ref()?;
     let found = lock(&scan.found);
     if found.ended.is_some() {
@@ -162,7 +155,7 @@ impl AppState {
     pub(in crate::state) fn poll_install_scan(&mut self) {
         self.read_kept_harvest();
         let (told, harvest) = {
-            let mut held = install(&self.gta6.install);
+            let mut held = self.gta6.install.install_scan.install.lock();
             let Some(scan) = held.as_mut().filter(|scan| !scan.said) else {
                 return;
             };

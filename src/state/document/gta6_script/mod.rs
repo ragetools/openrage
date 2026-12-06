@@ -10,13 +10,14 @@ use std::collections::BTreeSet;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::Arc;
 
 use or_gta6_script::lift::Progress;
 use or_gta6_script::program::{FunctionRow, Program};
 use or_gta6_script::{lift, Context, Level, Options, Stats};
 
 use super::{DocPayload, DocumentId, HexDocument};
+use crate::state::gta6::session::Shared;
 use crate::state::AppState;
 
 mod build;
@@ -69,7 +70,7 @@ const CONTINUED: &str = "    ";
 /// the last parsed project file, and the lock serialising atomic project writes.
 #[derive(Clone)]
 pub(crate) struct ScriptSession {
-    level: Arc<Mutex<Level>>,
+    level: Shared<Level>,
     labels: Arc<AtomicBool>,
     lists: lists::ListsState,
     pub(super) build: build::BuildState,
@@ -78,7 +79,7 @@ pub(crate) struct ScriptSession {
 impl Default for ScriptSession {
     fn default() -> Self {
         Self {
-            level: Arc::new(Mutex::new(Level::Source)),
+            level: Shared::new(Level::Source),
             labels: Arc::new(AtomicBool::new(false)),
             lists: Default::default(),
             build: Default::default(),
@@ -88,12 +89,12 @@ impl Default for ScriptSession {
 
 /// The level a script opens at.
 pub(crate) fn level(script: &ScriptSession) -> Level {
-    *script.level.lock().unwrap_or_else(PoisonError::into_inner)
+    *script.level.lock()
 }
 
 /// Have scripts open at `level` from now on.
 pub(crate) fn set_level(script: &ScriptSession, level: Level) {
-    *script.level.lock().unwrap_or_else(PoisonError::into_inner) = level;
+    *script.level.lock() = level;
 }
 
 /// Whether a script is decompiled with the labels files of the names folder.

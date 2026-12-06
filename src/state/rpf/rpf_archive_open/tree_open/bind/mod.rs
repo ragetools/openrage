@@ -3,14 +3,13 @@
 //! writes a file.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::container::rpf::BodyForm;
 
 use crate::state::document::DocumentId;
 use crate::state::extract_job::ExtractItem;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
-use crate::state::rpf::Rpf9Session;
+use crate::state::gta6::session::Shared;
 use crate::state::{AppState, DocPayload, Document, RpfEntryBinding};
 
 /// A save into a row that ended on its worker: the document and its path, the edit it was at, the
@@ -26,15 +25,7 @@ type Ended = (
 /// What makes a row's new body on the save's worker.
 type Body = Box<dyn FnOnce() -> Result<Vec<u8>, String> + Send>;
 
-#[derive(Clone, Default)]
-pub(in crate::state::rpf) struct TreeBindCache(Arc<Mutex<Vec<Ended>>>);
-
-fn ended(rpf9: &Rpf9Session) -> MutexGuard<'_, Vec<Ended>> {
-    rpf9.tree_bind
-        .0
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(in crate::state::rpf) type TreeBindCache = Shared<Vec<Ended>>;
 
 /// What `doc`'s edits store in its row: a headerless resource's loose form, as the tree holds such a
 /// row, any other row's body, made on the worker; refused where the view writes none.
@@ -115,7 +106,7 @@ impl AppState {
                 let rpf9 = self.gta6.rpf9.clone();
                 std::thread::spawn(move || {
                     let body = body();
-                    ended(&rpf9).push((doc_id, path, at, row, body));
+                    rpf9.tree_bind.lock().push((doc_id, path, at, row, body));
                 });
                 Some(true)
             }
@@ -130,7 +121,7 @@ impl AppState {
     /// and bind the document to the row.
     pub(in crate::state) fn poll_tree_row_saves(&mut self) {
         let done: Vec<Ended> = {
-            let mut list = ended(&self.gta6.rpf9);
+            let mut list = self.gta6.rpf9.tree_bind.lock();
             let (mine, rest) =
                 std::mem::take(&mut *list)
                     .into_iter()

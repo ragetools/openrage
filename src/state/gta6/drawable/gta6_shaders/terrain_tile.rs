@@ -12,6 +12,7 @@ use or_io::gta6::hash::name_hash64;
 use or_io::gta6::terrain_tile::{self, TileBounds, TileMaterial};
 use or_renderer::gta6::terrain::Tile;
 
+use crate::state::gta6::session::Shared;
 use crate::state::{AppState, ArchiveSource, DocPayload, Document, RpfNodeBacking, RpfNodeId};
 
 /// Every tile whose bodies one archive of images holds.
@@ -23,9 +24,9 @@ type TerrainTilesMap = BTreeMap<String, Slot>;
 /// Per-instance terrain tile caches, read completion counter, and logged-tiles set.
 #[derive(Clone, Default)]
 pub(in crate::state::gta6::drawable) struct TerrainTileCache {
-    read: Arc<Mutex<TerrainTilesMap>>,
+    read: Shared<TerrainTilesMap>,
     ended: Arc<AtomicU64>,
-    said: Arc<Mutex<BTreeSet<String>>>,
+    said: Shared<BTreeSet<String>>,
 }
 
 const STACK: usize = 8 << 20;
@@ -60,14 +61,7 @@ pub(crate) fn worn(state: &AppState) -> Option<Arc<Tile>> {
     let (key, source) = source_of(state, doc, tile)?;
     let tiles = tiles_of(&state.gta6, key, source)?;
     let (bounds, material) = tiles.iter().find(|(b, _)| b.name == tile)?;
-    let said = (state
-        .gta6
-        .drawable
-        .terrain_tile
-        .said
-        .lock()
-        .unwrap_or_else(|p| p.into_inner()))
-    .insert(tile.to_owned());
+    let said = (state.gta6.drawable.terrain_tile.said.lock()).insert(tile.to_owned());
     if said {
         tracing::info!(
             tile,
@@ -163,12 +157,7 @@ fn tiles_of(
     key: String,
     source: Source,
 ) -> Option<Tiles> {
-    let mut read = gta6
-        .drawable
-        .terrain_tile
-        .read
-        .lock()
-        .unwrap_or_else(|p| p.into_inner());
+    let mut read = gta6.drawable.terrain_tile.read.lock();
     if let Some(slot) = read.get(&key) {
         return slot.lock().unwrap_or_else(|p| p.into_inner()).clone();
     }

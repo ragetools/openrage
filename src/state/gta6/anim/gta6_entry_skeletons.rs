@@ -2,26 +2,17 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
 
 use or_io::gta6::headerless::{read_dictionary_skeletons, Resource, Skeleton};
 
 use super::AnimSession;
+use crate::state::gta6::session::Shared;
 use crate::state::selection::{DictPart, SelectionKey};
 use crate::state::{DocPayload, Document};
 
 type Held = BTreeMap<PathBuf, Vec<(u32, Skeleton)>>;
 
-#[derive(Clone, Default)]
-pub(super) struct EntrySkeletonsCache(Arc<Mutex<Held>>);
-
-impl EntrySkeletonsCache {
-    fn lock(&self) -> MutexGuard<'_, Held> {
-        self.0
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-}
+pub(super) type EntrySkeletonsCache = Shared<Held>;
 
 /// Keep the skeletons of the drawable entries of the dictionary at the root of `virtual_section`,
 /// opened at `path`; one whose skeletons do not read keeps none, and its entries export with no bones.

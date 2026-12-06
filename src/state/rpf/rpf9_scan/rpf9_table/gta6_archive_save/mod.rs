@@ -5,7 +5,7 @@
 use std::collections::BTreeSet;
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::container::rpf::{BodyForm, GtaViKeys, Rpf9ArchiveWriter, Rpf9Place};
 
@@ -13,6 +13,7 @@ use crate::platform::file_dialogs;
 use crate::state::document::DocumentId;
 use crate::state::extract_job::ExtractItem;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::rpf::rpf_archive_open::tree_verbs::plan_job::{
     plan_save_with, save_tracked, Tick, Unplanned, SAVE_OPTIMAL_CAP,
@@ -40,15 +41,7 @@ struct Pending {
     body: Body,
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::rpf) struct ArchiveSaveCache(Arc<Mutex<Vec<Ended>>>);
-
-fn ended(rpf9: &Rpf9Session) -> MutexGuard<'_, Vec<Ended>> {
-    rpf9.archive_save
-        .0
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(in crate::state::rpf) type ArchiveSaveCache = Shared<Vec<Ended>>;
 
 /// Which copy a planned save would write, and why each row named keeps it from being patched in place.
 pub(crate) type CopyPlanned = (Writes, Vec<String>);
@@ -235,7 +228,7 @@ impl AppState {
                 let body = body()?;
                 write_copy(&rpf9, &archive, offset, name, body, &out, &keys)
             });
-            ended(&rpf9).push((id, out, said));
+            rpf9.archive_save.lock().push((id, out, said));
         });
         true
     }
@@ -276,7 +269,7 @@ impl AppState {
     pub(in crate::state) fn poll_archive_saves(&mut self) {
         self.poll_tree_saves();
         let done: Vec<Ended> = {
-            let mut list = ended(&self.gta6.rpf9);
+            let mut list = self.gta6.rpf9.archive_save.lock();
             let (mine, rest) = std::mem::take(&mut *list)
                 .into_iter()
                 .partition(|(id, ..)| self.document(*id).is_some());

@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 
 use or_io::gta6::names::Vocabulary;
 use or_io::gta6::save::codec::StorySave;
@@ -15,7 +15,7 @@ use or_io::gta6::save::{self, Save, SaveError};
 use or_io::meta::binary::hash_index::default_hash_index;
 use serde_json::Value;
 
-use crate::state::jobs::lock;
+use crate::state::gta6::session::Shared;
 use crate::state::{AppState, Change, DocPayload, DocumentId, Swap};
 
 pub(crate) mod players;
@@ -40,14 +40,13 @@ struct Sealed {
 }
 
 /// Cached story-save cipher for the GTA VI executable set, scoped to a session.
-#[derive(Clone, Default)]
-pub(super) struct SaveCipherCache(Arc<Mutex<Option<(PathBuf, SaveCipher)>>>);
+pub(super) type SaveCipherCache = Shared<Option<(PathBuf, SaveCipher)>>;
 
 /// The story-save cipher of the GTA VI executable set, read once for each executable; `None`
 /// where none is set or the one set holds no cipher, as a PlayStation 5 dump's.
 pub(crate) fn story_cipher(bodies: &super::BodiesSession) -> Option<SaveCipher> {
     let exe = crate::state::rpf::rpf9_scan::rpf9_table::gta6_keys_flow::executable()?;
-    let mut held = lock(&bodies.save.0);
+    let mut held = bodies.save.lock();
     if let Some((_, cipher)) = held.as_ref().filter(|(path, _)| *path == exe) {
         return Some(cipher.clone());
     }

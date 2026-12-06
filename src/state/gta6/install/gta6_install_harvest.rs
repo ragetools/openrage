@@ -18,10 +18,11 @@ use or_io::gta6::headerless::{Entry, Resource};
 use or_io::gta6::texture_names::name_keys;
 
 use super::InstallSession;
-use crate::state::gta6::install::gta6_install_scan::{lock, Hit, InstallFound};
+use crate::state::gta6::install::gta6_install_scan::{Hit, InstallFound};
 use crate::state::gta6::textures::gta6_dictionary_index::Built;
 use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
 use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_kept::{word, RULES};
 use crate::state::rpf::rpf9_scan::{body_path, Ended, RowKind, View};
 use crate::state::AppState;

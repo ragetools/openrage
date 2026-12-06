@@ -14,6 +14,7 @@ use or_io::gta6::audio::links::{config_names, BankLink, WaveIndex};
 use or_job::{Cancel, Progress};
 
 use super::AudioSession;
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, RunningJob};
 use crate::state::rpf::rpf9_scan::{row_at_offset, scanned_body, Row, Rpf9ScanDocument};
 use crate::state::{AppState, DocPayload, DocumentId};
@@ -26,14 +27,7 @@ const POOL_TRIES: usize = 4;
 const POOL_LIMIT: u64 = 16 << 20;
 
 /// Audio configuration names a name pool gave, by key, for this session.
-#[derive(Clone, Default)]
-pub(super) struct PoolNamesCache(Arc<Mutex<BTreeMap<u32, String>>>);
-
-impl PoolNamesCache {
-    fn lock(&self) -> MutexGuard<'_, BTreeMap<u32, String>> {
-        self.0.lock().unwrap_or_else(|p| p.into_inner())
-    }
-}
+pub(super) type PoolNamesCache = Shared<BTreeMap<u32, String>>;
 
 /// Audio configuration names a name pool gave, by key, for every audio view of this session.
 pub(crate) fn pool_names(audio: &AudioSession) -> MutexGuard<'_, BTreeMap<u32, String>> {

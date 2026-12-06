@@ -28,6 +28,7 @@ use or_job::{Cancel, Progress};
 use or_renderer::game_shaders::pack::GamePack;
 
 use super::DrawableSession;
+use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, JobLog, Outcome as Ended, RunningJob, Then};
 
 /// The bytes one effect container is read to while an install's archive is searched for them.
@@ -81,7 +82,7 @@ struct Done {
 }
 
 #[derive(Default)]
-struct Shaders {
+pub(in crate::state::gta6::drawable) struct Shaders {
     sources: Vec<Arc<ShaderSource>>,
     /// The install archives searched for containers this session.
     searched: HashSet<PathBuf>,
@@ -157,11 +158,10 @@ pub(crate) enum Status {
     },
 }
 
-#[derive(Clone, Default)]
-pub(in crate::state::gta6::drawable) struct ShadersCache(Arc<Mutex<Option<Shaders>>>);
+pub(in crate::state::gta6::drawable) type ShadersCache = Shared<Option<Shaders>>;
 
 fn with<T>(drawable: &DrawableSession, f: impl FnOnce(&mut Shaders) -> T) -> T {
-    let mut held = drawable.shaders.0.lock().unwrap_or_else(|p| p.into_inner());
+    let mut held = drawable.shaders.lock();
     f(held.get_or_insert_with(Shaders::default))
 }
 

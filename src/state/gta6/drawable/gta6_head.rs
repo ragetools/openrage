@@ -4,12 +4,13 @@
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use or_io::gta6::headerless::{read_drawable_head, BufferKind, DrawableHead, Resource};
 
 use crate::state::document::DocPayload;
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
+use crate::state::gta6::session::Shared;
 use crate::state::textures::Texture;
 
 type Head = Arc<Result<DrawableHead, String>>;
@@ -21,7 +22,7 @@ const MOST_HEADS: usize = 64;
 /// A head, the path of its body and where that body's resource lies in memory.
 // ⚠ An address and not a `Weak`: any `Weak` to the resource keeps `Arc::get_mut`, which every
 // edit of the document uses, from ever succeeding.
-struct Kept {
+pub(super) struct Kept {
     resource: usize,
     path: PathBuf,
     head: Head,
@@ -29,12 +30,7 @@ struct Kept {
 
 /// The head of each scanned drawable or fragment opened last, read on the load's worker, oldest
 /// first.
-#[derive(Clone, Default)]
-pub(super) struct HeadsCache(Arc<Mutex<Vec<Kept>>>);
-
-fn heads(drawable: &super::DrawableSession) -> MutexGuard<'_, Vec<Kept>> {
-    (drawable.heads.0.lock()).unwrap_or_else(|poisoned| poisoned.into_inner())
-}
+pub(super) type HeadsCache = Shared<Vec<Kept>>;
 
 /// Read the head of the drawable, or of the fragment's drawable where `fragment`, that the scanned
 /// body at `path` holds, and keep it for `resource`, the body read.
@@ -62,7 +58,7 @@ fn hold(
     head: Result<DrawableHead, String>,
 ) {
     let at = Arc::as_ptr(resource) as usize;
-    let mut heads = heads(drawable);
+    let mut heads = drawable.heads.lock();
     // A body read again replaces its head, and a resource where a gone one lay replaces that one's.
     heads.retain(|k| k.path != path && k.resource != at);
     heads.push(Kept {
@@ -78,7 +74,7 @@ pub(in crate::state) fn trim(
     documents: &[crate::state::Document],
 ) {
     let open = |path: &Path| documents.iter().any(|d| d.path.as_deref() == Some(path));
-    trim_kept(&mut heads(drawable), open);
+    trim_kept(&mut drawable.heads.lock(), open);
 }
 
 fn trim_kept(heads: &mut Vec<Kept>, open: impl Fn(&Path) -> bool) {
@@ -93,7 +89,7 @@ fn trim_kept(heads: &mut Vec<Kept>, open: impl Fn(&Path) -> bool) {
 
 /// The head the scanned body at `path` was last read with; `None` for any other document.
 pub(crate) fn head_of(drawable: &super::DrawableSession, path: &Path) -> Option<Head> {
-    let heads = heads(drawable);
+    let heads = drawable.heads.lock();
     let found = heads.iter().rev().find(|k| k.path == path);
     found.map(|k| Arc::clone(&k.head))
 }
@@ -114,7 +110,7 @@ pub(in crate::state) fn texture_named<'p>(
         .flat_map(|s| s.texture_keys.iter().flatten())
         .copied()
         .find(|key| texture_name(gta6, *key).eq_ignore_ascii_case(name))?;
-    let heads = heads(&gta6.drawable);
+    let heads = gta6.drawable.heads.lock();
     // Only the head read with this very body: another of the same name may embed other pixels.
     let (path, head) = (heads.iter())
         .filter(|k| k.resource == Arc::as_ptr(resource) as usize)
@@ -316,7 +312,12 @@ mod tests {
         );
         let again = drawable("gta6_head_test_again.#dr");
         hold(&session, path, resource(&again), Ok(head("second")));
-        let kept = heads(&session).iter().filter(|k| k.path == path).count();
+        let kept = session
+            .heads
+            .lock()
+            .iter()
+            .filter(|k| k.path == path)
+            .count();
         assert_eq!(kept, 1);
         let name =
             head_of(&session, path).and_then(|h| h.as_ref().as_ref().ok().map(|h| h.name.clone()));
