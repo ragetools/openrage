@@ -3129,7 +3129,6 @@ dependencies = [
  "or-particles",
  "or-project",
  "or-source",
- "or-test-support",
  "or-wardrobe",
  "or-weapons",
  "tempfile",
@@ -3144,7 +3143,6 @@ dependencies = [
  "or-io",
  "or-test-support",
  "or-title",
- "or-world",
  "or-world-gta5",
  "tempfile",
  "thiserror 2.0.18",
@@ -3472,7 +3470,6 @@ dependencies = [
 name = "or-source"
 version = "0.2.0"
 dependencies = [
- "fbxcel",
  "getrandom 0.3.4",
  "image",
  "or-interchange",
