@@ -81,6 +81,7 @@ mod opening_an_unknown_file;
 mod opening_metadata_without_a_schema;
 mod opening_world_dat;
 mod opus_on_a_worker;
+mod prepared_particle_rules_wait_for_their_file;
 mod previewing_a_video;
 mod reopening_a_built_pack_from_the_app;
 mod reordering_mods_from_the_app;

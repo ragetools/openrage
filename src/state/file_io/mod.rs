@@ -1,6 +1,6 @@
 use super::document::io::{
     atomic_write_with_backup, parse_payload_from_path, parse_payload_with, read_file_generation,
-    resource_image_for, serialize_archive_records,
+    resource_image_for, serialize_archive_records, validated,
 };
 use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use super::*;
@@ -9,20 +9,6 @@ mod save_source;
 pub(super) mod watcher;
 use save_source::write_the_save;
 pub(super) use save_source::{SaveJob, SaveSource};
-
-/// `payload`, read from `path`, with what its first frames make already made, on the loader rather than the UI thread.
-///
-/// ⚠ A metadata document's check writes the whole document: 100 ms of a 1 MB body's first frame.
-fn validated(path: &Path, mut payload: DocPayload) -> DocPayload {
-    match &mut payload {
-        DocPayload::Meta(meta) => meta.refresh_validation(),
-        DocPayload::Resource(or_io::Asset::Particles(list)) => {
-            super::sim::prepare_rules(path, list)
-        }
-        _ => {}
-    }
-    payload
-}
 
 /// The files and folders named on the command line, which is how the shell
 /// hands OpenRage something it has been asked to open.
@@ -208,11 +194,15 @@ impl AppState {
         thread::spawn(move || {
             let _reading = super::document::gta6_script::reading(&path_clone);
             let result = parse_payload_from_path(&gta6, &path_clone, kind, provider).map(
-                |(payload, resource)| LoadResult::Success {
-                    path: path_clone.clone(),
-                    payload: validated(&path_clone, payload),
-                    binding: None,
-                    resource,
+                |(payload, resource)| {
+                    let (payload, prepared_rules) = validated(payload);
+                    LoadResult::Success {
+                        path: path_clone.clone(),
+                        payload,
+                        binding: None,
+                        resource,
+                        prepared_rules,
+                    }
                 },
             );
 
@@ -339,11 +329,13 @@ impl AppState {
             let _reading = super::document::gta6_script::reading(&path_clone);
             let result =
                 parse_payload_with(&gta6, &path_clone, kind, &data, provider).map(|payload| {
+                    let (payload, prepared_rules) = validated(payload);
                     LoadResult::Success {
                         path: path_clone.clone(),
-                        payload: validated(&path_clone, payload),
+                        payload,
                         binding,
                         resource: resource_image_for(kind, &data),
+                        prepared_rules,
                     }
                 });
             let msg = match result {
@@ -406,6 +398,7 @@ impl AppState {
                 payload,
                 binding,
                 resource,
+                prepared_rules,
             } => {
                 let said = tr!("Opened {path}", path = file_name(&path));
                 let shown = if self.tabs.arrived(binding, &path) {
@@ -416,6 +409,9 @@ impl AppState {
                     Some(open)
                 } else {
                     let id = self.insert_document(path, payload, binding, resource);
+                    if let Some(rules) = prepared_rules {
+                        self.sim.prepared.insert(id, rules);
+                    }
                     tracing::info!(%id, "Document loaded");
                     Some(id)
                 };

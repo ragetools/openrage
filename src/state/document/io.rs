@@ -466,6 +466,27 @@ pub(in crate::state) fn is_text(bytes: &[u8]) -> bool {
 }
 
 /// The banner over a file whose name no reader claims.
+/// `payload` with what its first frames make already made, on the loader rather than the UI thread, and a particle list's
+/// rules copied for the simulation.
+///
+/// ⚠ A metadata document's check writes the whole document: 100 ms of a 1 MB body's first frame. The frame that first
+/// previews an effect of a particle list otherwise copies its rules: 90 ms for `core.ypt`.
+pub(in crate::state) fn validated(
+    mut payload: DocPayload,
+) -> (DocPayload, Option<Arc<or_io::gta5::PtxFxList>>) {
+    let rules = match &mut payload {
+        DocPayload::Meta(meta) => {
+            meta.refresh_validation();
+            None
+        }
+        DocPayload::Resource(or_io::Asset::Particles(list)) => {
+            Some(or_simulation::manager::rules_from(list))
+        }
+        _ => None,
+    };
+    (payload, rules)
+}
+
 pub(in crate::state) fn no_reader(path: &std::path::Path) -> String {
     let name = path
         .file_name()
