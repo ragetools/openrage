@@ -172,8 +172,20 @@ pub fn run(args: &[String]) -> ExitCode {
     if parsed.verify {
         return run_verify(&game_root, provider, resolved.awc_key, &parsed, warnings);
     }
-    if parsed.text.is_some() || parsed.hex.is_some() {
-        return run_content(&game_root, provider, &parsed, warnings);
+    let needle = match (&parsed.text, &parsed.hex) {
+        (Some(text), _) if parsed.utf16 => Some(or_io::Needle::utf16(text, parsed.case_sensitive)),
+        (Some(text), _) => Some(or_io::Needle::text(text, parsed.case_sensitive)),
+        (_, Some(hex)) => match or_io::Needle::hex(hex) {
+            Ok(n) => Some(n),
+            Err(e) => {
+                eprintln!("Error: --hex: {e}");
+                return ExitCode::from(2);
+            }
+        },
+        (None, None) => None,
+    };
+    if let Some(needle) = needle {
+        return run_content(&game_root, provider, &needle, &parsed, warnings);
     }
 
     let matcher = Matcher::new(parsed.pattern.clone());
@@ -236,28 +248,16 @@ pub fn run(args: &[String]) -> ExitCode {
 fn run_content(
     game_root: &Path,
     provider: Arc<dyn RpfCryptoProvider>,
+    needle: &or_io::Needle,
     args: &Args,
     mut warnings: Vec<String>,
 ) -> ExitCode {
-    let needle = match (&args.text, &args.hex) {
-        (Some(text), _) if args.utf16 => or_io::Needle::utf16(text, args.case_sensitive),
-        (Some(text), _) => or_io::Needle::text(text, args.case_sensitive),
-        (_, Some(hex)) => match or_io::Needle::hex(hex) {
-            Ok(n) => n,
-            Err(e) => {
-                eprintln!("Error: --hex: {e}");
-                return ExitCode::from(2);
-            }
-        },
-        _ => unreachable!("validate() requires one of them"),
-    };
-
     let scope = match &args.under {
         Some(prefix) => content::Scope::Under(prefix.replace('\\', "/")),
         None => content::Scope::Everywhere,
     };
     let query = content::Query {
-        needle: &needle,
+        needle,
         scope: &scope,
         extensions: &args.ext,
         max_file_bytes: args.max_file_bytes,

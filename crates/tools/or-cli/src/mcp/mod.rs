@@ -46,24 +46,26 @@ const TIMEOUT: Param = (
 );
 
 /// The routes of `serve` offered as tools, each under the route's own name.
-const ROUTES: &[(&str, &str, &[Param])] = &[
+const ROUTES: &[(&str, &str, bool, &[Param])] = &[
     (
         "mount",
         "Mount a GTA V install so search, packs, list, locate and extract can read it. Call once: it stays mounted, \
          and a second call replaces it. Answers the edition, the DLC packs mounted and any warnings.",
+        false,
         &[
             ("game", "string", "install folder; default: the game selected in the OpenRage app"),
             ("dlc", "string", "DLC cutoff: `basegame`, a build number, or a pack name; default: every pack"),
             ("keys", "string", "a keys cache file; default: the title's own cache, made from the install's executable"),
         ],
     ),
-    ("status", "Whether an install is mounted, and which.", &[]),
-    ("unmount", "Drop the mounted install.", &[]),
+    ("status", "Whether an install is mounted, and which.", false, &[]),
+    ("unmount", "Drop the mounted install.", false, &[]),
     (
         "search",
         "Find files of the mounted install by name, extension or data-file type; give at least one of pattern, ext \
          and fileTypes. A hit has its logical path and the archive it resolves to. `truncated` true means the sweep \
          stopped at maxHits, so `count` is not a total.",
+        false,
         &[
             ("pattern", "string", "case-insensitive substring, or a glob with * and ?, of the file's name"),
             ("ext", "strings", "extensions to keep, such as [\"ydr\", \"ytd\"]"),
@@ -76,20 +78,23 @@ const ROUTES: &[(&str, &str, &[Param])] = &[
             ("maxHits", "integer", "where the sweep stops; default 100000"),
         ],
     ),
-    ("packs", "The DLC packs of the mounted install, in the engine's mount order.", &[]),
+    ("packs", "The DLC packs of the mounted install, in the engine's mount order.", false, &[]),
     (
         "list",
         "The names in one folder of the mounted install.",
+        false,
         &[("path!", "string", "a folder such as common:/data/ai")],
     ),
     (
         "locate",
         "The archive a file of the mounted install resolves to, after the title update and the DLC packs overlay it.",
+        false,
         &[("path!", "string", "a logical path such as common:/data/ai/weapons.meta")],
     ),
     (
         "extract",
         "Copy one file out of the mounted install. Give `out`; `inline` answers base64 instead, for a file up to 8 MiB.",
+        true,
         &[
             ("path!", "string", "a logical path, as a search hit gives it"),
             ("out", "string", "the file to write"),
@@ -100,6 +105,7 @@ const ROUTES: &[(&str, &str, &[Param])] = &[
         "extract-many",
         "Copy files out of the mounted install into a folder, each under the name of its device. A file that fails \
          is listed in `errors` and does not stop the rest.",
+        true,
         &[
             ("paths!", "strings", "logical paths"),
             ("outDir!", "string", "the folder to write into"),
@@ -109,6 +115,7 @@ const ROUTES: &[(&str, &str, &[Param])] = &[
         "wardrobe-add",
         "Add clothes to the clothing pack of a project, as dropping them on the Wardrobe does. Changes the project, \
          never the install. Give `from` or `package`.",
+        true,
         &[
             PROJECT,
             MODULE,
@@ -122,16 +129,19 @@ const ROUTES: &[(&str, &str, &[Param])] = &[
          female), slot, position, skin (universal or race), heels, hairScale, hairHeight, stickyness, audio, audio2, \
          firstPerson (each null for none), flags (a number), flagOn and flagOff (the engine's names such as \
          NOT_IN_CAR), propMask, renderFlags, addTag, removeTag, and remove true to delete them.",
+        true,
         &[PROJECT, MODULE, ("garments!", "strings", "garment ids, as wardrobe.json and wardrobe-add give them")],
     ),
     (
         "wardrobe-fix",
         "Apply every safe fix to the clothing pack of a project, and answer what changed and what is left.",
+        true,
         &[PROJECT, MODULE],
     ),
     (
         "wardrobe-waive",
         "Record why a rule does not apply to the clothing pack of a project, or to one garment of it.",
+        true,
         &[
             PROJECT,
             MODULE,
@@ -248,7 +258,8 @@ fn initialized(params: Option<&Value>) -> Value {
     })
 }
 
-fn tool(name: &str, about: &str, params: &[Param]) -> Value {
+/// A tool as `tools/list` lists it; `writes` says whether it can write a file, which its annotations tell a client.
+fn tool(name: &str, about: &str, writes: bool, params: &[Param]) -> Value {
     let mut properties = Map::new();
     let mut required = Vec::new();
     for (key, kind, means) in params {
@@ -270,13 +281,14 @@ fn tool(name: &str, about: &str, params: &[Param]) -> Value {
         "name": name,
         "description": about,
         "inputSchema": { "type": "object", "properties": properties, "required": required },
+        "annotations": { "readOnlyHint": !writes, "destructiveHint": writes },
     })
 }
 
 fn tools() -> Vec<Value> {
     let mut tools: Vec<Value> = ROUTES
         .iter()
-        .map(|(name, about, params)| tool(name, about, params))
+        .map(|(name, about, writes, params)| tool(name, about, *writes, params))
         .collect();
     // Named from the dispatch's own list, so a new command is offered without a line here.
     let commands: Vec<&str> = super::COMMANDS
@@ -297,6 +309,7 @@ fn tools() -> Vec<Value> {
             MAX_OUTPUT_BYTES / 1024,
             commands.join(", ")
         ),
+        true,
         &[
             ("args!", "strings", "the command line after `openrage-cli`, one word per item"),
             ("cwd", "string", "the folder to run in"),
@@ -306,6 +319,7 @@ fn tools() -> Vec<Value> {
     tools.push(tool(
         "shots",
         SHOTS,
+        true,
         &[
             ("steps!", "string", "the script, one step per line"),
             (
@@ -752,6 +766,48 @@ mod tests {
             json!({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"shutdown"}}),
         );
         assert_eq!(missing["error"]["code"], json!(-32602));
+    }
+
+    /// A client decides what to approve unasked from the annotations, so a tool that writes a file is never marked read-only.
+    #[test]
+    fn every_tool_says_whether_it_writes() {
+        let tools = tools();
+        let read_only = |name: &str| {
+            let tool = tools.iter().find(|t| t["name"] == name).expect(name);
+            let annotations = &tool["annotations"];
+            assert_eq!(
+                annotations["destructiveHint"].as_bool().map(|d| !d),
+                annotations["readOnlyHint"].as_bool(),
+                "{name}"
+            );
+            annotations["readOnlyHint"].as_bool().expect(name)
+        };
+        for tool in &tools {
+            read_only(tool["name"].as_str().unwrap());
+        }
+        for writes in [
+            "cli",
+            "shots",
+            "extract",
+            "extract-many",
+            "wardrobe-set",
+            "rpf9-read",
+            "rpf9-census",
+            "rpf9-patch",
+            "rpf9-copy",
+        ] {
+            assert!(!read_only(writes), "{writes} writes");
+        }
+        for reads in [
+            "search",
+            "mount",
+            "list",
+            "rpf9-list",
+            "rpf9-find",
+            "rpf9-fits",
+        ] {
+            assert!(read_only(reads), "{reads} only reads");
+        }
     }
 
     #[test]
