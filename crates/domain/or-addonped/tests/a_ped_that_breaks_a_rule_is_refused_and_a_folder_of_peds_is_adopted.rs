@@ -50,7 +50,8 @@ fn two_contents_that_name_one_ped_are_refused_and_so_is_one_that_leaves_it_to_th
             Output::fivem_resource("only_the_first", "first_only", &["peds"]),
         ],
     };
-    let contributions = or_addonped::contributions(&both, dir.path());
+    let contributions =
+        or_project::content::contributions(&[&or_addonped::AddonPed], &both, dir.path(), &[]);
     let together = or_project::plan_with(&both, "everything", dir.path(), &contributions).unwrap();
     assert!(
         together

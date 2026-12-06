@@ -25,7 +25,5 @@ pub use adopt::ParticlePack;
 pub use facts::{inspect, Depth, Fact, Facts, Inside, SourceFact};
 pub use layout::{stream_path, STREAM};
 pub use model::{Asset, Particles, Waiver, FILE};
-pub use plan::{
-    contribution, contributions, module_folder, module_folder_to_edit, planned, Planned,
-};
+pub use plan::{contribution, module_folder, module_folder_to_edit, planned, Planned};
 pub use rules::{check, rule_of, Finding, Rule, Severity, RULES};

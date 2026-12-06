@@ -30,7 +30,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::asset::{folder_name, sha256_hex, unsafe_file_name, AssetManifest, How, Origin, Source};
+use crate::asset::{
+    folder_name, sha256_hex, unsafe_file_name, AssetManifest, Origin, OriginKind, Source,
+};
 use crate::header::{EnhancedHeader, LegacyHeader};
 use crate::json::canonical;
 use crate::reencode;
@@ -305,7 +307,7 @@ pub fn extract(
     }
 
     let origin = Origin {
-        how: How::Extracted,
+        how: OriginKind::Extracted,
         from_game: how.from_game,
         virtual_path: how.virtual_path.map(str::to_string),
         game_build: None,

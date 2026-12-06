@@ -34,6 +34,9 @@ pub const FILES: &str = "files";
 pub enum Error {
     #[error("{0}")]
     Refused(String),
+    /// The name the pack states is not a lower case name, so the person names the pack to use.
+    #[error("the pack is called {stated:?}, which is not a lower case name: say the name of the pack to use instead")]
+    PackNameNeeded { stated: String },
     #[error("{0}: {1}")]
     Io(String, #[source] std::io::Error),
     #[error("{0}: {1}")]
@@ -178,6 +181,8 @@ pub(crate) struct Door {
     shown: BTreeMap<String, (String, String)>,
     kept: Vec<Kept>,
     written: Vec<LeftOut>,
+    /// The paths of `written` a build writes again from the content.
+    written_again: BTreeSet<String>,
     watch: Watch,
     /// How many files of the pack went by, and how many there are where the pack says (0 where it does not).
     taken: u64,
@@ -193,6 +198,7 @@ impl Door {
             shown: BTreeMap::new(),
             kept: Vec::new(),
             written: Vec::new(),
+            written_again: BTreeSet::new(),
             watch: watch.clone(),
             taken: 0,
             total: 0,
@@ -240,6 +246,7 @@ impl Door {
         let apart = (self.scratch.path().join("kept")).join(self.kept.len().to_string());
         let (root, rel, why) = match (route(path, in_pack), renamed) {
             (Route::Written, _) => {
+                self.written_again.insert(path.to_string());
                 self.written.push(LeftOut {
                     path: path.to_string(),
                     why: "the build writes it again from the content, so this copy is not carried"
@@ -305,9 +312,7 @@ impl Door {
         };
         let pack = imported.wardrobe.pack.clone();
         if !names::is_identifier(&pack) {
-            return Err(Error::Refused(format!(
-                "the pack is called {pack:?}, which is not a lower case name: say the name of the pack to use instead"
-            )));
+            return Err(Error::PackNameNeeded { stated: pack });
         }
         let existed = into.exists();
         if existed && std::fs::read_dir(into).is_ok_and(|mut d| d.next().is_some()) {
@@ -347,6 +352,7 @@ impl Door {
             shown,
             kept,
             written,
+            written_again,
             watch,
             ..
         } = self;
@@ -456,6 +462,7 @@ impl Door {
                 .map(|l| Unplaced {
                     path: l.path.clone(),
                     why: l.why.clone(),
+                    written_again: written_again.contains(&l.path),
                 })
                 .collect(),
             notes: notes.clone(),
@@ -501,8 +508,8 @@ impl Sources<'_> {
                 self.claimed.insert(rel.to_lowercase());
                 Ok(Some(made))
             }
-            Err(EditError::Refused(why)) => {
-                self.refused.insert(rel.to_lowercase(), why);
+            Err(why @ (EditError::Refused(_) | EditError::Source(_))) => {
+                self.refused.insert(rel.to_lowercase(), why.to_string());
                 Ok(None)
             }
             Err(e) => Err(e.into()),

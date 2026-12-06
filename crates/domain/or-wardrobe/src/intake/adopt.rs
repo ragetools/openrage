@@ -106,6 +106,7 @@ impl Recogniser for Clothing {
                             path: planned_file.path.clone(),
                             why: "the build writes it again from the pack, so this copy is not carried"
                                 .into(),
+                            written_again: true,
                         });
                     }
                 }
@@ -116,6 +117,7 @@ impl Recogniser for Clothing {
             unplaced.push(Unplaced {
                 path: relative(folder, &file),
                 why: "a build writes its own fxmanifest.lua from the content, so a line here that the content does not state (a script, a file list, a data file) is not carried: compare it by hand".into(),
+                written_again: true,
             });
         }
 
@@ -138,7 +140,8 @@ impl Recogniser for Clothing {
             .filter_map(|file| key(folder, file))
             .collect();
         for l in left_out {
-            let why = if claimed_names.contains(&l.path.to_lowercase()) {
+            let written_again = claimed_names.contains(&l.path.to_lowercase());
+            let why = if written_again {
                 format!(
                     "{}: the build writes the metadata from the pack, so this file is not carried",
                     l.why
@@ -146,7 +149,11 @@ impl Recogniser for Clothing {
             } else {
                 format!("{}: it is in the Files content and ships as it is", l.why)
             };
-            unplaced.push(Unplaced { path: l.path, why });
+            unplaced.push(Unplaced {
+                path: l.path,
+                why,
+                written_again,
+            });
         }
 
         Ok(Some(Recognised {

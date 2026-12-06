@@ -8,7 +8,6 @@
 
 use std::path::{Path, PathBuf};
 
-use or_maps::contributions;
 use or_maps::import::{add_files, Incoming};
 use or_maps::sample::{map_file, types_file, Archetype, Entity};
 use or_project::{Container, Module, Output, OutputKind, Plan};
@@ -79,7 +78,8 @@ fn container(kind: OutputKind) -> Container {
 }
 
 fn plan(container: &Container, folder: &Path) -> Plan {
-    let contributions = or_maps::contributions(container, folder);
+    let contributions =
+        or_project::content::contributions(&[&or_maps::MapPack], container, folder, &[]);
     or_project::plan_with(container, "fivem", folder, &contributions).expect("the output exists")
 }
 
@@ -88,7 +88,8 @@ fn a_singleplayer_dlc_cell_is_derived_from_what_the_content_hands_over() {
     let dir = tempfile::tempdir().unwrap();
     module(dir.path());
     let container = container(OutputKind::FivemResource);
-    let handed = contributions(&container, dir.path());
+    let handed =
+        or_project::content::contributions(&[&or_maps::MapPack], &container, dir.path(), &[]);
     assert_eq!(handed.len(), 1);
     assert_eq!(
         or_project::cannot_ship(&handed[0], &OutputKind::FivemResource),
@@ -128,7 +129,12 @@ fn types_only(dir: &Path) -> PathBuf {
 fn a_type_file_that_would_sit_loose_locks_a_singleplayer_dlc() {
     let dir = tempfile::tempdir().unwrap();
     types_only(dir.path());
-    let handed = contributions(&container(OutputKind::FivemResource), dir.path());
+    let handed = or_project::content::contributions(
+        &[&or_maps::MapPack],
+        &container(OutputKind::FivemResource),
+        dir.path(),
+        &[],
+    );
     assert_eq!(
         or_project::cannot_ship(&handed[0], &OutputKind::FivemResource),
         None,

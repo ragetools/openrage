@@ -12,7 +12,7 @@ use or_source::models::Extraction;
 use or_weapons::edit::edit_weapon;
 use or_weapons::model::{Weapon, Weapons};
 use or_weapons::verify::verify;
-use or_weapons::{contributions, inspect, Depth};
+use or_weapons::{inspect, Depth};
 
 const WEAPONS: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <CWeaponInfoBlob>
@@ -94,7 +94,8 @@ fn container(kind: OutputKind) -> Container {
 }
 
 fn plan(container: &Container, folder: &Path) -> Plan {
-    let contributions = or_weapons::contributions(container, folder);
+    let contributions =
+        or_project::content::contributions(&[&or_weapons::WeaponPack], container, folder, &[]);
     or_project::plan_with(container, "fivem", folder, &contributions).expect("the output exists")
 }
 
@@ -225,7 +226,8 @@ fn a_singleplayer_dlc_cell_is_derived_from_what_the_content_hands_over() {
     let dir = tempfile::tempdir().unwrap();
     module(dir.path());
     let container = container(OutputKind::FivemResource);
-    let handed = contributions(&container, dir.path());
+    let handed =
+        or_project::content::contributions(&[&or_weapons::WeaponPack], &container, dir.path(), &[]);
     assert_eq!(handed.len(), 1);
     // Every data file states the type it registers as, and a model streams from `stream/`, which the game reads no type for.
     assert_eq!(

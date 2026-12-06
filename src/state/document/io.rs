@@ -210,7 +210,7 @@ pub(in crate::state) fn parse_payload_from_path(
     path: &std::path::Path,
     kind: DocumentKind,
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
-) -> std::result::Result<(DocPayload, Option<Arc<document::ResourceImage>>), String> {
+) -> std::result::Result<(DocPayload, Option<Arc<document::ResourceImage>>), OpenError> {
     if let Some((archive, offset)) = crate::state::rpf::rpf9_scan::scanned_body(path) {
         return Ok((
             crate::state::rpf::rpf9_scan::read_body(gta6, path, archive, offset)?,
@@ -278,7 +278,31 @@ pub(in crate::state) fn parse_payload(
     data: &[u8],
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
 ) -> std::result::Result<DocPayload, String> {
-    parse_payload_with(&Default::default(), path, kind, data, crypto)
+    parse_payload_with(&Default::default(), path, kind, data, crypto).map_err(String::from)
+}
+
+/// Why a file did not open: no reader is registered for its kind, or the reader's own words.
+#[derive(Debug, thiserror::Error)]
+pub(in crate::state) enum OpenError {
+    #[error("No reader registered for {resource} ({})", .target.slug())]
+    NoReader {
+        resource: or_io::container::resource::ResourceType,
+        target: or_io::Generation,
+    },
+    #[error("{0}")]
+    Refused(String),
+}
+
+impl From<String> for OpenError {
+    fn from(why: String) -> Self {
+        Self::Refused(why)
+    }
+}
+
+impl From<OpenError> for String {
+    fn from(error: OpenError) -> Self {
+        error.to_string()
+    }
 }
 
 pub(in crate::state) fn parse_payload_with(
@@ -287,7 +311,7 @@ pub(in crate::state) fn parse_payload_with(
     kind: DocumentKind,
     data: &[u8],
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
-) -> std::result::Result<DocPayload, String> {
+) -> std::result::Result<DocPayload, OpenError> {
     use or_io::container::rpf::RpfArchive;
 
     if let Some(save) = sniffed_save(&gta6.bodies, data) {
@@ -310,11 +334,11 @@ pub(in crate::state) fn parse_payload_with(
         let target = or_io::gta5::formats::target_of_bytes(resource.extension(), data)
             .unwrap_or(or_io::Generation::Gen8);
         let handler = payload_handlers::handler_for(resource, target)
-            .ok_or_else(|| format!("No reader registered for {resource} ({})", target.slug()))?;
-        return handler.open(path, data);
+            .ok_or(OpenError::NoReader { resource, target })?;
+        return handler.open(path, data).map_err(OpenError::Refused);
     }
 
-    match kind {
+    let read = match kind {
         DocumentKind::Gxt2 => Gxt2::from_bytes(data)
             .map(DocPayload::Gxt2)
             .map_err(|e| format!("Parse error: {}", e)),
@@ -413,7 +437,8 @@ pub(in crate::state) fn parse_payload_with(
         DocumentKind::Gta6Save => Err(crate::i18n::tr(GTA6_SAVE_FROM_FILE).to_string()),
         DocumentKind::Gta6Script => document::gta6_script::open(&gta6.script, data),
         other => Err(unhandled(other, "reader")),
-    }
+    };
+    read.map_err(OpenError::Refused)
 }
 
 /// The GTA VI save `data` start as and read as, under whatever name they came: a save has no

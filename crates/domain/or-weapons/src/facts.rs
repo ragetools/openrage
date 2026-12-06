@@ -9,6 +9,8 @@ use std::path::Path;
 
 pub use or_project::content::facts::{stays_inside, Depth};
 
+use or_source::SourceKind;
+
 use crate::metadata::{self, Defined};
 use crate::model::Weapons;
 
@@ -26,8 +28,8 @@ pub enum Fact {
 /// A source folder as a build sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceFact {
-    /// The word that chooses the compiler: `drawable`, `drawables`, `fragment`, `textures` or `metadata`.
-    pub kind: String,
+    /// The compiler the source chooses: a drawable, drawables, a fragment, textures or metadata.
+    pub kind: SourceKind,
     /// The asset's own name, which names the cooked file.
     pub name: String,
     /// The game extension of the cooked file.
@@ -50,15 +52,15 @@ impl SourceFact {
 
     /// Whether the source is a model: a drawable, a set of them or a fragment.
     pub fn is_model(&self) -> bool {
-        or_source::is_model_kind(&self.kind)
+        self.kind.is_model()
     }
 
     pub fn is_textures(&self) -> bool {
-        self.kind == or_source::textures::KIND
+        self.kind == SourceKind::Textures
     }
 
     pub fn is_metadata(&self) -> bool {
-        self.kind == or_source::metadata::KIND
+        self.kind == SourceKind::Metadata
     }
 }
 
@@ -145,14 +147,13 @@ fn look(folder: &Path, path: &str, depth: Depth) -> Fact {
     let digest = (depth >= Depth::Digest)
         .then(|| or_source::game_import::tree_digest(&dir).ok())
         .flatten();
-    let defined =
-        (depth >= Depth::Open && described.kind == or_source::SourceKind::Metadata).then(|| {
-            std::fs::read(dir.join(or_source::metadata::XML))
-                .map_err(|e| format!("cannot be read: {e}"))
-                .and_then(|bytes| metadata::read(&bytes).map_err(|e| e.to_string()))
-        });
+    let defined = (depth >= Depth::Open && described.kind == SourceKind::Metadata).then(|| {
+        std::fs::read(dir.join(or_source::metadata::XML))
+            .map_err(|e| format!("cannot be read: {e}"))
+            .and_then(|bytes| metadata::read(&bytes).map_err(|e| e.to_string()))
+    });
     Fact::Source(Box::new(SourceFact {
-        kind: described.kind.as_str().to_string(),
+        kind: described.kind,
         name: described.name,
         extension: described.extension,
         bytes: described.bytes,

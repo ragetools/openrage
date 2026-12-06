@@ -42,7 +42,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 
-use crate::asset::{folder_name, sha256_hex, AssetManifest, How, Origin, Source, MANIFEST};
+use crate::asset::{folder_name, sha256_hex, AssetManifest, Origin, OriginKind, Source, MANIFEST};
 use crate::document::{hash_from, hash_text, list, member, root, stated, word, Fault, Json, Trail};
 use crate::json::canonical;
 use crate::models::{problem, target_of, Compiled};
@@ -1624,7 +1624,7 @@ pub fn extract(
     });
 
     let origin = Origin {
-        how: How::Extracted,
+        how: OriginKind::Extracted,
         from_game: how.from_game,
         virtual_path: how.virtual_path.map(str::to_string),
         game_build: None,

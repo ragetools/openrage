@@ -148,7 +148,7 @@ pub struct AssetManifest {
 /// Where an asset's content came from.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Origin {
-    pub how: How,
+    pub how: OriginKind,
     /// True when the content is the game's, which a build leaves out while it is still the game's file and a repository does not keep by default.
     pub from_game: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -189,7 +189,8 @@ impl Credit {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
-pub enum How {
+#[schemars(rename = "How")]
+pub enum OriginKind {
     Extracted,
     Authored,
     Imported,
@@ -576,7 +577,7 @@ mod tests {
             }
         }
         let origin = Origin {
-            how: How::Authored,
+            how: OriginKind::Authored,
             from_game: false,
             virtual_path: None,
             game_build: None,

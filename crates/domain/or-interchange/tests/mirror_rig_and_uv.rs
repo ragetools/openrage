@@ -3,7 +3,7 @@
 mod common;
 
 use common::sphere;
-use or_interchange::doctor::mirror::mirror_scene;
+use or_interchange::doctor::mirror::{mirror_scene, MirrorError};
 use or_interchange::doctor::rig::{self, Defect};
 use or_interchange::{Bone, Mesh, Object, Primitive, Scene};
 
@@ -74,6 +74,13 @@ fn a_weight_on_a_bone_with_a_side_and_no_partner_is_refused_and_nothing_moves() 
     let refused = mirror_scene(&mut scene, None).expect_err("SKEL_L_Foot has no right foot");
     assert!(refused.to_string().contains("SKEL_L_Foot"), "{refused}");
     assert!(same(&before, &scene.objects[0].meshes[0].primitives[0]));
+}
+
+#[test]
+fn a_skin_with_no_skeleton_named_is_refused_as_one_that_needs_the_skeleton() {
+    let mut scene = scene_of(&[]);
+    let refused = mirror_scene(&mut scene, None).expect_err("no bone names a side");
+    assert!(matches!(refused, MirrorError::NeedsSkeleton), "{refused}");
 }
 
 const WITH_A_GROUP: [(&str, Option<usize>); 4] = [

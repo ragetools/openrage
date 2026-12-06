@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use or_source::asset::{AssetManifest, How, Origin};
+use or_source::asset::{AssetManifest, Origin, OriginKind};
 use or_source::drawable_values::{BoneRule, Extent, Material, ModelRule, Parameter, Real, Sphere};
 use or_source::models::{Dictionary, EntryRef, ImportRules, Rules as Drawable};
 use or_source::schemas::{self, undescribed, Schema};
@@ -40,7 +40,7 @@ fn every_schema_on_disk_is_what_the_types_generate() {
 /// A manifest that states everything it can, including the `compile` block a model keeps in it.
 fn manifest() -> Value {
     let origin = Origin {
-        how: How::Extracted,
+        how: OriginKind::Extracted,
         from_game: true,
         virtual_path: Some("x64a.rpf/models/a.ydr".into()),
         game_build: Some("3095".into()),
@@ -65,7 +65,7 @@ fn manifest() -> Value {
 /// A metadata source's manifest, whose `compile` block is of another shape than a model's.
 fn metadata_manifest() -> Value {
     let origin = Origin {
-        how: How::Extracted,
+        how: OriginKind::Extracted,
         from_game: false,
         virtual_path: None,
         game_build: None,

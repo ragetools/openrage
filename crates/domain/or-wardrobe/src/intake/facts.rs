@@ -5,6 +5,8 @@
 
 use std::path::Path;
 
+use or_source::SourceKind;
+
 use crate::follow::Led;
 use crate::model::Wardrobe;
 
@@ -26,12 +28,12 @@ pub fn named_paths(wardrobe: &Wardrobe) -> impl Iterator<Item = &str> {
 }
 
 /// The kind of source folder a path names, by its suffix: a drawables source for a model, a textures source for a texture.
-pub fn source_kind(path: &str) -> Option<&'static str> {
+pub fn source_kind(path: &str) -> Option<SourceKind> {
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".drawables.src") {
-        Some(or_source::models::DRAWABLES)
+        Some(SourceKind::Drawables)
     } else if lower.ends_with(".textures.src") {
-        Some(or_source::textures::KIND)
+        Some(SourceKind::Textures)
     } else {
         None
     }
@@ -65,20 +67,37 @@ pub fn cooked(dir: &Path) -> Result<(String, Vec<u8>), CookError> {
     Ok((name, bytes))
 }
 
-/// What a cloth is, for a name that must not be a source: it has no source form.
-pub(crate) const CLOTH: &str = "cloth";
+/// What a name of a garment is for, which decides the kind of source it may be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Part {
+    /// A model or an alternate, which is a drawables source.
+    Model,
+    /// A texture, which is a textures source.
+    Texture,
+    /// A cloth, which has no source form.
+    Cloth,
+}
 
-/// What a name is for, which decides the kind of source it may be: a model and its alternates are drawables sources, a texture is a textures source, and a cloth has no source form.
-pub(crate) fn parts(wardrobe: &Wardrobe) -> impl Iterator<Item = (&str, Option<&'static str>)> {
-    let drawables = Some(or_source::models::DRAWABLES);
-    let textures = Some(or_source::textures::KIND);
-    wardrobe.garments.iter().flat_map(move |g| {
+impl Part {
+    /// The kind of source the part may be; none for a cloth.
+    pub(crate) fn source_kind(self) -> Option<SourceKind> {
+        match self {
+            Self::Model => Some(SourceKind::Drawables),
+            Self::Texture => Some(SourceKind::Textures),
+            Self::Cloth => None,
+        }
+    }
+}
+
+/// Every name of `wardrobe`'s garments with the part it is for.
+pub(crate) fn parts(wardrobe: &Wardrobe) -> impl Iterator<Item = (&str, Part)> {
+    wardrobe.garments.iter().flat_map(|g| {
         let models = g.model.iter().chain(g.alternates.iter());
-        let models = models.map(move |m| (m.as_str(), drawables));
-        let cloth = g.cloth.iter().map(|c| (c.as_str(), Some(CLOTH)));
+        let models = models.map(|m| (m.as_str(), Part::Model));
+        let cloth = g.cloth.iter().map(|c| (c.as_str(), Part::Cloth));
         let textures = (g.variations.iter())
             .filter_map(|v| v.texture.as_deref())
-            .map(move |t| (t, textures));
+            .map(|t| (t, Part::Texture));
         models.chain(cloth).chain(textures)
     })
 }

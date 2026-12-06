@@ -261,10 +261,6 @@ pub fn check(model: &Maps, facts: &Facts, known: Known<'_>) -> Vec<Finding> {
             waiver: None,
         });
     };
-    let at = |source: &str| Place {
-        source: Some(source.to_string()),
-        ..Place::default()
-    };
 
     if model.maps.is_empty() {
         say(
@@ -302,19 +298,19 @@ pub fn check(model: &Maps, facts: &Facts, known: Known<'_>) -> Vec<Finding> {
                 Some(Fact::Escapes) | None => say(
                     "source-escapes",
                     Some(set),
-                    at(path),
+                    at_source(path),
                     format!("{who} names `{path}`, which leaves the folder of its module"),
                 ),
                 Some(Fact::Missing) => say(
                     "source-missing",
                     Some(set),
-                    at(path),
+                    at_source(path),
                     format!("{who} names `{path}`, which is not in the folder of its module"),
                 ),
                 Some(Fact::Unreadable(why)) => say(
                     "source-unreadable",
                     Some(set),
-                    at(path),
+                    at_source(path),
                     format!("`{path}` of {who} {why}"),
                 ),
                 Some(Fact::Source(source)) => {
@@ -328,7 +324,7 @@ pub fn check(model: &Maps, facts: &Facts, known: Known<'_>) -> Vec<Finding> {
                         say(
                             "file-unreadable",
                             Some(set),
-                            at(path),
+                            at_source(path),
                             format!("`{path}` of {who} {why}"),
                         );
                     }
@@ -342,7 +338,7 @@ pub fn check(model: &Maps, facts: &Facts, known: Known<'_>) -> Vec<Finding> {
             say(
                 "source-twice",
                 Some(set),
-                at(path),
+                at_source(path),
                 format!("`{path}` is named by {} sets", held.len()),
             );
         }
@@ -351,7 +347,7 @@ pub fn check(model: &Maps, facts: &Facts, known: Known<'_>) -> Vec<Finding> {
         say(
             "source-unused",
             None,
-            at(path),
+            at_source(path),
             format!("`{path}` is named by no set, so a build ships nothing of it"),
         );
     }
@@ -469,11 +465,7 @@ fn check_set(
                 say(
                     "bounds-inverted",
                     Some(set),
-                    Place {
-                        source: Some(path.to_string()),
-                        archetype: Some(index),
-                        ..Place::default()
-                    },
+                    at_archetype(path, index),
                     format!(
                         "the archetype `{}` of `{path}` has a bounding box whose minimum is above its maximum",
                         archetype.name.shown()
@@ -487,11 +479,7 @@ fn check_set(
                     say(
                         code,
                         Some(set),
-                        Place {
-                            source: Some(path.to_string()),
-                            archetype: Some(index),
-                            ..Place::default()
-                        },
+                        at_archetype(path, index),
                         format!(
                             "the interior `{}` of `{path}`: {said}",
                             archetype.name.shown()
@@ -506,11 +494,7 @@ fn check_set(
         say(
             "archetype-twice",
             Some(set),
-            Place {
-                source: Some(path.to_string()),
-                archetype: Some(index),
-                ..Place::default()
-            },
+            at_archetype(path, index),
             format!(
                 "the archetype `{}` is declared {} times in {who}: {}",
                 archetype.name.shown(),
@@ -532,10 +516,7 @@ fn check_set(
             say(
                 "hierarchy-broken",
                 Some(set),
-                Place {
-                    source: Some(path.to_string()),
-                    ..Place::default()
-                },
+                at_source(path),
                 format!("`{path}`: {problem}"),
             );
         }
@@ -543,10 +524,7 @@ fn check_set(
             say(
                 "records-broken",
                 Some(set),
-                Place {
-                    source: Some(path.to_string()),
-                    ..Place::default()
-                },
+                at_source(path),
                 format!("`{path}`: {problem}"),
             );
         }
@@ -555,10 +533,7 @@ fn check_set(
             say(
                 "map-named-otherwise",
                 Some(set),
-                Place {
-                    source: Some(path.to_string()),
-                    ..Place::default()
-                },
+                at_source(path),
                 format!(
                     "`{path}` cooks to {}, and the map inside states the name `{}`: a map is found by its file, as the map a map under it names as parent is, so the name stated says nothing of where the links into it lead",
                     source.file_name(),
@@ -577,10 +552,7 @@ fn check_set(
             say(
                 "far-lights-out-of-step",
                 Some(set),
-                Place {
-                    source: Some(path.to_string()),
-                    ..Place::default()
-                },
+                at_source(path),
                 format!(
                     "`{path}` holds {} far lights and its parent map `{}` holds {} distant ones in the pack: the two run under one subscript, a light to each",
                     map.far_lights,
@@ -743,11 +715,7 @@ fn check_set(
             say(
                 "archetype-without-model",
                 Some(set),
-                Place {
-                    source: Some(path.to_string()),
-                    archetype: Some(index),
-                    ..Place::default()
-                },
+                at_archetype(path, index),
                 format!(
                     "the archetype `{}` of `{path}` names the asset `{}`, which no model of {who} holds",
                     archetype.name.shown(),
@@ -766,6 +734,13 @@ fn at_source(path: &str) -> Place {
     Place {
         source: Some(path.to_string()),
         ..Place::default()
+    }
+}
+
+fn at_archetype(path: &str, index: usize) -> Place {
+    Place {
+        archetype: Some(index),
+        ..at_source(path)
     }
 }
 

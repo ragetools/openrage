@@ -97,7 +97,7 @@ pub fn bindings(pack: &Path) -> Vec<Binding> {
 fn keep(pack: &Path, list: &[Binding]) -> Result<(), Error> {
     let dir =
         make_private(pack).map_err(|e| Error::Io(private_dir(pack).display().to_string(), e))?;
-    let text = serde_json::to_string_pretty(list).map_err(|e| Error::Refused(e.to_string()))?;
+    let text = serde_json::to_string_pretty(list)?;
     std::fs::write(dir.join(FILE), text)
         .map_err(|e| Error::Io(dir.join(FILE).display().to_string(), e))
 }
@@ -125,12 +125,12 @@ fn target(pack: &Path, binding: &Binding) -> Result<Target, Error> {
             "{rel} leads out of this pack, and a picture is put into a source of the pack"
         )));
     }
-    if source_kind(&rel) != Some(textures::KIND) || !at.is_dir() {
+    if source_kind(&rel) != Some(or_source::SourceKind::Textures) || !at.is_dir() {
         return Err(Error::Refused(format!(
             "{rel} is a compiled file and not a textures source: put a source in its place (Replace texture takes the same .ytd and makes one), and a picture can be put into that"
         )));
     }
-    let source = Source::open(&at).map_err(|p| Error::Refused(p.to_string()))?;
+    let source = Source::open(&at)?;
     let held = textures::inputs_of(&source).map_err(|p| Error::Refused(join(&p)))?;
     // The diffuse of a variation is the first texture of its dictionary, in the order the compile writes them.
     let diffuse = held
@@ -271,8 +271,7 @@ pub fn deliver(pack: &Path, binding: &Binding, file: &Path) -> Result<Delivered,
 
 /// A map the source does not hold yet is stated linear, and a picture of 16 bits a channel is given its window.
 fn state_rules(dir: &Path, texture: &str, file: &str, slot: MapSlot) -> Result<(), Error> {
-    textures::state_depth_rules(dir, &[file.to_string()])
-        .map_err(|p| Error::Refused(p.to_string()))?;
+    textures::state_depth_rules(dir, &[file.to_string()])?;
     if slot == MapSlot::Diffuse {
         return Ok(());
     }
@@ -298,7 +297,7 @@ fn state_rules(dir: &Path, texture: &str, file: &str, slot: MapSlot) -> Result<(
             ..Encode::default()
         }),
     });
-    let text = canonical(&rules).map_err(|e| Error::Refused(e.to_string()))?;
+    let text = canonical(&rules)?;
     std::fs::write(dir.join(RULES), text)
         .map_err(|e| Error::Io(dir.join(RULES).display().to_string(), e))
 }

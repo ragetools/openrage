@@ -18,12 +18,12 @@ fn says(shell: &Shell, text: &str) -> bool {
 
 /// A textures source `name` in the project's `sources/` holding one 8 by 4 PNG called `logo.png`, and the folder.
 fn a_source_of_one_png(project_folder: &std::path::Path, name: &str) -> std::path::PathBuf {
-    use or_source::asset::{folder_name, AssetManifest, How, Origin, MANIFEST};
+    use or_source::asset::{folder_name, AssetManifest, Origin, OriginKind, MANIFEST};
     let dir = project_folder
         .join("sources")
         .join(folder_name(name, or_source::textures::KIND));
     let origin = Origin {
-        how: How::Authored,
+        how: OriginKind::Authored,
         from_game: false,
         virtual_path: None,
         game_build: None,

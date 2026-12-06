@@ -17,7 +17,7 @@ use serde::Serialize;
 
 use crate::asset::Source;
 use crate::json::canonical;
-use crate::optimise::Look;
+use crate::optimise::StoredShape;
 use crate::textures::{
     compile, is_texture_file, mip_levels, surface_of_dds, Rules, Surface, DIR, RULES,
 };
@@ -27,8 +27,8 @@ use crate::Problem;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Cropped {
     pub texture: String,
-    pub was: Look,
-    pub now: Look,
+    pub was: StoredShape,
+    pub now: StoredShape,
 }
 
 /// A texture left as it is, and why.
@@ -192,13 +192,13 @@ pub fn crop(dir: &Path, window: &Window, stop: &dyn Fn() -> bool) -> Result<Repo
             .map_err(|e| vec![Problem::new(e).in_file(&shown).of_texture(&texture)])?;
         report.cropped.push(Cropped {
             texture,
-            was: Look {
+            was: StoredShape {
                 width: surface.width,
                 height: surface.height,
                 mips: surface.mips,
                 format: name_of(surface.format),
             },
-            now: Look {
+            now: StoredShape {
                 width: made.width,
                 height: made.height,
                 mips: made.mips,

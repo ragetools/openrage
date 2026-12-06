@@ -36,6 +36,8 @@ pub struct Unplaced {
     /// Inside the folder, with `/` on every host.
     pub path: String,
     pub why: String,
+    /// A build writes the file again from the content, so the copy here is not carried over.
+    pub written_again: bool,
 }
 
 /// A file the adoption adds beside the folder's own.
@@ -239,6 +241,7 @@ impl Adoption {
         let left = cut[..listed].iter().map(|path| Unplaced {
             path: relative_inside(path, folder).unwrap_or_else(|| path.display().to_string()),
             why: why.to_string(),
+            written_again: false,
         });
         self.unplaced.extend(left);
     }

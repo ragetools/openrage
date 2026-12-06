@@ -446,7 +446,7 @@ pub fn save(wardrobe: &mut Wardrobe, name: &str, text: &str) -> Result<(), Error
         )));
     }
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    Query::parse(&text).map_err(|why| Error::Refused(why.to_string()))?;
+    Query::parse(&text)?;
     if text.is_empty() {
         return Err(Error::Refused(
             "an empty query selects every garment, so there is nothing to keep".into(),

@@ -12,7 +12,7 @@ use std::path::Path;
 
 use or_io::meta::{MetaDocument, MetaInstance, Value};
 pub use or_project::content::facts::{stays_inside, Depth};
-use or_source::{metadata, textures};
+use or_source::SourceKind;
 use or_world_gta5::keys;
 use or_world_gta5::map_types::ArchetypeKind;
 use or_world_gta5::{field, MapData, MapTypes};
@@ -117,8 +117,8 @@ pub enum Fact {
 /// A source folder as a build sees it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SourceFact {
-    /// The word that chooses the compiler: `metadata`, `drawable`, `drawables`, `fragment` or `textures`.
-    pub kind: String,
+    /// The compiler the source chooses: metadata, a drawable, drawables, a fragment or textures.
+    pub kind: SourceKind,
     /// The asset's own name, which names the cooked file.
     pub name: String,
     /// The game extension of the cooked file.
@@ -134,12 +134,12 @@ pub struct SourceFact {
 }
 
 /// What a source of `kind` that cooks to a file of `extension` is for in a set; none for a kind a maps module does not hold.
-pub(crate) fn role_of(kind: &str, extension: &str) -> Option<Role> {
+pub(crate) fn role_of(kind: &SourceKind, extension: &str) -> Option<Role> {
     match (kind, extension) {
-        (metadata::KIND, "ymap") => Some(Role::Map),
-        (metadata::KIND, "ytyp") => Some(Role::Types),
-        (textures::KIND, _) => Some(Role::Textures),
-        _ if or_source::is_model_kind(kind) => Some(Role::Model),
+        (SourceKind::Metadata, "ymap") => Some(Role::Map),
+        (SourceKind::Metadata, "ytyp") => Some(Role::Types),
+        (SourceKind::Textures, _) => Some(Role::Textures),
+        _ if kind.is_model() => Some(Role::Model),
         _ => None,
     }
 }
@@ -370,7 +370,7 @@ fn look(folder: &Path, path: &str, depth: Depth, names: Names<'_>) -> Fact {
         Err(why) => return Fact::Unreadable(why.to_string()),
     };
     let mut fact = SourceFact {
-        kind: described.kind.as_str().to_string(),
+        kind: described.kind,
         name: described.name,
         extension: described.extension,
         bytes: described.bytes,

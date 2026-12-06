@@ -12,7 +12,7 @@ use or_test_support::{skip_corpus, Corpus, TARGET_GEN8, TARGET_GEN9};
 
 use crate::render::meshes::build_meshes_for_active_document;
 use crate::render::viewport::MeshCacheKey;
-use crate::state::gltf::{Asked, Export, ExportChoice};
+use crate::state::gltf::{Export, ExportChoice, PendingInterchange};
 use crate::state::panel_ids as ids;
 use crate::state::tests::support::files_view::{leaf_of, listed};
 use crate::state::{AppState, DocumentId, EditMode, Game, Prefs, RpfNodeId};
@@ -118,8 +118,8 @@ fn tab_strip() -> egui::Rect {
 /// Polls until the question's export or import is worked out.
 fn worked_out(state: &mut AppState) {
     let done = |state: &AppState| match &state.bg.gltf.asked {
-        Some(Asked::Export(asked)) => asked.made.is_some(),
-        Some(Asked::Import(asked)) => asked.made.is_some(),
+        Some(PendingInterchange::Export(asked)) => asked.made.is_some(),
+        Some(PendingInterchange::Import(asked)) => asked.made.is_some(),
         None => true,
     };
     let until = Instant::now() + DEADLINE;
@@ -548,7 +548,7 @@ fn every_level_without_textures_as_gltf(s: &Copied) {
     ] {
         choose(&ctx, &mut state, label);
     }
-    let Some(Asked::Export(asked)) = &state.bg.gltf.asked else {
+    let Some(PendingInterchange::Export(asked)) = &state.bg.gltf.asked else {
         panic!("{}: the question closed", s.name);
     };
     let chosen = ExportChoice {
@@ -581,7 +581,7 @@ fn every_level_without_textures_as_gltf(s: &Copied) {
 
 fn one_drawable(s: &Copied) {
     let (mut state, ctx) = exporting(s);
-    let Some(Asked::Export(asked)) = &state.bg.gltf.asked else {
+    let Some(PendingInterchange::Export(asked)) = &state.bg.gltf.asked else {
         panic!("{}: the question closed", s.name);
     };
     let (entry, drawable) = (asked.drawables.get(1).cloned())
@@ -596,7 +596,7 @@ fn one_drawable(s: &Copied) {
     // The combo box shows what is chosen, and a click there opens its list.
     choose(&ctx, &mut state, "Every drawable");
     choose(&ctx, &mut state, &format!("{entry}  {drawable}"));
-    let Some(Asked::Export(asked)) = &state.bg.gltf.asked else {
+    let Some(PendingInterchange::Export(asked)) = &state.bg.gltf.asked else {
         panic!("{}: the question closed", s.name);
     };
     assert_eq!(
@@ -752,7 +752,7 @@ fn a_channel_the_mesh_leaves_out_is_refused_in_words_and_never_by_a_flag() {
     let doc = opened(&mut state);
     state.import_gltf(doc, mesh);
     worked_out(&mut state);
-    let Some(Asked::Import(asked)) = &state.bg.gltf.asked else {
+    let Some(PendingInterchange::Import(asked)) = &state.bg.gltf.asked else {
         panic!("{name}: the import asked nothing");
     };
     let Some(Err(why)) = &asked.made else {
@@ -774,7 +774,7 @@ fn a_gltf_export_asks_the_edit_gate_where_it_writes() {
     let mut state = AppState::from_prefs(Prefs::default());
     (state.prefs.game_paths).set(Game::GtaVLegacy, Some(install.clone()));
     state.prefs.edit_mode = EditMode::ReadOnly;
-    state.bg.gltf.asked = Some(Asked::Export(Export {
+    state.bg.gltf.asked = Some(PendingInterchange::Export(Export {
         name: "prop.ydr".into(),
         bytes: Default::default(),
         choice: ExportChoice {

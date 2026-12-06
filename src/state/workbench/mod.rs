@@ -323,12 +323,13 @@ pub enum Question {
         label: String,
         sources: Vec<String>,
     },
-    /// Whether the built pack `built` is made a project of sources in `name` inside the folder `place`; `pack` names the pack where it does not, and `error` is why the last answer was refused.
+    /// Whether the built pack `built` is made a project of sources in `name` inside the folder `place`; `pack` names the pack where it does not, `asks_pack` once the reader has refused the name the pack states, and `error` is why the last answer was refused.
     Reopen {
         built: PathBuf,
         place: String,
         name: String,
         pack: String,
+        asks_pack: bool,
         error: Option<String>,
         focus: bool,
     },

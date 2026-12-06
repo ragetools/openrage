@@ -6,7 +6,7 @@ use or_io::container::rpf::{write_rpf9_resource, Rpf9Form};
 use or_io::gta6::headerless::{Geometry, Resource};
 
 use super::*;
-use crate::state::gltf::{Asked, Model as GltfModel};
+use crate::state::gltf::{Model as GltfModel, PendingInterchange};
 use crate::state::tests::support::rpf9::settle;
 
 const V: u64 = 0x5000_0000;
@@ -157,7 +157,7 @@ fn worked_out(state: &mut AppState) {
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         state.poll_gltf();
-        if let Some(Asked::Import(asked)) = &state.bg.gltf.asked {
+        if let Some(PendingInterchange::Import(asked)) = &state.bg.gltf.asked {
             if asked.made.is_some() {
                 return;
             }
@@ -209,7 +209,7 @@ fn a_gltf_replaces_a_gta_vi_drawable_s_geometry_as_a_step_that_undoes_and_saves(
 
     state.import_gltf(doc, mesh.clone());
     worked_out(&mut state);
-    let Some(Asked::Import(asked)) = &state.bg.gltf.asked else {
+    let Some(PendingInterchange::Import(asked)) = &state.bg.gltf.asked else {
         panic!("the import's question");
     };
     assert!(asked.is_gta_vi());
@@ -279,7 +279,7 @@ fn a_mesh_without_normals_at_another_count_is_refused_until_the_fill_is_ticked_a
 
     state.import_gltf(doc, mesh);
     worked_out(&mut state);
-    let Some(Asked::Import(asked)) = &mut state.bg.gltf.asked else {
+    let Some(PendingInterchange::Import(asked)) = &mut state.bg.gltf.asked else {
         panic!("the import's question");
     };
     assert!(
@@ -289,7 +289,7 @@ fn a_mesh_without_normals_at_another_count_is_refused_until_the_fill_is_ticked_a
     asked.choice.fill_missing = true;
     state.rerun_gltf();
     worked_out(&mut state);
-    let Some(Asked::Import(asked)) = &state.bg.gltf.asked else {
+    let Some(PendingInterchange::Import(asked)) = &state.bg.gltf.asked else {
         panic!("the import's question");
     };
     let Some(Ok((_, report))) = &asked.made else {

@@ -51,7 +51,7 @@ fn visit(value: &Value, census: &mut Census) {
 fn source(name: &str, extension: &str, bytes: &[u8]) -> Option<Fact> {
     let inside = inside_of(bytes, extension, None).ok()?;
     Some(Fact::Source(Box::new(SourceFact {
-        kind: "metadata".to_string(),
+        kind: or_source::SourceKind::Metadata,
         name: name.to_string(),
         extension: extension.to_string(),
         bytes: bytes.len() as u64,

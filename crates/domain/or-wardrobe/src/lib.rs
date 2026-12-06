@@ -46,7 +46,7 @@ pub use model::{
 };
 pub use names::{Component, Ped, Prop, Skin, Slot};
 pub use plan::{
-    contribution, contribution_for, contributions, contributions_to, is_standard, module_folder,
+    contribution, contribution_for, contributions_to, is_standard, module_folder,
     module_folder_to_edit, plan, plan_for, planned, planned_for, planned_with_model, plans,
     plans_from, plans_given, Build, Documents, Planned,
 };

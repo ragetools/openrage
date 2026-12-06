@@ -945,7 +945,7 @@ pub struct ModelsHeld {
 /// Find up to `handful` models of `source` by their own names, spread over the names its files state, and hold each placement listed to the entity at that index of the map file it names, read again here.
 pub fn models_held_to_their_maps(source: &dyn crate::WorldSource, handful: usize) -> ModelsHeld {
     use crate::find::{
-        find, names_of, place_maps, placements_of, Asked, Budget, Detail, Install, Rank,
+        find, names_of, place_maps, placements_of, Budget, Detail, FindScope, Install, Rank,
         SearchNames,
     };
 
@@ -969,9 +969,9 @@ pub fn models_held_to_their_maps(source: &dyn crate::WorldSource, handful: usize
     let step = (named.len() / handful.max(1)).max(1);
     let picked: Vec<&(String, u32)> = named.iter().step_by(step).take(handful).collect();
 
-    let asked = Asked {
+    let asked = FindScope {
         near: None,
-        limit: 4,
+        most: 4,
     };
     let budget = Budget {
         placements: 16,

@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use or_io::Generation;
 
-use crate::asset::{folder_name, AssetManifest, How, Origin, MANIFEST};
+use crate::asset::{folder_name, AssetManifest, Origin, OriginKind, MANIFEST};
 use crate::game_import::{tree_digest, Created, SOURCES_DIR};
 use crate::json::canonical;
 use crate::{git, textures, Problem};
@@ -115,7 +115,7 @@ pub fn textures_from_images(
 /// This is what a picture dropped on a garment becomes: the compile of the source is the build's.
 pub fn author_textures(parent: &Path, name: &str, files: &[Named]) -> Result<Created, Problem> {
     let origin = Origin {
-        how: How::Authored,
+        how: OriginKind::Authored,
         from_game: false,
         virtual_path: None,
         game_build: None,

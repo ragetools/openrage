@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 
 use or_project::content::folder::{self, FolderError};
 use or_project::{
-    ArchiveContents, Claim, Container, Contribution, Figure, Item, ManifestEntry, Module,
-    ModuleKind, Origin, Output, OutputKind, PlannedFile,
+    ArchiveContents, Claim, Container, Contribution, Figure, Item, ManifestEntry, Module, Origin,
+    Output, OutputKind, PlannedFile,
 };
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -127,7 +127,7 @@ pub fn plan_in(
                 path: at.clone(),
                 origin: Origin::Cook {
                     source: folder.join(path.replace('/', std::path::MAIN_SEPARATOR_STR)),
-                    kind: source.kind.clone(),
+                    kind: source.kind.to_string(),
                     name: source.name.clone(),
                     bytes: source.bytes,
                     game: source.game.clone(),
@@ -386,14 +386,4 @@ fn contribution_in(project_folder: &Path, module: &Module, shape: Shape) -> Cont
             contribution
         }
     }
-}
-
-/// What every maps module of `container` hands over.
-pub fn contributions(container: &Container, project_folder: &Path) -> Vec<Contribution> {
-    container
-        .modules
-        .iter()
-        .filter(|m| m.kind == ModuleKind::Maps)
-        .map(|m| contribution(project_folder, m))
-        .collect()
 }

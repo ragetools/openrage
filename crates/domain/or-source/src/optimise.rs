@@ -86,7 +86,7 @@ pub fn readable_on_directx_10(format: GrcTextureFormat) -> bool {
 
 /// A texture as it is stored.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Look {
+pub struct StoredShape {
     pub width: u32,
     pub height: u32,
     pub mips: u32,
@@ -94,7 +94,7 @@ pub struct Look {
     pub format: String,
 }
 
-impl Look {
+impl StoredShape {
     fn of(width: u32, height: u32, mips: u32, format: &str) -> Self {
         Self {
             width,
@@ -105,7 +105,7 @@ impl Look {
     }
 }
 
-impl std::fmt::Display for Look {
+impl std::fmt::Display for StoredShape {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let s = if self.mips == 1 { "" } else { "s" };
         write!(
@@ -119,7 +119,7 @@ impl std::fmt::Display for Look {
 /// How a texture is rebuilt, which says how much of what is stored is kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
-pub enum How {
+pub enum Rebuild {
     /// The blocks that are there are kept, and the mips under them are added.
     Mips,
     /// The top `n` levels are dropped and the others kept as they are.
@@ -132,17 +132,17 @@ pub enum How {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Change {
     pub texture: String,
-    pub was: Look,
-    pub now: Look,
-    pub how: How,
+    pub was: StoredShape,
+    pub now: StoredShape,
+    pub how: Rebuild,
 }
 
 impl std::fmt::Display for Change {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let kept = match self.how {
-            How::Mips => "; the blocks it had are kept",
-            How::Halved(_) => "; the levels it keeps are as they were",
-            How::Rebuilt => "",
+            Rebuild::Mips => "; the blocks it had are kept",
+            Rebuild::Halved(_) => "; the levels it keeps are as they were",
+            Rebuild::Rebuilt => "",
         };
         write!(
             f,
@@ -219,7 +219,7 @@ fn sized(width: u32, height: u32, options: &Options) -> (u32, u32) {
 }
 
 /// What the options make of the texture stored as `surface`, none where it needs nothing.
-fn target(surface: &Surface, options: &Options) -> Option<(Target, How)> {
+fn target(surface: &Surface, options: &Options) -> Option<(Target, Rebuild)> {
     let (width, height, old) = (surface.width, surface.height, surface.mips);
     let by_alpha = options.format
         && (matches!(
@@ -242,7 +242,7 @@ fn target(surface: &Surface, options: &Options) -> Option<(Target, How)> {
                 mips,
                 by_alpha,
             },
-            How::Mips,
+            Rebuild::Mips,
         ));
     }
     // Halving a texture that stores the levels below its top leaves those levels as they are.
@@ -258,7 +258,7 @@ fn target(surface: &Surface, options: &Options) -> Option<(Target, How)> {
                     mips: kept,
                     by_alpha,
                 },
-                How::Halved(k),
+                Rebuild::Halved(k),
             ));
         }
     }
@@ -276,7 +276,7 @@ fn target(surface: &Surface, options: &Options) -> Option<(Target, How)> {
             mips,
             by_alpha,
         },
-        How::Rebuilt,
+        Rebuild::Rebuilt,
     ))
 }
 
@@ -471,7 +471,7 @@ fn analyse(dir: &Path, options: &Options) -> Result<(Plan, Vec<Work>, Held), Vec
             continue;
         }
         // Levels that are kept are not encoded, so only a texture that is made afresh needs a format that can be.
-        if !target.by_alpha && !matches!(how, How::Halved(_)) && !is_encodable(surface.format) {
+        if !target.by_alpha && !matches!(how, Rebuild::Halved(_)) && !is_encodable(surface.format) {
             plan.left.push(Left {
                 texture: shown,
                 why: format!(
@@ -483,13 +483,13 @@ fn analyse(dir: &Path, options: &Options) -> Result<(Plan, Vec<Work>, Held), Vec
         }
         let change = Change {
             texture: shown,
-            was: Look::of(
+            was: StoredShape::of(
                 surface.width,
                 surface.height,
                 surface.mips,
                 &format!("{:?}", surface.format),
             ),
-            now: Look::of(target.width, target.height, target.mips, &format),
+            now: StoredShape::of(target.width, target.height, target.mips, &format),
             how,
         };
         plan.changes.push(change.clone());
@@ -508,7 +508,7 @@ fn rebuilt(surface: &Surface, work: &Work, options: &Options) -> Result<Surface,
     let target = &work.target;
     let first = format.mip_level_range(width, height, 0);
     match work.change.how {
-        How::Halved(k) => {
+        Rebuild::Halved(k) => {
             let from = format.mip_level_range(width, height, k).start;
             let size = format.total_size(target.width, target.height, target.mips) as usize;
             let kept = surface
@@ -525,7 +525,7 @@ fn rebuilt(surface: &Surface, work: &Work, options: &Options) -> Result<Surface,
                 exact: false,
             });
         }
-        How::Mips | How::Rebuilt => {}
+        Rebuild::Mips | Rebuild::Rebuilt => {}
     }
     let image = decode_texture_data(format, width, height, &surface.payload[first.clone()])
         .map_err(|e| format!("cannot be decoded: {e}"))?;
@@ -555,7 +555,7 @@ fn rebuilt(surface: &Surface, work: &Work, options: &Options) -> Result<Surface,
     .map_err(|e| e.to_string())?;
     // The levels that were stored come across as they were, then the ones under them.
     let (mut payload, kept) = match work.change.how {
-        How::Mips => (surface.payload.clone(), surface.mips as usize),
+        Rebuild::Mips => (surface.payload.clone(), surface.mips as usize),
         _ => (Vec::new(), 0),
     };
     for (level, rgba) in chain.iter().enumerate().skip(kept) {
@@ -632,7 +632,7 @@ pub fn apply(dir: &Path, options: &Options, stop: &dyn Fn() -> bool) -> Result<P
             .map_err(|e| fail(format!("cannot write: {e}")))?;
         rules_changed |= align_rules(&mut held.rules, &item.change.texture, &made);
         let mut change = item.change.clone();
-        change.now = Look::of(
+        change.now = StoredShape::of(
             made.width,
             made.height,
             made.mips,

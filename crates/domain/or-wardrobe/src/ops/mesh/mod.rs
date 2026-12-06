@@ -11,7 +11,7 @@
 use std::path::{Path, PathBuf};
 
 use or_interchange::doctor::levels::{add_level, missing, LevelRequest};
-use or_interchange::doctor::mirror::mirror_drawable;
+use or_interchange::doctor::mirror::{mirror_drawable, MirrorError};
 use or_interchange::doctor::{rig, through_scene, uv};
 use or_interchange::extract::Extracted;
 use or_interchange::import::Imported;
@@ -20,7 +20,7 @@ use or_io::container::resource::Rsc7;
 use or_io::container::ResourceEnvelope;
 use or_io::decl::{File, Gen8, Gen9};
 use or_io::gta5::{GtaDrawable, PgDictionary, RmcDrawable};
-use or_source::asset::{How, Source};
+use or_source::asset::{OriginKind, Source};
 use or_source::models::{self, Dictionary, Extraction, Rules};
 use serde::Serialize;
 
@@ -88,6 +88,30 @@ pub type Levels = [Count; 4];
 pub struct Refusal {
     pub file: String,
     pub why: String,
+    /// A mirror was refused because nobody named the skeleton the skin is bound to.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub needs_skeleton: bool,
+}
+
+/// Why one model was not changed, as [`Refusal`] keeps it.
+struct Unmade {
+    why: String,
+    needs_skeleton: bool,
+}
+
+impl From<String> for Unmade {
+    fn from(why: String) -> Self {
+        Self {
+            why,
+            needs_skeleton: false,
+        }
+    }
+}
+
+impl From<&str> for Unmade {
+    fn from(why: &str) -> Self {
+        why.to_string().into()
+    }
 }
 
 /// What one model came to.
@@ -378,9 +402,9 @@ fn name_of<T: Extracted>(slot: usize, drawable: &RmcDrawable<T>) -> String {
 }
 
 /// `bytes` with `op` done to every drawable of the dictionary.
-fn apply(bytes: &[u8], op: &Op, skeleton: Option<&[Bone]>) -> Result<Made, String> {
+fn apply(bytes: &[u8], op: &Op, skeleton: Option<&[Bone]>) -> Result<Made, Unmade> {
     if matches!(op, Op::Materials) {
-        return materials::complete(bytes);
+        return materials::complete(bytes).map_err(Unmade::from);
     }
     let seal = Rsc7::peek(bytes).map_err(|e| format!("it is not a resource: {e}"))?;
     let format = or_io::gta5::formats::format("ydd").ok_or("no .ydd format is declared")?;
@@ -394,7 +418,7 @@ fn apply(bytes: &[u8], op: &Op, skeleton: Option<&[Bone]>) -> Result<Made, Strin
     }
 }
 
-fn apply_in<T: Imported>(bytes: &[u8], op: &Op, skeleton: Option<&[Bone]>) -> Result<Made, String>
+fn apply_in<T: Imported>(bytes: &[u8], op: &Op, skeleton: Option<&[Bone]>) -> Result<Made, Unmade>
 where
     GtaDrawable<T>: File,
     PgDictionary<GtaDrawable<T>>: File,
@@ -424,7 +448,8 @@ where
                     if !(1..4).contains(level) {
                         return Err(said(format!(
                             "level {level} is not one of the 1 to 3 made from the High level"
-                        )));
+                        ))
+                        .into());
                     }
                     if !current.lod_group.lods[*level].models.is_empty() && !*replace {
                         continue;
@@ -447,7 +472,10 @@ where
             }
             Op::Mirror => {
                 let (next, report) =
-                    mirror_drawable(&entry.base, skeleton).map_err(|e| said(e.to_string()))?;
+                    mirror_drawable(&entry.base, skeleton).map_err(|e| Unmade {
+                        needs_skeleton: matches!(e, MirrorError::NeedsSkeleton),
+                        why: said(e.to_string()),
+                    })?;
                 notes.extend(report.lines());
                 made.changed = true;
                 next
@@ -539,7 +567,7 @@ fn source_of(
     };
     let refuse = |p: or_source::Problem| p.to_string();
     let mut source = Source::open(&folder).map_err(refuse)?;
-    source.manifest.origin.how = How::Imported;
+    source.manifest.origin.how = OriginKind::Imported;
     source.manifest.origin.extra.insert(
         "doctored".into(),
         serde_json::json!({ "op": op.label(), "lines": lines }),
@@ -938,9 +966,10 @@ fn run_in(
                     n
                 }
             })),
-            Err(why) => report.refused.push(Refusal {
+            Err(unmade) => report.refused.push(Refusal {
                 file: rel.clone(),
-                why,
+                why: unmade.why,
+                needs_skeleton: unmade.needs_skeleton,
             }),
         }
     }
@@ -957,7 +986,7 @@ fn remake_model(
     op: &Op,
     skeleton: Option<&[Bone]>,
     skipped: &mut Vec<String>,
-) -> Result<Option<ModelReport>, String> {
+) -> Result<Option<ModelReport>, Unmade> {
     if is_source(rel) && !folder.join(rel).is_dir() {
         return Err("the source folder is not there".into());
     }

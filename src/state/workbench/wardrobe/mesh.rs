@@ -182,39 +182,34 @@ impl AppState {
             label,
             &module,
             watch,
-            Box::new(move || match mesh::run(&folder, &id, &op, bones.as_deref(), &work) {
-                Ok((report, _)) if !report.changed() && !report.refused.is_empty() => {
-                    let mut why = (report.refused.iter())
-                        .map(|r| format!("{}: {}", r.file, r.why))
-                        .collect::<Vec<_>>()
-                        .join("; ");
-                    // A mirror refused for want of the skeleton says where it comes from.
-                    if why.contains("give the ped's skeleton") && bones.is_none() {
-                        why.push_str(tr!(" (the freemode skeleton is read from the game folder, which is not set or not read yet)"));
+            Box::new(
+                move || match mesh::run(&folder, &id, &op, bones.as_deref(), &work) {
+                    Ok((report, _)) if !report.changed() && !report.refused.is_empty() => {
+                        Done::said(Err(refused(&report.refused, bones.is_some())))
                     }
-                    Done::said(Err(why))
-                }
-                Ok((report, _)) if !report.changed() => Done::said(Ok(report.sentence())),
-                Ok((report, revision)) => {
-                    // The model the garment named is the one the viewport can show as it was.
-                    let shown = report
-                        .models
-                        .iter()
-                        .find(|m| Some(m.file.as_str()) == own.as_deref())
-                        .or(report.models.first());
-                    if let Some(done) = shown {
-                        let _ = tell.send(Before {
-                            garment: id.clone(),
-                            was: done.file.clone(),
-                            now: done.into.clone(),
-                            shown: false,
-                        });
+                    Ok((report, _)) if !report.changed() => Done::said(Ok(report.sentence())),
+                    Ok((report, revision)) => {
+                        // The model the garment named is the one the viewport can show as it was.
+                        let shown = report
+                            .models
+                            .iter()
+                            .find(|m| Some(m.file.as_str()) == own.as_deref())
+                            .or(report.models.first());
+                        if let Some(done) = shown {
+                            let _ = tell.send(Before {
+                                garment: id.clone(),
+                                was: done.file.clone(),
+                                now: done.into.clone(),
+                                shown: false,
+                            });
+                        }
+                        let said = report.sentence();
+                        Done::revised(said, (noun, format!("{label} of {name}")), revision)
+                            .with_notes(report.lines())
                     }
-                    let said = report.sentence();
-                    Done::revised(said, (noun, format!("{label} of {name}")), revision).with_notes(report.lines())
-                }
-                Err(why) => Done::said(Err(why.to_string())),
-            }),
+                    Err(why) => Done::said(Err(why.to_string())),
+                },
+            ),
         );
     }
 
@@ -239,5 +234,57 @@ impl AppState {
     /// Whether a look at the models is in flight, which wants a frame again.
     pub fn is_looking_at_a_mesh(&self) -> bool {
         self.workbench.wardrobe.mesh.looking.is_some()
+    }
+}
+
+/// What a run that changed no model says of the models it refused; a mirror refused for want of the skeleton says where the skeleton comes from.
+fn refused(refused: &[mesh::Refusal], skeleton_given: bool) -> String {
+    let mut why = (refused.iter())
+        .map(|r| format!("{}: {}", r.file, r.why))
+        .collect::<Vec<_>>()
+        .join("; ");
+    if refused.iter().any(|r| r.needs_skeleton) && !skeleton_given {
+        why.push_str(tr!(" (the freemode skeleton is read from the game folder, which is not set or not read yet)"));
+    }
+    why
+}
+
+#[cfg(test)]
+mod tests {
+    use or_interchange::doctor::mirror::{mirror_scene, MirrorError};
+    use or_interchange::{Mesh, Object, Primitive, Scene};
+
+    /// A triangle weighted to bone 0 of a skeleton the scene does not carry.
+    fn skinned_without_a_skeleton() -> Scene {
+        Scene {
+            objects: vec![Object {
+                meshes: vec![Mesh {
+                    primitives: vec![Primitive {
+                        positions: vec![[0.0; 3], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]],
+                        indices: vec![0, 1, 2],
+                        joints: vec![[0; 4]; 3],
+                        weights: vec![[1.0, 0.0, 0.0, 0.0]; 3],
+                        ..Primitive::default()
+                    }],
+                    ..Mesh::default()
+                }],
+                ..Object::default()
+            }],
+            ..Scene::default()
+        }
+    }
+
+    #[test]
+    fn a_mirror_refused_for_want_of_the_skeleton_says_where_the_skeleton_comes_from() {
+        let refusal = mirror_scene(&mut skinned_without_a_skeleton(), None)
+            .expect_err("a skin with no skeleton is refused");
+        let refused = [or_wardrobe::mesh::Refusal {
+            file: "models/jacket.drawables.src".into(),
+            why: format!("jacket: {refusal}"),
+            needs_skeleton: matches!(refusal, MirrorError::NeedsSkeleton),
+        }];
+        let hint = "the freemode skeleton is read from the game folder";
+        assert!(super::refused(&refused, false).contains(hint));
+        assert!(!super::refused(&refused, true).contains(hint));
     }
 }

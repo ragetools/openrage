@@ -15,7 +15,7 @@ use or_title::vfs::EntryFacts;
 use or_world::place::{read_pasted, Pasted, PastedPlace};
 use or_world::transform::Pose;
 use or_world_gta5::find::{
-    find, names_of, place_maps, placements_of, Asked, Budget, Detail, Found, Install, Rank,
+    find, names_of, place_maps, placements_of, Budget, Detail, FindScope, Found, Install, Rank,
     SearchNames, Unread,
 };
 use or_world_gta5::script_text::{heading_of, ScriptForms};
@@ -68,7 +68,7 @@ impl Built {
     }
 
     fn find(&self, text: &str, near: Option<Vec3>, limit: usize) -> Found {
-        let asked = Asked { near, limit };
+        let asked = FindScope { near, most: limit };
         find(text, &self.install(), &asked, None).expect("the text is read")
     }
 }
@@ -275,9 +275,9 @@ fn a_models_exact_name_ranks_first_then_a_prefix_then_a_part_after_an_underscore
         search: &search,
         ..built.install()
     };
-    let asked = Asked {
+    let asked = FindScope {
         near: None,
-        limit: 8,
+        most: 8,
     };
     let by_part = find("LAMP", &install, &asked, None).expect("text");
     assert_eq!(names(&by_part), [("prop_lamp", Rank::PartPrefix)]);

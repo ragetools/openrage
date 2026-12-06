@@ -7,14 +7,14 @@ use std::path::Path;
 
 use or_content::plans_from;
 use or_project::{find_sources, Container, Cooks, Module, Origin, Output, Source, SourceFolder};
-use or_source::asset::{AssetManifest, How, Origin as AssetOrigin, Source as AssetSource};
+use or_source::asset::{AssetManifest, Origin as AssetOrigin, OriginKind, Source as AssetSource};
 use or_source::create::AUTHORED_TARGET;
 use or_wardrobe::{Component, Garment, Ped, Slot, Wardrobe};
 
 fn drawables_source(dir: &Path, name: &str) {
     std::fs::create_dir_all(dir).unwrap();
     let origin = AssetOrigin {
-        how: How::Authored,
+        how: OriginKind::Authored,
         from_game: false,
         virtual_path: None,
         game_build: None,

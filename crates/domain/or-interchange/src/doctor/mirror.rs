@@ -9,7 +9,7 @@
 
 use std::collections::HashMap;
 
-use or_io::error::{Error, Result};
+use or_io::error::Error;
 use or_io::gta5::{RmcDrawable, SpdAABB};
 
 use crate::import::Imported;
@@ -133,17 +133,30 @@ impl MirrorReport {
     }
 }
 
-fn refuse<T>(context: impl Into<String>) -> Result<T> {
-    Err(Error::Invalid {
+/// Why a scene was not mirrored.
+#[derive(Debug, thiserror::Error)]
+pub enum MirrorError {
+    /// The mesh is skinned and no skeleton names the bone on the other side of each.
+    #[error("Invalid data: the mesh is skinned against a skeleton nobody has named here, so there is no telling which bone is on the other side: give the ped's skeleton")]
+    NeedsSkeleton,
+    #[error(transparent)]
+    Data(#[from] Error),
+}
+
+fn refuse<T>(context: impl Into<String>) -> Result<T, MirrorError> {
+    Err(MirrorError::Data(Error::Invalid {
         what: "Invalid data".into(),
         why: context.into(),
-    })
+    }))
 }
 
 /// Mirror every mesh of `scene` about x = 0; `bones` pairs the skeleton their skin is bound to, and an object that carries its own skeleton is paired by it.
 ///
 /// Refused, with nothing changed, a skin with no pairs to move it by and a weight on a bone with a side and no partner.
-pub fn mirror_scene(scene: &mut Scene, bones: Option<&BoneMirror>) -> Result<MirrorReport> {
+pub fn mirror_scene(
+    scene: &mut Scene,
+    bones: Option<&BoneMirror>,
+) -> Result<MirrorReport, MirrorError> {
     let mut report = MirrorReport::default();
     // Everything is checked before anything moves, so a refusal leaves the scene as it was.
     let mut pairings: Vec<Option<BoneMirror>> = Vec::new();
@@ -154,10 +167,7 @@ pub fn mirror_scene(scene: &mut Scene, bones: Option<&BoneMirror>) -> Result<Mir
             for (joints, weights) in primitive.joints.iter().zip(&primitive.weights) {
                 for lane in (0..4).filter(|k| weights[*k] > 0.0) {
                     let Some(pairing) = &pairing else {
-                        return refuse(
-                            "the mesh is skinned against a skeleton nobody has named here, so there is no telling \
-                             which bone is on the other side: give the ped's skeleton",
-                        );
+                        return Err(MirrorError::NeedsSkeleton);
                     };
                     if pairing.counterpart(joints[lane]).is_none() {
                         return refuse(format!(
@@ -223,9 +233,11 @@ fn mirrored_box(b: &mut SpdAABB) {
 pub fn mirror_drawable<T: Imported>(
     drawable: &RmcDrawable<T>,
     skeleton: Option<&[Bone]>,
-) -> Result<(RmcDrawable<T>, MirrorReport)> {
+) -> Result<(RmcDrawable<T>, MirrorReport), MirrorError> {
+    // ⚠ The scene comes back a drawable whether or not it was mirrored, so a refusal is read after.
     let (mut made, report) =
-        super::through_scene(drawable, skeleton, |scene| mirror_scene(scene, None))?;
+        super::through_scene(drawable, skeleton, |scene| Ok(mirror_scene(scene, None)))?;
+    let report = report?;
     mirrored_box(&mut made.lod_group.bounds_box);
     made.lod_group.bounds_sphere.center_and_radius.x =
         -made.lod_group.bounds_sphere.center_and_radius.x;

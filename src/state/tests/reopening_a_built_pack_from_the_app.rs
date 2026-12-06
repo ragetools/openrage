@@ -30,6 +30,7 @@ fn placed_in(state: &AppState, place: &Path) -> Question {
         built,
         name,
         pack,
+        asks_pack,
         error,
         focus,
         ..
@@ -45,6 +46,7 @@ fn placed_in(state: &AppState, place: &Path) -> Question {
         place: place.display().to_string(),
         name,
         pack,
+        asks_pack,
         error,
         focus,
     }
@@ -232,7 +234,11 @@ fn a_folder_that_holds_something_is_refused_in_the_question_before_a_worker_star
     std::fs::create_dir_all(taken.join("demo")).unwrap();
     std::fs::write(taken.join("demo/readme.txt"), b"x").unwrap();
     let Some(Question::Reopen {
-        built, pack, focus, ..
+        built,
+        pack,
+        asks_pack,
+        focus,
+        ..
     }) = asked_about(&state).cloned()
     else {
         panic!("{:?}", state.workbench.asking);
@@ -242,6 +248,7 @@ fn a_folder_that_holds_something_is_refused_in_the_question_before_a_worker_star
         place: taken.display().to_string(),
         name: "demo".into(),
         pack,
+        asks_pack,
         error: None,
         focus,
     };

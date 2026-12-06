@@ -237,6 +237,7 @@ pub(super) fn garment(
         report.refused.push(Refusal {
             file: file.to_string(),
             why,
+            needs_skeleton: false,
         });
         Ok((report.clone(), None))
     };

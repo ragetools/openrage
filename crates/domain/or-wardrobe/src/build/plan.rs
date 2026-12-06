@@ -927,16 +927,6 @@ pub fn contribution(project_folder: &Path, module: &Module) -> Contribution {
     }
 }
 
-/// What every clothing module of `container` hands over: all of them, because the names the game resolves once are one namespace for the whole project.
-pub fn contributions(container: &Container, project_folder: &Path) -> Vec<Contribution> {
-    container
-        .modules
-        .iter()
-        .filter(|m| m.kind == ModuleKind::Clothing)
-        .map(|m| contribution(project_folder, m))
-        .collect()
-}
-
 /// The plans of `output` of `project`, the Files modules' contributions beside the clothing modules'.
 pub fn plans(
     project: &or_project::Project,

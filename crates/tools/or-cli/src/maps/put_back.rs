@@ -8,7 +8,7 @@ use std::process::ExitCode;
 
 use or_maps::changes::EntityRef;
 use or_maps::operation::{apply_all, inverses, EntityAddress, Error as Refused, Operations};
-use or_maps::put_back::{self, Named, PutBack, Why};
+use or_maps::put_back::{self, Named, PutBack, ReturnReason};
 use or_maps::Maps;
 use serde_json::{json, Value};
 
@@ -74,9 +74,9 @@ fn lines(model: &Maps, planned: &PutBack) -> Vec<String> {
     }
     for back in &planned.returns {
         let why = match &back.why {
-            Why::Chosen => "chosen".to_string(),
-            Why::FarModel => "the far model of what comes back".to_string(),
-            Why::Under { source, index } => {
+            ReturnReason::Chosen => "chosen".to_string(),
+            ReturnReason::FarModel => "the far model of what comes back".to_string(),
+            ReturnReason::Under { source, index } => {
                 format!("under entity {index} of the base of {source}")
             }
         };

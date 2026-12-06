@@ -89,6 +89,15 @@ type Key = (Ped, Slot, u32);
 struct Found {
     path: String,
     read: Resolved,
+    at: Placeable,
+}
+
+/// Where a name puts its file: the ped, slot and number every placed name states, and the letter a texture's states.
+struct Placeable {
+    ped: Ped,
+    slot: Slot,
+    position: u32,
+    variant: Option<u8>,
 }
 
 /// Read the pack in `folder`.
@@ -143,10 +152,9 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
             continue;
         }
         let read = resolve(&path);
-        if let Some(why) = unplaceable(&read) {
-            report.left_out.push(LeftOut { path, why });
-        } else {
-            found.push(Found { path, read });
+        match placeable(&read) {
+            Ok(at) => found.push(Found { path, read, at }),
+            Err(why) => report.left_out.push(LeftOut { path, why }),
         }
     }
     if found.is_empty() && variations.is_empty() {
@@ -198,9 +206,12 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
     let mut alternates: BTreeMap<Key, Vec<(u32, String)>> = BTreeMap::new();
     let mut cloths: BTreeMap<Key, Vec<(Option<Skin>, String)>> = BTreeMap::new();
     for f in found {
-        let ped = f.read.ped.expect("placeable names a ped");
-        let slot = f.read.slot.expect("placeable names a slot");
-        let position = f.read.position.expect("placeable names a position");
+        let Placeable {
+            ped,
+            slot,
+            position,
+            ..
+        } = f.at;
         match (&f.read.collection, collections.get(&ped)) {
             (Some(own), Some(held)) if own != held => {
                 report.left_out.push(LeftOut {
@@ -256,10 +267,16 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
                 places.insert(key, g);
                 report.models += 1;
             }
-            Some(Role::Texture) => textures.entry(key).or_default().push((
-                f.read.variant.expect("placeable texture names a variation"),
-                f,
-            )),
+            Some(Role::Texture) => {
+                let Some(variant) = f.at.variant else {
+                    report.left_out.push(LeftOut {
+                        path: f.path,
+                        why: "its name does not state the letter of the texture".into(),
+                    });
+                    continue;
+                };
+                textures.entry(key).or_default().push((variant, f));
+            }
             None => {}
         }
     }
@@ -521,8 +538,8 @@ pub(crate) fn protected(path: &Path) -> Option<String> {
     (&magic == or_project::resource::ESCROW_MARKER).then(|| "a protected asset: it opens with FXAP and not with an RSC7 header, and OpenRage does not read protected assets".to_string())
 }
 
-/// Why a name cannot be placed in a pack, or none.
-fn unplaceable(read: &Resolved) -> Option<String> {
+/// Where a name puts its file in a pack, or why it cannot be placed.
+fn placeable(read: &Resolved) -> Result<Placeable, String> {
     let lacks: Vec<&str> = read
         .unread
         .iter()
@@ -534,7 +551,18 @@ fn unplaceable(read: &Resolved) -> Option<String> {
             Unread::Variant => "the letter of the texture",
         })
         .collect();
-    (!lacks.is_empty()).then(|| format!("its name does not state {}", lacks.join(", ")))
+    if !lacks.is_empty() {
+        return Err(format!("its name does not state {}", lacks.join(", ")));
+    }
+    match (read.ped, read.slot, read.position) {
+        (Some(ped), Some(slot), Some(position)) => Ok(Placeable {
+            ped,
+            slot,
+            position,
+            variant: read.variant,
+        }),
+        _ => Err("its name does not state its place".into()),
+    }
 }
 
 /// The ped and collection a variation metadata file's name states: `mp_m_freemode_01_<collection>.ymt`.

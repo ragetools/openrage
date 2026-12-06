@@ -126,7 +126,7 @@ pub(crate) fn model(
     source: &Path,
 ) -> Result<String, Error> {
     if source.is_dir() {
-        let said = or_source::cook::describe(source).map_err(|p| Error::Refused(p.to_string()))?;
+        let said = or_source::cook::describe(source)?;
         if said.kind != or_source::SourceKind::Drawables {
             return Err(Error::Refused(format!(
                 "{} is a {} source, and a model is a drawables source",
@@ -152,7 +152,7 @@ pub(crate) fn texture(
     source: &Path,
 ) -> Result<String, Error> {
     if source.is_dir() {
-        let said = or_source::cook::describe(source).map_err(|p| Error::Refused(p.to_string()))?;
+        let said = or_source::cook::describe(source)?;
         if said.kind != or_source::SourceKind::Textures {
             return Err(Error::Refused(format!(
                 "{} is a {} source, and a texture is a textures source",

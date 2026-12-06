@@ -24,7 +24,5 @@ pub mod verify;
 pub use adopt::AddonPed;
 pub use facts::{inspect, Depth, Fact, Facts};
 pub use model::{AddonPeds, Ped, PedFile, Waiver, FILE};
-pub use plan::{
-    contribution, contributions, module_folder, module_folder_to_edit, planned, Planned,
-};
+pub use plan::{contribution, module_folder, module_folder_to_edit, planned, Planned};
 pub use rules::{check, rule_of, Finding, Rule, Severity, RULES};

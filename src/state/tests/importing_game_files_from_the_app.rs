@@ -6,7 +6,7 @@
 
 use std::path::Path;
 
-use or_source::asset::{folder_name, AssetManifest, How};
+use or_source::asset::{folder_name, AssetManifest, OriginKind};
 use or_source::game_import::Verdict;
 use or_source::textures;
 
@@ -52,7 +52,7 @@ fn an_archive_entry_is_imported_with_its_archive_path_and_the_archive_is_not_tou
         manifest.origin.virtual_path.as_deref(),
         Some("pack.rpf/a.ytd")
     );
-    assert_eq!(manifest.origin.how, How::Imported);
+    assert_eq!(manifest.origin.how, OriginKind::Imported);
     assert!(
         !manifest.origin.from_game && manifest.origin.game_build.is_none(),
         "an archive outside the game is not the game's: {:?}",

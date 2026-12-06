@@ -6,7 +6,7 @@ use std::sync::{Mutex, OnceLock};
 
 use or_project::content::facts::{Depth, Fact, Measured};
 
-use crate::facts::{digest, folder_digest};
+use crate::facts::{digest, folder_digest, Part};
 
 /// A file that is looked at and refused, for the reason.
 pub(crate) fn refused(bytes: u64, why: String) -> Fact {
@@ -19,16 +19,16 @@ pub(crate) fn refused(bytes: u64, why: String) -> Fact {
 }
 
 /// The source folder at `at`, looked at as the file a build cooks it into, when it is the kind the name is for.
-pub(crate) fn source_fact(at: &Path, depth: Depth, want: Option<&str>) -> Fact {
+pub(crate) fn source_fact(at: &Path, depth: Depth, want: Part) -> Fact {
     let said = match or_source::cook::describe(at) {
         Ok(said) => said,
         Err(why) => return refused(0, why.to_string()),
     };
-    if let Some(want) = want.filter(|want| *want != said.kind.as_str()) {
+    if want.source_kind().as_ref() != Some(&said.kind) {
         let (part, is) = match want {
-            or_source::models::DRAWABLES => ("model", "a drawables source"),
-            or_source::textures::KIND => ("texture", "a textures source"),
-            _ => ("cloth", "a .yld file, which has no source form"),
+            Part::Model => ("model", "a drawables source"),
+            Part::Texture => ("texture", "a textures source"),
+            Part::Cloth => ("cloth", "a .yld file, which has no source form"),
         };
         return refused(
             said.bytes,

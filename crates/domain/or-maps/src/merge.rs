@@ -419,7 +419,7 @@ fn judged(bytes: &[u8], extension: &str) -> Result<Vec<Found>, Error> {
     facts.insert(
         path,
         Fact::Source(Box::new(SourceFact {
-            kind: or_source::metadata::KIND.to_string(),
+            kind: or_source::SourceKind::Metadata,
             name: path.to_string(),
             extension: extension.to_string(),
             bytes: bytes.len() as u64,
