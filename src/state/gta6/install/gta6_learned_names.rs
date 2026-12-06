@@ -10,7 +10,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-use or_io::container::rpf::{debug_name_from_virtual, Rpf9Kind};
+use or_io::container::rpf::{debug_name_from_virtual, Gta6Kind};
 
 use super::InstallSession;
 use crate::state::gta6::session::Shared;
@@ -27,7 +27,7 @@ pub fn learn(
     install: &InstallSession,
     archive: &Path,
     offset: u64,
-    kind: Rpf9Kind,
+    kind: Gta6Kind,
     virtual_section: &[u8],
 ) -> Option<String> {
     let name = debug_name_from_virtual(kind, virtual_section)?;

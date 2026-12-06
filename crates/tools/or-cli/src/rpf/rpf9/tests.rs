@@ -32,35 +32,23 @@ fn entry(index: u32, name64: u64, name: Option<&str>, cipher: bool) -> Gta6Entry
 #[test]
 fn the_destination_name_cannot_escape_the_folder() {
     // A normal name keeps its subdirectories.
-    assert_eq!(
-        safe_out_name(&entry(0, 1, Some("models/ped.ydr"), false)),
-        "models/ped.ydr"
-    );
+    assert_eq!(safe_out_name("models/ped.ydr", 1), "models/ped.ydr");
     // Back-slashes become slashes; a traversal or drive prefix is stripped.
-    assert_eq!(
-        safe_out_name(&entry(0, 1, Some("..\\..\\secret.dat"), false)),
-        "secret.dat"
-    );
-    assert_eq!(
-        safe_out_name(&entry(0, 1, Some("C:/windows/evil.dat"), false)),
-        "windows/evil.dat"
-    );
+    assert_eq!(safe_out_name("..\\..\\secret.dat", 1), "secret.dat");
+    assert_eq!(safe_out_name("C:/windows/evil.dat", 1), "windows/evil.dat");
     // A ':' in a later component (an NTFS alternate-data-stream trick) becomes '_', not just in the
     // first component where a drive prefix is stripped.
-    assert_eq!(safe_out_name(&entry(0, 1, Some("a/b:c"), false)), "a/b_c");
+    assert_eq!(safe_out_name("a/b:c", 1), "a/b_c");
     // Other Windows-forbidden characters map to '_' too.
-    assert_eq!(
-        safe_out_name(&entry(0, 1, Some("a/b?c*d"), false)),
-        "a/b_c_d"
-    );
+    assert_eq!(safe_out_name("a/b?c*d", 1), "a/b_c_d");
     // A wholly-stripped name falls back to the hash, so a file is still written.
     assert_eq!(
-        safe_out_name(&entry(0, 0xDEAD_BEEF_0000_0001, Some("../.."), false)),
+        safe_out_name("../..", 0xDEAD_BEEF_0000_0001),
         "hash_deadbeef00000001"
     );
     // An unnamed entry uses its hash.
     assert_eq!(
-        safe_out_name(&entry(0, 0xDEAD_BEEF_0000_0002, None, false)),
+        safe_out_name("hash_deadbeef00000002", 0xDEAD_BEEF_0000_0002),
         "hash_deadbeef00000002"
     );
 }
@@ -355,4 +343,15 @@ fn a_nested_archive_extracted_from_its_row_opens_as_the_mount_does() {
     let mut alone = File::open(&written[0]).expect("open the written archive");
     let opened = Gta6Mount::open_root(&mut alone, &keys).expect("it opens as an archive");
     assert_eq!(opened.archive.entries.len(), mounted);
+}
+
+#[test]
+fn an_entry_is_selected_by_the_file_name_the_game_gives_it() {
+    let e = entry(3, 0xC634_289B_7589_EFBA, Some("levels/x"), false);
+    let file = e.file_name(None, 'z');
+    assert_eq!(file, "levels/x.rpf");
+    assert!(entry_matches(&e, &file, "levels/x.rpf"));
+    assert!(entry_matches(&e, &file, "levels/x"));
+    assert!(entry_matches(&e, &file, "hash_c634289b7589efba"));
+    assert!(!entry_matches(&e, &file, "levels/x.zdr"));
 }

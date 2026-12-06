@@ -13,8 +13,8 @@ use super::fixture::{self, Body as Made};
 use super::*;
 
 const NOTE: &str = "zq/note.txt";
-const PAINT: &str = "zq/paint.ytd";
-const TEXTS: &str = "zq/texts.gxt2";
+const PAINT: &str = "zq/paint";
+const TEXTS: &str = "zq/texts";
 
 fn resolver() -> NameResolver {
     let mut resolver = NameResolver::new();
@@ -133,7 +133,7 @@ fn exported(source: &Path, out: &Path) {
 
 /// The picture and the text an edit changes in an export at `exp`.
 fn edited(exp: &Path) {
-    let picture = exp.join("parent.rpf/zq/paint.ytd/zq_paint.png");
+    let picture = exp.join("parent.rpf/zq/paint.ztd/zq_paint.png");
     assert!(
         picture.is_file(),
         "the export wrote the texture as a picture"
@@ -145,7 +145,7 @@ fn edited(exp: &Path) {
         is_srgb: false,
     };
     fs::write(&picture, encode_png(&green).expect("a PNG")).expect("written");
-    let at = exp.join("parent.rpf/zq/texts.gxt2.json");
+    let at = exp.join("parent.rpf/zq/texts.zldbmt.json");
     let mut json: serde_json::Value =
         serde_json::from_slice(&fs::read(&at).expect("the export wrote JSON")).expect("JSON");
     json["0x00000101"] = serde_json::json!("aaaaaaaaaa");

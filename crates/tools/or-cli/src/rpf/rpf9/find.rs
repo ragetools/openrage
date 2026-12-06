@@ -174,7 +174,8 @@ struct Walk<'a> {
 impl Walk<'_> {
     fn mount(&mut self, mount: &Gta6Mount, inner: &mut Vec<String>) {
         let kinds = entry_kinds(&mount.archive);
-        for (entry, kind) in mount.archive.entries.iter().zip(kinds) {
+        let names = mount.archive.file_names();
+        for ((entry, kind), name) in mount.archive.entries.iter().zip(kinds).zip(names) {
             let is_archive = match mount.entry_begins_archive(&mut *self.file, entry) {
                 Ok(is_archive) => is_archive,
                 Err(_) => {
@@ -182,11 +183,11 @@ impl Walk<'_> {
                     false
                 }
             };
-            if matches(self.query, entry, &kind, is_archive) {
+            if matches(self.query, entry, &name, &kind, is_archive) {
                 self.found.hits.push(Hit {
                     archive: self.archive.to_path_buf(),
                     inner: inner.clone(),
-                    entry: entry.display_name(),
+                    entry: name.clone(),
                     size: entry.real,
                     kind: kind.into_owned(),
                 });
@@ -201,7 +202,7 @@ impl Walk<'_> {
             match mount.open_nested(&mut *self.file, entry, self.keys) {
                 Ok(mut child) => {
                     child.archive.resolve_names(self.resolver);
-                    inner.push(entry.display_name());
+                    inner.push(name);
                     self.mount(&child, inner);
                     inner.pop();
                 }

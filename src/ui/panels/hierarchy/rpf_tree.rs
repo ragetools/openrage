@@ -5,7 +5,7 @@ use super::rows::{
 };
 use super::rpf::{classify_rename_response, finish_rename, rpf_context_menu, rpf_path_supported};
 use super::*;
-use crate::state::explorer::{gta6_kind, row_matches};
+use crate::state::explorer::{gta5_counterpart, gta6_kind, row_matches};
 use crate::state::RpfEditSession;
 use crate::ui::commands::{self, Action, Command, Target};
 use crate::ui::panels::registry::ids;
@@ -13,12 +13,11 @@ use or_io::container::rpf::Rpf9Kind;
 use std::collections::HashSet;
 use std::sync::Arc;
 
-/// The name a GTA VI row's icon and support check look at: its own with the Windows (`y`-prefixed)
-/// form of the kind's extension, substituted into any stored `#`-prefix the name already carries,
-/// or appended where the name has none. `DocumentKind::from_path` only recognises the Windows form,
-/// so this is always the `y` letter — the user-facing display uses the build's platform letter.
+/// The name a GTA VI row's icon and support check look at: its own, with any stored `#`-prefix in
+/// the Windows (`y`) form, or with the extension of the kind's GTA V counterpart where it has none.
+/// The icons and `DocumentKind::from_path` are keyed by GTA V's Windows extensions.
 ///
-/// ⚠ Only the icon's: the row keeps the name its table states.
+/// ⚠ Only the icon's: the row is shown under [`displayed_name`].
 pub(super) fn icon_name(name: &str, kind: Option<Rpf9Kind>) -> Option<String> {
     use or_io::container::rpf::substitute_platform_letter;
     let stated = substitute_platform_letter(name, 'y');
@@ -26,23 +25,19 @@ pub(super) fn icon_name(name: &str, kind: Option<Rpf9Kind>) -> Option<String> {
     if has_extension {
         return Some(stated);
     }
-    let ext = kind?.extension_pc()?;
+    let ext = gta5_counterpart(kind?.kind)?;
     Some(format!("{stated}.{ext}"))
 }
 
 /// The name of a row as it is shown, with the build's platform letter substituted for any `#` the
 /// stored name carries, for any concrete RAGE platform extension already baked in (`n01.ybn` →
-/// `n01.zbn` on an Xbox Series build), and the game's own extension for the kind appended where the
-/// name has none.
+/// `n01.zbn` on an Xbox Series build), and with the extension the game gives its row's code.
 pub(super) fn displayed_name(name: &str, kind: Option<Rpf9Kind>, letter: char) -> String {
     use or_io::container::rpf::substitute_platform_letter;
     let stated = substitute_platform_letter(name, letter);
     let rewritten = rewrite_platform_extension(&stated, letter);
-    if std::path::Path::new(&rewritten).extension().is_some() {
-        return rewritten;
-    }
-    match kind.and_then(|k| k.game_extension_for(letter)) {
-        Some(ext) => format!("{rewritten}.{ext}"),
+    match kind {
+        Some(kind) => kind.file_name(&rewritten),
         None => rewritten,
     }
 }
@@ -181,8 +176,8 @@ pub(super) fn learned_name_for(
 fn detail_text(kind: Option<Rpf9Kind>, size: Option<u64>) -> String {
     let size = size.map(|sz| format!("{:.1} KiB", (sz as f32) / 1024.0));
     match (kind, size) {
-        (Some(kind), Some(size)) => format!("{} · {size}", kind.label),
-        (Some(kind), None) => kind.label.to_owned(),
+        (Some(kind), Some(size)) => format!("{} · {size}", kind.label()),
+        (Some(kind), None) => kind.label().to_owned(),
         (None, size) => size.unwrap_or_default(),
     }
 }
@@ -616,9 +611,9 @@ pub(super) fn draw_row(
             r
         } else {
             let icon = icons::rpf_node_icon(shown, unsaved, in_flight, supported, false);
-            // The visible row name carries the build's platform letter (`#dr` → `ydr` on PC,
-            // `zdr` on Xbox Series), or the kind's extension where the row states no name.
-            // Where the body stated its own model name on open, that stem replaces the hash.
+            // The visible row name is the file name the game gives the row: its name with the
+            // extension of its row's code, under the build's platform letter (`.zdr` on Xbox
+            // Series). Where the body stated its own model name on open, that stem replaces the hash.
             let display = displayed_name(&row_name, kind, letter);
             let label = icons::icon_label(&icon, &display, color.into());
             let r = selectable_header(ui, selected, label);

@@ -82,7 +82,7 @@ usage:
   openrage-cli rpf9 list <archive.rpf> [inner/path] [--names <dir>] [--keys <snapshot>] [--exe <game.exe>] [--groups] [--nested] [--strings] [--json]
   openrage-cli rpf9 extract <archive.rpf> <dest-dir> [inner/path] [--entry <selector>] [--filter <substr>] [--kind <archive|resource|media|0xNN|kind label>] [--dry-run] [--decrypt] [--strings] [--names <dir>] [--keys <snapshot>] [--exe <game.exe>]
   openrage-cli rpf9 export <archive.rpf|install-dir> --out <dir> [--kind <kind label|0xNN>]... [--under <path>] [--as native|open] [--dds] [--jobs <n>] [--memory <MiB>] [--overwrite] [--dry-run] [--names <dir>] [--keys <snapshot>] [--exe <game.exe>]
-      (every file under <dir> at its archive path, a file of no name as hash_<hex>.<kind>; with --as open, the default, a texture dictionary's textures as PNG (DDS with --dds), a drawable and each drawable of a dictionary as glTF with its embedded textures beside it, an audio container's streams as WAV, a text table as JSON and metadata as XML, anything else as the archive stores it; --jobs files are read side by side, never holding more than --memory MiB of bodies at once, by default a quarter of physical memory and at most 4096 MiB (1024 where it cannot be asked), a body larger than that read alone; a plain file no converter takes is written chunk by chunk; a file already there is skipped unless --overwrite; nothing is written into an archive)
+      (every file under <dir> at its archive path with the extension the game gives its row (`.zdr`, `.zasd`), a file of no name as hash_<hex> with it, or with its kind where the game gives none; with --as open, the default, a texture dictionary's textures as PNG (DDS with --dds), a drawable and each drawable of a dictionary as glTF with its embedded textures beside it, an audio container's streams as WAV, a text table as JSON and metadata as XML, anything else as the archive stores it; --jobs files are read side by side, never holding more than --memory MiB of bodies at once, by default a quarter of physical memory and at most 4096 MiB (1024 where it cannot be asked), a body larger than that read alone; a plain file no converter takes is written chunk by chunk; a file already there is skipped unless --overwrite; nothing is written into an archive)
   openrage-cli rpf9 import <archive.rpf|install-dir> --from <dir> --out <dir2> [--dry-run] [--skip-unfit] [--quiet] [--names <dir>] [--keys <snapshot>] [--exe <game.exe>]
       (the way back from rpf9 export --as open: each row is exported again and compared with its files under <dir>, an unchanged row left as it is; a changed row's body is made again, a picture through the texture replace, a glTF through the geometry replace, a WAV through the audio replace, JSON through the text table writer, XML through the metadata import, any other file as its bytes; a file no row's export writes is named, left out and fails the run; then one patched copy per changed top archive is written under <dir2>, planned as rpf9 patch --from plans, a line per row saying whether it fits or by how many bytes it does not, only when every row fits or with --skip-unfit the rows that fit; --dry-run plans and writes nothing; nothing is written under the install)
   openrage-cli rpf9 tree-install <build-root> [--names <dir>] [--keys <snapshot>] [--exe <game.exe>]
@@ -198,18 +198,17 @@ fn mount_path(
 /// The entry of `mount` a path component or selector names: by recovered name, by `0x…`/`hash_…`
 /// hash, or by decimal index. Names are matched first, so a real path wins over a numeric name.
 fn find_entry(mount: &Gta6Mount, selector: &str) -> Option<Gta6Entry> {
-    mount
-        .archive
-        .entries
-        .iter()
-        .find(|e| entry_matches(e, selector))
-        .cloned()
+    let names = mount.archive.file_names();
+    (mount.archive.entries.iter().zip(&names))
+        .find(|(e, name)| entry_matches(e, name, selector))
+        .map(|(e, _)| e.clone())
 }
 
-/// Whether `entry` is named by `selector`: its recovered name, its `0x{hash}` or `hash_{hash}` form,
-/// or its decimal index.
-pub(crate) fn entry_matches(entry: &Gta6Entry, selector: &str) -> bool {
-    if entry.name.as_deref() == Some(selector) {
+/// Whether `entry` is named by `selector`: its recovered name, its `file_name` (the name with the
+/// extension the game gives its row, as `rpf9 list` prints it), its `0x{hash}` or `hash_{hash}`
+/// form, or its decimal index.
+pub(crate) fn entry_matches(entry: &Gta6Entry, file_name: &str, selector: &str) -> bool {
+    if entry.name.as_deref() == Some(selector) || selector.eq_ignore_ascii_case(file_name) {
         return true;
     }
     let hex = format!("{:016x}", entry.name64);
@@ -305,8 +304,12 @@ fn cmd_list(
     if show.json {
         let mut value = entries_json(&mount.archive.entries);
         let kinds = entry_kinds(&mount.archive);
-        for (row, kind) in value.as_array_mut().into_iter().flatten().zip(&kinds) {
+        let names = mount.archive.file_names();
+        let rows = value.as_array_mut().into_iter().flatten();
+        for (row, (kind, name)) in rows.zip(kinds.iter().zip(names)) {
             row["kind"] = serde_json::json!(kind);
+            // The name as the game names the file: `name` with the extension its row's code gives.
+            row["file"] = serde_json::json!(name);
         }
         if show.strings {
             add_strings_json(&mut value, &mount.archive.entries, &strings);
@@ -452,7 +455,9 @@ fn print_listing(archive: &Gta6Archive, show_groups: bool, depth: usize, strings
         }
         println!("{indent}entries:");
     }
-    for (entry, kind) in archive.entries.iter().zip(entry_kinds(archive)) {
+    let rows =
+        (archive.entries.iter()).zip(entry_kinds(archive).into_iter().zip(archive.file_names()));
+    for (entry, (kind, name)) in rows {
         let size = size_cell(entry.real);
         let cipher = if entry.cipher.is_some() {
             " [cipher]"
@@ -460,10 +465,8 @@ fn print_listing(archive: &Gta6Archive, show_groups: bool, depth: usize, strings
             ""
         };
         println!(
-            "{indent}  {:>6}  {:#018X}  {size}  {kind:<22}  {}{cipher}",
-            entry.index,
-            entry.name64,
-            entry.display_name(),
+            "{indent}  {:>6}  {:#018X}  {size}  {kind:<22}  {name}{cipher}",
+            entry.index, entry.name64,
         );
         match strings.get(&entry.index) {
             Some(Ok(list)) => {
@@ -624,8 +627,9 @@ fn extract_entries(
     let mount = mount_path(&mut file, inner, keys, resolver)?;
 
     let kinds = entry_kinds(&mount.archive);
+    let names = mount.archive.file_names();
     let mut of_kind = Vec::new();
-    for (entry, label) in mount.archive.entries.iter().zip(&kinds) {
+    for ((entry, label), name) in mount.archive.entries.iter().zip(&kinds).zip(names) {
         let keep = scope.kind.is_none_or(|kind| {
             let is_archive = kind == find::Kind::Archive
                 && mount
@@ -635,13 +639,13 @@ fn extract_entries(
                 kind: Some(kind),
                 ..find::Query::default()
             };
-            find::matches(&query, entry, label, is_archive)
+            find::matches(&query, entry, &name, label, is_archive)
         });
         if keep {
-            of_kind.push(entry.clone());
+            of_kind.push((entry.clone(), name));
         }
     }
-    let chosen: Vec<Gta6Entry> = select_entries(&of_kind, pick.entry, pick.filter);
+    let chosen = select_entries(&of_kind, pick.entry, pick.filter);
     if chosen.is_empty() {
         return Err("no entry matched".to_string());
     }
@@ -650,12 +654,12 @@ fn extract_entries(
     }
 
     let mut written = 0usize;
-    for entry in &chosen {
-        let out = dest.join(safe_out_name(entry));
+    for (entry, name) in &chosen {
+        let out = dest.join(safe_out_name(name, entry.name64));
         if crate::rpf::rpf9_write::same_file(&out, path) {
             eprintln!(
                 "  skipped {} (it would be written over the archive it is read from)",
-                entry.display_name()
+                name
             );
             continue;
         }
@@ -665,7 +669,7 @@ fn extract_entries(
         if entry.cipher.is_some() && !pick.decrypt {
             eprintln!(
                 "  skipped {} (enciphered body; pass --decrypt to decipher it)",
-                entry.display_name()
+                name
             );
             continue;
         }
@@ -680,7 +684,7 @@ fn extract_entries(
         {
             match write_nested(&mount, &mut file, entry, &out) {
                 Ok(()) => written += 1,
-                Err(e) => eprintln!("  skipped {} ({e})", entry.display_name()),
+                Err(e) => eprintln!("  skipped {} ({e})", name),
             }
             continue;
         }
@@ -692,7 +696,7 @@ fn extract_entries(
         let bytes = match read {
             Ok(bytes) => bytes,
             Err(e) => {
-                eprintln!("  skipped {} ({e})", entry.display_name());
+                eprintln!("  skipped {} ({e})", name);
                 continue;
             }
         };
@@ -709,7 +713,7 @@ fn extract_entries(
                         .map_err(|e| format!("{}: {e}", side.display()))?;
                 }
                 Ok(None) => {}
-                Err(e) => eprintln!("  strings of {} refused ({e})", entry.display_name()),
+                Err(e) => eprintln!("  strings of {} refused ({e})", name),
             }
         }
     }
@@ -753,18 +757,18 @@ fn write_nested(
     Ok(())
 }
 
-/// The entries to extract: the one `--entry` names, those whose name holds `--filter`, or, with
-/// neither, every entry.
+/// The entries to extract, each with its file name: the one `--entry` names, those whose file name
+/// holds `--filter`, or, with neither, every entry.
 fn select_entries(
-    entries: &[Gta6Entry],
+    entries: &[(Gta6Entry, String)],
     entry_sel: Option<&str>,
     filter: Option<&str>,
-) -> Vec<Gta6Entry> {
+) -> Vec<(Gta6Entry, String)> {
     entries
         .iter()
-        .filter(|e| match (entry_sel, filter) {
-            (Some(sel), _) => entry_matches(e, sel),
-            (None, Some(sub)) => e.display_name().contains(sub),
+        .filter(|(e, name)| match (entry_sel, filter) {
+            (Some(sel), _) => entry_matches(e, name, sel),
+            (None, Some(sub)) => name.contains(sub),
             (None, None) => true,
         })
         .cloned()

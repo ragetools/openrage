@@ -42,7 +42,7 @@ pub struct RowFacts {
 /// What a row is, in words: a GTA VI row's kind as its table states it, else [`type_in_words`].
 pub fn kind_in_words(session: &RpfEditSession, node: &RpfSessionNode) -> String {
     if let Some(kind) = super::explorer::gta6_kind(session, node) {
-        return kind.label.to_owned();
+        return kind.label().to_owned();
     }
     let RpfNodeBacking::ArchiveFile {
         archive_id,

@@ -143,8 +143,10 @@ impl Reader {
         let mut label = name_of(path);
         let parts = inner.iter().flat_map(|part| part.split(['/', '\\']));
         for part in parts.filter(|part| !part.is_empty()) {
-            let mut entries = mount.archive.entries.iter();
-            let named = entries.find(|entry| entry_matches(entry, part)).cloned();
+            let names = mount.archive.file_names();
+            let mut entries = mount.archive.entries.iter().zip(&names);
+            let named = (entries.find(|(entry, name)| entry_matches(entry, name, part)))
+                .map(|(entry, _)| entry.clone());
             let entry = named.ok_or_else(|| format!("no entry {part:?} in {label}"))?;
             let nested = mount.entry_begins_archive(&mut file, &entry);
             if !nested.map_err(|e| e.to_string())? {
@@ -166,7 +168,10 @@ impl Reader {
         let entries = &mount.archive.entries;
         // A name the table does not hold is hashed as an entry's name is, and matched.
         let hashed = name_hash64(selector.as_bytes());
-        let named = entries.iter().find(|entry| entry_matches(entry, selector));
+        let names = mount.archive.file_names();
+        let named = (entries.iter().zip(&names))
+            .find(|(entry, name)| entry_matches(entry, name, selector))
+            .map(|(entry, _)| entry);
         let found = named.or_else(|| entries.iter().find(|entry| entry.name64 == hashed));
         let Some(entry) = found else {
             return Err(format!("no entry {selector:?} in {label}"));

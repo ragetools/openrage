@@ -279,6 +279,59 @@ mod tests {
     }
 
     #[test]
+    fn a_row_is_named_as_the_game_names_its_file() {
+        use super::super::gta6_archive::Gta6Entry;
+        let entry = |name: Option<&str>, class| Gta6Entry {
+            index: 0,
+            name64: 0xC634_289B_7589_EFBA,
+            name32: None,
+            name: name.map(str::to_owned),
+            start: None,
+            stored: None,
+            real: None,
+            class,
+            cipher: None,
+        };
+        let named = |name, class, code, letter| entry(Some(name), class).file_name(code, letter);
+        assert_eq!(
+            entry(None, Some(0x60)).file_name(None, 'z'),
+            "hash_c634289b7589efba.zasd"
+        );
+        assert_eq!(
+            named("models/car", None, Some(0x102), 'p'),
+            "models/car.pdr"
+        );
+        assert_eq!(
+            named("gamemodes.story000", None, Some(0x59), 'z'),
+            "gamemodes.story000.zscript"
+        );
+        assert_eq!(
+            named("data/dlclist.xml", Some(0xFF), None, 'z'),
+            "data/dlclist.xml"
+        );
+    }
+
+    #[test]
+    fn a_tree_name_that_ends_in_its_extension_is_not_given_it_twice() {
+        use super::super::gta6_rpf::Rpf9Kind;
+        let archive = Rpf9Kind {
+            kind: Gta6Kind::Archive,
+            extension: game_extension(Some(0x00), None),
+            letter: 'z',
+        };
+        assert_eq!(archive.file_name("levels/x.rpf"), "levels/x.rpf");
+        let trees = Rpf9Kind {
+            kind: Gta6Kind::ObjectTrees,
+            extension: game_extension(Some(0x60), None),
+            letter: 'z',
+        };
+        assert_eq!(
+            trees.file_name("hash_c634289b7589efba"),
+            "hash_c634289b7589efba.zasd"
+        );
+    }
+
+    #[test]
     fn every_named_kind_has_one() {
         let named = (CLASSES.iter().filter(|(_, kind)| *kind != Gta6Kind::File))
             .map(|(class, _)| (Some(*class), None))
