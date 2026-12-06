@@ -34,6 +34,9 @@ fn unhandled(kind: DocumentKind, what: &str) -> String {
 
 /// Why a `.fxc` has no write path, said once so the offer and the attempt say
 /// the same thing.
+///
+/// The DXBC blobs in a `.fxc` are `fxc.exe`'s output, and `or-shader-tool`
+/// bakes rather than rewrites them.
 const READ_ONLY_FXC: &str =
     tr_key!("a .fxc holds compiled shader bytecode; OpenRage reads one and does not write one");
 
@@ -45,6 +48,7 @@ pub fn never_written(kind: DocumentKind) -> Option<&'static str> {
         DocumentKind::Rpf9 => Some(crate::i18n::tr(READ_ONLY_RPF9)),
         DocumentKind::Gta6AudioData => Some(crate::i18n::tr(READ_ONLY_GTA6_AUDIO_DATA)),
         DocumentKind::Gta6Script => Some(crate::i18n::tr(READ_ONLY_GTA6_SCRIPT)),
+        DocumentKind::Hex => Some(crate::i18n::tr(READ_ONLY_HEX)),
         _ => None,
     }
 }
@@ -478,14 +482,13 @@ pub(in crate::state) fn serialize_payload(
     if let Some(handler) = payload_handlers::handler_for_payload(payload) {
         return handler.save(payload);
     }
+    if let Some(why) = never_written(payload.kind()) {
+        return Err(why.to_string());
+    }
 
     match payload {
         DocPayload::Gxt2(v) => v.to_bytes().map_err(|e| e.to_string()),
         DocPayload::Ypdb(v) => v.to_bytes().map_err(|e| e.to_string()),
-        // Read-only: the DXBC blobs in a `.fxc` are `fxc.exe`'s output, and
-        // `or-shader-tool` bakes rather than rewrites them.
-        DocPayload::Fxc(_) => Err(crate::i18n::tr(READ_ONLY_FXC).to_string()),
-        DocPayload::Bik(_) => Err(crate::i18n::tr(READ_ONLY_BIK).to_string()),
         DocPayload::Awc(awc) => awc.to_bytes(),
         DocPayload::HeightMap(map) => map.to_bytes().map_err(|e| e.to_string()),
         DocPayload::DistantLights(lights) => lights.to_bytes().map_err(|e| e.to_string()),
@@ -509,9 +512,7 @@ pub(in crate::state) fn serialize_payload(
             crate::state::rpf::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
         })
         .map_err(|e| format!("meta serialize: {e}")),
-        DocPayload::Hex(_) => Err(crate::i18n::tr(READ_ONLY_HEX).to_string()),
         DocPayload::Ttpf(ttpf) => ttpf.save(),
-        DocPayload::Rpf9(_) => Err(crate::i18n::tr(READ_ONLY_RPF9).to_string()),
         // An edited resource no scan holds, as an audio stream's, saves as the loose resource it is.
         DocPayload::Gta6Anim(r) => match r.sections.as_deref().filter(|_| r.edited) {
             Some(sections) => {
@@ -521,10 +522,8 @@ pub(in crate::state) fn serialize_payload(
         },
         DocPayload::Gta6Drawable(_) => Err(crate::i18n::tr(READ_ONLY_GTA6_DRAWABLE).to_string()),
         DocPayload::Gta6Text(_) => Err(crate::i18n::tr(GTA6_TEXT_SAVE).to_string()),
-        DocPayload::Gta6AudioData(_) => Err(crate::i18n::tr(READ_ONLY_GTA6_AUDIO_DATA).to_string()),
         DocPayload::Gta6Expressions(_) => Err(crate::i18n::tr(EXPRESSIONS_FROM_SCAN).to_string()),
         DocPayload::Gta6Save(save) => save.to_bytes(),
-        DocPayload::Gta6Script(_) => Err(crate::i18n::tr(READ_ONLY_GTA6_SCRIPT).to_string()),
         DocPayload::Compare(_) => Err(crate::i18n::tr(NO_FILE_COMPARE).to_string()),
         other => Err(unhandled(other.kind(), "writer")),
     }

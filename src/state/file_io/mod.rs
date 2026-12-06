@@ -530,6 +530,7 @@ impl AppState {
         }
     }
 
+    /// Save the active document: true when the save was written, started, or waits on the user's answer; false when refused or there is nothing to save.
     pub fn save_active_document(&mut self) -> bool {
         let Some(doc_id) = self.active_document else {
             return false;
@@ -818,6 +819,7 @@ impl AppState {
         }
     }
 
+    /// Save the active document to `path`: true when the save was written, started, or waits on the user's answer; false when refused or there is nothing to save.
     pub fn save_active_document_as(&mut self, path: PathBuf) -> bool {
         let Some(doc_id) = self.active_document else {
             return false;
@@ -859,6 +861,10 @@ impl AppState {
         }
         // ⚠ Asked before the document takes the new path, so a refusal leaves it where it was.
         if self.refused_save(&path) {
+            return false;
+        }
+        if let Some(why) = (self.document(doc_id)).and_then(|doc| never_written(doc.kind())) {
+            self.show_warning_toast(why);
             return false;
         }
         if !self.flush_anim_edits_for_save() {

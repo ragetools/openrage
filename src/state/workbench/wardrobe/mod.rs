@@ -828,6 +828,9 @@ impl AppState {
     /// ⚠ **Every write of the Wardrobe asks here**, and the engine answers: the project that holds a
     /// linked folder is its only writer, so a linked pack is refused with the project that edits it.
     pub(super) fn folder_to_edit(&mut self, module: &str) -> Option<PathBuf> {
+        if self.refused_as_read_only() {
+            return None;
+        }
         let asked = match (
             &self.project_path,
             self.project_carried.container.module(module),

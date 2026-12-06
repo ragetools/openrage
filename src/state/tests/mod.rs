@@ -51,6 +51,7 @@ mod editing_a_clip;
 mod enhanced_controls_say_so;
 mod every_add_lands_where_the_tree_shows_it;
 mod every_edit_undoes;
+mod every_function_that_writes_is_listed;
 mod every_question_fits_a_narrow_window;
 mod every_view_follows_every_edit;
 mod every_viewer_path_takes_both_targets;

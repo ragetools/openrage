@@ -58,6 +58,13 @@ fn a_binary_dat_with_no_reader_opens_as_hex_under_its_refusal() {
         std::thread::sleep(Duration::from_millis(5));
     }
     assert!(!saved.exists(), "the hex view is read-only");
+    assert!(crate::state::never_written(DocumentKind::Hex).is_some());
+    let doc = state.document(doc).expect("still open");
+    assert_eq!(doc.name, "table", "a refused Save as keeps the tab's name");
+    assert_eq!(
+        doc.path.as_deref(),
+        Some(dir.path().join("table.dat").as_path())
+    );
 }
 
 #[test]
