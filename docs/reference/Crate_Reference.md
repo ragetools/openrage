@@ -2989,6 +2989,7 @@ and opens the next.
 | `src/ui/commands/world.rs` | the commands the World view reads while it takes the keys (`Place::World`): the three tools by where a key sits, the copy and letting the selection go; Edit ▸ Delete reaches the selection as `Target::WorldObject`; GTA VI's view reads the tools and letting go too |
 | `src/state/world_session/driven/building.rs` | `Building`: one build a kept index file, so a session opened on a file another still reads into waits for it; `src/state/world_session/driven/counted.rs` stops reading archives once its session is let go |
 | `src/state/world_session/driven/opening.rs` | how a session's thread opens its world and takes its index from the kept file, why it did not as the core's sentence with what the error names, and `Refusals`, what the thread counts as unread |
+| `src/state/world_session/driven/streaming.rs` | the session's thread once its world is open: `Pools`, its three readers, and `Streaming`, what it keeps from turn to turn, whose methods are the steps of a turn in the order `run` calls them (take what the frames asked, stream the maps, take what the readers answered, select, ask for models and textures, answer the pick, hand over) |
 | `src/self_check/shots/world_fed.rs` | the `world` steps over a fed world, and its dump |
 
 - **The pick and the selection.** `WorldSession::click` asks what stands along a ray and returns
