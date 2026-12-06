@@ -155,12 +155,10 @@ pub fn state_for(
             continue;
         }
         seen.push(dir.clone());
-        let name = Source::open(&dir)
-            .map(|s| s.manifest.name)
-            .map_err(|p| Error::Refused(p.to_string()))?;
+        let name = Source::open(&dir)?.manifest.name;
         match own {
             true => {
-                set_credit(&dir, credit.clone()).map_err(|p| Error::Refused(p.to_string()))?;
+                set_credit(&dir, credit.clone())?;
                 done.set.push(name);
             }
             false => done.left.push(name),

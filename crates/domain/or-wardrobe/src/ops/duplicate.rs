@@ -146,10 +146,9 @@ impl Copying<'_> {
     /// Give the source folder at `rel` an id of its own: a copy is a new asset, and two sources with one id cook into one file.
     fn retag(&self, rel: &str) -> Result<(), Error> {
         let at = self.folder.join(rel);
-        let refused = |p: or_source::Problem| Error::Refused(p.to_string());
-        let mut source = or_source::asset::Source::open(&at).map_err(refused)?;
-        source.manifest.id = or_source::asset::new_id().map_err(refused)?;
-        source.write_manifest().map_err(refused)
+        let mut source = or_source::asset::Source::open(&at)?;
+        source.manifest.id = or_source::asset::new_id()?;
+        Ok(source.write_manifest()?)
     }
 
     /// How much has been copied and made so far, to take back to.

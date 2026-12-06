@@ -34,6 +34,12 @@ pub enum Error {
     NoSuchGarment(String),
     #[error("{0}")]
     Refused(String),
+    #[error("{0}")]
+    Source(#[from] or_source::Problem),
+    #[error("{0}")]
+    Query(#[from] crate::shop::query::QueryError),
+    #[error("{0}")]
+    Json(#[from] serde_json::Error),
     #[error("stopped before it was done, so nothing was changed")]
     Stopped,
     #[error("{refused}; and {left} could not be put back as it was")]
@@ -1378,8 +1384,8 @@ fn assemble(
         // ⚠ Every game file becomes a source at the door: a file that cannot is left out with the reason, and a model that cannot leaves its garment out.
         match intake::model(copying, scratch, &draft.model.path) {
             Ok(rel) => g.model = Some(rel),
-            Err(Error::Refused(why)) => {
-                left_out.push(left(&draft.model, why));
+            Err(why @ (Error::Refused(_) | Error::Source(_))) => {
+                left_out.push(left(&draft.model, why.to_string()));
                 left_out.extend(draft.textures.iter().map(|(_, _, s)| {
                     left(
                         s,
@@ -1394,7 +1400,9 @@ fn assemble(
         for (_, alternate) in &draft.alternates {
             match intake::model(copying, scratch, &alternate.path) {
                 Ok(rel) => g.alternates.push(rel),
-                Err(Error::Refused(why)) => left_out.push(left(alternate, why)),
+                Err(why @ (Error::Refused(_) | Error::Source(_))) => {
+                    left_out.push(left(alternate, why.to_string()))
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -1408,8 +1416,8 @@ fn assemble(
         for (_, read, texture) in &draft.textures {
             let rel = match intake::texture(copying, scratch, &texture.path) {
                 Ok(rel) => rel,
-                Err(Error::Refused(why)) => {
-                    left_out.push(left(texture, why));
+                Err(why @ (Error::Refused(_) | Error::Source(_))) => {
+                    left_out.push(left(texture, why.to_string()));
                     continue;
                 }
                 Err(e) => return Err(e),

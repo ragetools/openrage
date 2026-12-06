@@ -10,6 +10,7 @@ use or_io::codec::texture::{GrcTextureFormat, RgbaImage};
 use or_source::asset::Source;
 use or_source::game_import::{decompile, Facts};
 use or_source::textures::{self, InputKind};
+use or_wardrobe::edit::Error;
 use or_wardrobe::slots::{bind, bindings, deliver, newest, unbind, Binding, MapSlot};
 use or_wardrobe::{Ped, Wardrobe};
 
@@ -117,6 +118,24 @@ fn what_the_editor_saves_becomes_the_picture_of_the_slot_in_the_source() {
 
     unbind(&pack, &diffuse).unwrap();
     assert!(bindings(&pack).is_empty());
+}
+
+#[test]
+fn a_textures_folder_that_is_not_a_source_refuses_with_the_source_problem() {
+    let dir = tempfile::tempdir().unwrap();
+    let pack = dir.path().join("clothing");
+    let broken = "textures/broken.textures.src";
+    std::fs::create_dir_all(pack.join(broken)).unwrap();
+    let mut w = Wardrobe::new("demo");
+    let g = garment(Ped::Male, JBIB, None, "models/m.ydd", &[broken]);
+    let id = g.id.clone();
+    w.garments.push(g);
+    w.write(&pack).unwrap();
+    let art = dir.path().join("photoshop");
+    std::fs::create_dir_all(&art).unwrap();
+
+    let refused = bind(&pack, bound(&art, &id, 0, MapSlot::Diffuse)).unwrap_err();
+    assert!(matches!(refused, Error::Source(_)), "{refused:?}");
 }
 
 fn bmp_of(path: &Path, rgb: [u8; 3]) {

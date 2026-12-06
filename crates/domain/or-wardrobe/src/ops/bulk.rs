@@ -113,7 +113,7 @@ pub fn dry_run(wardrobe: &Wardrobe, ids: &[String], edit: &Edit) -> DryRun {
 
 /// The ids of the garments the query `text` selects in the pack in `folder`, as the Wardrobe's list shows them.
 pub fn ids_of(folder: &Path, text: &str) -> Result<Vec<String>, Error> {
-    let query = Query::parse(text).map_err(|why| Error::Refused(why.to_string()))?;
+    let query = Query::parse(text)?;
     let wardrobe = Wardrobe::read(folder)?;
     let facts = inspect(folder, &wardrobe, Depth::Measure);
     let planned = crate::plan::plan(&wardrobe, &facts, "wardrobe", folder);

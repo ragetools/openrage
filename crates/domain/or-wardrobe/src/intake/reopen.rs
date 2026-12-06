@@ -501,8 +501,8 @@ impl Sources<'_> {
                 self.claimed.insert(rel.to_lowercase());
                 Ok(Some(made))
             }
-            Err(EditError::Refused(why)) => {
-                self.refused.insert(rel.to_lowercase(), why);
+            Err(why @ (EditError::Refused(_) | EditError::Source(_))) => {
+                self.refused.insert(rel.to_lowercase(), why.to_string());
                 Ok(None)
             }
             Err(e) => Err(e.into()),
