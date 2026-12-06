@@ -21,8 +21,6 @@ mod glance;
 mod imports;
 mod links;
 mod maps;
-mod maps_edit;
-mod maps_session;
 mod members;
 mod originals;
 mod output_sizes;
@@ -42,11 +40,8 @@ mod tally;
 mod wardrobe;
 mod watch;
 mod weapons;
-mod weapons_scene;
 mod workspace_memory;
-mod world_add;
-mod world_edit;
-mod world_tool;
+mod world;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -108,14 +103,14 @@ pub use wardrobe::select::in_pack;
 pub use wardrobe::textures::{MapsDraft, TextureDesk};
 pub use wardrobe::{LastGood, Pack, PackRead, WardrobeWork};
 use watch::PackWatch;
+pub use weapons::scene::SceneWork;
 pub use weapons::{held_by as weapons_held, on_disk as weapons_on_disk, WeaponsRead, WeaponsWork};
-pub use weapons_scene::SceneWork;
 pub(in crate::state) use workspace_memory::remembered as remembered_workspace;
 #[cfg(test)]
-pub use world_add::COPY_ASIDE;
-pub use world_add::{Suggested, WorldAdd};
-pub(crate) use world_edit::WorldChange;
-pub use world_edit::{pose_of_picked, NoWorldEdit, TypedPose};
+pub use world::add::COPY_ASIDE;
+pub use world::add::{Suggested, WorldAdd};
+pub(crate) use world::edit::WorldChange;
+pub use world::edit::{pose_of_picked, NoWorldEdit, TypedPose};
 
 /// How long a scan stays good while the Project workspace is on screen.
 pub const RESCAN_AFTER: Duration = Duration::from_secs(3);

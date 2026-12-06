@@ -25,8 +25,8 @@ use or_world_gta5::find::SearchNames;
 use or_world_gta5::map_types::ArchetypeKind;
 use or_world_gta5::Addressed;
 
-use super::maps::Step;
-use super::world_edit::{laid, pose_of_picked, NoWorldEdit};
+use super::super::maps::Step;
+use super::edit::{laid, pose_of_picked, NoWorldEdit};
 use crate::state::world_session::ray_through;
 use crate::state::AppState;
 

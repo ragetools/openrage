@@ -19,14 +19,14 @@ use or_maps::facts::{inside_of_map, inside_of_types, Fact, Inside, SourceFact};
 use or_maps::operation::{Done, Error, Operation, Session};
 use or_maps::Maps;
 
-use super::findings::{Finding, Place, Severity};
-use super::maps::MapsPack;
-use super::Workbench;
+use super::super::findings::{Finding, Place, Severity};
+use super::super::Workbench;
+use super::MapsPack;
 use crate::state::AppState;
 
 /// A pack of maps held open by the Map workspace.
-pub(super) struct Open {
-    pub(super) session: Session,
+pub(in crate::state::workbench) struct Open {
+    pub(in crate::state::workbench) session: Session,
     /// The sources whose facts are read from the session: each one an operation named, until a scan has read what a save wrote of it, with what the session held of it when it was last asked, which stands until an operation names it again.
     touched: BTreeMap<String, Option<Result<Inside, String>>>,
     /// The map sets of the pack whose remembered names the facts kept in `touched` were said with.
@@ -37,11 +37,11 @@ pub(super) struct Open {
 
 /// The sessions of the packs an edit was made to, by the folder of the pack.
 #[derive(Default)]
-pub(super) struct Sessions(BTreeMap<PathBuf, Open>);
+pub(in crate::state::workbench) struct Sessions(BTreeMap<PathBuf, Open>);
 
 impl Sessions {
     /// The session of the pack in `folder`, opened when it is first asked for, with the map sets of the pack as its file states them now.
-    pub(super) fn open(&mut self, folder: &Path) -> Result<&mut Open, String> {
+    pub(in crate::state::workbench) fn open(&mut self, folder: &Path) -> Result<&mut Open, String> {
         let open = match self.0.entry(folder.to_path_buf()) {
             Entry::Occupied(held) => held.into_mut(),
             Entry::Vacant(free) => free.insert(Open {
@@ -78,7 +78,10 @@ fn held_inside(
 
 impl Open {
     /// Read the facts of each of `sources` from the session from here on: an operation named it.
-    pub(super) fn named<'a>(&mut self, sources: impl Iterator<Item = &'a str>) {
+    pub(in crate::state::workbench) fn named<'a>(
+        &mut self,
+        sources: impl Iterator<Item = &'a str>,
+    ) {
         (self.touched).extend(sources.map(|source| (source.to_string(), None)));
     }
 
@@ -129,7 +132,7 @@ impl Open {
 
 impl Workbench {
     /// Show what the sessions hold in the place of what the last scan read of the disk.
-    pub(super) fn show_what_the_map_sessions_hold(&mut self) {
+    pub(in crate::state::workbench) fn show_what_the_map_sessions_hold(&mut self) {
         let Some(scan) = self.scan.as_mut() else {
             return;
         };
@@ -143,7 +146,7 @@ impl Workbench {
     }
 
     /// A warning for each source a session holds an edit of that no save has written: a build reads the files, and goes without it.
-    pub(super) fn unsaved_map_findings(&self) -> Vec<Finding> {
+    pub(in crate::state::workbench) fn unsaved_map_findings(&self) -> Vec<Finding> {
         let mut found = Vec::new();
         for read in self.maps_read() {
             let Some(open) = self.maps.sessions.0.get(&read.folder) else {
@@ -195,7 +198,7 @@ impl AppState {
     }
 
     /// Do `operations` to the session of the pack in `folder`, all of them or none, and show what it then holds; nothing is written, and a refusal is its sentence and leaves the session and the screen as they were.
-    pub(super) fn apply_in_map_session(
+    pub(in crate::state::workbench) fn apply_in_map_session(
         &mut self,
         folder: &Path,
         operations: &[Operation],
@@ -272,7 +275,7 @@ impl AppState {
     }
 
     /// A scan read the disk: a source that changed under a session is read again where the session holds nothing unwritten of it, and asked about where it does, as a file that changed under a tab with unsaved edits is.
-    pub(super) fn follow_the_map_sources_on_disk(&mut self) {
+    pub(in crate::state::workbench) fn follow_the_map_sources_on_disk(&mut self) {
         let scanned_at = self.workbench.last_scan;
         let mut asked: Vec<PathBuf> = Vec::new();
         let mut read_again: Vec<(PathBuf, String)> = Vec::new();
@@ -351,7 +354,7 @@ impl AppState {
     /// Drop the steps of Undo and Redo of the pack in `folder` once one of them names `source`, which was read again: a step keeps an inverse of the session's own states, and one that is refused would stand before the others.
     fn forget_the_map_steps_of(&mut self, folder: &Path, source: &str) {
         let work = &mut self.workbench.maps;
-        let names = |step: &super::maps::Step| {
+        let names = |step: &super::Step| {
             step.folder == folder
                 && (step.undo.iter().chain(&step.redo)).any(|o| o.source() == source)
         };

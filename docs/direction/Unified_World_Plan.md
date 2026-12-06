@@ -78,7 +78,7 @@ Each row is a duplicate the programme ends, at `9fdf0fee`:
 | What is switched on at an hour | `crates/domain/or-world-gta5/src/streaming/state.rs` | `src/state/gta6_worldview/index_states.rs` |
 | A map's extents grown to hold an entity | `crates/domain/or-maps/src/edit.rs`, `crates/domain/or-world-gta5/src/map/extents.rs` | `src/state/gta6_map_extents.rs` |
 | Removing an entity and repairing links across maps | `crates/domain/or-world-gta5/src/authoring/execute.rs`, `crates/domain/or-maps/src/delete.rs` | `crates/io/or-io/src/gta6/map/grow/mod.rs`, `src/state/gta6/world/gta6_map/entity.rs` |
-| The undo of the Map screen | `src/state/workbench/maps.rs` | the document's own steps |
+| The undo of the Map screen | `src/state/workbench/maps/mod.rs` | the document's own steps |
 | The box scene of the Map screen | `crates/domain/or-maps/src/scene.rs` | `src/state/gta6/world/gta6_map/mod.rs` |
 | A map body read for its nodes, its occluders and its lights | one read, of `crates/domain/or-world-gta5/src/map/map_data.rs` | three loops with three pools: the forest's, the occluders' and the lights' |
 
@@ -476,7 +476,7 @@ Read [what a build's programs come to](../features/GTA_VI_Builds.md#what-a-build
 
 ### One edit stack (R71i)
 
-Read `crates/domain/or-maps/src/operation.rs` with its session, the two other vocabularies named in [GTA V](#gta-v), `crates/domain/or-maps/src/changes.rs`, `src/state/workbench/maps.rs`, and the three GTA VI entity edit files of `src/state/` with `crates/io/or-io/src/gta6/map/grow/mod.rs`.
+Read `crates/domain/or-maps/src/operation.rs` with its session, the two other vocabularies named in [GTA V](#gta-v), `crates/domain/or-maps/src/changes.rs`, `src/state/workbench/maps/mod.rs`, and the three GTA VI entity edit files of `src/state/` with `crates/io/or-io/src/gta6/map/grow/mod.rs`.
 
 - **Builds.** In the core, beside the envelope, the guard and the session R71a built: the envelope's ordering rules; the trait of who keeps the steps; and the skeleton of comparison, put-back and merge over a trait that gives an entity's identity, which [ruling 16](#asked-of-the-owner) bears on. GTA V's store stays `or-maps`: its session behind the edit session's trait, answering a changed body to the driver, its steps kept by the project's History. GTA VI's operations are new, in its adapter, as pure functions over the sections of a body: place, move, turn, scale, retype, add and remove across linked bodies, each with its inverse, guarded by a digest of that body. The app's document owns GTA VI's bytes, keeps its steps and lends the body to those functions ([ruling 14](#asked-of-the-owner)). One apply verb on the command line for any title's operations.
 - **Deletes.** The three GTA VI entity edit files of `src/state/`, `src/state/gta6_map_extents.rs`, the second history of the Map screen, and the verbs [the command line](#the-command-line) turns into refusals.

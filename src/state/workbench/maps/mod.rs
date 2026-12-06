@@ -4,6 +4,9 @@
 //! ⚠ **Thin by design.** Every rule, every read and every write of a map file is `or-maps`'s, through the typed world family of `or-io`;
 //! this keeps what the scan read, what is selected and the steps Undo moves along, and asks for a change.
 
+pub(super) mod edit;
+pub(super) mod session;
+
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -218,13 +221,13 @@ pub struct MapsWork {
     /// Bumped whenever a map file changes, so what was read of it is read again.
     pub generation: u64,
     /// The packs an edit was made to, each held open with what Save is yet to write.
-    pub(super) sessions: super::maps_session::Sessions,
+    pub(super) sessions: session::Sessions,
     /// What GTA V's edit store keeps between the edits the World screen makes through those sessions.
     pub(super) world_kept: or_maps::store::Kept,
     /// The manipulator of the World screen.
-    pub world_tool: super::world_tool::WorldTool,
+    pub world_tool: super::world::tool::WorldTool,
     /// The Add field of the World screen and the add it waits to place.
-    pub world_add: super::world_add::WorldAdd,
+    pub world_add: super::world::add::WorldAdd,
     pub tool: Mode,
     pub snap: Snapping,
     /// The placement being dragged, if one is.

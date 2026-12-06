@@ -239,7 +239,7 @@ The edit of a room, a portal and an entity set, from Details and by handles, and
 
 ### Undo and History (R70h)
 
-Undo and Redo act on the tab on screen ([R69h](Roadmap.md#r69h-one-undo-for-the-tab-on-screen)). Today the Map screen's Undo is a stack of its own, held in memory and reset with the project (`src/state/workbench/maps.rs`). R70h makes each world step a step of the project's History, which is kept across sessions ([what project history builds](Workbench_UX_Design.md#what-project-history-builds)). History keeps today a bounded count of steps (`KEPT` in `crates/domain/or-project/src/snapshot.rs`), so the list of [what the project changed](#what-the-project-changed-and-putting-it-back-r70y) is the way back once a step has gone.
+Undo and Redo act on the tab on screen ([R69h](Roadmap.md#r69h-one-undo-for-the-tab-on-screen)). Today the Map screen's Undo is a stack of its own, held in memory and reset with the project (`src/state/workbench/maps/mod.rs`). R70h makes each world step a step of the project's History, which is kept across sessions ([what project history builds](Workbench_UX_Design.md#what-project-history-builds)). History keeps today a bounded count of steps (`KEPT` in `crates/domain/or-project/src/snapshot.rs`), so the list of [what the project changed](#what-the-project-changed-and-putting-it-back-r70y) is the way back once a step has gone.
 
 ## The project and the game's map
 

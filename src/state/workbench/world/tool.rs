@@ -1,7 +1,7 @@
 //! The manipulator of the World screen: the handles at what is selected, the drag of one, and the one edit a drag ends as.
 //!
 //! The geometry is `or_world::gizmo`'s. A drag changes nothing but how the session's frame draws the picked node
-//! (`WorldSession::shift_picked`); letting go applies one edit through `super::world_edit`, which is one step of Undo, and giving
+//! (`WorldSession::shift_picked`); letting go applies one edit through `super::edit`, which is one step of Undo, and giving
 //! the drag up applies none.
 //!
 //! ⚠ The shift stands after a drag is let go until the session says its selection again: the map an edit changed enters the
@@ -12,7 +12,7 @@ use or_world::caps::Capability;
 use or_world::gizmo::{Drag, Gizmo, Handle, Mode, Snap, View};
 use or_world::transform::Pose;
 
-use super::world_edit::pose_of_picked;
+use super::edit::pose_of_picked;
 use crate::state::AppState;
 
 /// The tool of the World screen and the drag under way.

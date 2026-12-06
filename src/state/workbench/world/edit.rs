@@ -20,7 +20,7 @@ use or_world::model::MapId;
 use or_world::pick::Picked;
 use or_world::transform::Pose;
 
-use super::maps::Step;
+use super::super::maps::Step;
 use crate::state::world_session::LaidMap;
 use crate::state::AppState;
 
@@ -138,7 +138,7 @@ fn called(picked: &Picked) -> String {
 }
 
 /// `shown` as a session draws it.
-pub(super) fn laid(shown: store::Shown) -> (MapId, Option<LaidMap>) {
+pub(in crate::state::workbench) fn laid(shown: store::Shown) -> (MapId, Option<LaidMap>) {
     let (body, own) = (shown.body, shown.own);
     (shown.map, Some(LaidMap { body, own }))
 }
@@ -353,7 +353,11 @@ impl AppState {
     }
 
     /// Draw `bodies` in the World screen's session in place of the install's, and say its selection again, or let it go where it is gone.
-    pub(super) fn show_in_the_world(&mut self, bodies: Vec<(MapId, Option<LaidMap>)>, keep: bool) {
+    pub(in crate::state::workbench) fn show_in_the_world(
+        &mut self,
+        bodies: Vec<(MapId, Option<LaidMap>)>,
+        keep: bool,
+    ) {
         for (map, body) in &bodies {
             self.world.laid.retain(|laid| laid != map);
             if body.is_some() {
@@ -413,7 +417,7 @@ impl AppState {
     }
 
     /// Lay what the session of the pack in `folder` holds of each source `operations` name over the world the World screen shows, where one is open: an edit, an Undo or a Redo of the Map workspace changed them. Why a map among them no longer saves as a map file, where one does not: nothing of that map is laid.
-    pub(super) fn lay_the_map_session_over_the_world(
+    pub(in crate::state::workbench) fn lay_the_map_session_over_the_world(
         &mut self,
         folder: &Path,
         operations: &[Operation],
