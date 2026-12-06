@@ -1,11 +1,9 @@
 //! A row of a GTA VI archive as a path safe to write under a folder, and how deep a walk follows nested archives.
 
-use super::gta6_archive::Gta6Entry;
-
-/// A destination-relative path for `entry`, built from its display name so a game path cannot escape
+/// A destination-relative path for the row `name` names, `name64` its hash, so a game path cannot escape
 /// the destination: back-slashes become slashes, and empty, `.` and `..` components are dropped.
-pub fn safe_out_name(entry: &Gta6Entry) -> String {
-    let name = entry.display_name().replace('\\', "/");
+pub fn safe_out_name(name: &str, name64: u64) -> String {
+    let name = name.replace('\\', "/");
     let mut parts: Vec<&str> = name
         .split('/')
         .filter(|c| !c.is_empty() && *c != "." && *c != "..")
@@ -13,7 +11,7 @@ pub fn safe_out_name(entry: &Gta6Entry) -> String {
     // A name64-only fallback (`hash_…`) already has no separators; a wholly-stripped name (e.g. "..")
     // falls back to the hash so a file is still written.
     if parts.is_empty() {
-        return format!("hash_{:016x}", entry.name64);
+        return format!("hash_{name64:016x}");
     }
     // Strip a Windows drive prefix such as "C:" that a stray name could carry.
     if let Some(first) = parts.first_mut() {
@@ -23,7 +21,7 @@ pub fn safe_out_name(entry: &Gta6Entry) -> String {
     }
     parts.retain(|c| !c.is_empty());
     if parts.is_empty() {
-        return format!("hash_{:016x}", entry.name64);
+        return format!("hash_{name64:016x}");
     }
     // Map the characters Windows forbids in a path component to '_' in every component, so a ':' in a
     // later component cannot open an NTFS alternate data stream and a '?'/'*' cannot glob.

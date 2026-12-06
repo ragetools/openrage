@@ -18,6 +18,7 @@ use super::super::header::{RpfEncryption, RpfHeader};
 use super::super::layout::{Input, Toc};
 use super::super::reader::{read_at, BodyForm};
 use super::gta6_archive::{Gta6Entry, NameResolver};
+use super::gta6_kinds::{game_extension, Gta6Kind};
 use super::gta6_mount::{open_at, Gta6Mount};
 use super::rpf9_scan::RPF9_SLOT;
 use super::rpf9_toc::GtaViKeys;
@@ -120,46 +121,49 @@ struct Leaf {
 /// What an RPF9 entry is, as its row's class byte or type code names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rpf9Kind {
-    /// The kind in words, as `rpf9 list` prints it.
-    pub label: &'static str,
-    /// The RAGE extension of a file of the same format, where it has one, in platform-independent
-    /// form: `#` stands for the build's platform letter (`y` PC, `x` Xbox, `p` PlayStation), so
-    /// `#td` reads as `.ytd` on a Windows build. See [`Rpf9Kind::extension_for`].
+    /// What the row holds.
+    pub kind: Gta6Kind,
+    /// The extension the game's executable gives the row's code, in its platform-independent form:
+    /// `#` stands for the build's platform letter. See [`Rpf9Kind::file_extension`].
     pub extension: Option<&'static str>,
-    /// What the game's executable calls the file, in the same form; the name a row is shown under,
-    /// where [`Rpf9Kind::extension`] is the GTA V-era name a preview is dispatched on.
-    pub game_extension: Option<&'static str>,
+    /// The platform letter the row's archive states (`z` Xbox Series, `p` PlayStation 5).
+    pub letter: char,
 }
 
 impl Rpf9Kind {
-    /// The game's own extension on a build whose platform letter is `letter`, e.g. `'z'` turns the
-    /// stored `#asd` into `"zasd"`.
-    pub fn game_extension_for(&self, letter: char) -> Option<String> {
-        self.game_extension
-            .map(|stub| substitute_platform_letter(stub, letter))
+    /// The kind in words, as `rpf9 list` prints it.
+    pub fn label(&self) -> &'static str {
+        self.kind.label()
     }
 
-    /// This kind's extension on a build whose platform letter is `letter`, e.g. `'y'` turns the
-    /// stored `#td` stub into `"ytd"`. An extension with no `#` (`rpf`, `mrf`, `gfx`, `dat`) is
-    /// returned as it stands.
-    pub fn extension_for(&self, letter: char) -> Option<String> {
-        self.extension
-            .map(|stub| substitute_platform_letter(stub, letter))
+    /// The extension the game names the row's file with on its build, e.g. `zasd` for `#asd`.
+    pub fn file_extension(&self) -> Option<String> {
+        (self.extension).map(|stub| substitute_platform_letter(stub, self.letter))
     }
 
-    /// This kind's extension in its Windows (`y`-prefixed) form, which [`crate::gta5::formats`]
-    /// and the editor's `DocumentKind::from_path` recognise.
-    pub fn extension_pc(&self) -> Option<String> {
-        self.extension_for('y')
+    /// `name` as the game names the row's file: with [`Self::file_extension`] after it.
+    pub fn file_name(&self, name: &str) -> String {
+        match self.file_extension() {
+            Some(ext) => with_extension(name, &ext),
+            None => name.to_owned(),
+        }
     }
+}
 
-    /// Whether a body of this kind states a name inside its virtual section that
-    /// [`debug_name_from_virtual`] can read. Only a drawable or fragment root is known to
-    /// hold a stated name at offset 0xA8; a dictionary's own name lives in a slot this does
-    /// not read.
-    pub fn has_stated_name(&self) -> bool {
-        matches!(self.label, "drawable" | "fragment")
+/// `name` with `.ext` after it, where it does not end in it already: a nested archive's tree name
+/// ends in `.rpf`, and a name the vocabulary holds may already end in its extension.
+pub(super) fn with_extension(name: &str, ext: &str) -> String {
+    match name.to_ascii_lowercase().ends_with(&format!(".{ext}")) {
+        true => name.to_owned(),
+        false => format!("{name}.{ext}"),
     }
+}
+
+/// Whether a body of `kind` states a name inside its virtual section that
+/// [`debug_name_from_virtual`] can read. Only a drawable or fragment root is known to hold a stated
+/// name at offset 0xA8; a dictionary's own name lives in a slot this does not read.
+pub fn has_stated_name(kind: Gta6Kind) -> bool {
+    matches!(kind, Gta6Kind::Drawable | Gta6Kind::Fragment)
 }
 
 /// The embedded debug name of a drawable, fragment or drawable dictionary, read at offset 0xA8 of
@@ -169,8 +173,8 @@ impl Rpf9Kind {
 ///
 /// ⚠ Not called during tree listing: the row's body is not in hand there, so this is a lookup for
 /// a caller that has already read the body (the preview open, the Inspector, an export job).
-pub fn debug_name_from_virtual(kind: Rpf9Kind, virtual_section: &[u8]) -> Option<String> {
-    if !kind.has_stated_name() {
+pub fn debug_name_from_virtual(kind: Gta6Kind, virtual_section: &[u8]) -> Option<String> {
+    if !has_stated_name(kind) {
         return None;
     }
     #[cfg(feature = "gta6")]
@@ -203,72 +207,21 @@ pub fn substitute_platform_letter(stub: &str, letter: char) -> String {
     out
 }
 
-/// The RAGE extension of each kind label that names the same format. Stored in platform-independent
-/// form with `#` for the platform letter; see [`Rpf9Kind::extension_for`]. Classes whose body holds
-/// a bare RAGE file take its extension here (`gfx`, `mrf`, `cut`); `rpf` and `dat` stay bare because
-/// the game writes them without a platform letter.
-///
-/// The names come from the public rage.re RAGE reference and from CodeWalker's own tables.
-/// A kind that is not RSC-shaped (plain files, PSO frames) still has an extension where RAGE wrote
-/// such a file with one (`.meta`, `.cut`, `.mrf`, `.gfx`, `.dat`).
-const EXTENSIONS: &[(&str, &str)] = &[
-    ("archive", "rpf"),
-    // 24-byte row classes
-    ("MoVE network", "mrf"),
-    ("GFX", "gfx"),
-    ("PSO", "meta"),
-    ("object trees", "dat"),
-    ("span grid", "dat"),
-    ("height map", "dat"),
-    // 20-byte row types
-    ("drawable", "#dr"),
-    ("fragment", "#ft"),
-    ("drawable dictionary", "#dd"),
-    ("texture dictionary", "#td"),
-    ("bound", "#bn"),
-    // A headerless metadata body is PSO, RBM or RBF0; RAGE wrote them as `.meta` on disk.
-    ("headerless metadata", "meta"),
-    ("acceleration structure", "#as"),
-    ("acceleration dictionary", "#ad"),
-    // GTA VI's clip/animation bodies open as a clip dictionary; RAGE's `.#cd` is the family's file.
-    ("clip dictionary", "#cd"),
-    ("animation", "#cd"),
-    // A frame filter dictionary is GTA V's `.yfd`: `.#fd`.
-    ("frame filter dictionary", "#fd"),
-    ("particles", "#pt"),
-    ("map data", "#map"),
-    ("map types", "#typ"),
-    // The cache per-packfile data: `.#ch` in R*'s own listing.
-    ("cloth", "#ld"),
-    ("script program", "#sc"),
-    // `#jd` is not in the public reference; keep its place for the keyed-blob pair.
-    ("keyed-blob descriptor", "#jd"),
-    ("keyed blob", "#jd"),
-    ("dictionary", "#dd"),
-    ("navigation mesh", "#nv"),
-    ("navigation octree", "#nh"),
-    ("navigation metadata", "#nh"),
-    ("neighbour table", "#nh"),
-    // Blendshapes' modern form; the public reference lists it as `.#bs`.
-    ("morph target", "#bs"),
-    ("asset index", "#mf"),
-    // GTA VI's text tables are language-database bodies, `.#ldb` in modern RAGE, which replaced `.gxt2`.
-    ("text table", "#ldb"),
-];
-
 /// The kind of an entry: a 24-byte row's class byte wins over a 20-byte row's type code, and a row
 /// whose class says archive is one only when its body begins one. `None` where no table names it.
-fn row_kind(entry: &Gta6Entry, type_code: Option<u32>, archive: bool) -> Option<Rpf9Kind> {
+fn row_kind(
+    entry: &Gta6Entry,
+    type_code: Option<u32>,
+    archive: bool,
+    letter: char,
+) -> Option<Rpf9Kind> {
     if !archive && entry.is_nested_archive() {
         return None;
     }
-    let label = super::gta6_kinds::Gta6Kind::of(entry.class, type_code)?.label();
-    let extension = (EXTENSIONS.iter().find(|(l, _)| *l == label)).map(|(_, ext)| *ext);
-    let game_extension = super::gta6_kinds::game_extension(entry.class, type_code);
     Some(Rpf9Kind {
-        label,
-        extension,
-        game_extension,
+        kind: Gta6Kind::of(entry.class, type_code)?,
+        extension: game_extension(entry.class, type_code),
+        letter,
     })
 }
 
@@ -347,7 +300,12 @@ fn leaf<R: Read + Seek>(mount: &Gta6Mount, src: &mut R, at: usize, entry: &Gta6E
         archive,
         ciphered: entry.cipher.is_some(),
         slot: entry.stored.is_none() && row.is_some(),
-        kind: row_kind(entry, row.map(|row| row.resource_type), archive),
+        kind: row_kind(
+            entry,
+            row.map(|row| row.resource_type),
+            archive,
+            mount.archive.platform_letter(),
+        ),
     }
 }
 
@@ -680,7 +638,7 @@ mod tests {
                     archive,
                     ciphered: false,
                     slot: false,
-                    kind: row_kind(e, None, archive),
+                    kind: row_kind(e, None, archive, 'z'),
                 }
             })
             .collect()

@@ -54,7 +54,7 @@ fn walk(archive: &Arc<RpfArchive>, census: &mut Census, failures: &mut Vec<Strin
             continue;
         };
         let kind = match archive.rpf9_kind(index) {
-            Some(kind) => kind.label.to_string(),
+            Some(kind) => kind.label().to_string(),
             None => "no kind".to_string(),
         };
         let share = census.entry(kind.clone()).or_default();

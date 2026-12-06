@@ -293,11 +293,12 @@ impl Walk<'_> {
 
     fn mount(&mut self, file: &mut File, mount: &Gta6Mount, place: &Place<'_>) {
         let kinds = entry_kinds(&mount.archive);
+        let names = mount.archive.file_names();
         let (mut leaves, mut nested) = (Vec::new(), Vec::new());
         // Rows of one name are numbered as the Files tree numbers them, so neither writes over the other.
         let mut seen = HashSet::new();
-        for (entry, kind) in mount.archive.entries.iter().zip(kinds) {
-            let mut path = format!("{}/{}", place.rel, entry_name(entry, &kind));
+        for ((entry, kind), name) in mount.archive.entries.iter().zip(kinds).zip(&names) {
+            let mut path = format!("{}/{}", place.rel, entry_name(entry, name, &kind));
             if !seen.insert(path.to_lowercase()) {
                 path = numbered(&path, entry.index);
                 seen.insert(path.to_lowercase());
@@ -365,7 +366,7 @@ impl Walk<'_> {
                     kind: Some(*k),
                     ..Query::default()
                 };
-                find::matches(&query, entry, kind, false)
+                find::matches(&query, entry, path, kind, false)
             });
         of_kind && under.is_none_or(|u| is_under(path, u))
     }
@@ -1004,11 +1005,13 @@ fn text_json(table: &TextTable) -> serde_json::Value {
     serde_json::Value::Object(texts)
 }
 
-/// The path under the folder of `entry` of kind `kind`: its name, or with none its hash.
-pub fn entry_name(entry: &Gta6Entry, kind: &str) -> String {
-    match entry.name {
-        Some(_) => safe_out_name(entry),
-        None => format!("hash_{:016x}.{}", entry.name64, kind_extension(kind)),
+/// The path under the folder of `entry` of kind `kind`: its `file_name`, as the game names the
+/// file; a row of no name whose code the game gives no extension is `hash_`, its hash and its kind
+/// as an extension.
+pub fn entry_name(entry: &Gta6Entry, file_name: &str, kind: &str) -> String {
+    match entry.name.is_none() && file_name == entry.display_name() {
+        true => format!("hash_{:016x}.{}", entry.name64, kind_extension(kind)),
+        false => safe_out_name(file_name, entry.name64),
     }
 }
 

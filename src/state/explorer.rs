@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use super::document::RpfNodeId;
 use super::rpf::rpf_node::{RpfNodeBacking, RpfSessionNode};
 use super::rpf::rpf_session::RpfEditSession;
-use or_io::container::rpf::Rpf9Kind;
+use or_io::container::rpf::{Gta6Kind, Rpf9Kind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum SortKey {
@@ -479,20 +479,52 @@ pub fn gta6_kind(session: &RpfEditSession, node: &RpfSessionNode) -> Option<Rpf9
         .rpf9_kind(*entry_index)
 }
 
-/// Whether a file row holds the filter's lower-case `needle`: in its name, its hash as `0x` hex, or its kind's words or GTA V extension.
+/// The GTA V file whose editor and icon a GTA VI row of `kind` takes, in its Windows form: the
+/// app's editors and icons are keyed by GTA V's extensions. `None` where no GTA V file is the same
+/// format.
+pub fn gta5_counterpart(kind: Gta6Kind) -> Option<&'static str> {
+    use Gta6Kind as K;
+    Some(match kind {
+        K::Archive => "rpf",
+        K::MoveNetwork => "mrf",
+        K::Gfx => "gfx",
+        K::Pso | K::HeaderlessMetadata => "meta",
+        K::ObjectTrees | K::SpanGrid | K::HeightMap => "dat",
+        K::Drawable => "ydr",
+        K::Fragment => "yft",
+        K::DrawableDictionary | K::Dictionary => "ydd",
+        K::TextureDictionary => "ytd",
+        K::Bound => "ybn",
+        K::AccelerationStructure => "yas",
+        K::AccelerationDictionary => "yad",
+        K::ClipDictionary | K::Animation => "ycd",
+        K::FrameFilterDictionary => "yfd",
+        K::Particles => "ypt",
+        K::MapData => "ymap",
+        K::MapTypes => "ytyp",
+        K::Cloth => "yld",
+        K::ScriptProgram => "ysc",
+        K::KeyedBlobDescriptor | K::KeyedBlob => "yjd",
+        K::NavigationMesh => "ynv",
+        K::NavigationOctree | K::NavigationMetadata | K::NeighbourTable => "ynh",
+        K::MorphTarget => "ybs",
+        K::AssetIndex => "ymf",
+        K::TextTable => "yldb",
+        K::Resource | K::File | K::Resource0x12 | K::Resource0x45 | K::Resource0x4d => return None,
+    })
+}
+
+/// Whether a file row holds the filter's lower-case `needle`: in its name as the game names the
+/// file, its hash as `0x` hex, or its kind's words.
 pub fn row_matches(name: &str, kind: Option<Rpf9Kind>, needle: &str) -> bool {
-    let name = name.to_ascii_lowercase();
+    let name = kind
+        .map_or_else(|| name.to_owned(), |kind| kind.file_name(name))
+        .to_ascii_lowercase();
     let by_hash = (needle.strip_prefix("0x"))
         .is_some_and(|hex| name.strip_prefix("hash_").is_some_and(|h| h.contains(hex)));
     by_hash
         || name.contains(needle)
-        || kind.is_some_and(|kind| {
-            kind.label.to_ascii_lowercase().contains(needle)
-                // Match both the platform-independent stub (`.#dr`) and the common Windows form
-                // (`.ydr`), so a user typing either finds the row.
-                || (kind.extension).is_some_and(|ext| format!(".{ext}").contains(needle))
-                || (kind.extension_pc()).is_some_and(|ext| format!(".{ext}").contains(needle))
-        })
+        || kind.is_some_and(|kind| kind.label().to_ascii_lowercase().contains(needle))
 }
 
 /// How many loaded files a substring filter admits, out of how many there are.

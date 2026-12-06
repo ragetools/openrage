@@ -6,7 +6,7 @@ use super::gta6_kinds::{CLASSES, TYPES};
 /// What an entry must match; every criterion given must hold.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Query {
-    /// A substring of the entry's display name, compared without ASCII case.
+    /// A substring of the entry's file name as the game names it, compared without ASCII case.
     pub name: Option<String>,
     /// The entry's name64, or its name32 where the value fits one.
     pub hash: Option<u64>,
@@ -50,15 +50,17 @@ pub fn parse_kind(text: &str) -> Result<Kind, String> {
     }
 }
 
-/// Whether `entry` of kind label `kind` matches every criterion `query` gives; `is_archive` is
-/// whether its body begins a nested archive.
-pub fn matches(query: &Query, entry: &Gta6Entry, kind: &str, is_archive: bool) -> bool {
-    let name = query.name.as_ref().is_none_or(|sub| {
-        entry
-            .display_name()
-            .to_ascii_lowercase()
-            .contains(sub.as_str())
-    });
+/// Whether `entry` of kind label `kind`, named `file_name` as the game names its file, matches
+/// every criterion `query` gives; `is_archive` is whether its body begins a nested archive.
+pub fn matches(
+    query: &Query,
+    entry: &Gta6Entry,
+    file_name: &str,
+    kind: &str,
+    is_archive: bool,
+) -> bool {
+    let name = (query.name.as_ref())
+        .is_none_or(|sub| file_name.to_ascii_lowercase().contains(sub.as_str()));
     let hash = query.hash.is_none_or(|h| {
         entry.name64 == h || u32::try_from(h).is_ok_and(|h32| entry.name32 == Some(h32))
     });

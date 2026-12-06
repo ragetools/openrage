@@ -280,7 +280,7 @@ fn index_found(
     .unwrap_or_default();
     let rpf9_text = found.entry().and_then(|(archive, entry)| {
         let kind = archive.rpf9_kind(entry)?;
-        (kind.label == "text table").then(|| archive.rpf9_place(entry))
+        (kind.kind == or_io::container::rpf::Gta6Kind::TextTable).then(|| archive.rpf9_place(entry))
     });
     let (kind, text, keys) = match rpf9_text {
         Some(None) => return Ok(()),

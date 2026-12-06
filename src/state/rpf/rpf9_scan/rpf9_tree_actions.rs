@@ -8,6 +8,7 @@ use or_io::container::rpf::{Rpf9Kind, Rpf9Place};
 
 use super::{body_path, rpf9_table, View};
 use crate::state::document::{DocumentId, RpfNodeId};
+use crate::state::explorer::gta5_counterpart;
 use crate::state::files_view::file_stem_hash;
 use crate::state::rpf::rpf_archive_open::tree_open;
 use crate::state::rpf::rpf_session::RpfEditSession;
@@ -80,9 +81,9 @@ impl AppState {
         let Some((place, row_start, kind, edited)) = gta6_body(self, doc, node) else {
             return false;
         };
-        // The row's kind stands for the extension a GTA V row's name gives its preview; the
-        // Windows (`y`-prefixed) form is what `DocumentKind::from_path` recognises.
-        let shown = (kind.and_then(|k| k.extension_pc()))
+        // The workspaces are keyed by GTA V's kinds: the row's kind opens where its GTA V
+        // counterpart does.
+        let shown = (kind.and_then(|k| gta5_counterpart(k.kind)))
             .and_then(|ext| DocumentKind::from_path(Path::new(&format!("row.{ext}"))));
         if shown.is_some_and(|kind| self.active_workspace.handles_kind(kind)) {
             let path = body_path(&place.file, place.offset, View::Bytes);

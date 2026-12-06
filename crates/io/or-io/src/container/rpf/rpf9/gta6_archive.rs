@@ -115,6 +115,20 @@ impl Gta6Entry {
         }
     }
 
+    /// [`Self::display_name`] with the extension the game's executable gives the row's code (its
+    /// class byte, else `type_code`), `#` taken as `letter`; as it is for a plain file, whose
+    /// stated name is hashed with its extension. A coded row's name is hashed without it.
+    pub fn file_name(&self, type_code: Option<u32>, letter: char) -> String {
+        let name = self.display_name();
+        match super::gta6_kinds::game_extension(self.class, type_code) {
+            Some(stub) => {
+                let ext = super::gta6_rpf::substitute_platform_letter(stub, letter);
+                super::gta6_rpf::with_extension(&name, &ext)
+            }
+            None => name,
+        }
+    }
+
     /// The content kind of the entry's 24-byte row, where its class byte is known.
     pub fn kind(&self) -> Option<super::gta6_kinds::Gta6Kind> {
         self.class.and_then(super::gta6_kinds::Gta6Kind::from_class)
@@ -198,6 +212,26 @@ impl Gta6Archive {
                 entry.name = resolver.lookup(entry.name64).map(str::to_owned);
             }
         }
+    }
+
+    /// The platform letter the header states at `0x19` (`z` Xbox Series, `p` PlayStation 5); `#`,
+    /// the platform-independent form, where it states none.
+    pub fn platform_letter(&self) -> char {
+        self.toc.bytes.get(0x19).map_or('#', |&b| char::from(b))
+    }
+
+    /// Each entry's [`Gta6Entry::file_name`] under this archive's platform letter, in its own order.
+    pub fn file_names(&self) -> Vec<String> {
+        let (extras, letter) = (self.entry_extras(), self.platform_letter());
+        (self.entries.iter().enumerate())
+            .map(|(at, entry)| {
+                let code = extras
+                    .get(at)
+                    .and_then(|x| x.nested)
+                    .map(|n| n.resource_type);
+                entry.file_name(code, letter)
+            })
+            .collect()
     }
 
     /// The archive's index groups, in order.

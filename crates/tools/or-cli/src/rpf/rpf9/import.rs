@@ -754,9 +754,10 @@ impl Walker<'_> {
         }
         // Rows of one name are numbered as the export numbers them.
         let mut seen = HashSet::new();
-        for (entry, kind) in mount.archive.entries.iter().zip(kinds) {
+        let names = mount.archive.file_names();
+        for ((entry, kind), name) in mount.archive.entries.iter().zip(kinds).zip(&names) {
             let unique = unique && hashes.get(&entry.name64) == Some(&1);
-            let mut path = format!("{rel}/{}", entry_name(entry, &kind));
+            let mut path = format!("{rel}/{}", entry_name(entry, name, &kind));
             if !seen.insert(path.to_lowercase()) {
                 path = numbered(&path, entry.index);
                 seen.insert(path.to_lowercase());

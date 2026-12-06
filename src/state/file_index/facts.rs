@@ -128,7 +128,7 @@ pub fn of(found: &crawl::Found<'_>, root: &Path) -> Facts {
     };
     let archive_row = kind_label(Some(ARCHIVE_CLASS), None);
     let kind = match (archive.rpf9_kind(entry), &row) {
-        (Some(kind), _) => Cow::Borrowed(kind.label),
+        (Some(kind), _) => Cow::Borrowed(kind.label()),
         (None, Some(row)) if row.kind != archive_row => row.kind.clone(),
         _ => kind_of_name(found.leaf),
     };

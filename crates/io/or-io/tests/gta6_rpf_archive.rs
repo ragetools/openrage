@@ -111,7 +111,7 @@ fn compare(
             continue;
         };
         match archive.rpf9_kind(index) {
-            Some(kind) => *t.kinds.entry(kind.label).or_default() += 1,
+            Some(kind) => *t.kinds.entry(kind.label()).or_default() += 1,
             None => t.kindless += 1,
         }
         let begins = mount.entry_begins_archive(file, row).unwrap_or(false);
