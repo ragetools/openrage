@@ -42,12 +42,23 @@ pub fn is_source(path: &str) -> bool {
     source_kind(path).is_some()
 }
 
+/// Why a source folder did not cook into the file a build ships.
+#[derive(Debug, thiserror::Error)]
+pub enum CookError {
+    #[error("cannot be cooked: {0}")]
+    Scratch(std::io::Error),
+    #[error("{0}")]
+    Refused(String),
+    #[error("cannot be read: {0}")]
+    Read(std::io::Error),
+}
+
 /// The file a build makes of the source folder `dir`, by its name and its bytes, cooked in a scratch folder that is gone when this returns.
-pub fn cooked(dir: &Path) -> Result<(String, Vec<u8>), String> {
-    let scratch = tempfile::tempdir().map_err(|e| format!("cannot be cooked: {e}"))?;
+pub fn cooked(dir: &Path) -> Result<(String, Vec<u8>), CookError> {
+    let scratch = tempfile::tempdir().map_err(CookError::Scratch)?;
     let made = or_source::cook::cook_source(dir, scratch.path())
-        .map_err(|why| or_source::cook::sentences(why).join("; "))?;
-    let bytes = std::fs::read(&made).map_err(|e| format!("cannot be read: {e}"))?;
+        .map_err(|why| CookError::Refused(or_source::cook::sentences(why).join("; ")))?;
+    let bytes = std::fs::read(&made).map_err(CookError::Read)?;
     let name = made
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
