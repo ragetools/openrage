@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use or_project::{Plan, Project};
 use or_wardrobe::freeze::{self, Kept};
-use or_wardrobe::{allocate, dummies, Ped, Slot, Wardrobe};
+use or_wardrobe::{allocate, model::dummies, Ped, Slot, Wardrobe};
 
 use crate::project::{parse, Failure};
 use crate::wardrobe::clothing_of;

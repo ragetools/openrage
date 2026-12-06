@@ -11,10 +11,10 @@ mod common;
 use std::collections::BTreeMap;
 
 use common::staged::{self, Staged};
-use or_wardrobe::audio;
-use or_wardrobe::flags::{self, Flag};
-use or_wardrobe::hair;
-use or_wardrobe::mask::{self, Property};
+use or_wardrobe::model::audio;
+use or_wardrobe::model::flags::{self, Flag};
+use or_wardrobe::model::hair;
+use or_wardrobe::model::mask::{self, Property};
 use or_wardrobe::{Component, Garment, Skin, Slot};
 
 /// How many drawables state each audio id.

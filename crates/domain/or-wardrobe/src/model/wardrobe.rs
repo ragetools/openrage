@@ -10,8 +10,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::names::{Ped, Skin, Slot};
-use crate::settings::{Replace, Settings};
+use crate::model::names::{Ped, Skin, Slot};
+use crate::model::settings::{Replace, Settings};
 
 /// The file a clothing module keeps its model in.
 pub const FILE: &str = "wardrobe.json";
@@ -39,9 +39,9 @@ pub struct Wardrobe {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub collections: BTreeMap<Ped, String>,
     pub garments: Vec<Garment>,
-    /// The drawables that wear an alternate model while garments of the pack are worn ([`crate::alternate`]).
+    /// The drawables that wear an alternate model while garments of the pack are worn ([`crate::model::alternate`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub alternates: Vec<crate::alternate::AlternateSet>,
+    pub alternates: Vec<crate::model::alternate::AlternateSet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub waivers: Vec<Waiver>,
     /// The queries the pack keeps by name, which the list offers as smart groups ([`crate::shop::query`]).
@@ -165,7 +165,7 @@ pub struct Garment {
     /// An import found the metadata stating `ownsCloth` and no cloth file for it. Never set by hand: linking a cloth or unlinking clears it, and while it stands the garment is missing its cloth.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub missing_cloth: bool,
-    /// The wind scale the build writes into every cloth of the linked `.yld`, in place of the one the file states; none ships the file as it is ([`crate::wind`]).
+    /// The wind scale the build writes into every cloth of the linked `.yld`, in place of the one the file states; none ships the file as it is ([`crate::model::wind`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wind_scale: Option<f32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

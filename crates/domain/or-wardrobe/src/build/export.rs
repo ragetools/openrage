@@ -12,8 +12,8 @@ use crate::facts::{digest, stays_inside};
 use crate::follow::{follow, Led};
 use crate::import::LeftOut;
 use crate::layout;
+use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
-use crate::rules::name_of;
 
 /// What an export wrote.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

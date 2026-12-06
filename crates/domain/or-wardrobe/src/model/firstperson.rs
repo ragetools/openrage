@@ -14,10 +14,10 @@ use or_io::meta::{FirstPersonAlternate, FirstPersonAlternateData};
 use crate::alloc::Allocation;
 use crate::edit::Error;
 use crate::import::LeftOut;
-use crate::mask::{self, Property};
 use crate::metadata::hashed;
+use crate::model::mask::{self, Property};
+use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
-use crate::names::{Ped, Slot};
 
 /// The data file type a manifest registers the file with.
 pub const FILE_TYPE: &str = "PED_FIRST_PERSON_ALTERNATE_DATA";
@@ -98,7 +98,7 @@ pub fn problems(wardrobe: &Wardrobe) -> Vec<(String, String)> {
         .iter()
         .filter_map(|g| {
             let number = g.meta.first_person_alternate?;
-            let who = crate::rules::name_of(g);
+            let who = crate::model::rules::name_of(g);
             let message = if !matches!(g.slot, Some(Slot::Component(_))) {
                 format!("{who} is a prop, and only a component has a first person alternate")
             } else if number == 0 || number == u8::MAX {

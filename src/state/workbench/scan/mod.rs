@@ -541,7 +541,7 @@ fn garment_row(pack: &Pack, read: &PackRead, index: usize, garment: &Garment) ->
         .collect();
     AssetRow {
         key: garment_key(&pack.module, &garment.id),
-        name: or_wardrobe::rules::name_of(garment)
+        name: or_wardrobe::model::rules::name_of(garment)
             .trim_matches('`')
             .to_string(),
         kind: tr!("Garment").to_string(),

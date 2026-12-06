@@ -15,8 +15,8 @@ use or_project::{Contribution, Module, ModuleKind, Origin, Output};
 
 use crate::facts::{inspect, Depth};
 use crate::import::{self, Options};
+use crate::model::names;
 use crate::model::{Wardrobe, FILE};
-use crate::names;
 use crate::plan::{plan, WHAT};
 
 /// The id of the clothing content an adoption makes.

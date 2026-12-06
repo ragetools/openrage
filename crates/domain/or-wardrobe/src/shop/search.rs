@@ -2,8 +2,8 @@
 
 use crate::alloc::Allocation;
 use crate::layout;
+use crate::model::rules::name_of;
 use crate::model::Wardrobe;
-use crate::rules::name_of;
 
 /// The file name a build gives the model of garment `index`, none while it has no place or ships no model.
 pub fn game_name(wardrobe: &Wardrobe, allocation: &Allocation, index: usize) -> Option<String> {

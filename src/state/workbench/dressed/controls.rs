@@ -152,7 +152,7 @@ impl Dressed {
 
     /// The alternate-variation set driving garment `id`, if any: `(set_name, alt_index, overridden)`.
     pub fn driven_for_garment(&self, id: &str) -> Option<(String, usize, bool)> {
-        let target = or_wardrobe::alternate::Asset::garment(id);
+        let target = or_wardrobe::model::alternate::Asset::garment(id);
         self.driven
             .iter()
             .find(|d| d.target == target)

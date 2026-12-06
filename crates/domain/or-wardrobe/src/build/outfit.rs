@@ -12,8 +12,8 @@ use std::collections::BTreeMap;
 use crate::alloc::Allocation;
 use crate::facts::Facts;
 use crate::measure::Measure;
+use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
-use crate::names::{Ped, Slot};
 
 /// What the heaviest outfit of one ped streams.
 #[derive(Debug, Clone, PartialEq, Eq)]

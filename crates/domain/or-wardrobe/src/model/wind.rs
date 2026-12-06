@@ -14,8 +14,8 @@ use or_io::decl::File;
 use or_io::gta5::cloth_dict::CharacterCloth;
 use or_io::gta5::shared::PgDictionary;
 
+use crate::model::names::Slot;
 use crate::model::Garment;
-use crate::names::Slot;
 
 /// Why reading or writing the wind scale of a cloth dictionary failed.
 #[derive(Debug, thiserror::Error)]

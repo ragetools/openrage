@@ -6,8 +6,8 @@ mod common;
 use std::path::Path;
 
 use common::{garment, ydd, ytd, JBIB};
-use or_wardrobe::dummies;
 use or_wardrobe::edit::{add_clothes, undo};
+use or_wardrobe::model::dummies;
 use or_wardrobe::{allocate, Garment, Ped, Wardrobe};
 
 const C: &str = "mp_m_freemode_01_mp_m_x";

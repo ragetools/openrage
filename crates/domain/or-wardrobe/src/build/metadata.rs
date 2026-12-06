@@ -17,9 +17,9 @@ use or_io::meta::{
 
 use crate::alloc::{Allocation, Placed};
 use crate::layout;
-use crate::mask;
+use crate::model::mask;
+use crate::model::names::{Component, Ped, Prop, Skin, Slot};
 use crate::model::{Expression, Garment, Meta, Variation, Wardrobe};
-use crate::names::{Component, Ped, Prop, Skin, Slot};
 use crate::shop;
 
 /// A hashed string from the text a model keeps it as: a name, or `hash_XXXXXXXX` for one whose name nobody has.

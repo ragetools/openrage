@@ -180,12 +180,12 @@ fn rules_of(args: &[String]) -> Result<ExitCode, Failure> {
     }
     let text = match json_out {
         true => {
-            let mut text = serde_json::to_string_pretty(&or_wardrobe::rules::export())
+            let mut text = serde_json::to_string_pretty(&or_wardrobe::model::rules::export())
                 .map_err(|e| Run(e.to_string()))?;
             text.push('\n');
             text
         }
-        false => or_wardrobe::rules::export_text(),
+        false => or_wardrobe::model::rules::export_text(),
     };
     match flags.get("--out") {
         Some(out) => {
@@ -388,7 +388,7 @@ fn import_of(args: &[String]) -> Result<ExitCode, Failure> {
     };
     let imported = import::import(&folder, &options).map_err(|e| Run(e.to_string()))?;
     let w = &imported.wardrobe;
-    if !or_wardrobe::names::is_identifier(&w.pack) {
+    if !or_wardrobe::model::names::is_identifier(&w.pack) {
         return Err(Run(format!(
             "the pack is called {:?}, which is not a lower case name: say one with --pack",
             w.pack

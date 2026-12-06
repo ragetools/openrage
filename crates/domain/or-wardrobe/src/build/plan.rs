@@ -25,10 +25,10 @@ use crate::facts::{inspect, Depth, Fact, Facts};
 use crate::follow::Led;
 use crate::layout::{self, Paths};
 use crate::metadata;
+use crate::model::names::Ped;
+use crate::model::rules::{check, Finding};
 use crate::model::{self, Garment, Wardrobe};
-use crate::names::Ped;
 use crate::options::{DumpKind, Options};
-use crate::rules::{check, Finding};
 use crate::shop;
 
 /// The kind of name the game resolves once that a pack's collections are.
@@ -438,10 +438,10 @@ fn alternate_file(
     contribution: &mut Contribution,
     documents: &mut Documents,
 ) {
-    let Some(written) = crate::alternate::document(wardrobe, allocation) else {
+    let Some(written) = crate::model::alternate::document(wardrobe, allocation) else {
         contribution
             .notes
-            .extend(crate::alternate::notes(wardrobe, allocation));
+            .extend(crate::model::alternate::notes(wardrobe, allocation));
         return;
     };
     if !build.options.alternates {
@@ -457,7 +457,7 @@ fn alternate_file(
             let path = build.paths.alternate_path();
             contribution.manifest.push(ManifestEntry {
                 key: "data_file".to_string(),
-                values: vec![crate::alternate::FILE_TYPE.to_string(), path.clone()],
+                values: vec![crate::model::alternate::FILE_TYPE.to_string(), path.clone()],
             });
             contribution.files.push(PlannedFile {
                 path,
@@ -479,7 +479,7 @@ fn first_person_file(
     contribution: &mut Contribution,
     documents: &mut Documents,
 ) {
-    let Some(written) = crate::firstperson::document(wardrobe, allocation) else {
+    let Some(written) = crate::model::firstperson::document(wardrobe, allocation) else {
         return;
     };
     if !build.options.alternates {
@@ -494,7 +494,10 @@ fn first_person_file(
             let path = build.paths.first_person_path();
             contribution.manifest.push(ManifestEntry {
                 key: "data_file".to_string(),
-                values: vec![crate::firstperson::FILE_TYPE.to_string(), path.clone()],
+                values: vec![
+                    crate::model::firstperson::FILE_TYPE.to_string(),
+                    path.clone(),
+                ],
             });
             contribution.files.push(PlannedFile {
                 path,
@@ -637,7 +640,7 @@ fn copy_files(
     (contribution, memory): (&mut Contribution, &mut u64),
 ) {
     let garment = &wardrobe.garments[placed.garment];
-    let who = crate::rules::name_of(garment);
+    let who = crate::model::rules::name_of(garment);
     let collection = wardrobe.collection_of(placed.ped, placed.part);
     let dir = build.paths.directory(placed.ped, &collection, placed.slot);
     let mut copy = |source: &str, name: String, part: &str, kind: &str| {
@@ -759,7 +762,7 @@ fn state_wind(contribution: &mut Contribution, path: &str, scale: f32, who: &str
     };
     let stated = std::fs::read(from)
         .map_err(|e| e.to_string())
-        .and_then(|bytes| crate::wind::with_scale(&bytes, scale).map_err(|e| e.to_string()));
+        .and_then(|bytes| crate::model::wind::with_scale(&bytes, scale).map_err(|e| e.to_string()));
     match stated {
         Ok(bytes) => file.origin = Origin::Generated(bytes),
         Err(why) => contribution.problems.push(format!(

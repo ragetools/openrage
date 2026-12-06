@@ -1,6 +1,6 @@
 //! The list of rules a person or a script is given is the one the code holds, and says each rule's limit and whether a reason sets it aside.
 
-use or_wardrobe::rules::{export, read_export, Exported};
+use or_wardrobe::model::rules::{export, read_export, Exported};
 use or_wardrobe::RULES;
 
 #[test]

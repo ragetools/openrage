@@ -22,7 +22,10 @@ impl AppState {
                 .wardrobe_pack()
                 .and_then(|p| p.read.as_ref().ok())
                 .and_then(|read| read.wardrobe.garment(&hidden.by))
-                .map_or_else(|| tr!("A hat").to_string(), or_wardrobe::rules::name_of);
+                .map_or_else(
+                    || tr!("A hat").to_string(),
+                    or_wardrobe::model::rules::name_of,
+                );
             notes.push(hair_note(&name));
         }
         for left in &plan.dressing.left {
@@ -30,7 +33,10 @@ impl AppState {
                 .wardrobe_pack()
                 .and_then(|p| p.read.as_ref().ok())
                 .and_then(|read| read.wardrobe.garment(&left.garment))
-                .map_or_else(|| tr!("A garment").to_string(), or_wardrobe::rules::name_of);
+                .map_or_else(
+                    || tr!("A garment").to_string(),
+                    or_wardrobe::model::rules::name_of,
+                );
             notes.push(format!("{name} {}", left.why));
         }
         notes.extend(plan.dressing.unmet.iter().cloned());
@@ -40,7 +46,7 @@ impl AppState {
             .filter_map(|slot| slot.garment.clone())
             .filter_map(|id| {
                 let read = self.wardrobe_pack()?.read.as_ref().ok()?;
-                let name = or_wardrobe::rules::name_of(read.wardrobe.garment(&id)?);
+                let name = or_wardrobe::model::rules::name_of(read.wardrobe.garment(&id)?);
                 Some((id, name))
             })
             .collect();

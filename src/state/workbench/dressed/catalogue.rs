@@ -178,7 +178,7 @@ impl AppState {
                 let Some(garment) = pack.garment(&change.id).filter(|g| g.model.is_some()) else {
                     continue;
                 };
-                let stem = format!("{}_{side}", or_wardrobe::rules::name_of(garment));
+                let stem = format!("{}_{side}", or_wardrobe::model::rules::name_of(garment));
                 waiting.push_back(Order {
                     id: garment.id.clone(),
                     variation: 0,

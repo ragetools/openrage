@@ -8,8 +8,8 @@ use std::path::Path;
 use crate::edit::{Copying, Error, Revision};
 use crate::facts::{is_source, stays_inside};
 use crate::intake::content_digest;
+use crate::model::names::Ped;
 use crate::model::{new_id, Garment, Wardrobe};
-use crate::names::Ped;
 
 /// What duplicating garments made.
 #[derive(Debug, Clone, PartialEq)]

@@ -28,8 +28,8 @@ use crate::edit::{garment_mut, write_with_revision, Copying, Error, Revision, Wa
 use crate::facts::{is_source, stays_inside};
 use crate::import::protected;
 use crate::intake::Scratch;
+use crate::model::names::{Component, Slot};
 use crate::model::Wardrobe;
-use crate::names::{Component, Slot};
 
 pub(crate) mod embedded;
 mod materials;

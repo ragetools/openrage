@@ -1,13 +1,13 @@
 //! The wind of a garment's cloth, in the Cloth section of the Garment panel: what the linked file states, and the scale the build states in its place.
 //!
 //! ⚠ Thin by design. The scale is the garment's own statement in `wardrobe.json` (`Edit::Wind`), the build writes it into the
-//! cloth it ships and reads the shipped file back (`or_wardrobe::wind`); the linked file is never touched.
+//! cloth it ships and reads the shipped file back (`or_wardrobe::model::wind`); the linked file is never touched.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use or_wardrobe::edit::Edit;
-use or_wardrobe::{wind, Garment};
+use or_wardrobe::{model::wind, Garment};
 
 use crate::ui::theme;
 

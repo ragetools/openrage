@@ -7,8 +7,8 @@
 use std::path::Path;
 
 use or_renderer::LineVertex;
-use or_wardrobe::alternate::Asset;
 use or_wardrobe::edit::Edit;
+use or_wardrobe::model::alternate::Asset;
 use or_wardrobe::shop::dress::Sets;
 use or_wardrobe::Ped;
 
@@ -151,7 +151,7 @@ fn the_view_from_the_head_sits_at_the_head_bone_and_wears_the_first_person_alter
     let jacket = f.jacket.clone();
     or_wardrobe::edit::update(&pack, |w| {
         let g = w.garments.iter_mut().find(|g| g.id == jacket).unwrap();
-        or_wardrobe::firstperson::set(g, Some(1))
+        or_wardrobe::model::firstperson::set(g, Some(1))
     })
     .unwrap();
     f.state.workbench.want_scan();

@@ -833,7 +833,7 @@ fn add_clothing(path: &Path) -> Result<ExitCode, Failure> {
     let taken = project.container.modules.iter().map(|m| m.id.as_str());
     let id = unique_id("clothing", taken);
     // ⚠ Two packs of one name claim the same collections, so a second pack is named for the project and a number.
-    let wanted = or_wardrobe::names::identifier_for(
+    let wanted = or_wardrobe::model::names::identifier_for(
         &path
             .file_stem()
             .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned()),

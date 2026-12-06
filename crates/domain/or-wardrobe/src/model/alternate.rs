@@ -22,8 +22,8 @@ use crate::alloc::Allocation;
 use crate::edit::Error;
 use crate::import::LeftOut;
 use crate::metadata::{hashed, text_of};
+use crate::model::names::{Component, Ped, Prop, Slot};
 use crate::model::{new_id, Wardrobe};
-use crate::names::{Component, Ped, Prop, Slot};
 
 /// The most switches the game collects for one garment.
 pub const MOST_FOR_ONE_ASSET: usize = or_io::meta::typed::MOST_SWITCHES_FOR_ONE_ASSET;

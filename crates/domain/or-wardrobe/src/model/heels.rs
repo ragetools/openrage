@@ -8,8 +8,8 @@
 //! (`dress::METRES_PER_HEEL_UNIT`).
 
 use crate::edit::Error;
+use crate::model::names::{Component, Slot};
 use crate::model::{Expression, Garment};
-use crate::names::{Component, Slot};
 
 /// The expression a heel is stated as, which is also the index of the modifier that holds its value.
 pub const EXPRESSION: u32 = 4;

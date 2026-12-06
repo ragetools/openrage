@@ -9,8 +9,8 @@
 //! `the_fields_a_garment_names_are_the_ones_the_staged_documents_state` recomputes it from the corpus.
 
 use crate::edit::Error;
+use crate::model::names::{Component, Slot};
 use crate::model::Garment;
-use crate::names::{Component, Slot};
 
 /// Which of a component's two audio ids.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

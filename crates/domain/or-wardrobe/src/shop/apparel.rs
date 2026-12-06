@@ -16,8 +16,8 @@ use quick_xml::Reader;
 
 use crate::alloc::{allocate, Allocation, Placed};
 use crate::import::LeftOut;
+use crate::model::names::{Component, Ped, Prop, Slot};
 use crate::model::{Carried, Garment, ShopEntry, Stated, Wardrobe};
-use crate::names::{Component, Ped, Prop, Slot};
 
 /// The root element of a shop's apparel metadata.
 pub const ROOT: &str = "ShopPedApparel";
@@ -784,7 +784,7 @@ pub fn apply(
             .collect();
         if !missing.is_empty() {
             report.unentried.push(LeftOut {
-                path: crate::rules::name_of(garment),
+                path: crate::model::rules::name_of(garment),
                 why: format!(
                     "texture(s) {} of {} have no entry in the shop metadata, so the build names them",
                     missing.join(", "),
@@ -889,7 +889,7 @@ pub fn clashes(wardrobe: &Wardrobe, allocation: &Allocation) -> Vec<(String, Vec
         let who = match w.garment {
             Some(g) => format!(
                 "{}, texture {}",
-                crate::rules::name_of(&wardrobe.garments[g]),
+                crate::model::rules::name_of(&wardrobe.garments[g]),
                 w.texture
             ),
             None => format!(

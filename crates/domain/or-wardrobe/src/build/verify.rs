@@ -20,8 +20,8 @@ use or_project::{BuiltFiles, Folder};
 
 use crate::layout;
 use crate::metadata::hashed;
+use crate::model::names::{Ped, Slot};
 use crate::model::Wardrobe;
-use crate::names::{Ped, Slot};
 use crate::plan::{place_name, Planned};
 use crate::shop;
 
@@ -174,16 +174,16 @@ fn behaviour(
             }
             checked += 1;
             let label = place_name(wardrobe, p);
-            let said = crate::behaviour::stated(&info, p.slot, p.position);
-            let wanted = crate::behaviour::Stated::of(garment);
+            let said = crate::model::behaviour::stated(&info, p.slot, p.position);
+            let wanted = crate::model::behaviour::Stated::of(garment);
             for difference in said.differences(&wanted) {
                 problems.push(format!("{label} {difference}"));
             }
             // The expressions that drive the hair are in the creature metadata, one entry for each garment that states one.
-            for (index, bone, value) in crate::behaviour::hair_driven(garment) {
-                let driven = creature
-                    .as_ref()
-                    .is_some_and(|c| crate::behaviour::drives(c, p.slot, p.position, index, bone));
+            for (index, bone, value) in crate::model::behaviour::hair_driven(garment) {
+                let driven = creature.as_ref().is_some_and(|c| {
+                    crate::model::behaviour::drives(c, p.slot, p.position, index, bone)
+                });
                 if !driven {
                     problems.push(format!(
                         "{label} states {value} for the hair and the creature metadata does not drive bone {bone} with it"
@@ -311,7 +311,7 @@ fn cloth(
 
 /// Why the cloth file `file` of the build does not state the wind scale `scale` its pack says, none where every cloth of it does.
 fn wind_problem(label: &str, file: &str, scale: f32, bytes: &[u8]) -> Option<String> {
-    match crate::wind::stated(bytes) {
+    match crate::model::wind::stated(bytes) {
         Err(e) => Some(format!(
             "{label}: `{file}` does not read back its wind: {e}"
         )),

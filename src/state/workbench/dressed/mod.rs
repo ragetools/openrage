@@ -1006,7 +1006,7 @@ impl AppState {
 
 /// What the preview says of a hat that takes the ped's hair off.
 fn hair_note(hat: &str) -> String {
-    tr!("The ped's hair is off: {hat} states a hair scale of {hides} or less, which is how staged hats hide it; measured on staged hats and not verified in game", hat = hat, hides = or_wardrobe::hair::HIDES)
+    tr!("The ped's hair is off: {hat} states a hair scale of {hides} or less, which is how staged hats hide it; measured on staged hats and not verified in game", hat = hat, hides = or_wardrobe::model::hair::HIDES)
 }
 
 #[cfg(test)]

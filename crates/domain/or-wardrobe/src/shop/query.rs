@@ -17,9 +17,9 @@ use crate::edit::Error;
 use crate::facts::{is_source, stays_inside, Facts};
 use crate::follow::{follow, Led};
 use crate::measure::{source_drawables, Drawable, Measure};
+use crate::model::names::{Ped, Slot};
+use crate::model::rules::{name_of, Finding};
 use crate::model::Wardrobe;
-use crate::names::{Ped, Slot};
-use crate::rules::{name_of, Finding};
 
 /// The terms a query reads, in the order a sentence about them lists them.
 pub const TERMS: &str = "tag, group, ped, slot, polys, lod, is, duplicate-of and problem";
@@ -104,7 +104,7 @@ pub fn counts_of(wardrobe: &Wardrobe, facts: &Facts, folder: &Path) -> Vec<Count
             }
         })
         .collect();
-    for (at, earlier) in crate::rules::duplicate_pairs(wardrobe, facts) {
+    for (at, earlier) in crate::model::rules::duplicate_pairs(wardrobe, facts) {
         counts[at].duplicate_of = Some(earlier);
     }
     counts

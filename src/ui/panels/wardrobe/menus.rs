@@ -1,7 +1,7 @@
 //! The menus of the list: one for a garment on its own, and one for garments picked together, which a heading's is as well.
 
 use or_wardrobe::edit::Toward;
-use or_wardrobe::rules::name_of;
+use or_wardrobe::model::rules::name_of;
 use or_wardrobe::{shop::search, Garment, Ped, Slot};
 
 use super::list::{Asked, Frame, GroupAsk, PlaceAsk};
@@ -111,7 +111,7 @@ pub(super) fn row(ui: &mut egui::Ui, frame: &Frame, index: usize, placed: bool, 
 
 /// What a slot's heading offers for its places: the gaps in its numbering filled with empty places, and its empty places moved after its garments.
 fn places(ui: &mut egui::Ui, (ped, slot): (Ped, Slot), frame: &Frame, asked: &mut Asked) {
-    let empty = or_wardrobe::dummies::count(&frame.read.wardrobe, ped, slot);
+    let empty = or_wardrobe::model::dummies::count(&frame.read.wardrobe, ped, slot);
     for (ask, words, hover, none) in [
         (
             PlaceAsk::Fill,

@@ -839,7 +839,7 @@ impl NewProject {
     /// The folder of each clothing content a template declares, with an empty pack in it.
     fn start_content(&self, folder: &Path, container: &Container) -> Result<(), String> {
         if self.template == Template::Clothing {
-            let pack = or_wardrobe::names::identifier_for(&self.resource);
+            let pack = or_wardrobe::model::names::identifier_for(&self.resource);
             for module in &container.modules {
                 or_content::start_module(folder, module, &pack).map_err(|e| e.to_string())?;
             }

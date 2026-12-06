@@ -7,9 +7,9 @@
 use super::Report;
 use crate::facts::Facts;
 use crate::measure::{Drawable, Lod, Measure, Texture};
+use crate::model::names::Skin;
+use crate::model::settings::Target;
 use crate::model::Garment;
-use crate::names::Skin;
-use crate::settings::Target;
 
 /// The words a skin-tone texture's name ends with: the freemode peds' skin tones.
 const SKIN_TONES: &[&str] = &["whi", "bla", "chi", "lat", "pak", "ara"];
@@ -282,16 +282,16 @@ mod tests {
     use crate::alloc::allocate;
     use crate::facts::Fact;
     use crate::measure::TextureFormat;
+    use crate::model::names::{Component, Ped, Skin, Slot};
+    use crate::model::rules::{check, Finding, Severity};
+    use crate::model::settings::Setting;
     use crate::model::{Variation, Wardrobe};
-    use crate::names::{Component, Ped, Skin, Slot};
-    use crate::rules::{check, Finding, Severity};
-    use crate::settings::Setting;
 
     const MEBIBYTE: u64 = 1024 * 1024;
 
     /// Where the rule `code` holds a value to by its own row, which a test of its edge takes from the row and not from a number it copies.
     fn limit(code: &str) -> u64 {
-        crate::rules::rule_of(code)
+        crate::model::rules::rule_of(code)
             .and_then(|rule| rule.threshold)
             .map(|t| t.default)
             .expect("a rule with a limit")

@@ -10,12 +10,12 @@ use std::process::ExitCode;
 use std::str::FromStr;
 
 use or_project::{ModuleKind, Plan, Project};
-use or_wardrobe::audio::AudioIdSlot;
-use or_wardrobe::behaviour::Behaviour;
 use or_wardrobe::edit::{self, Edit, Watch};
-use or_wardrobe::flags::Flag;
 use or_wardrobe::lock::PackLock;
-use or_wardrobe::mask::RenderFlag;
+use or_wardrobe::model::audio::AudioIdSlot;
+use or_wardrobe::model::behaviour::Behaviour;
+use or_wardrobe::model::flags::Flag;
+use or_wardrobe::model::mask::RenderFlag;
 use or_wardrobe::reopen::Options;
 use or_wardrobe::{Depth, Ped, Skin, Slot};
 use serde_json::{json, Map, Value};

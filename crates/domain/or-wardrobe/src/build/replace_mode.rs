@@ -8,8 +8,8 @@ use or_project::Contribution;
 
 use crate::alloc::Allocation;
 use crate::layout;
+use crate::model::names::Ped;
 use crate::model::Wardrobe;
-use crate::names::Ped;
 use crate::plan::Build;
 
 /// What a screen and a report say beside any replacement.

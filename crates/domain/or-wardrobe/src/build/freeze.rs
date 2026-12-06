@@ -13,8 +13,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use crate::alloc::{Allocation, Placed};
+use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
-use crate::names::{Ped, Slot};
 
 /// The file a pack keeps its lock in.
 pub const FILE: &str = "wardrobe.lock.json";
@@ -263,7 +263,7 @@ pub fn sentence(wardrobe: &Wardrobe, garment: &Garment, moved: &Renumbered) -> S
     );
     format!(
         "{} was {was_at} when the pack was last built and is {now_at} now, so a saved outfit, a shop table or a script that names the old drawable would show another garment",
-        crate::rules::name_of(garment)
+        crate::model::rules::name_of(garment)
     )
 }
 

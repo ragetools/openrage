@@ -16,10 +16,10 @@ use or_io::meta::{
     CAlternateVariations, CCreatureMetaData, CPedVariationInfo, FirstPersonAlternateData,
 };
 
-use crate::mask;
 use crate::metadata::{hashed, text_of};
+use crate::model::mask;
+use crate::model::names::{Component, Ped, Prop, Skin, Slot};
 use crate::model::{self, Carried, Expression, Garment, Variation, Wardrobe};
-use crate::names::{Component, Ped, Prop, Skin, Slot};
 use crate::resolve::{resolve, Resolved, Role, Unread};
 use crate::shop::{self, Offered, ShopReport};
 
@@ -67,9 +67,9 @@ pub struct Report {
     /// What the shop metadata offered said: what resolved, what points at nothing, what was carried.
     pub shop: ShopReport,
     /// The alternate variations read: the sets they made and what they point at.
-    pub switches: crate::alternate::Read,
+    pub switches: crate::model::alternate::Read,
     /// The first person alternates read.
-    pub first_person: crate::firstperson::Read,
+    pub first_person: crate::model::firstperson::Read,
     /// The `.ymt` files the pack was read from, whose content a build writes again: one the import left out for want of a ped is not here.
     pub metadata: Vec<String>,
 }
@@ -413,10 +413,10 @@ fn read_the_alternates(
         };
         let read = match (variations, first_person) {
             (true, _) => CAlternateVariations::from_bytes(&bytes).map(|root| {
-                crate::alternate::apply(wardrobe, &root, shown, &mut report.switches);
+                crate::model::alternate::apply(wardrobe, &root, shown, &mut report.switches);
             }),
             (_, true) => FirstPersonAlternateData::from_bytes(&bytes).map(|root| {
-                crate::firstperson::apply(wardrobe, &root, shown, &mut report.first_person);
+                crate::model::firstperson::apply(wardrobe, &root, shown, &mut report.first_person);
             }),
             _ => continue,
         };
@@ -442,11 +442,11 @@ fn keep_the_collections_whole(wardrobe: &mut Wardrobe) {
         .map(|p| p.saturating_add(1))
         .max()
         .unwrap_or(0);
-    if needed > crate::settings::DEFAULT_CAP {
-        let cap = u64::from(needed.min(crate::settings::MAX_CAP));
-        wardrobe
-            .rules
-            .set(crate::settings::SLOT_CAP, |s| s.threshold = Some(cap));
+    if needed > crate::model::settings::DEFAULT_CAP {
+        let cap = u64::from(needed.min(crate::model::settings::MAX_CAP));
+        wardrobe.rules.set(crate::model::settings::SLOT_CAP, |s| {
+            s.threshold = Some(cap)
+        });
     }
 }
 

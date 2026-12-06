@@ -6,7 +6,7 @@
 //!
 //! ⚠ **Two headed sections.** What a build does (the edition, the freeze, the empty places, replacing the game's files) is not a check, and a check has a bold title, a line that says what it is about and a choice of how serious it is; the whole of a rule's sentence is the line under its title, wrapped, and Reset stands only where a check is not at its default.
 
-use or_wardrobe::settings::{Replace, Settings, Target};
+use or_wardrobe::model::settings::{Replace, Settings, Target};
 use or_wardrobe::{Ped, Rule, Severity, RULES};
 
 use super::builds_editor::named_choice;

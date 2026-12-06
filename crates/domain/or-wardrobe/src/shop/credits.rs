@@ -13,8 +13,8 @@ use or_source::asset::{set_credit, Credit, Source};
 use crate::edit::Error;
 use crate::facts::{is_source, stays_inside};
 use crate::follow::{follow, Led};
+use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
-use crate::rules::name_of;
 
 /// The file a build writes the credits to, at the root of the resource.
 pub const FILE: &str = "credits.md";

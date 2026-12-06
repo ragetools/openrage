@@ -20,9 +20,9 @@ use crate::edit::{Copying, Error as EditError, Source, Watch};
 use crate::facts::{inspect, Depth};
 use crate::import::{self, LeftOut};
 use crate::intake::{self, Scratch};
+use crate::model::names::{self, Ped};
+use crate::model::rules::{check, name_of, Severity};
 use crate::model::Wardrobe;
-use crate::names::{self, Ped};
-use crate::rules::{check, name_of, Severity};
 
 /// The folder of the project that holds the clothing content.
 pub const CLOTHING: &str = "clothing";

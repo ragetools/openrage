@@ -16,7 +16,7 @@ use or_source::budget::Options as BudgetOptions;
 use or_source::maps::Options as MapOptions;
 use or_wardrobe::edit::Watch;
 use or_wardrobe::mesh::Op;
-use or_wardrobe::settings::Target;
+use or_wardrobe::model::settings::Target;
 use or_wardrobe::slots::{self, Binding, MapSlot};
 use or_wardrobe::{budget as pack_budget, maps as pack_maps};
 

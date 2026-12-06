@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use or_source::budget::Options as BudgetOptions;
 use or_source::maps::Options as MapOptions;
 use or_wardrobe::edit::Watch;
-use or_wardrobe::settings::Target;
+use or_wardrobe::model::settings::Target;
 use serde_json::json;
 
 use crate::project::{parse, Failure};

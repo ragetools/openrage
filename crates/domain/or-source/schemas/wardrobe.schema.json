@@ -256,7 +256,7 @@
           "type": "array"
         },
         "wind_scale": {
-          "description": "The wind scale the build writes into every cloth of the linked `.yld`, in place of the one the file states; none ships the file as it is ([`crate::wind`]).",
+          "description": "The wind scale the build writes into every cloth of the linked `.yld`, in place of the one the file states; none ships the file as it is ([`crate::model::wind`]).",
           "format": "float",
           "type": [
             "number",
@@ -855,7 +855,7 @@
   "description": "A pack of clothing for the freemode peds.",
   "properties": {
     "alternates": {
-      "description": "The drawables that wear an alternate model while garments of the pack are worn ([`crate::alternate`]).",
+      "description": "The drawables that wear an alternate model while garments of the pack are worn ([`crate::model::alternate`]).",
       "items": {
         "$ref": "#/$defs/AlternateSet"
       },

@@ -332,7 +332,7 @@ impl AppState {
                         })
                         .collect(),
                 };
-                let of = or_wardrobe::rules::name_of(garment);
+                let of = or_wardrobe::model::rules::name_of(garment);
                 for (name, said) in names {
                     if or_project::reference::is_reference(name) {
                         continue;

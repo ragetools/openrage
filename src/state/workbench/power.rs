@@ -309,7 +309,7 @@ impl AppState {
             .map(|read| or_wardrobe::shop::credits::entries(&read.wardrobe, &pack.folder))
             .and_then(|entries| {
                 let garment = self.shown_wardrobe(&module)?.garment(&id)?.clone();
-                let name = or_wardrobe::rules::name_of(&garment);
+                let name = or_wardrobe::model::rules::name_of(&garment);
                 entries
                     .into_iter()
                     .find(|e| e.used_by.contains(&name))

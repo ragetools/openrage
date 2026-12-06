@@ -15,8 +15,8 @@
 use crate::alloc::Allocation;
 use crate::layout;
 use crate::metadata::durty_category;
+use crate::model::names::{Ped, Prop, Slot};
 use crate::model::Wardrobe;
-use crate::names::{Ped, Prop, Slot};
 use crate::shop;
 
 /// Where a resource carries the dump as JSON.

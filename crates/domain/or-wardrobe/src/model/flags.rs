@@ -10,8 +10,8 @@
 //! survives every edit.
 
 use crate::edit::Error;
+use crate::model::names::Slot;
 use crate::model::Garment;
-use crate::names::Slot;
 
 macro_rules! flags {
     ($($variant:ident = $bit:literal, $name:literal, $label:literal, $hint:literal;)*) => {
@@ -156,7 +156,7 @@ pub fn unnamed(word: u32) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::names::Component;
+    use crate::model::names::Component;
 
     fn component() -> Garment {
         let mut g = Garment::new();

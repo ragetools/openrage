@@ -1,6 +1,6 @@
 //! The edits the Wardrobe makes to the sets of alternate variations, each one step of Undo.
 
-use or_wardrobe::alternate::{self, Asset};
+use or_wardrobe::model::alternate::{self, Asset};
 use or_wardrobe::Ped;
 
 use crate::state::AppState;

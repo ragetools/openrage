@@ -22,7 +22,7 @@ use std::time::{Instant, SystemTime};
 use or_project::{Container, Contribution, Module, ModuleKind};
 use or_wardrobe::edit::{self, Added, Linked, Removed, Revision, Watch};
 use or_wardrobe::lock::PackLock;
-use or_wardrobe::rules::name_of;
+use or_wardrobe::model::rules::name_of;
 use or_wardrobe::{Allocation, Depth, Finding, Planned, Redo, Wardrobe};
 
 use crate::state::front_door::spoken;
@@ -884,7 +884,8 @@ impl AppState {
         let taken: Vec<&str> = container.modules.iter().map(|m| m.id.as_str()).collect();
         let id = super::commands::unique("clothing", taken.into_iter());
         // ⚠ Two packs of one name claim the same collections, so a second pack is named for the project and a number.
-        let wanted = or_wardrobe::names::identifier_for(&self.project_name().unwrap_or_default());
+        let wanted =
+            or_wardrobe::model::names::identifier_for(&self.project_name().unwrap_or_default());
         let pack = free_pack_name(&wanted, &self.pack_names(&project));
         let folder = or_project::project_folder(&project).join(&id);
         // ⚠ A write at a linked folder is its owner's, also where a hand-edited project file made it the folder this content takes.

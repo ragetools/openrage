@@ -14,8 +14,8 @@ use std::time::SystemTime;
 use or_project::snapshot::{Snapshots, PRIVATE_DIR};
 
 use crate::edit::Error;
+use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe, FILE};
-use crate::rules::name_of;
 
 /// How many versions a pack keeps; the oldest go first.
 pub const KEPT: usize = 50;

@@ -5,9 +5,9 @@
 
 use std::path::PathBuf;
 
-use or_wardrobe::behaviour::Behaviour;
 use or_wardrobe::edit::{self, Edit};
-use or_wardrobe::rules::name_of;
+use or_wardrobe::model::behaviour::Behaviour;
+use or_wardrobe::model::rules::name_of;
 use or_wardrobe::shop::shop_edit::Field as ShopField;
 use or_wardrobe::{Finding, Wardrobe};
 

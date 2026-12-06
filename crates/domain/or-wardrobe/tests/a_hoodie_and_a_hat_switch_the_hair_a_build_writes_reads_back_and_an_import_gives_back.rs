@@ -10,8 +10,8 @@ use std::path::Path;
 
 use common::{garment, JBIB, P_HEAD};
 use or_project::Origin;
-use or_wardrobe::alternate::{self, Asset};
-use or_wardrobe::firstperson;
+use or_wardrobe::model::alternate::{self, Asset};
+use or_wardrobe::model::firstperson;
 use or_wardrobe::options::Options;
 use or_wardrobe::{
     import, inspect, plan, plan_for, Build, Component, Depth, Ped, Planned, Slot, Wardrobe,

@@ -285,7 +285,7 @@ pub enum Question {
     /// The rules of the clothing content `module`, as the person changes them: `draft` is what Apply makes of them.
     Rules {
         module: String,
-        draft: or_wardrobe::settings::Settings,
+        draft: or_wardrobe::model::settings::Settings,
     },
     /// Models or textures dropped on a project that holds no clothing: make clothing for them, or import them as game files.
     DropClothes { paths: Vec<PathBuf> },

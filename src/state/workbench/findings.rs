@@ -522,7 +522,7 @@ fn pack_findings(pack: &Pack, found: &mut Vec<Finding>) {
             .and_then(|id| read.wardrobe.garment(id));
         let label = garment.map_or_else(
             || tr!("Pack {pack}", pack = read.wardrobe.pack),
-            or_wardrobe::rules::name_of,
+            or_wardrobe::model::rules::name_of,
         );
         let place = Place::Garment {
             content: module.clone(),

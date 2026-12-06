@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use or_project::Project;
 use or_wardrobe::edit::Edit;
-use or_wardrobe::rules::name_of;
+use or_wardrobe::model::rules::name_of;
 use or_wardrobe::{bulk, shop::review, Depth, Wardrobe};
 use serde_json::{json, Map, Value};
 

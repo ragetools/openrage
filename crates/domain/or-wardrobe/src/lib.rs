@@ -4,7 +4,7 @@
 //! every change a screen makes to it, with [`replace`], [`duplicate`] and [`variations`] making the changes that
 //! put files in place and [`export`] writing them out, and [`fix`] and [`textures`] mending a whole pack at once, the first by the steps
 //! of Fix all safe and the second by making its textures lighter, each as one change that can be taken back;
-//! [`alloc`] gives each garment its place among the drawables of its slot; [`rules`] says what is
+//! [`alloc`] gives each garment its place among the drawables of its slot; [`rules`](model::rules) says what is
 //! wrong, as data with codes, severities and waivers; [`metadata`] writes the `.ymt` and the shop
 //! metadata the places imply; [`plan`] hands all of it to the plan of a build as a
 //! [`or_project::Contribution`]; [`verify`] reads a build back; [`search`](shop::search) says what a garment is found by; and
@@ -27,10 +27,6 @@ pub use intake::{
     resolve,
 };
 pub(crate) use intake::{images, source_facts};
-pub use model::{
-    alternate, audio, behaviour, dummies, firstperson, flags, hair, heels, mask, names, rules,
-    settings, wind,
-};
 pub(crate) use ops::repair;
 pub use ops::{
     backup, budget, bulk, duplicate, edit, fix, lock, maps, mesh, redo, replace, slots, textures,
@@ -40,10 +36,12 @@ pub use ops::{
 pub use adopt::Clothing;
 pub use alloc::{allocate, places_of, Allocation, Placed, Refused, MAX_PARTS, MAX_POSITION};
 pub use facts::{inspect, Depth, Fact, Facts};
+pub use model::names::{Component, Ped, Prop, Skin, Slot};
+pub use model::rules::{check, rule_of, Finding, Rule, Severity, RULES};
+pub use model::settings::Replace;
 pub use model::{
     Carried, Expression, Garment, Meta, Shop, ShopEntry, Stated, Variation, Waiver, Wardrobe, FILE,
 };
-pub use names::{Component, Ped, Prop, Skin, Slot};
 pub use plan::{
     contribution, contribution_for, contributions_to, is_standard, module_folder,
     module_folder_to_edit, plan, plan_for, planned, planned_for, planned_with_model, plans,
@@ -51,5 +49,3 @@ pub use plan::{
 };
 pub use redo::{purge_held, redo, Redo};
 pub use resolve::{resolve, Resolved, Role, Unread};
-pub use rules::{check, rule_of, Finding, Rule, Severity, RULES};
-pub use settings::Replace;

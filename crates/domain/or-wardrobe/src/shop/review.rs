@@ -8,8 +8,8 @@ use std::path::Path;
 
 use crate::backup::read_version;
 use crate::edit::Error;
+use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
-use crate::rules::name_of;
 use crate::shop::changes::{garment_lines, lines_between, settings_lines};
 
 /// How a garment or a texture differs.

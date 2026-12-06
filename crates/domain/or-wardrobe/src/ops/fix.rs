@@ -21,9 +21,9 @@ use crate::edit::{garment_mut, remedy, write_with_revision, Copying, Error, Revi
 use crate::facts::{inspect, Depth};
 use crate::intake::Scratch;
 use crate::mesh::{self, Op};
+use crate::model::rules::{check, name_of};
 use crate::model::Wardrobe;
 use crate::repair::{self, Repaired};
-use crate::rules::{check, name_of};
 use crate::textures;
 
 /// A step of the pipeline.
