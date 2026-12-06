@@ -9,10 +9,10 @@ use std::io;
 use std::path::Path;
 
 use or_project::snapshot::{private_dir, PRIVATE_DIR};
-use or_project::{project_folder, relative_inside, store_path};
+use or_project::{project_folder, relative_inside, store_path, Member};
 use serde_json::{json, Value};
 
-use super::{decode_document, LoadedProject, ProjectDocument, ProjectFile, PROJECT_SCHEMA};
+use super::{document, LoadedProject, ProjectDocument, ProjectFile, PROJECT_SCHEMA};
 
 const FILE: &str = "machine.json";
 
@@ -136,16 +136,16 @@ pub(super) fn join(project: &Path, loaded: &mut LoadedProject) {
             fields.remove(key) == Some(Value::Bool(true))
         };
         let (open, active) = (flag(&mut fields, "open"), flag(&mut fields, "active"));
-        let Some(doc) = decode_document(
+        let Ok(member) = Member::read(
             index,
             &Value::Object(fields),
             PROJECT_SCHEMA,
             &folder,
             &folder,
-            &mut unread,
         ) else {
             continue;
         };
+        let doc = document(member, &mut unread);
         let project = &mut loaded.project;
         if project.documents.iter().any(|held| held.path == doc.path) {
             continue;

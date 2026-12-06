@@ -64,6 +64,6 @@ pub use plan::{
     plan_with, Budget, Limits, NameCheck, NoSuchOutput, Origin, Plan, PlannedFile, Presence,
     Registration, Source, Totals,
 };
-pub use project::{replace_file, Member, Project, ProjectError, SCHEMA};
+pub use project::{replace_file, Member, Project, ProjectError, ProjectFinding, SCHEMA};
 pub use split::{plans, plans_with};
 pub use watch::{Cancel, Progress, Watch};

@@ -4,6 +4,7 @@
 //! keys), and reads and writes them itself; this reads the members and the container, and a
 //! file it writes holds only what the editor reads back as an empty session.
 
+use std::fmt;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -45,6 +46,8 @@ pub enum ProjectError {
     },
     #[error("{0}")]
     Invalid(String),
+    #[error("a project file is a JSON object")]
+    NotAnObject,
     #[error("{0}")]
     Container(#[from] crate::container::ContainerError),
     #[error("{0}")]
@@ -59,6 +62,83 @@ pub struct Member {
     /// Where the file is on this machine: already resolved against the project folder.
     pub path: PathBuf,
     pub kind: Option<String>,
+    /// The entry's place in the file's `documents`, which counts the entries that were skipped.
+    pub index: usize,
+    /// Every key of the entry as the file holds it.
+    pub fields: Map<String, Value>,
+}
+
+impl Member {
+    /// The member entry `index` of `documents` states, its path resolved as [`resolve_member`] does under `schema`.
+    pub fn read(
+        index: usize,
+        entry: &Value,
+        schema: u32,
+        folder: &Path,
+        cwd: &Path,
+    ) -> Result<Member, ProjectFinding> {
+        let Value::Object(fields) = entry else {
+            return Err(ProjectFinding::EntryNotAnObject {
+                index,
+                entry: entry.clone(),
+            });
+        };
+        let Some(stored) = fields.get("path").and_then(Value::as_str) else {
+            return Err(ProjectFinding::NoPath { index });
+        };
+        Ok(Member {
+            path: resolve_member(stored, schema, folder, cwd),
+            kind: fields
+                .get("kind")
+                .and_then(Value::as_str)
+                .map(str::to_string),
+            index,
+            fields: fields.clone(),
+        })
+    }
+}
+
+/// A part of a project file that could not be read, and what was read in its place.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ProjectFinding {
+    SchemaNotANumber(Value),
+    /// The schema the file states, which is newer than [`SCHEMA`].
+    NewerSchema(u32),
+    DocumentsNotAList(Value),
+    EntryNotAnObject {
+        index: usize,
+        entry: Value,
+    },
+    NoPath {
+        index: usize,
+    },
+    /// What [`Container::read`] could not read.
+    Container(String),
+}
+
+impl fmt::Display for ProjectFinding {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::SchemaNotANumber(v) => {
+                write!(f, "`schema` is {v}, not a number; read as schema 1")
+            }
+            Self::NewerSchema(schema) => write!(
+                f,
+                "written by a newer OpenRage (schema {schema}); saving writes schema {SCHEMA} \
+                 and keeps the fields this version does not read"
+            ),
+            Self::DocumentsNotAList(v) => {
+                write!(f, "`documents` is {v}, not a list; the project holds none")
+            }
+            Self::EntryNotAnObject { index, entry } => {
+                write!(f, "document {index} is {entry}, not an entry; skipped")
+            }
+            Self::NoPath { index } => {
+                write!(f, "document {index} has no readable `path`; skipped")
+            }
+            Self::Container(why) => f.write_str(why),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -68,8 +148,10 @@ pub struct Project {
     pub schema: u32,
     pub container: Container,
     pub members: Vec<Member>,
-    /// One sentence per field that could not be read and what was used instead.
-    pub findings: Vec<String>,
+    /// Every top-level key of the file as it holds it, read here or not.
+    pub top: Map<String, Value>,
+    /// Each field that could not be read, with what was used instead.
+    pub findings: Vec<ProjectFinding>,
 }
 
 impl Project {
@@ -84,9 +166,7 @@ impl Project {
         let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
         let value: Value = serde_json::from_slice(bytes)?;
         let Value::Object(top) = value else {
-            return Err(ProjectError::Invalid(
-                "a project file is a JSON object".into(),
-            ));
+            return Err(ProjectError::NotAnObject);
         };
         let mut findings = Vec::new();
 
@@ -95,39 +175,38 @@ impl Project {
             Some(v) => match v.as_u64().and_then(|n| u32::try_from(n).ok()) {
                 Some(n) => n,
                 None => {
-                    findings.push(format!("`schema` is {v}, not a number; read as schema 1"));
+                    findings.push(ProjectFinding::SchemaNotANumber(v.clone()));
                     1
                 }
             },
         };
         if schema > SCHEMA {
-            findings.push(format!(
-                "written by a newer OpenRage (schema {schema}); what this version does not read is ignored"
-            ));
+            findings.push(ProjectFinding::NewerSchema(schema));
         }
 
-        let container = Container::read(&top, &mut findings);
+        let mut unread = Vec::new();
+        let container = Container::read(&top, &mut unread);
+        findings.extend(unread.into_iter().map(ProjectFinding::Container));
         let folder = project_folder(path);
         let mut members = Vec::new();
         match top.get("documents") {
             None | Some(Value::Null) => {}
             Some(Value::Array(entries)) => {
                 for (index, entry) in entries.iter().enumerate() {
-                    match member(index, entry, schema, &folder, cwd) {
+                    match Member::read(index, entry, schema, &folder, cwd) {
                         Ok(member) => members.push(member),
                         Err(finding) => findings.push(finding),
                     }
                 }
             }
-            Some(v) => findings.push(format!(
-                "`documents` is {v}, not a list; the project holds none"
-            )),
+            Some(v) => findings.push(ProjectFinding::DocumentsNotAList(v.clone())),
         }
         Ok(Self {
             path: path.to_path_buf(),
             schema,
             container,
             members,
+            top,
             findings,
         })
     }
@@ -224,7 +303,9 @@ pub fn add_files(path: &Path, files: &[PathBuf]) -> Result<Added, ProjectError> 
             path: path.to_path_buf(),
             source,
         },
-        ProjectError::Invalid(why) => ProjectError::Invalid(format!("{}: {why}", path.display())),
+        e @ (ProjectError::Invalid(_) | ProjectError::NotAnObject) => {
+            ProjectError::Invalid(format!("{}: {e}", path.display()))
+        }
         other => other,
     })?;
     let mut done = Added::default();
@@ -310,30 +391,6 @@ pub fn edit_file<T>(
     Ok(done)
 }
 
-fn member(
-    index: usize,
-    entry: &Value,
-    schema: u32,
-    folder: &Path,
-    cwd: &Path,
-) -> Result<Member, String> {
-    let Value::Object(fields) = entry else {
-        return Err(format!(
-            "document {index} is {entry}, not an entry; skipped"
-        ));
-    };
-    let Some(stored) = fields.get("path").and_then(Value::as_str) else {
-        return Err(format!("document {index} has no readable `path`; skipped"));
-    };
-    Ok(Member {
-        path: resolve_member(stored, schema, folder, cwd),
-        kind: fields
-            .get("kind")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-    })
-}
-
 /// Write `bytes` to `path` through a temporary file beside it, so a failed write leaves the old file.
 pub fn replace_file(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
@@ -367,6 +424,18 @@ mod tests {
         let refused = Project::create(&file, &Container::default(), &[]).unwrap_err();
         assert!(matches!(refused, ProjectError::AlreadyExists(_)));
         assert_eq!(std::fs::read(&file).unwrap(), b"{}");
+    }
+
+    #[test]
+    fn a_newer_schema_is_one_finding() {
+        let text = json!({ "schema": SCHEMA + 1, "documents": [] }).to_string();
+        let read = Project::decode(
+            text.as_bytes(),
+            Path::new("p.openrage-proj"),
+            Path::new("."),
+        )
+        .unwrap();
+        assert_eq!(read.findings, [ProjectFinding::NewerSchema(SCHEMA + 1)]);
     }
 
     #[test]
