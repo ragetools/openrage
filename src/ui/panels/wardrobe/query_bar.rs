@@ -79,7 +79,14 @@ pub(super) fn draw(ui: &mut egui::Ui, state: &mut AppState, shown: &mut Wardrobe
     let is_saved = (kept.iter()).any(|q| same_line(&q.query, &shown.filter));
 
     if let Err(why) = &parsed {
-        ui.add(egui::Label::new(egui::RichText::new(why).small().color(theme::ERROR)).wrap());
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(why.to_string())
+                    .small()
+                    .color(theme::ERROR),
+            )
+            .wrap(),
+        );
     }
     if kept.is_empty() && !is_query {
         return;

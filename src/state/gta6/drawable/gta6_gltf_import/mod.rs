@@ -140,7 +140,8 @@ impl Gta6Import {
                 role,
                 earlier,
                 &how(*code, *asked),
-            )?
+            )
+            .map_err(|e| e.to_string())?
             .0;
         }
         let (written, mut lines) = or_gta6_interchange::model::replace_gta6_model(
@@ -148,7 +149,8 @@ impl Gta6Import {
             role,
             &scene,
             &how(self.code, choice),
-        )?;
+        )
+        .map_err(|e| e.to_string())?;
         let dropped = scene.dropped.iter();
         lines.extend(dropped.map(|held| tr!("not carried: {held}", held = held)));
         let checks = tr!("This checks the body's bytes. It does not test that GTA VI loads them.");
@@ -359,7 +361,8 @@ pub(in crate::state) fn edited_save(
                         role,
                         scene,
                         &how(*code, *choice),
-                    )?
+                    )
+                    .map_err(|e| e.to_string())?
                     .0;
                 }
                 Ok(())

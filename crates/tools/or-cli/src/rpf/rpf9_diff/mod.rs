@@ -103,7 +103,7 @@ fn diff_files(
 ) -> Result<Vec<Change>, String> {
     let mut fa = File::open(a).map_err(|e| format!("{}: {e}", a.display()))?;
     let mut fb = File::open(b).map_err(|e| format!("{}: {e}", b.display()))?;
-    diff_archives(&mut fa, &mut fb, keys, resolver)
+    diff_archives(&mut fa, &mut fb, keys, resolver).map_err(|why| why.to_string())
 }
 
 // --- the text report ----------------------------------------------------------

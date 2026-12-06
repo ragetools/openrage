@@ -103,7 +103,7 @@ pub(super) fn cmd_export(args: &[String]) -> ExitCode {
                 false => ExitCode::SUCCESS,
             }
         }
-        Err(e) => usage(&e),
+        Err(e) => usage(&e.to_string()),
     }
 }
 

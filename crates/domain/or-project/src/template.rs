@@ -23,6 +23,26 @@ pub const RESOURCE: &str = "{resource}";
 /// The key of a Files content that names files of its project, which a template has none of.
 const FILE_TYPES: &str = "file_types";
 
+/// Why a file is not read as a template, or a template is not applied.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum TemplateError {
+    #[error("this is not a template: a template is a JSON object")]
+    NotAnObject,
+    #[error(
+        "this is not a template: its format is {}, not `{FORMAT}`",
+        .0.as_ref().map_or("missing".to_string(), |f| format!("`{f}`"))
+    )]
+    Format(Option<String>),
+    #[error("this template was written by a newer OpenRage (schema {0}) than this one reads (schema {SCHEMA})")]
+    Newer(u64),
+    #[error("this template has no name")]
+    NoName,
+    #[error("`{0}` cannot name a folder on every machine: no slash, colon or other reserved character, no leading dot and no trailing dot or space")]
+    Resource(String),
+    #[error("build `{build}` would be named `{name}`, which is not a folder name")]
+    BuildName { build: String, name: String },
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Template {
     pub name: String,
@@ -117,32 +137,25 @@ impl Template {
     /// ⚠ A template is somebody else's file: a content whose folder is not a plain folder inside the
     /// project, or that is a link, is left out, so applying a template never writes outside the
     /// project's folder.
-    pub fn from_json(bytes: &[u8]) -> Result<(Self, Vec<String>), String> {
+    pub fn from_json(bytes: &[u8]) -> Result<(Self, Vec<String>), TemplateError> {
         let bytes = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes);
         let Ok(Value::Object(top)) = serde_json::from_slice::<Value>(bytes) else {
-            return Err("this is not a template: a template is a JSON object".into());
+            return Err(TemplateError::NotAnObject);
         };
         match top.get("format").and_then(Value::as_str) {
             Some(FORMAT) => {}
-            other => {
-                return Err(format!(
-                    "this is not a template: its format is {}, not `{FORMAT}`",
-                    other.map_or("missing".to_string(), |f| format!("`{f}`"))
-                ))
-            }
+            other => return Err(TemplateError::Format(other.map(str::to_string))),
         }
         if let Some(newer) = top
             .get("schema")
             .and_then(Value::as_u64)
             .filter(|n| *n > u64::from(SCHEMA))
         {
-            return Err(format!(
-                "this template was written by a newer OpenRage (schema {newer}) than this one reads (schema {SCHEMA})"
-            ));
+            return Err(TemplateError::Newer(newer));
         }
         let name = match top.get("name").and_then(Value::as_str) {
             Some(name) if !name.trim().is_empty() => name.to_string(),
-            _ => return Err("this template has no name".into()),
+            _ => return Err(TemplateError::NoName),
         };
         let text = |key: &str| top.get(key).and_then(Value::as_str).map(str::to_string);
         let shown = top
@@ -225,20 +238,18 @@ impl Template {
     }
 
     /// The project this makes for a resource called `resource`.
-    pub fn instantiate(&self, resource: &str) -> Result<Instance, String> {
+    pub fn instantiate(&self, resource: &str) -> Result<Instance, TemplateError> {
         if !is_name(resource) {
-            return Err(format!(
-                "`{resource}` cannot name a folder on every machine: no slash, colon or other reserved character, no leading dot and no trailing dot or space"
-            ));
+            return Err(TemplateError::Resource(resource.to_string()));
         }
         let mut container = self.container.clone();
         for output in &mut container.outputs {
             output.name = output.name.replace(RESOURCE, resource);
             if !is_name(&output.name) {
-                return Err(format!(
-                    "build `{}` would be named `{}`, which is not a folder name",
-                    output.id, output.name
-                ));
+                return Err(TemplateError::BuildName {
+                    build: output.id.clone(),
+                    name: output.name.clone(),
+                });
             }
         }
         let folders = container

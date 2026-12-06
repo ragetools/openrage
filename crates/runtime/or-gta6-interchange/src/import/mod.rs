@@ -12,6 +12,8 @@ use or_io::gta6::headerless::{
     write_palette, Drawable, Entry, Geometry, GeometryAt, GeometryEdit, Model, SkeletonOwner,
 };
 
+use crate::Error;
+
 mod fill;
 pub mod geometry;
 mod skin;
@@ -21,48 +23,44 @@ pub fn drawable_of(
     s: &Rpf9Sections,
     role: Rpf9Role,
     entry: Option<u32>,
-) -> Result<Drawable, String> {
+) -> Result<Drawable, Error> {
     let (v, p) = (&s.virtual_section, Some(s.physical.as_slice()));
     let read = match (role, entry) {
         (Rpf9Role::Drawable, None) => read_drawable(v, p),
         (Rpf9Role::DrawableWithBound, None) => read_drawable_with_bound(v, p).map(|r| r.drawable),
         (Rpf9Role::Dictionary, Some(code)) => {
-            let found = (read_dictionary(v, p).map_err(|e| e.to_string())?.entries)
+            let found = (read_dictionary(v, p)?.entries)
                 .into_iter()
                 .find_map(|(c, e)| match e {
                     Ok(Entry::Drawable(d)) if c == code => Some(*d),
                     _ => None,
                 });
-            return found.ok_or(format!(
-                "the dictionary holds no drawable under {code:#010X}"
-            ));
+            return found.ok_or(Error::NoDrawableUnder(code));
         }
-        (Rpf9Role::Dictionary, None) => {
-            return Err("this is a dictionary: --entry <code> names the drawable".into())
-        }
-        (_, Some(_)) => return Err("--entry names a dictionary's drawable; this is none".into()),
-        _ => return Err("this body is no drawable, fragment or dictionary".into()),
+        (Rpf9Role::Dictionary, None) => return Err(Error::EntryNeeded),
+        (_, Some(_)) => return Err(Error::NotADictionary),
+        _ => return Err(Error::NoDrawable),
     };
-    read.map_err(|e| e.to_string())
+    Ok(read?)
 }
 
 /// Where a primitive of `mesh`, its `slot`-th, goes back: the address it states, else the model
 /// its mesh's name ends in and its place among the mesh's primitives.
-fn address(mesh: &Mesh, slot: usize, p: &Primitive) -> Result<GeometryAt, String> {
+fn address(mesh: &Mesh, slot: usize, p: &Primitive) -> Result<GeometryAt, Error> {
     let LodSlot::Level(level) = p.lod else {
-        return Err(format!(
+        return Err(Error::Refused(format!(
             "{}: a GTA VI drawable has no container level",
             mesh.name
-        ));
+        )));
     };
     let (model, geometry) = match (p.stated_address, lod_and_model_in_name(&mesh.name)) {
         (Some(stated), _) => stated,
         (None, Some((_, model))) => (model, slot),
         (None, None) => {
-            return Err(format!(
+            return Err(Error::Refused(format!(
                 "{}: the mesh says neither which model nor which geometry it replaces",
                 mesh.name
-            ))
+            )))
         }
     };
     Ok(GeometryAt {
@@ -92,13 +90,15 @@ fn located<'a>(
     drawable: &'a Drawable,
     at: GeometryAt,
     named: &str,
-) -> Result<(&'a Geometry, &'a Model), String> {
-    let g = geometry_at(drawable, at).ok_or(format!(
-        "{named}: the drawable holds no geometry there whose positions read"
-    ))?;
+) -> Result<(&'a Geometry, &'a Model), Error> {
+    let g = geometry_at(drawable, at).ok_or_else(|| {
+        Error::Refused(format!(
+            "{named}: the drawable holds no geometry there whose positions read"
+        ))
+    })?;
     let model = (drawable.levels.get(at.level).and_then(Option::as_ref))
         .and_then(|models| models.get(at.model))
-        .ok_or(format!("{named}: the drawable holds no model there"))?;
+        .ok_or_else(|| Error::Refused(format!("{named}: the drawable holds no model there")))?;
     Ok((g, model))
 }
 
@@ -161,7 +161,7 @@ pub fn replace_gta6_mesh(
     role: Rpf9Role,
     entry: Option<u32>,
     scene: &Scene,
-) -> Result<(Rpf9Sections, Vec<String>), String> {
+) -> Result<(Rpf9Sections, Vec<String>), Error> {
     replace_gta6_mesh_with(sections, role, entry, scene, false)
 }
 
@@ -174,7 +174,7 @@ pub fn replace_gta6_mesh_with(
     entry: Option<u32>,
     scene: &Scene,
     fill_missing: bool,
-) -> Result<(Rpf9Sections, Vec<String>), String> {
+) -> Result<(Rpf9Sections, Vec<String>), Error> {
     let mut drawable = drawable_of(sections, role, entry)?;
     let mut out = sections.clone();
     let mut lines = Vec::new();
@@ -200,7 +200,9 @@ pub fn replace_gta6_mesh_with(
             let at = address(mesh, slot, p)?;
             let named = label(at);
             if !taken.insert((at.level, at.model, at.geometry)) {
-                return Err(format!("{named}: two primitives of the mesh replace it"));
+                return Err(Error::Refused(format!(
+                    "{named}: two primitives of the mesh replace it"
+                )));
             }
             // A geometry cut earlier in the same model moved the ones after it.
             let stated = at;
@@ -218,10 +220,11 @@ pub fn replace_gta6_mesh_with(
                 own: own.as_ref(),
             };
             let (g, model) = located(&drawable, at, &named)?;
-            let add = skin::additions(g, model, p, &wearer).map_err(|e| format!("{named}: {e}"))?;
+            let add = (skin::additions(g, model, p, &wearer))
+                .map_err(|e| Error::at(&named, Error::Refused(e)))?;
             if !add.is_empty() {
                 write_palette(&mut out, role, entry, at.level, at.model, &add)
-                    .map_err(|e| format!("{named}: {e}"))?;
+                    .map_err(|e| Error::at(&named, e))?;
                 // Every blend index of the model may have moved with its palette.
                 drawable = drawable_of(&out, role, entry)?;
             }
@@ -232,14 +235,14 @@ pub fn replace_gta6_mesh_with(
             match skin::fill(&mut edit, g, model, p, &wearer, &add.bones) {
                 // A mesh with no skin is refused only at another count, where the fill gives one.
                 Err(_) if fill_missing && bare => {}
-                done => done.map_err(|e| format!("{named}: {e}"))?,
+                done => done.map_err(|e| Error::at(&named, Error::Refused(e)))?,
             }
             let filled = match fill_missing {
                 true => fill::defaults(&mut edit, g),
                 false => Vec::new(),
             };
             let cut = write_geometry_cut(&mut out, role, entry, at, &edit)
-                .map_err(|e| format!("{named}: {e}"))?;
+                .map_err(|e| Error::at(&named, e))?;
             let written = cut.written;
             posed |= at.level == 0
                 && !written.root_reboxed
@@ -323,13 +326,15 @@ pub fn replace_gta6_mesh_with(
         }
     }
     if taken.is_empty() {
-        return Err("the mesh names no geometry of the drawable".into());
+        return Err(Error::Refused(
+            "the mesh names no geometry of the drawable".to_string(),
+        ));
     }
     if posed {
         lines.push(match read_skeleton_of(&out.virtual_section, owner) {
             Ok(Some(skeleton)) => {
                 rebox_bind_pose(&mut out, role, entry, &skeleton)
-                    .map_err(|e| format!("the drawable's box and sphere: {e}"))?;
+                    .map_err(|e| Error::at("the drawable's box and sphere", e))?;
                 "the drawable's box and sphere derived again from its level-0 vertices posed at \
                  bind"
                     .to_string()
@@ -338,9 +343,10 @@ pub fn replace_gta6_mesh_with(
                          and it has no skeleton of its own to pose them at bind"
                 .to_string(),
             Err(e) => {
-                return Err(format!(
+                return Err(Error::at(
                     "the drawable's skeleton does not read, so its box and sphere are not \
-                     derived from the bind pose: {e}"
+                     derived from the bind pose",
+                    e,
                 ))
             }
         });
@@ -518,10 +524,12 @@ mod tests {
         scene.objects[0].meshes[0].primitives[0].stated_address = Some((0, 1));
         let refused =
             replace_gta6_mesh(&sections, Rpf9Role::Drawable, None, &scene).expect_err("refused");
+        let refused = refused.to_string();
         assert!(refused.contains("lod0/model0/geometry1"), "{refused}");
         scene.objects[0].meshes[0].primitives.clear();
         let refused =
             replace_gta6_mesh(&sections, Rpf9Role::Drawable, None, &scene).expect_err("refused");
+        let refused = refused.to_string();
         assert!(refused.contains("names no geometry"), "{refused}");
     }
 

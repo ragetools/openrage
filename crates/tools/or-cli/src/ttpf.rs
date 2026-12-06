@@ -371,7 +371,7 @@ fn cmd_export(args: &[String]) -> Result<(), String> {
         }
     }
     if let Some(e) = failed {
-        return Err(e);
+        return Err(e.to_string());
     }
     if written == 0 {
         return Err(format!("no texture of {} is readable", input.display()));
@@ -788,7 +788,9 @@ pub(crate) fn export_scanned(
     let (virtual_section, physical) = resource.sections(bytes);
     let fragment = match read(*signature, virtual_section, Some(physical)) {
         Ok(Resource::Dictionary(dict)) => {
-            return export_dictionary(dict, out, *as_dds).map(|e| print_exported(&e, out))
+            return export_dictionary(dict, out, *as_dds)
+                .map(|e| print_exported(&e, out))
+                .map_err(|e| e.to_string())
         }
         Ok(Resource::Drawable(_)) => false,
         Ok(Resource::DrawableWithBound(_)) => true,
@@ -806,7 +808,9 @@ pub(crate) fn export_scanned(
             Err(e) => (0, Err(e)),
         })
         .collect();
-    export_dictionary(Dictionary { entries }, out, *as_dds).map(|e| print_exported(&e, out))
+    export_dictionary(Dictionary { entries }, out, *as_dds)
+        .map(|e| print_exported(&e, out))
+        .map_err(|e| e.to_string())
 }
 
 /// Each file a dictionary export wrote, each texture it refused on standard error, and the count.

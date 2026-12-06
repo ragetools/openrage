@@ -118,10 +118,11 @@ fn replace(o: &Options) -> Result<Vec<String>, String> {
     let source = fs::read(&o.mesh).map_err(|e| format!("read({mesh}): {e}"))?;
     let scene = or_interchange::gltf::read::load(o.mesh.as_path(), &source)
         .map_err(|e| format!("{mesh} is not a mesh this can read: {e}"))?;
-    let (written, mut lines) = replace_gta6_model(&sections, role, &scene, &o.how)?;
+    let (written, mut lines) =
+        replace_gta6_model(&sections, role, &scene, &o.how).map_err(|e| e.to_string())?;
     // The file is written only once it reads back as the drawable it was made from.
     let (saved, back) = crate::rpf::write_and_reread_rpf9(&written)?;
-    drawable_of(&back, role, o.how.entry)?;
+    drawable_of(&back, role, o.how.entry).map_err(|e| e.to_string())?;
     fs::write(&o.out, &saved).map_err(|e| format!("write({out}): {e}"))?;
     lines.insert(
         0,

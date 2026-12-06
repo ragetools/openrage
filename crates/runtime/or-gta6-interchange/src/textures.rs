@@ -5,6 +5,8 @@ use std::path::Path;
 use or_io::codec::texture::{decode_level, save_png, to_dds};
 use or_io::gta6::ttpf::Texture;
 
+use crate::Error;
+
 /// A cube's faces in the order a pack stores them, D3D's.
 const FACES: [&str; 6] = ["px", "nx", "py", "ny", "pz", "nz"];
 
@@ -17,7 +19,7 @@ pub fn write_faces(
     texture: Texture,
     cube: bool,
     as_dds: bool,
-) -> Result<Vec<String>, String> {
+) -> Result<Vec<String>, Error> {
     let extension = if as_dds { "dds" } else { "png" };
     let faces: Vec<(String, Texture)> = match texture.faces {
         1 => vec![(format!("{stem}.{extension}"), texture)],
@@ -42,7 +44,7 @@ pub fn write_faces(
         } else {
             decode_level(&face, 0).and_then(|image| save_png(&path, &image))
         }
-        .map_err(|e| format!("{}: {e}", path.display()))?;
+        .map_err(|e| Error::at(path.display(), e))?;
         written.push(format!(
             "{}  ({}x{} {}, {} mip(s)",
             path.display(),
@@ -71,9 +73,12 @@ pub fn export_dictionary(
     dict: or_io::gta6::headerless::Dictionary,
     out: &Path,
     as_dds: bool,
-) -> Result<Exported, String> {
+) -> Result<Exported, Error> {
     use or_io::gta6::headerless::Entry;
-    std::fs::create_dir_all(out).map_err(|e| format!("failed to create {}: {e}", out.display()))?;
+    std::fs::create_dir_all(out).map_err(|source| Error::CreateDir {
+        path: out.to_path_buf(),
+        source,
+    })?;
     let mut exported = Exported::default();
     let mut taken = std::collections::HashSet::new();
     for (_, entry) in dict.entries {
@@ -107,10 +112,10 @@ pub fn export_dictionary(
         }
     }
     if exported.textures == 0 {
-        return Err(format!(
+        return Err(Error::Refused(format!(
             "no texture of this dictionary reads; {} do not",
             exported.refused.len()
-        ));
+        )));
     }
     Ok(exported)
 }

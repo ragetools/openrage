@@ -34,10 +34,11 @@ pub(crate) fn cmd_scan_import(args: &[String]) -> Result<(), String> {
     let source = fs::read(mesh).map_err(|e| format!("read({mesh}): {e}"))?;
     let scene = or_interchange::gltf::read::load(Path::new(mesh), &source)
         .map_err(|e| format!("{mesh} is not a mesh this can read: {e}"))?;
-    let (written, lines) = replace_gta6_mesh_with(&sections, role, entry, &scene, fill_missing)?;
+    let (written, lines) = replace_gta6_mesh_with(&sections, role, entry, &scene, fill_missing)
+        .map_err(|e| e.to_string())?;
     // The file is written only once it reads back as the drawable it was made from.
     let (saved, back) = crate::rpf::write_and_reread_rpf9(&written)?;
-    drawable_of(&back, role, entry)?;
+    drawable_of(&back, role, entry).map_err(|e| e.to_string())?;
     fs::write(out, &saved).map_err(|e| format!("write({out}): {e}"))?;
     println!(
         "{path} at {offset:#X} + {mesh} -> {out} ({} bytes)",

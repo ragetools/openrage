@@ -280,6 +280,7 @@ fn exported(
     let run = rpf9_table::keys(rpf9).and_then(|keys| {
         let names = rpf9_table::resolver();
         or_gta6_interchange::bulk::run(roots, ask, &keys, &names, cancel, progress)
+            .map_err(|e| e.to_string())
     });
     let summary = run.unwrap_or_else(|why| Gta6BulkSummary {
         failures: vec![why],

@@ -573,7 +573,9 @@ impl NewProject {
     /// The template applied to this draft's resource name, when it is made from a template file.
     fn instance(&self) -> Result<Option<or_project::template::Instance>, String> {
         match self.shared() {
-            Some(loaded) => loaded.template.instantiate(&self.resource).map(Some),
+            Some(loaded) => (loaded.template.instantiate(&self.resource))
+                .map(Some)
+                .map_err(|why| why.to_string()),
             None => Ok(None),
         }
     }

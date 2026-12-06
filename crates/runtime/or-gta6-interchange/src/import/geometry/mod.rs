@@ -11,6 +11,7 @@ use or_io::gta6::headerless::{
 };
 
 use super::{address, declared, drawable_of, edit_of, fill, label, located, paired, skin};
+use crate::Error;
 
 /// A geometry's vertex list holds u16 entries, so it names at most this many vertices.
 const VERTEX_LIST: usize = 0x1_0000;
@@ -32,7 +33,7 @@ fn primitive(
     scene: &Scene,
     at: GeometryAt,
     k: Option<usize>,
-) -> Result<(&Object, &Primitive), String> {
+) -> Result<(&Object, &Primitive), Error> {
     type Found<'a> = (&'a Object, &'a Mesh, usize, &'a Primitive);
     let all: Vec<Found<'_>> = (scene.objects.iter())
         .flat_map(|o| {
@@ -43,10 +44,10 @@ fn primitive(
         .collect();
     if let Some(k) = k {
         return (all.get(k).map(|(o, _, _, p)| (*o, *p))).ok_or_else(|| {
-            format!(
+            Error::Refused(format!(
                 "the glTF holds {} primitives, so none is primitive {k}",
                 all.len()
-            )
+            ))
         });
     }
     if let [(o, _, _, p)] = all.as_slice() {
@@ -57,12 +58,12 @@ fn primitive(
         .collect();
     match named.as_slice() {
         [(o, _, _, p)] => Ok((*o, *p)),
-        _ => Err(format!(
+        _ => Err(Error::Refused(format!(
             "the glTF holds {} primitives and {} of them name {}: --primitive K chooses one",
             all.len(),
             named.len(),
             label(at)
-        )),
+        ))),
     }
 }
 
@@ -162,14 +163,14 @@ pub fn replace_gta6_geometry(
     role: Rpf9Role,
     scene: &Scene,
     how: &GeometryReplace,
-) -> Result<(Rpf9Sections, Vec<String>), String> {
+) -> Result<(Rpf9Sections, Vec<String>), Error> {
     let at = how.at;
     let named = label(at);
     let drawable = drawable_of(sections, role, how.entry)?;
     let (g, model) = located(&drawable, at, &named)?;
     let (object, p) = primitive(scene, at, how.primitive)?;
     if let Some(why) = lacking(g, p) {
-        return Err(format!("{named}: {why}"));
+        return Err(Error::at(&named, Error::Refused(why)));
     }
     let owner = match (role, how.entry) {
         (_, Some(code)) => SkeletonOwner::Entry(code),
@@ -183,11 +184,11 @@ pub fn replace_gta6_geometry(
         bones: &object.bones,
         own: own.as_ref(),
     };
-    let (edit, filled) =
-        edit_for(g, model, p, &wearer, how.fill_missing).map_err(|e| format!("{named}: {e}"))?;
+    let (edit, filled) = (edit_for(g, model, p, &wearer, how.fill_missing))
+        .map_err(|e| Error::at(&named, Error::Refused(e)))?;
     let mut out = sections.clone();
-    let done = replace_geometry(&mut out, role, how.entry, at, &edit)
-        .map_err(|e| format!("{named}: {e}"))?;
+    let done =
+        replace_geometry(&mut out, role, how.entry, at, &edit).map_err(|e| Error::at(&named, e))?;
     let w = &done.written;
     let mut lines = vec![format!(
         "{named}: {} vertices in, {} out, {} triangles, in its own declaration, shader and \
@@ -253,7 +254,7 @@ pub fn replace_gta6_geometry(
         lines.push(match read_skeleton_of(&out.virtual_section, owner) {
             Ok(Some(skeleton)) => {
                 rebox_bind_pose(&mut out, role, how.entry, &skeleton)
-                    .map_err(|e| format!("the drawable's box and sphere: {e}"))?;
+                    .map_err(|e| Error::at("the drawable's box and sphere", e))?;
                 "the drawable's box and sphere derived again from its level-0 vertices posed at \
                  bind"
                     .into()
@@ -262,9 +263,10 @@ pub fn replace_gta6_geometry(
                          and it has no skeleton of its own to pose them at bind"
                 .into(),
             Err(e) => {
-                return Err(format!(
+                return Err(Error::at(
                     "the drawable's skeleton does not read, so its box and sphere are not \
-                     derived from the bind pose: {e}"
+                     derived from the bind pose",
+                    e,
                 ))
             }
         });

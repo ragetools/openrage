@@ -6,7 +6,10 @@
 pub mod anim;
 pub mod bulk;
 pub mod character;
+mod error;
 pub mod export;
 pub mod import;
 pub mod model;
 pub mod textures;
+
+pub use error::Error;

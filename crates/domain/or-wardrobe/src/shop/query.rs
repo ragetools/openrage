@@ -24,6 +24,33 @@ use crate::rules::{name_of, Finding};
 /// The terms a query reads, in the order a sentence about them lists them.
 pub const TERMS: &str = "tag, group, ped, slot, polys, lod, is, duplicate-of and problem";
 
+/// Why the text of a query is not read: the sentence names the term that cannot be.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum QueryError {
+    #[error("a quote is opened and not closed")]
+    OpenQuote,
+    #[error("{key}{op} needs {what}")]
+    NeedsWord {
+        key: String,
+        op: String,
+        what: &'static str,
+    },
+    #[error("{key} is written {key}:word, not {key}{op}word")]
+    OnlyColon { key: String, op: String },
+    #[error("ped:{0} is no ped: male or female")]
+    NoPed(String),
+    #[error("slot:{0} is no slot of the game: jbib, lowr, feet, p_head and the rest")]
+    NoSlot(String),
+    #[error("polys{op}{value} needs a number of triangles, as in polys>5000")]
+    NoCount { op: String, value: String },
+    #[error("lod:{0} is not a term: lod:missing")]
+    NotALodTerm(String),
+    #[error("is:{0} is not a term: is:duplicate or is:problem")]
+    NotAnIsTerm(String),
+    #[error("{key}{op} is not a term of a query; the terms are {TERMS}")]
+    NotATerm { key: String, op: String },
+}
+
 /// What the files say of one garment that a query asks of.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Counts {
@@ -162,7 +189,7 @@ impl<'a> Subject<'a> {
 }
 
 /// `text` split at the spaces outside double quotes, the quotes taken off.
-fn tokens(text: &str) -> Result<Vec<String>, String> {
+fn tokens(text: &str) -> Result<Vec<String>, QueryError> {
     let (mut all, mut word, mut quoted, mut started) = (Vec::new(), String::new(), false, false);
     for c in text.chars() {
         match c {
@@ -183,7 +210,7 @@ fn tokens(text: &str) -> Result<Vec<String>, String> {
         }
     }
     if quoted {
-        return Err("a quote is opened and not closed".into());
+        return Err(QueryError::OpenQuote);
     }
     if started {
         all.push(word);
@@ -200,14 +227,21 @@ fn ped_of(word: &str) -> Option<Ped> {
 }
 
 /// The term the token `key`, `op` and `value` state.
-fn term_of(key: &str, op: &str, value: &str) -> Result<Term, String> {
-    let needs_word = |what: &str| match value.trim().is_empty() {
-        true => Err(format!("{key}{op} needs {what}")),
+fn term_of(key: &str, op: &str, value: &str) -> Result<Term, QueryError> {
+    let needs_word = |what: &'static str| match value.trim().is_empty() {
+        true => Err(QueryError::NeedsWord {
+            key: key.to_string(),
+            op: op.to_string(),
+            what,
+        }),
         false => Ok(value.trim().to_string()),
     };
     let only_colon = || match op {
         ":" => Ok(()),
-        _ => Err(format!("{key} is written {key}:word, not {key}{op}word")),
+        _ => Err(QueryError::OnlyColon {
+            key: key.to_string(),
+            op: op.to_string(),
+        }),
     };
     match key {
         "tag" => only_colon().and(needs_word("a tag")).map(Term::Tag),
@@ -216,13 +250,13 @@ fn term_of(key: &str, op: &str, value: &str) -> Result<Term, String> {
             only_colon()?;
             ped_of(value)
                 .map(Term::Ped)
-                .ok_or_else(|| format!("ped:{value} is no ped: male or female"))
+                .ok_or_else(|| QueryError::NoPed(value.to_string()))
         }
         "slot" => {
             only_colon()?;
             Slot::from_str(&value.to_ascii_lowercase())
                 .map(Term::Slot)
-                .map_err(|_| format!("slot:{value} is no slot of the game: jbib, lowr, feet, p_head and the rest"))
+                .map_err(|_| QueryError::NoSlot(value.to_string()))
         }
         "polys" => {
             let how = match op {
@@ -237,22 +271,21 @@ fn term_of(key: &str, op: &str, value: &str) -> Result<Term, String> {
                 .replace(['_', ','], "")
                 .parse::<u64>()
                 .map(|n| Term::Polys(how, n))
-                .map_err(|_| {
-                    format!("polys{op}{value} needs a number of triangles, as in polys>5000")
+                .map_err(|_| QueryError::NoCount {
+                    op: op.to_string(),
+                    value: value.to_string(),
                 })
         }
         "lod" => match (only_colon(), value.to_ascii_lowercase().as_str()) {
             (Ok(()), "missing") => Ok(Term::LodMissing),
             (Err(why), _) => Err(why),
-            _ => Err(format!("lod:{value} is not a term: lod:missing")),
+            _ => Err(QueryError::NotALodTerm(value.to_string())),
         },
         "is" => match (only_colon(), value.to_ascii_lowercase().as_str()) {
             (Ok(()), "duplicate") => Ok(Term::Duplicate),
             (Ok(()), "problem") => Ok(Term::Problem(None)),
             (Err(why), _) => Err(why),
-            _ => Err(format!(
-                "is:{value} is not a term: is:duplicate or is:problem"
-            )),
+            _ => Err(QueryError::NotAnIsTerm(value.to_string())),
         },
         "duplicate-of" => only_colon()
             .and(needs_word("the name of a garment"))
@@ -260,15 +293,16 @@ fn term_of(key: &str, op: &str, value: &str) -> Result<Term, String> {
         "problem" => only_colon()
             .and(needs_word("the code of a rule"))
             .map(|code| Term::Problem(Some(code))),
-        other => Err(format!(
-            "{other}{op} is not a term of a query; the terms are {TERMS}"
-        )),
+        other => Err(QueryError::NotATerm {
+            key: other.to_string(),
+            op: op.to_string(),
+        }),
     }
 }
 
 impl Query {
     /// The query `text` states, or the sentence that says which term of it cannot be read.
-    pub fn parse(text: &str) -> Result<Self, String> {
+    pub fn parse(text: &str) -> Result<Self, QueryError> {
         let mut query = Self::default();
         for token in tokens(text)? {
             let (not, body) = match token.strip_prefix('-') {
@@ -412,7 +446,7 @@ pub fn save(wardrobe: &mut Wardrobe, name: &str, text: &str) -> Result<(), Error
         )));
     }
     let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    Query::parse(&text).map_err(Error::Refused)?;
+    Query::parse(&text).map_err(|why| Error::Refused(why.to_string()))?;
     if text.is_empty() {
         return Err(Error::Refused(
             "an empty query selects every garment, so there is nothing to keep".into(),

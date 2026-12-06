@@ -60,6 +60,7 @@ impl AppState {
                     None,
                     &mut |d, t| job.tick(d, t),
                 )
+                .map_err(|why| why.to_string())
             });
             let ended = match compared {
                 _ if job.cancel.is_set() => Ended::Stopped,

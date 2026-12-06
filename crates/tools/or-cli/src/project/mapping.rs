@@ -39,7 +39,7 @@ fn limits_of(stated: Option<&String>) -> Result<Limits, Failure> {
             .ok_or_else(|| Usage(format!("--limits takes code=count pairs, not {pair}")))?;
         let count = (count.trim().parse())
             .map_err(|_| Usage(format!("--limits takes a count, not {count}")))?;
-        limits.set(code.trim(), count).map_err(Usage)?;
+        (limits.set(code.trim(), count)).map_err(|why| Usage(why.to_string()))?;
     }
     Ok(limits)
 }

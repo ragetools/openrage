@@ -25,6 +25,7 @@ or-media.workspace = true
 flate2.workspace = true
 # A text table as the JSON a bulk export writes.
 serde_json.workspace = true
+thiserror.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

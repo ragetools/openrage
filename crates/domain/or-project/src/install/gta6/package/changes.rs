@@ -10,7 +10,7 @@ use std::fs::File;
 use std::path::Path;
 
 use super::archive_diff::{body_capped, extent, same_stored, summarize, Ctx, Summary, MAX_DEPTH};
-use super::{installed, ModPackage};
+use super::{installed, ModError, ModPackage};
 use or_io::container::rpf::gta6_kinds::entry_kinds;
 use or_io::container::rpf::{Gta6Entry, Gta6Mount, GtaViKeys, NameResolver};
 use or_io::gta6::hash::name_hash64;
@@ -21,8 +21,14 @@ const ORIGINALS: [&str; 2] = [".openrage", "originals"];
 const BODY_CAP: u64 = 256 << 20;
 /// The characters of one line of what changed.
 const LINE: usize = 160;
-/// What a comparison stopped by its caller ends with.
-pub const STOPPED: &str = "stopped before every archive was compared";
+/// Why the changes of an install were not listed.
+#[derive(Debug, thiserror::Error)]
+pub enum ChangesError {
+    #[error("{0}")]
+    Installed(#[from] ModError),
+    #[error("stopped before every archive was compared")]
+    Stopped,
+}
 const NOT_PATCHED: &str = "its table is not its kept original's, so it is no patched copy of it; \
 compare the two with rpf9-diff";
 /// One row an installed mod changed.
@@ -62,8 +68,8 @@ pub fn changes(
     packages: &[ModPackage],
     only: Option<&str>,
     tick: &mut dyn FnMut(u64, u64) -> bool,
-) -> Result<Changes, String> {
-    let now = installed(install).map_err(|e| e.to_string())?;
+) -> Result<Changes, ChangesError> {
+    let now = installed(install)?;
     let archives: Vec<String> = (now.archives.into_iter())
         .filter(|archive| only.is_none_or(|name| named(archive, name)))
         .collect();
@@ -79,7 +85,7 @@ pub fn changes(
     let mut done = 0u64;
     for (archive, size) in archives.into_iter().zip(sizes) {
         if !tick(done, total) {
-            return Err(STOPPED.to_owned());
+            return Err(ChangesError::Stopped);
         }
         match compare(install, &archive, keys, resolver) {
             Ok(rows) => {
@@ -227,7 +233,7 @@ fn walk(
     let kinds = entry_kinds(&mb.archive);
     for (i, (a, b)) in ea.iter().zip(eb).enumerate() {
         let stored = (extent(ma, a, &xa), extent(mb, b, &xb));
-        if same_stored(ctx, stored)? {
+        if same_stored(ctx, stored).map_err(|e| e.to_string())? {
             continue;
         }
         let nested = ma.entry_begins_archive(&mut *ctx.a, a).unwrap_or(false)

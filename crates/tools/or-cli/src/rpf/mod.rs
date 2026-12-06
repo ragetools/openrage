@@ -1137,7 +1137,8 @@ fn convert(
                             signature,
                             stem,
                             &ExportOptions::default(),
-                        )?;
+                        )
+                        .map_err(|e| e.to_string())?;
                         let files = gltf::write(&scene, stem, Container::Glb);
                         write(format!("{stem}.glb"), &files.primary)?;
                     }
@@ -1158,7 +1159,8 @@ fn convert(
                             or_gta6_interchange::textures::export_dictionary(dict, &dir, false)
                                 .inspect_err(|_| {
                                     let _ = fs::remove_dir(&dir);
-                                })?;
+                                })
+                                .map_err(|e| e.to_string())?;
                         crate::ttpf::print_exported(&exported, &dir);
                     }
                     _ => return Ok(false),
@@ -1349,7 +1351,8 @@ fn cmd_scan_export(args: &[String]) -> Result<(), Failure> {
         .transpose()?;
     let packs = (textures.as_deref())
         .map(or_gta6_interchange::export::open_packs)
-        .transpose()?;
+        .transpose()
+        .map_err(|e| Run(e.to_string()))?;
     let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
     let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
     let Rpf9BodyKind::Zlib(Rpf9ZlibRun {
@@ -1369,7 +1372,8 @@ fn cmd_scan_export(args: &[String]) -> Result<(), Failure> {
         effects: effects.as_ref(),
         packs: packs.as_deref(),
     };
-    let scene = or_gta6_interchange::export::export(&resource, &bytes, signature, stem, &options)?;
+    let scene = or_gta6_interchange::export::export(&resource, &bytes, signature, stem, &options)
+        .map_err(|e| Run(e.to_string()))?;
     let files = gltf::write(&scene, stem, container);
     fs::write(out, &files.primary).map_err(|e| format!("write({}): {e}", out.display()))?;
     let directory = out.parent().unwrap_or(Path::new("."));
