@@ -127,7 +127,7 @@ pub fn plan_in(
                 path: at.clone(),
                 origin: Origin::Cook {
                     source: folder.join(path.replace('/', std::path::MAIN_SEPARATOR_STR)),
-                    kind: source.kind.clone(),
+                    kind: source.kind.to_string(),
                     name: source.name.clone(),
                     bytes: source.bytes,
                     game: source.game.clone(),

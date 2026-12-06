@@ -191,7 +191,7 @@ pub(crate) fn over_sources(
         if !path.exists() {
             continue;
         }
-        if source_kind(rel) != Some(or_source::textures::KIND) || !path.is_dir() {
+        if source_kind(rel) != Some(or_source::SourceKind::Textures) || !path.is_dir() {
             left.push(one(match path.is_file() {
                 true => "it is a compiled file, which is not changed: put a source in its place (Replace texture takes the same .ytd and makes one) and optimise that".into(),
                 false => "it is not a textures source".into(),

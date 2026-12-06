@@ -64,7 +64,7 @@ pub fn plan(model: &Particles, facts: &Facts, module: &str, folder: &Path) -> Pl
             path: place_of(source),
             origin: Origin::Cook {
                 source: folder.join(path.replace('/', std::path::MAIN_SEPARATOR_STR)),
-                kind: source.kind.clone(),
+                kind: source.kind.to_string(),
                 name: source.name.clone(),
                 bytes: source.bytes,
                 game: source.game.clone(),

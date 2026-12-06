@@ -119,8 +119,8 @@ fn a_weapon_of_the_install_is_imported_and_its_assembled_view_is_read() {
             })
             .collect();
         assert!(
-            kinds.iter().any(|(_, k)| k.as_deref() == Some("drawable"))
-                && kinds.iter().any(|(_, k)| k.as_deref() == Some("textures")),
+            kinds.iter().any(|(_, k)| k == &Some(or_source::SourceKind::Drawable))
+                && kinds.iter().any(|(_, k)| k == &Some(or_source::SourceKind::Textures)),
             "the pistol is given its model and its textures by the name its metadata states: {kinds:?}"
         );
         (pack.module.clone(), weapon.id.clone())

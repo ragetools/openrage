@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 pub use or_project::content::facts::{stays_inside, Depth};
+use or_source::SourceKind;
 use serde_json::Value;
 
 use crate::model::Particles;
@@ -26,8 +27,8 @@ pub enum Fact {
 /// A source folder as a build sees it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourceFact {
-    /// The word that chooses the compiler: `particles` for a source of this content.
-    pub kind: String,
+    /// The compiler the source chooses: particles, for a source of this content.
+    pub kind: SourceKind,
     /// The asset's own name, which names the cooked file.
     pub name: String,
     /// The game extension of the cooked file.
@@ -49,7 +50,7 @@ impl SourceFact {
     }
 
     pub fn is_particles(&self) -> bool {
-        self.kind == or_source::particles::KIND
+        self.kind == SourceKind::Particles
     }
 }
 
@@ -160,7 +161,7 @@ fn look(folder: &Path, path: &str, depth: Depth) -> Fact {
         .flatten();
     let inside = (depth >= Depth::Open).then(|| read_inside(&dir).map_err(|e| e.to_string()));
     Fact::Source(Box::new(SourceFact {
-        kind: described.kind.as_str().to_string(),
+        kind: described.kind,
         name: described.name,
         extension: described.extension,
         bytes: described.bytes,

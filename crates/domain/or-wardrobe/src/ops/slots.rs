@@ -125,7 +125,7 @@ fn target(pack: &Path, binding: &Binding) -> Result<Target, Error> {
             "{rel} leads out of this pack, and a picture is put into a source of the pack"
         )));
     }
-    if source_kind(&rel) != Some(textures::KIND) || !at.is_dir() {
+    if source_kind(&rel) != Some(or_source::SourceKind::Textures) || !at.is_dir() {
         return Err(Error::Refused(format!(
             "{rel} is a compiled file and not a textures source: put a source in its place (Replace texture takes the same .ytd and makes one), and a picture can be put into that"
         )));

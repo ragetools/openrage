@@ -94,7 +94,7 @@ pub fn add_one(folder: &Path, file: &Incoming<'_>) -> Result<PathBuf, Error> {
         ext => {
             // ⚠ A source of a kind the module holds no role for would join a set whose rules then call it unreadable.
             if let Some(row) = game_import::kind_of(ext) {
-                if crate::facts::role_of(row.kind, ext).is_none() {
+                if crate::facts::role_of(&row.kind.into(), ext).is_none() {
                     return Err(Error::UnsupportedRole {
                         kind: row.kind.to_string(),
                     });

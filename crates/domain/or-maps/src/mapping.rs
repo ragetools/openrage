@@ -755,16 +755,7 @@ fn streamed(
     let stem = leaf_of(&line.path)
         .rsplit_once('.')
         .map_or("", |(stem, _)| stem);
-    let mut fact = SourceFact {
-        kind: String::new(),
-        name: stem.to_string(),
-        extension: extension.to_string(),
-        bytes: line.bytes,
-        game: Vec::new(),
-        digest: None,
-        inside: None,
-    };
-    match extension {
+    let (kind, inside) = match extension {
         "ymf" => {
             line.becomes = Becomes::MapManifest;
             line.why =
@@ -773,10 +764,9 @@ fn streamed(
             return;
         }
         "ymap" | "ytyp" => {
-            fact.kind = or_source::metadata::KIND.to_string();
-            match read_within(place, at, line.bytes) {
+            let inside = match read_within(place, at, line.bytes) {
                 Ok(bytes) => match inside_of(&bytes, extension, Some(names)) {
-                    Ok(read) => fact.inside = Some(Ok(read)),
+                    Ok(read) => Some(Ok(read)),
                     Err(why) => {
                         line.becomes = Becomes::Refused;
                         line.why = format!("it {why}");
@@ -785,11 +775,13 @@ fn streamed(
                 },
                 Err(why) => {
                     line.why = format!("not looked into before it is adopted: {why}");
+                    None
                 }
-            }
+            };
+            (or_source::SourceKind::Metadata, inside)
         }
         extension => match game_import::kind_of(extension) {
-            Some(row) if role_of(row.kind, extension).is_some() => fact.kind = row.kind.to_string(),
+            Some(row) if role_of(&row.kind.into(), extension).is_some() => (row.kind.into(), None),
             Some(row) => {
                 line.why = format!(
                     "it becomes a {} source where a project takes one, and a maps content holds map files, type files, models and textures",
@@ -799,11 +791,20 @@ fn streamed(
             }
             None => return,
         },
-    }
+    };
+    let fact = SourceFact {
+        kind,
+        name: stem.to_string(),
+        extension: extension.to_string(),
+        bytes: line.bytes,
+        game: Vec::new(),
+        digest: None,
+        inside,
+    };
     // ⚠ A source is a folder named for the file's stem and its kind, and the content keeps every source in one folder: a map file
     // and a type file of one name are one name there, and so are two models of one name in two folders. Case is not told apart,
     // as on the disks of Windows and macOS, so a mapping is adopted the same on every host.
-    let folder = or_source::asset::folder_name(stem, &fact.kind);
+    let folder = or_source::asset::folder_name(stem, fact.kind.as_str());
     if let Some(first) = read.made.get(&folder.to_lowercase()) {
         line.why = format!(
             "the source `{folder}` is made of `{first}`, and one folder is one source, so {KEPT_AS_IT_CAME}"
@@ -812,7 +813,7 @@ fn streamed(
     }
     read.made.insert(folder.to_lowercase(), line.path.clone());
     line.becomes = Becomes::Source {
-        kind: fact.kind.clone(),
+        kind: fact.kind.to_string(),
     };
     // A model and a texture dictionary are not looked into: the rules read the map files and the type files and know the rest by name.
     read.facts.insert(&line.path, Fact::Source(Box::new(fact)));

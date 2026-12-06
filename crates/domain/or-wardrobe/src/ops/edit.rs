@@ -967,7 +967,7 @@ pub fn add_clothes_watched(
             source.path.is_dir(),
             crate::facts::source_kind(&source.shown),
         ) {
-            (true, Some(kind)) if kind == or_source::models::DRAWABLES => (
+            (true, Some(or_source::SourceKind::Drawables)) => (
                 "ydd".to_string(),
                 source.shown.replace(".drawables.src", ".ydd"),
             ),
