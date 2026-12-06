@@ -6,7 +6,7 @@
 use super::question_within;
 use crate::platform::file_dialogs;
 use crate::state::extract_job::OnClash;
-use crate::state::gltf::{Asked, Export, Import};
+use crate::state::gltf::{Export, Import, PendingInterchange};
 use crate::state::jobs::file_name;
 use crate::state::AppState;
 
@@ -35,11 +35,11 @@ enum Answer {
 fn draw_gltf(ctx: &egui::Context, state: &mut AppState) {
     let mut answer = None;
     let rerun = match &mut state.bg.gltf.asked {
-        Some(Asked::Export(asked)) => {
+        Some(PendingInterchange::Export(asked)) => {
             let title = tr!("Export {name} to glTF", name = asked.name);
             question_within(ctx, &title, 640.0, |ui| export_body(ui, asked, &mut answer))
         }
-        Some(Asked::Import(asked)) => {
+        Some(PendingInterchange::Import(asked)) => {
             let title = tr!(
                 "Replace {name} from {mesh}",
                 name = asked.name,

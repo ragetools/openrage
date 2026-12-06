@@ -2,7 +2,7 @@
 
 use crate::state::convert::{Converted, ConvertedFile};
 use crate::state::document::io::empty_file_bytes_for_kind;
-use crate::state::gltf::{Asked, Export, ExportChoice};
+use crate::state::gltf::{Export, ExportChoice, PendingInterchange};
 use crate::state::jobs::JobKind;
 use crate::state::tests::support::archives::{archive, errors};
 use crate::state::{AppState, DocumentKind};
@@ -60,8 +60,8 @@ pub(crate) fn made(names: &[&str]) -> Converted {
 }
 
 /// A glTF export of `scene`, worked out and waiting on where it goes.
-pub(crate) fn exported(scene: Scene) -> Asked {
-    Asked::Export(Export {
+pub(crate) fn exported(scene: Scene) -> PendingInterchange {
+    PendingInterchange::Export(Export {
         name: "prop.ydr".into(),
         bytes: Arc::new(Vec::new()),
         choice: ExportChoice {

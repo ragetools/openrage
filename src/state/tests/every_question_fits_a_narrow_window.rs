@@ -10,7 +10,7 @@ use or_io::gta5::File as _;
 
 use crate::state::delete_prompt::{DeleteFrom, PendingDelete};
 use crate::state::extract_job::ExtractClash;
-use crate::state::gltf::{Asked, Import, ImportChoice};
+use crate::state::gltf::{Import, ImportChoice, PendingInterchange};
 use crate::state::jobs::JobKind;
 use crate::state::payload_handlers::handler_for_payload;
 use crate::state::tests::support::convert::{question_frame_on, question_labels};
@@ -69,7 +69,7 @@ fn questions() -> Vec<(&'static str, AppState)> {
 
     let mut state = AppState::from_prefs(Prefs::default());
     let payload = DocPayload::Resource(or_io::Asset::Drawable(Default::default()));
-    state.bg.gltf.asked = Some(Asked::Import(Import {
+    state.bg.gltf.asked = Some(PendingInterchange::Import(Import {
         doc: crate::state::DocumentId(1),
         name: "prop.ydr".into(),
         mesh: PathBuf::from("prop.glb"),

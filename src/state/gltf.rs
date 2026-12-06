@@ -93,7 +93,7 @@ impl Import {
 }
 
 /// The export or import whose report waits on an answer.
-pub enum Asked {
+pub enum PendingInterchange {
     Export(Export),
     Import(Import),
 }
@@ -113,7 +113,7 @@ struct Running {
 #[derive(Default)]
 pub struct Interchange {
     running: Option<Running>,
-    pub asked: Option<Asked>,
+    pub asked: Option<PendingInterchange>,
 }
 
 impl Interchange {
@@ -361,7 +361,7 @@ impl AppState {
             Ok(bytes) => bytes,
             Err(why) => return self.show_error_toast(why),
         };
-        self.bg.gltf.asked = Some(Asked::Export(Export {
+        self.bg.gltf.asked = Some(PendingInterchange::Export(Export {
             name,
             bytes,
             choice: ExportChoice {
@@ -397,7 +397,7 @@ impl AppState {
         };
         let drawables = drawables(&document.payload);
         let entry = drawables.first().map_or(0, |(entry, _)| *entry);
-        self.bg.gltf.asked = Some(Asked::Import(Import {
+        self.bg.gltf.asked = Some(PendingInterchange::Import(Import {
             doc,
             name: model_name(document),
             mesh,
@@ -430,7 +430,7 @@ impl AppState {
         let Some(document) = self.document(doc) else {
             return;
         };
-        self.bg.gltf.asked = Some(Asked::Import(Import {
+        self.bg.gltf.asked = Some(PendingInterchange::Import(Import {
             doc,
             name: document.file_name(),
             mesh,
@@ -449,7 +449,7 @@ impl AppState {
     pub fn rerun_gltf(&mut self) {
         type Work = Box<dyn FnOnce(&Cancel) -> Option<Worked> + Send>;
         let (doing, work): (String, Work) = match &mut self.bg.gltf.asked {
-            Some(Asked::Export(asked)) => {
+            Some(PendingInterchange::Export(asked)) => {
                 asked.made = None;
                 let (name, bytes) = (asked.name.clone(), Arc::clone(&asked.bytes));
                 let choice = asked.choice.clone();
@@ -490,7 +490,7 @@ impl AppState {
                     }),
                 )
             }
-            Some(Asked::Import(asked)) => {
+            Some(PendingInterchange::Import(asked)) => {
                 asked.made = None;
                 let (name, bytes) = (asked.name.clone(), Arc::clone(&asked.bytes));
                 let (mesh, choice, handler) =
@@ -547,7 +547,7 @@ impl AppState {
                 Outcome::Stopped(Then::Nothing),
                 tr!("Stopped before it finished; nothing was written").to_string(),
             ),
-            (Ok(Some(Worked::Export(made))), Some(Asked::Export(asked))) => {
+            (Ok(Some(Worked::Export(made))), Some(PendingInterchange::Export(asked))) => {
                 let made = made.map(|exported| {
                     // ⚠ Read off an export of every drawable, so choosing one leaves the others listed.
                     if asked.choice.entry.is_none() && extension_of(&asked.name) != "ydr" {
@@ -564,7 +564,7 @@ impl AppState {
                 );
                 (Outcome::Done(Then::Nothing), said)
             }
-            (Ok(Some(Worked::Import(made))), Some(Asked::Import(asked))) => {
+            (Ok(Some(Worked::Import(made))), Some(PendingInterchange::Import(asked))) => {
                 asked.made = Some(made);
                 let said = tr!(
                     "{doing}: its report waits on Replace or Cancel",
@@ -573,11 +573,11 @@ impl AppState {
                 (Outcome::Done(Then::Nothing), said)
             }
             (Ok(Some(_)), _) => return,
-            (Err(_), Some(Asked::Export(asked))) => {
+            (Err(_), Some(PendingInterchange::Export(asked))) => {
                 asked.made = Some(Err(broke.clone()));
                 (Outcome::Failed, broke)
             }
-            (Err(_), Some(Asked::Import(asked))) => {
+            (Err(_), Some(PendingInterchange::Import(asked))) => {
                 asked.made = Some(Err(broke.clone()));
                 (Outcome::Failed, broke)
             }
@@ -594,7 +594,7 @@ impl AppState {
     /// gate would ask about the game as shipped the write is refused instead,
     /// as Export as…'s is.
     pub fn write_gltf(&mut self, dest: PathBuf) {
-        let Some(Asked::Export(Export {
+        let Some(PendingInterchange::Export(Export {
             made: Some(Ok(_)), ..
         })) = &self.bg.gltf.asked
         else {
@@ -628,7 +628,7 @@ impl AppState {
             return;
         };
         let (folder, stem) = (folder.to_path_buf(), stem.to_string_lossy().into_owned());
-        let Some(Asked::Export(Export {
+        let Some(PendingInterchange::Export(Export {
             made: Some(Ok(scene)),
             ..
         })) = &self.bg.gltf.asked
@@ -666,10 +666,10 @@ impl AppState {
 
     /// Put the answered import into its model as one step of its history; nothing is written until it is saved.
     pub fn apply_gltf_import(&mut self) {
-        let made = |asked: &Option<Asked>| {
+        let made = |asked: &Option<PendingInterchange>| {
             matches!(
                 asked,
-                Some(Asked::Import(Import {
+                Some(PendingInterchange::Import(Import {
                     made: Some(Ok(_)),
                     ..
                 }))
@@ -678,7 +678,7 @@ impl AppState {
         if !made(&self.bg.gltf.asked) {
             return;
         }
-        let Some(Asked::Import(Import {
+        let Some(PendingInterchange::Import(Import {
             doc,
             mesh,
             edits,
