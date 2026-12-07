@@ -25,7 +25,7 @@ use super::gta6::{
     anim::{gta6_clip_finding, gta6_set_finding},
     particles::particle_models,
     physics::navmesh,
-    textures::{gta6_texture_index, gta6_texture_naming},
+    textures::{texture_index, texture_naming},
     world::map,
 };
 use super::keys::KeysController;
@@ -175,8 +175,8 @@ impl TextureResolutionState {
 /// Background GTA VI lookup and search sessions owned by [`super::AppState`].
 #[derive(Default)]
 pub(super) struct Gta6Finders {
-    pub(super) texture_naming: Vec<gta6_texture_naming::TextureNaming>,
-    pub(super) texture_packs: gta6_texture_index::PackIndex,
+    pub(super) texture_naming: Vec<texture_naming::TextureNaming>,
+    pub(super) texture_packs: texture_index::PackIndex,
     pub(super) set_finding: Vec<gta6_set_finding::SetFinding>,
     pub(super) clip_finding: Option<gta6_clip_finding::ClipFinding>,
     pub(super) particle_model_finding: Option<particle_models::ModelFinding>,

@@ -498,7 +498,7 @@ fn digests(root: &Path) -> Digests {
 
     // The packs, as the viewer's readers are given them.
     let (packs, keys, formats, dictionaries) =
-        crate::state::gta6::textures::gta6_texture_index::pack_places(root)(
+        crate::state::gta6::textures::texture_index::pack_places(root)(
             &Cancel::new(),
             &Progress::new(),
         )

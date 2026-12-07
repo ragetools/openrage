@@ -358,9 +358,9 @@ pub(in crate::state) fn edited_save(
         DocPayload::Resource(or_io::Asset::TextureDict(dict))
             if is_scanned_dictionary(document) =>
         {
-            let textures = crate::state::gta6::textures::gta6_dictionary_write::held(dict);
+            let textures = crate::state::gta6::textures::dictionary_write::held(dict);
             Arc::new(move |_, sections| {
-                crate::state::gta6::textures::gta6_dictionary_write::write(sections, &textures)
+                crate::state::gta6::textures::dictionary_write::write(sections, &textures)
             })
         }
         _ => return None,

@@ -522,10 +522,10 @@ static BUILTIN: &[FormatCapabilities] = &[
         models: Some(model_list::gta6),
         lines: Some(lines::gta6_drawable),
         bounds: Some(crate::render::gta6::drawable::bounds),
-        textures: Some(super::gta6::textures::gta6_textures::list),
-        texture_at: Some(super::gta6::textures::gta6_textures::at),
+        textures: Some(super::gta6::textures::bindings::list),
+        texture_at: Some(super::gta6::textures::bindings::at),
         texture_named: Some(super::gta6::drawable::gta6_head::texture_named),
-        texture_for_selection: Some(super::gta6::textures::gta6_textures::selected),
+        texture_for_selection: Some(super::gta6::textures::bindings::selected),
         edited_sections: super::gta6::bodies::resource_save::DRAWABLE,
         ..FormatCapabilities::none(DocumentKind::Gta6Drawable)
     },

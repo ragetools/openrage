@@ -338,7 +338,7 @@ pub(in crate::state) fn edited_save(
     document: &Document,
     gta6: &crate::state::gta6::session::Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
-    let save = crate::state::gta6::textures::gta6_embedded_edit::edited_save(document, gta6)?;
+    let save = crate::state::gta6::textures::embedded_edit::edited_save(document, gta6)?;
     let held =
         (document.path.as_deref()).and_then(|p| gta6.drawable.gltf_imports.lock().get(p).cloned());
     let Some(held) = held.filter(|h| !h.is_empty()) else {

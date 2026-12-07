@@ -542,7 +542,7 @@ const DIFFUSE_TEX: u32 = or_io::gta6::hash::name_hash32(b"DiffuseTex");
 /// install holds, and `None` for one a pack not indexed or opened yet may hold.
 pub(crate) fn srgb_key(state: &AppState, doc: DocumentId, key: u64) -> Option<bool> {
     let name = texture_name(&state.gta6, key);
-    let entry = crate::state::gta6::textures::gta6_textures::open_pack_entry(state, &name);
+    let entry = crate::state::gta6::textures::bindings::open_pack_entry(state, &name);
     let code = (entry.map(|e| e.format_code)).or_else(|| state.indexed_texture_format(key));
     let srgb =
         |code: u16| or_io::codec::texture::DxgiFormat::from_raw((code >> 3).into()).is_srgb();

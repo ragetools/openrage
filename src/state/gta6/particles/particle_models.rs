@@ -268,7 +268,7 @@ impl AppState {
             return Ok(());
         }
         let (_, bodies) =
-            crate::state::gta6::textures::gta6_dictionary_index::whole_scans(&self.documents, true);
+            crate::state::gta6::textures::dictionary_index::whole_scans(&self.documents, true);
         if bodies.is_empty() {
             return Err(
                 tr!("Open the whole scan of an archive to look for the drawables in.").to_string(),

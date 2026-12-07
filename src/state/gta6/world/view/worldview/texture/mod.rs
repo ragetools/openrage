@@ -14,7 +14,7 @@ use or_io::gta6::{Texture, TexturePack};
 use wgpu::TextureFormat;
 
 pub use crate::render::viewport::CpuTexture;
-use crate::state::gta6::textures::gta6_texture_index::DictionaryPlaces;
+use crate::state::gta6::textures::texture_index::DictionaryPlaces;
 use crate::state::jobs::lock;
 
 /// The most a dictionary body read for one of its textures inflates to.

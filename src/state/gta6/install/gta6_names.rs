@@ -17,7 +17,7 @@ use or_job::{Cancel, Progress};
 
 use super::InstallSession;
 use crate::state::gta6::session::Shared;
-use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::gta6::textures::texture_naming::{NamingEnded, TextureNaming};
 use crate::state::jobs::file_name;
 use crate::state::AppState;
 
@@ -319,7 +319,7 @@ impl AppState {
         if install.names.harvesting.swap(true, Ordering::Relaxed) {
             return;
         }
-        let packs = crate::state::gta6::textures::gta6_texture_index::pack_keys(root);
+        let packs = crate::state::gta6::textures::texture_index::pack_keys(root);
         let doing = tr!(
             "Harvesting the names the GTA VI archives under {folder} spell",
             folder = root.display()

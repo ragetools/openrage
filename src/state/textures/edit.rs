@@ -343,7 +343,7 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            crate::state::gta6::textures::gta6_dictionary_write::reencode(
+            crate::state::gta6::textures::dictionary_write::reencode(
                 &ttpf, d, name, format, options,
             )
         });
@@ -394,7 +394,7 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            crate::state::gta6::textures::gta6_dictionary_write::import(
+            crate::state::gta6::textures::dictionary_write::import(
                 &ttpf, d, name, image, format, options,
             )
         });
@@ -462,7 +462,7 @@ impl AppState {
             .set_pixels(format, image, options)
             .map_err(|e| e.to_string())?;
         if scanned {
-            crate::state::gta6::textures::gta6_dictionary_write::can_add(&texture)?;
+            crate::state::gta6::textures::dictionary_write::can_add(&texture)?;
         }
         let mips = u32::from(texture.mip_count);
         dictionary.insert(texture);

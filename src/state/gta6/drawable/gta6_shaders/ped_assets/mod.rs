@@ -212,7 +212,7 @@ fn build(root: &Path) -> Index {
     let (mut index, mut keep) = (Index::default(), BTreeMap::new());
     let (mut read, mut reused) = (0, 0);
     for path in archives {
-        let stat = crate::state::gta6::textures::gta6_texture_index::stat(&path);
+        let stat = crate::state::gta6::textures::texture_index::stat(&path);
         if stat.is_none_or(|s| s.0 > MOST_ARCHIVE) {
             continue;
         }
@@ -337,7 +337,7 @@ pub(crate) fn worn(state: &crate::state::AppState, name: &str) -> Option<Worn> {
         return Some(Worn::Joined(Some(worn)));
     }
     let doc = state.active_document()?;
-    let root = crate::state::gta6::textures::gta6_texture_index::root_of(state, doc)?;
+    let root = crate::state::gta6::textures::texture_index::root_of(state, doc)?;
     Some(match under(&state.gta6.drawable, &root) {
         Some(index) => Worn::Joined(joined(&index, name)),
         None => Worn::Reading,

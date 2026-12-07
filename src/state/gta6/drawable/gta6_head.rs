@@ -117,9 +117,9 @@ pub(in crate::state) fn texture_named<'p>(
         .filter_map(|k| Some((&k.path, (*k.head).as_ref().ok()?)))
         .find(|(_, head)| head.name == drawable.name)?;
     // What the document holds, a texture in any shape or none, is drawn in place of the body's.
-    use crate::state::gta6::textures::gta6_embedded_edit::Held;
+    use crate::state::gta6::textures::embedded_edit::Held;
     let pixels =
-        match crate::state::gta6::textures::gta6_embedded_edit::edited(&gta6.textures, path, key) {
+        match crate::state::gta6::textures::embedded_edit::edited(&gta6.textures, path, key) {
             Some(Held::Texture(texture)) => texture,
             Some(Held::Removed) => return None,
             None => {

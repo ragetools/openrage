@@ -76,7 +76,7 @@ pub(crate) fn worn(state: &crate::state::AppState, name: u32) -> Decoded<Slices>
     let Some(doc) = state.active_document() else {
         return Decoded::Absent;
     };
-    match crate::state::gta6::textures::gta6_texture_index::root_of(state, doc) {
+    match crate::state::gta6::textures::texture_index::root_of(state, doc) {
         Some(root) => under(&state.gta6.drawable, &root, name),
         None => Decoded::Absent,
     }

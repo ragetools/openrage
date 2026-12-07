@@ -663,7 +663,7 @@ impl AppState {
             ttpf_document::texture_naming_work(&self.documents, &doc.payload)
         {
             (self.gta6_finders.texture_naming).push(
-                gta6::textures::gta6_texture_naming::TextureNaming::start(
+                gta6::textures::texture_naming::TextureNaming::start(
                     self.gta6.ttpf.clone(),
                     names,
                     keys,

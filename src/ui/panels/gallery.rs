@@ -1,7 +1,7 @@
 use or_io::codec::texture::ChannelView;
 
 use crate::render::RenderBridge;
-use crate::state::gta6::textures::gta6_textures;
+use crate::state::gta6::textures::bindings;
 use crate::state::{
     models, textures, AppState, ClothingVariant, DocPayload, DocumentId, DocumentModel,
     DocumentTexture, ModelListing, RpfNodeId, TextureListing, TextureSource, Tile,
@@ -105,8 +105,8 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderB
         return;
     };
     let selection = state.selection.selected(doc_id);
-    let textures = gta6_textures::textures_in_with(&state.gta6, &doc.payload, selection);
-    let textures = gta6_textures::sized_for_gta6(state, doc_id, textures);
+    let textures = bindings::textures_in_with(&state.gta6, &doc.payload, selection);
+    let textures = bindings::sized_for_gta6(state, doc_id, textures);
     let models = models::models_in(&doc.payload);
     // A GTA VI drawable's textures lie in other documents, where a tile's menu acts.
     let bound = matches!(doc.payload, DocPayload::Gta6Drawable(_));
@@ -876,7 +876,7 @@ fn tile_picture(
             Some(texture)
         }
         // A GTA VI drawable's listing knows no format: its texture lies in another document.
-        None => gta6_textures::resolved_for_gta6(state, doc_id, None, &tex.name),
+        None => bindings::resolved_for_gta6(state, doc_id, None, &tex.name),
     };
     (state.textures.cache).ask_tile(ctx, key, TILE_PICTURE_SIDE, texture)
 }

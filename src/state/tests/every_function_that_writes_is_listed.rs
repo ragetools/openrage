@@ -52,7 +52,7 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "the preferences file, through a temporary beside it",
     ),
     (
-        "gta6/textures/gta6_texture_index.rs",
+        "gta6/textures/texture_index.rs",
         "keep",
         "a cache in the configuration folder",
     ),

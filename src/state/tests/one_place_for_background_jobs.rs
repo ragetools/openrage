@@ -178,11 +178,11 @@ fn every_kind_running(scratch: &Path) -> AppState {
             crate::state::compare::Ended::Failed("stopped".into())
         });
     (state.gta6_finders.texture_naming).push(
-        crate::state::gta6::textures::gta6_texture_naming::TextureNaming::run(
+        crate::state::gta6::textures::texture_naming::TextureNaming::run(
             "Naming".into(),
             |cancel, _| {
                 until_stopped(cancel);
-                crate::state::gta6::textures::gta6_texture_naming::NamingEnded::Stopped
+                crate::state::gta6::textures::texture_naming::NamingEnded::Stopped
             },
         ),
     );

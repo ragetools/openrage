@@ -191,12 +191,12 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "writing search results TSV to a path a picker chose",
     ),
     (
-        "gta6/textures/gta6_textures.rs",
+        "gta6/textures/bindings.rs",
         "export_texture_to",
         "writing a texture as PNG or DDS to a path a picker chose",
     ),
     (
-        "gta6/textures/gta6_textures.rs",
+        "gta6/textures/bindings.rs",
         "export_bound_texture",
         "writing a bound GTA VI texture to a path a picker chose",
     ),

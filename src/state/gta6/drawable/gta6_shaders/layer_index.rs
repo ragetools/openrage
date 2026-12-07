@@ -17,7 +17,7 @@ use or_io::gta6::hash::name_hash64;
 use or_io::meta::{MetaInstance, Value};
 
 use crate::state::gta6::session::Shared;
-use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
+use crate::state::gta6::textures::texture_index::{put, stat, stated};
 use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_kept::word;
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
@@ -365,7 +365,7 @@ pub(crate) fn worn_as(
     start: bool,
 ) -> Option<(Arc<Index>, Material)> {
     let doc = state.active_document()?;
-    let root = crate::state::gta6::textures::gta6_texture_index::root_of(state, doc)?;
+    let root = crate::state::gta6::textures::texture_index::root_of(state, doc)?;
     let index = match start {
         true => under(&state.gta6.drawable, &root)?,
         false => held(&state.gta6.drawable, &root)?,

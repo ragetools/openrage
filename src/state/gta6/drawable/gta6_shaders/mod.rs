@@ -316,7 +316,7 @@ fn kept_folder() -> Option<PathBuf> {
 /// archive's path, its size and when it was last written.
 fn kept_effect(archive: &Path, hash: u32) -> Option<PathBuf> {
     use std::hash::{Hash, Hasher};
-    let stat = crate::state::gta6::textures::gta6_texture_index::stat(archive)?;
+    let stat = crate::state::gta6::textures::texture_index::stat(archive)?;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     (archive, stat).hash(&mut hasher);
     let folder = format!("{:016x}", hasher.finish());

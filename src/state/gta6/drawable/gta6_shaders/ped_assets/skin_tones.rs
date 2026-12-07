@@ -16,7 +16,7 @@ use or_io::gta6::skin_tones::{self, SkinTones};
 use or_renderer::gta6::maps::Decoded;
 
 use crate::state::gta6::session::Shared;
-use crate::state::gta6::textures::gta6_texture_index::{put, stat, stated};
+use crate::state::gta6::textures::texture_index::{put, stat, stated};
 use crate::state::jobs::lock;
 use crate::state::rpf::rpf9_scan::{Ended, Row as ScanRow, Rpf9ScanDocument};
 
@@ -213,7 +213,7 @@ pub(crate) fn worn(state: &crate::state::AppState) -> Decoded<Arc<SkinTones>> {
     let Some(doc) = state.active_document() else {
         return Decoded::Absent;
     };
-    match crate::state::gta6::textures::gta6_texture_index::root_of(state, doc) {
+    match crate::state::gta6::textures::texture_index::root_of(state, doc) {
         Some(root) => under(&state.gta6.drawable, &root),
         None => Decoded::Absent,
     }

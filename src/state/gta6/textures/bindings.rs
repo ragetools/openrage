@@ -252,7 +252,7 @@ impl crate::state::AppState {
         name: &str,
     ) -> Result<crate::state::DocumentId, &'static str> {
         // A texture the drawable's own shader group embeds is replaced in the drawable.
-        if crate::state::gta6::textures::gta6_embedded_edit::embeds(self, doc, name) {
+        if crate::state::gta6::textures::embedded_edit::embeds(self, doc, name) {
             return Ok(doc);
         }
         let holder = self.bound_texture_holder(doc, name)?;

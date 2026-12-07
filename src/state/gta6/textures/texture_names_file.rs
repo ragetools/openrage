@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
 
-use crate::state::gta6::textures::gta6_texture_naming::{NamingEnded, TextureNaming};
+use crate::state::gta6::textures::texture_naming::{NamingEnded, TextureNaming};
 use crate::state::{AppState, DocPayload};
 
 /// The most bytes of a names file read.
