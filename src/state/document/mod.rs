@@ -75,6 +75,10 @@ pub enum LoadingState {
     Error(String),
 }
 
+mod declared;
+
+pub(crate) use declared::{declared_for, summary_in, Declared};
+
 #[allow(clippy::large_enum_variant)]
 mod meta;
 
