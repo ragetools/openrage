@@ -6,6 +6,7 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
 mod addonped;
 mod analyse;
+mod args;
 mod awc;
 mod bulk;
 mod census;

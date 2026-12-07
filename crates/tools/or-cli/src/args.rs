@@ -1,0 +1,105 @@
+//! The flag reading the commands share: `--flag value` or `--flag=value`, switches, and flags given more than once.
+
+/// A command line read against the flags a command takes.
+#[derive(Debug, Default)]
+pub(crate) struct Parsed {
+    /// Every word that is not a flag or a flag's value, in order.
+    pub(crate) positional: Vec<String>,
+    /// Every flag that took a value, under its first spelling, with its value, in the order given.
+    pub(crate) values: Vec<(String, String)>,
+    switches: Vec<String>,
+}
+
+impl Parsed {
+    /// The value `flag` was last given.
+    pub(crate) fn value(&self, flag: &str) -> Option<&str> {
+        (self.values.iter().rev())
+            .find(|(name, _)| name == flag)
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// Every value `flag` was given, in order.
+    pub(crate) fn values<'a>(&'a self, flag: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+        (self.values.iter())
+            .filter(move |(name, _)| name == flag)
+            .map(|(_, value)| value.as_str())
+    }
+
+    /// Whether the switch `name` was given, by its first spelling.
+    pub(crate) fn has(&self, name: &str) -> bool {
+        self.switches.iter().any(|s| s == name)
+    }
+}
+
+/// The first spelling of the entry of `specs` that `word` spells; an entry lists its spellings split by `|`, as `--format|-f`.
+fn spelled<'a>(specs: &[&'a str], word: &str) -> Option<&'a str> {
+    (specs.iter())
+        .find(|spec| spec.split('|').any(|spelling| spelling == word))
+        .and_then(|spec| spec.split('|').next())
+}
+
+/// Read `args`: a flag in `takes` takes the next word or what follows its `=`, one in `switches` takes nothing, and any other word that starts with `--` is refused.
+pub(crate) fn parse(args: &[String], takes: &[&str], switches: &[&str]) -> Result<Parsed, String> {
+    let mut parsed = Parsed::default();
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        if let Some(switch) = spelled(switches, arg) {
+            parsed.switches.push(switch.to_string());
+            continue;
+        }
+        let (word, inline) = match arg.split_once('=') {
+            Some((word, value)) => (word, Some(value)),
+            None => (arg.as_str(), None),
+        };
+        if let Some(flag) = spelled(takes, word) {
+            let value = match inline {
+                Some(value) => value.to_string(),
+                None => (args.next().cloned()).ok_or_else(|| format!("{word} needs a value"))?,
+            };
+            parsed.values.push((flag.to_string(), value));
+        } else if arg.starts_with("--") {
+            return Err(format!("unknown option {arg}"));
+        } else {
+            parsed.positional.push(arg.clone());
+        }
+    }
+    Ok(parsed)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse;
+
+    fn words(line: &str) -> Vec<String> {
+        line.split_whitespace().map(String::from).collect()
+    }
+
+    const TAKES: &[&str] = &["--game", "--tag|-t"];
+    const SWITCHES: &[&str] = &["--json|-j"];
+
+    #[test]
+    fn a_flag_reads_alike_with_a_space_or_an_equals_sign() {
+        let spaced =
+            parse(&words("a --game x -t 1 b --tag 2 -j"), TAKES, SWITCHES).expect("it parses");
+        let joined =
+            parse(&words("a --game=x -t=1 b --tag=2 --json"), TAKES, SWITCHES).expect("it parses");
+        for parsed in [&spaced, &joined] {
+            assert_eq!(parsed.positional, ["a", "b"]);
+            assert_eq!(parsed.value("--game"), Some("x"));
+            assert_eq!(parsed.values("--tag").collect::<Vec<_>>(), ["1", "2"]);
+            assert_eq!(parsed.value("--tag"), Some("2"));
+            assert!(parsed.has("--json"));
+        }
+        assert_eq!(spaced.values, joined.values);
+    }
+
+    #[test]
+    fn an_unknown_flag_and_a_missing_value_are_refused() {
+        let refused = |line: &str| parse(&words(line), TAKES, SWITCHES).unwrap_err();
+        assert_eq!(refused("--game x --bogus"), "unknown option --bogus");
+        assert_eq!(refused("--bogus=1"), "unknown option --bogus=1");
+        assert_eq!(refused("--json=1"), "unknown option --json=1");
+        assert_eq!(refused("a --game"), "--game needs a value");
+        assert_eq!(refused("-t"), "-t needs a value");
+    }
+}
