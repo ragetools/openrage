@@ -15,7 +15,7 @@ use crate::render::bound_meshes::{
 };
 use crate::render::meshes::{on_model, Model};
 use crate::state::capabilities::{self, GeometryRequest};
-use crate::state::selection_lookup::{
+use crate::state::selection::lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
 use crate::state::{AppState, DocPayload, SelectionKey};

@@ -4,8 +4,8 @@ use glam::{EulerRot, Quat};
 use or_io::gta5::{CrSkeletonData, DrawableTarget, FragType, PtxFxList, RmcDrawable, Vec4V};
 use or_io::Asset;
 
+use super::selection::lookup::ydd_selected_entry_index;
 use super::selection::{DictPart, SelectionKey};
-use super::selection_lookup::ydd_selected_entry_index;
 use super::textures::FRAGMENT_ENTRY_HASH;
 use super::{AppState, Change, DocPayload, DocumentId};
 

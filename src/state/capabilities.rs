@@ -673,7 +673,7 @@ fn ydr_summary(payload: &DocPayload, _sel: SelectionKey) -> String {
 }
 
 fn ydd_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use super::selection_lookup::ydd_selected_entry_index;
+    use super::selection::lookup::ydd_selected_entry_index;
 
     fn entry_or_count<T: or_io::gta5::DrawableTarget>(
         dict: &or_io::gta5::PgDictionary<or_io::gta5::GtaDrawable<T>>,
@@ -742,7 +742,7 @@ fn ybn_summary(payload: &DocPayload, _sel: SelectionKey) -> String {
 }
 
 fn yld_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use super::selection_lookup::yld_selected_entry_index;
+    use super::selection::lookup::yld_selected_entry_index;
 
     let DocPayload::Resource(or_io::Asset::ClothDict(dict)) = payload else {
         return String::new();
@@ -856,7 +856,7 @@ fn fxc_summary(payload: &DocPayload, _sel: SelectionKey) -> String {
 }
 
 fn ycd_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use super::selection_lookup::ycd_selected_clip_key;
+    use super::selection::lookup::ycd_selected_clip_key;
 
     let DocPayload::Resource(or_io::Asset::Clips(dict)) = payload else {
         return String::new();
@@ -1412,7 +1412,7 @@ mod tests {
 
     #[test]
     fn a_model_tile_resolves_back_to_its_own_entry() {
-        use crate::state::selection_lookup::ydd_selected_entry_index;
+        use crate::state::selection::lookup::ydd_selected_entry_index;
 
         let mut first = or_io::gta5::GtaDrawable::default();
         first.base.name = "first".to_string();

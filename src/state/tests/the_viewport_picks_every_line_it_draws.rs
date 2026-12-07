@@ -12,7 +12,7 @@ use or_renderer::ShadingMode;
 use crate::render::bound_meshes::shapes::{box_bound, composite, sphere};
 use crate::render::viewport::pick::Ray;
 use crate::state::prefs::Prefs;
-use crate::state::selection_lookup::physics_bound_hash;
+use crate::state::selection::lookup::physics_bound_hash;
 use crate::state::tests::support::animation::CLIP;
 use crate::state::tests::support::picking::select_under;
 use crate::state::tests::support::picking::{

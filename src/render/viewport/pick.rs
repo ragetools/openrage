@@ -10,7 +10,7 @@ use or_renderer::{LineVertex, OrbitCamera};
 use super::pick_lines::{bone_under, bound_mesh_under, bound_under, navmesh_under};
 use crate::render::meshes::{drawable_parts, level_drawn, MeshUpload};
 use crate::state::preview_scene::{Landed, Picked};
-use crate::state::selection_lookup::{
+use crate::state::selection::lookup::{
     ydd_selected_entry_hash, ydd_selected_entry_index, ypt_drawable_for_selection,
 };
 use crate::state::{AppState, DictPart, DocPayload, DocumentId, SelectionKey, Workspace};

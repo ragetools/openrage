@@ -40,7 +40,7 @@ pub(super) fn entry<T: or_io::gta5::DrawableTarget>(
 pub(crate) mod list {
     use super::*;
     use crate::state::particle_target::on_particle_target;
-    use crate::state::selection_lookup::texture_selection_key;
+    use crate::state::selection::lookup::texture_selection_key;
     use crate::state::textures::particle;
 
     pub(crate) fn ytd(payload: &DocPayload, _selection: Option<SelectionKey>) -> TextureListing {
@@ -208,7 +208,7 @@ pub(crate) mod list {
 
 pub(crate) mod selected {
     use super::*;
-    use crate::state::selection_lookup::{
+    use crate::state::selection::lookup::{
         texture_name_for_selection, texture_selection_key, ydr_drawable_texture_name_for_selection,
         ypt_model_texture_name_for_selection, ypt_texture_name_for_selection,
     };
@@ -475,7 +475,7 @@ pub(crate) mod at {
 
 pub(crate) mod named {
     use super::*;
-    use crate::state::selection_lookup::ydd_selected_entry_hash;
+    use crate::state::selection::lookup::ydd_selected_entry_hash;
 
     fn embedded<'p, T: Lookup>(drawable: &'p RmcDrawable<T>, name: &str) -> Option<Texture<'p>> {
         T::named(drawable_textures(drawable)?, name)

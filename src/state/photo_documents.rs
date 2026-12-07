@@ -241,7 +241,7 @@ impl AppState {
             return Err("holds no model".into());
         }
         // A ped's part is a dictionary of one drawable, drawn only while it is selected.
-        let entry = super::selection_lookup::ydd_first_entry_hash(&payload);
+        let entry = super::selection::lookup::ydd_first_entry_hash(&payload);
         let id = self.alloc_doc_id();
         self.documents.push(Document::new(id, Some(path), payload));
         if let Some(hash) = entry {

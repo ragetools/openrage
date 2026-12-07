@@ -2883,7 +2883,7 @@ harder in an immediate-mode UI (`the_shell_is_flat_rather_than_deep`).
 | `capabilities.rs` | what the editor can do with a kind (below) |
 | `pack_edit.rs` | editing a described scalar in a document's bytes |
 | `plugins.rs` | the embedded plugin host: the plugins directory, consent kept in the preferences, the edit mode as the write gate, and every refusal kept to show; its child `surface` holds the plugins that stay loaded: what each registered, the frames it describes, the settings kept in the preferences, the overlay it draws over the open document and the clicks it takes |
-| `selection.rs` | the focused row every single-row reader sees, and the rows a multi-select adds |
+| `selection/mod.rs` | the focused row every single-row reader sees, and the rows a multi-select adds |
 | `edit_history.rs`, `undo.rs`, `meta_edit.rs`, `rpf_undo.rs` | each document's own history of edits and where its file stands in it, undo and redo through it, and a metadata edit and an archive session's edit as a step holds them. An edit records its step through `AppState::record`; `Document::mark_edited` stands for an edit no step holds, and empties the history |
 | `bone_numbers.rs` | a bone's name, position, rotation and scale as one edit of its skeleton: the bone a selection names, the rotation's Euler order, and the step it records, which swaps the whole skeleton, and each skeleton of a fragment equal to it, in one step |
 | `animation_session.rs`, `preview_scene.rs`, `viewport_camera.rs` | clip preview, what the viewport shows, one camera per open document |
@@ -3554,7 +3554,7 @@ A kind of content is a typed family or a source form under it, a crate, one line
 
 ### Two address spaces for a selection
 
-`src/state/selection.rs` (`SelectionKey`) names a place in the parsed model and survives
+`src/state/selection/mod.rs` (`SelectionKey`) names a place in the parsed model and survives
 an edit; `or_editor::PackPath` names a place in the file's bytes and survives
 the description changing. Neither replaces the other. `Document::mark_edited` drops a
 document's bytes at the first structural edit, deliberately, since drawing from

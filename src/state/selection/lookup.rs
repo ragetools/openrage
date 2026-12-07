@@ -3,10 +3,10 @@
 use or_io::gta5::drawable::DrawableTarget;
 use or_io::gta5::PtxFxList;
 
-use super::particle_target::{on_particle_target, ParticleTarget};
-use super::selection::{DictPart, SelectionKey};
-use super::textures::Lookup;
-use super::DocPayload;
+use super::{DictPart, SelectionKey};
+use crate::state::particle_target::{on_particle_target, ParticleTarget};
+use crate::state::textures::Lookup;
+use crate::state::DocPayload;
 
 /// The hash a fragment's physics level `level`, 0 the highest, holds its bound's Outline row under.
 pub fn physics_bound_hash(level: usize) -> u32 {

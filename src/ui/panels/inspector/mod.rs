@@ -1,7 +1,7 @@
 use egui_phosphor::regular as ph;
 
 use crate::state::particle_target::{on_particle_target, ParticleTarget};
-use crate::state::selection_lookup::{
+use crate::state::selection::lookup::{
     texture_name_for_selection, texture_selection_key, ydd_selected_entry_index,
     yld_selected_entry_index, ypt_model_texture_lookup, ypt_model_texture_name_for_selection,
     ypt_texture_name_for_selection,

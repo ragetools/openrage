@@ -8,7 +8,7 @@ use or_renderer::game_shaders::mesh::{Image, Material, Surface};
 
 use std::collections::HashMap;
 
-use crate::state::selection_lookup::ydd_selected_entry_index;
+use crate::state::selection::lookup::ydd_selected_entry_index;
 use crate::state::textures::resolution;
 use crate::state::{AppState, DocPayload, DocumentId, MeshSource, SelectionKey, Workspace};
 

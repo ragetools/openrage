@@ -1,3 +1,5 @@
+pub mod lookup;
+
 use std::collections::BTreeSet;
 
 use super::document::{DocumentId, RpfNodeId};

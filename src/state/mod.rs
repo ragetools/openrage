@@ -73,8 +73,7 @@ pub mod rpf;
 pub mod save_destination;
 mod scaleform;
 pub mod search;
-mod selection;
-pub mod selection_lookup;
+pub mod selection;
 mod shader_defs;
 pub mod sim;
 pub mod sinks;
@@ -675,7 +674,7 @@ impl AppState {
             self.io_queue.file_watcher.watch(path.clone());
         }
         // A dictionary opens on its first entry: the viewport draws an entry only while it is selected.
-        let first_entry = selection_lookup::ydd_first_entry_hash(&doc.payload);
+        let first_entry = selection::lookup::ydd_first_entry_hash(&doc.payload);
         self.documents.push(doc);
         gta6::drawable::gta6_head::trim(&self.gta6.drawable, &self.documents);
         self.remember_where_the_front_document_is_seen(id);

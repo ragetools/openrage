@@ -3,11 +3,11 @@
 use or_io::codec::texture::GrcTextureFormat;
 
 use crate::state::particle_target::ParticleTarget;
-use crate::state::selection::{DictPart, SelectionKey};
-use crate::state::selection_lookup::{
+use crate::state::selection::lookup::{
     texture_selection_key, ypt_active_model_for_textures, ypt_model_texture_lookup,
     ypt_model_texture_names,
 };
+use crate::state::selection::{DictPart, SelectionKey};
 use crate::state::textures::rows::row;
 use crate::state::textures::{
     DocumentTexture, Texture, TextureListing, TextureSource, NO_DICTIONARY,

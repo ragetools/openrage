@@ -2,7 +2,7 @@ use glam::Vec3;
 use or_io::gta5::{DrawableTarget, FragType, GtaDrawable, PgDictionary, PhBound, RmcDrawable};
 
 use crate::render::meshes::{on_model, Model};
-use crate::state::selection_lookup::{
+use crate::state::selection::lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
 use crate::state::{AppState, DictPart, DocPayload, Framing, SelectionKey};
