@@ -5,7 +5,7 @@ use super::Refused;
 use crate::awc::{gaps_between, AwcFile};
 
 /// Why an edit is not laid in the source's extents, so its caller rebuilds the container.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[derive(Debug, thiserror::Error)]
 pub enum NotInExtent {
     #[error(transparent)]
     Refused(#[from] Refused),

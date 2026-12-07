@@ -524,6 +524,9 @@ pub enum EditError {
     NoSuchAddress(Address),
     #[error("{0}")]
     Refused(String),
+    /// What the title's own code refused, as the error it gave.
+    #[error(transparent)]
+    Title(Box<dyn std::error::Error + Send + Sync>),
     #[error("{what} could not be written: {source}")]
     Io {
         what: String,

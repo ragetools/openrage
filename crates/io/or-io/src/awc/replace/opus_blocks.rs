@@ -118,7 +118,7 @@ impl AwcFile {
         let mut set = |kind, payload| {
             edited
                 .set_chunk_payload(stream, kind, payload)
-                .map_err(|e| Refused(e.to_string()))
+                .map_err(Refused::from)
         };
         set(AwcChunkKind::StreamFormat, format)?;
         set(

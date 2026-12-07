@@ -135,8 +135,12 @@ pub struct Project {
     module: usize,
 }
 
-fn refused(why: impl std::fmt::Display) -> EditError {
-    EditError::Refused(why.to_string())
+fn refused(why: impl Into<String>) -> EditError {
+    EditError::Refused(why.into())
+}
+
+fn failed(error: impl std::error::Error + Send + Sync + 'static) -> EditError {
+    EditError::Title(Box::new(error))
 }
 
 impl Project {
@@ -196,7 +200,7 @@ impl Project {
     pub fn folder(&self) -> Result<PathBuf, EditError> {
         let place = self.place();
         crate::plan::module_folder_to_edit(place.project, place.container, place.module)
-            .map_err(refused)
+            .map_err(failed)
     }
 }
 
@@ -372,7 +376,7 @@ pub struct Stepped {
 
 /// The source of the content in `folder` that holds the map file at the logical path `file`, where one does.
 fn source_of(world: &World<'_>, folder: &Path, file: &str) -> Result<Option<String>, EditError> {
-    let model = Maps::read(folder).map_err(refused)?;
+    let model = Maps::read(folder).map_err(failed)?;
     Ok(first_edit::held_as(folder, &model, world, file))
 }
 
@@ -417,10 +421,9 @@ fn held_body(
     session: &mut Session,
     source: &str,
 ) -> Result<(String, Shown), EditError> {
-    let said = |refused: operation::Error| self::refused(refused);
-    let map = session.map(source).map_err(said)?;
+    let map = session.map(source).map_err(failed)?;
     let name = map.name.hash;
-    let bytes = map.to_bytes().map_err(refused)?;
+    let bytes = map.to_bytes().map_err(failed)?;
     match world.named(name) {
         Some((row, file)) => {
             let body = world.install.body_from(world.index, row, &bytes)?;
@@ -490,7 +493,7 @@ fn of_operation(
         _ => None,
     };
     let Some(source) = stale else {
-        return self::refused(refused);
+        return failed(refused);
     };
     let file = held_body(world, kept, session, &source).map(|(file, _)| file);
     EditError::Stale(Address(file.unwrap_or(source)))
@@ -549,22 +552,22 @@ pub fn added_map(
         let empty = or_world_gta5::ArchetypeIndex::new();
         let format = or_io::meta::BinaryFormat::Pso;
         let bytes =
-            or_world_gta5::authoring::create::map_file(&map, &empty, format).map_err(refused)?;
+            or_world_gta5::authoring::create::map_file(&map, &empty, format).map_err(failed)?;
         let incoming = Incoming {
             name: &format!("{name}.{}", CMapData::EXTENSION),
             bytes: &bytes,
             from_game: false,
             virtual_path: None,
         };
-        let dir = import::add_one(&folder, &incoming).map_err(|e| refused(e.to_string()))?;
+        let dir = import::add_one(&folder, &incoming).map_err(failed)?;
         let told = import::learn(&folder, std::slice::from_ref(&dir), None)
-            .map_err(|e| e.to_string())
-            .and_then(|_| session.reread_model().map_err(|e| e.to_string()));
+            .map_err(failed)
+            .and_then(|_| session.reread_model().map_err(failed));
         if let Err(why) = told {
             if let Err(e) = std::fs::remove_dir_all(&dir) {
                 tracing::error!(folder = %dir.display(), error = %e, "a map made for added objects could not be removed");
             }
-            return Err(refused(why));
+            return Err(why);
         }
         if !session.sources().contains(&source) {
             return Err(refused(format!(
@@ -608,9 +611,9 @@ fn settle_extents(
     source: &str,
 ) -> Result<(Option<operation::Done>, bool), EditError> {
     let folder = session.folder().to_path_buf();
-    let (pack, _) = operation::boxes_of(&folder, source).map_err(refused)?;
+    let (pack, _) = operation::boxes_of(&folder, source).map_err(failed)?;
     let game = &linked(world.index)?.world;
-    let mut map = session.map(source).map_err(refused)?.clone();
+    let mut map = session.map(source).map_err(failed)?.clone();
     let was = Extents::of(&map);
     let without = crate::edit::grow_extents(&mut map, |hash| {
         let declared = || game.archetype(hash);
@@ -636,7 +639,7 @@ fn settle_extents(
         expects: None,
         extents,
     };
-    let done = session.apply(&set).map_err(refused)?;
+    let done = session.apply(&set).map_err(failed)?;
     Ok((Some(done), without.is_empty()))
 }
 
@@ -682,14 +685,14 @@ pub fn apply_in(
             let source = source_of(world, &folder, &asked.file)?;
             let map = match &source {
                 Some(source) => {
-                    same_entity(session.map(source).map_err(refused)?, &asked)?;
+                    same_entity(session.map(source).map_err(failed)?, &asked)?;
                     source.clone()
                 }
                 None => {
                     use first_edit::Game;
                     let no_such = || EditError::NoSuchAddress(Address(asked.file.clone()));
                     let bytes = world.read(&asked.file).ok_or_else(no_such)?;
-                    same_entity(&CMapData::from_bytes(&bytes).map_err(refused)?, &asked)?;
+                    same_entity(&CMapData::from_bytes(&bytes).map_err(failed)?, &asked)?;
                     asked.file.clone()
                 }
             };
@@ -699,7 +702,7 @@ pub fn apply_in(
                 change: asked.change,
             };
             let (record, _) =
-                first_edit::apply_in(&project.place(), world, &edit, session).map_err(refused)?;
+                first_edit::apply_in(&project.place(), world, &edit, session).map_err(failed)?;
             for made in &record.imported {
                 // ⚠ Before the edit: the state the import left is the digest of the XML it wrote, which the disk still holds.
                 let xml = folder
@@ -772,7 +775,7 @@ pub fn apply_in(
                         operations.push(Operation::SetExtents {
                             source: source.clone(),
                             expects: None,
-                            extents: Extents::of(session.map(source).map_err(refused)?),
+                            extents: Extents::of(session.map(source).map_err(failed)?),
                         });
                         undo.insert(0, done.inverse);
                     }
@@ -894,7 +897,7 @@ impl EditTitle for Gta5Edits {
             refused("GTA V's edit store is a project: it is opened over the folder of one")
         })?;
         let project = Project::in_folder(folder)?;
-        let mut session = Session::open(&project.folder()?).map_err(refused)?;
+        let mut session = Session::open(&project.folder()?).map_err(failed)?;
         let mut kept = Kept::default();
         // The maps of the project's own stand in the world from the start: no reader holds them.
         let own: Vec<Shown> = (held_bodies(&world, &mut kept, &mut session).into_iter())
@@ -947,7 +950,7 @@ impl EditSession for Edits<'_> {
     fn flush(&mut self) -> Result<Vec<Written>, EditError> {
         let world = World::of(&*self.install, &self.index)?;
         let session = self.session.get_mut().as_mut().ok_or_else(let_go)?;
-        let flushed = session.flush().map_err(refused)?;
+        let flushed = session.flush().map_err(failed)?;
         let mut written = Vec::with_capacity(flushed.len());
         for wrote in flushed {
             let (file, _) = held_body(&world, &mut self.kept, session, &wrote.source)?;

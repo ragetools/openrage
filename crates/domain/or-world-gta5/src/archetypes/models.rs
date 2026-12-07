@@ -61,7 +61,8 @@ fn seen(mask: u8) -> bool {
 }
 
 /// Why an archetype's model does not read.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+// ⚠ One read error answers every ask of its file, so it is shared, and two are equal where they say the same.
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum NoModel {
     #[error("the ask names no archetype of GTA V")]
     NotAnArchetype,
@@ -76,7 +77,7 @@ pub enum NoModel {
     #[error("the file's RSC7 version names a model of neither target: {0}")]
     Version(String),
     #[error("the file does not read: {0}")]
-    Refused(String),
+    Read(#[source] Arc<or_io::Error>),
     #[error("the dictionary holds no drawable under the asset's name")]
     NotInDictionary,
     #[error("the fragment holds no drawable")]
@@ -93,6 +94,18 @@ pub enum NoModel {
     NotTriangles,
 }
 
+impl PartialEq for NoModel {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Version(a), Self::Version(b)) => a == b,
+            (Self::Read(a), Self::Read(b)) => a.to_string() == b.to_string(),
+            _ => std::mem::discriminant(self) == std::mem::discriminant(other),
+        }
+    }
+}
+
+impl Eq for NoModel {}
+
 impl NoModel {
     /// The reason as a sentence the catalogs hold, without what a file said of itself.
     pub fn said(&self) -> Sentence {
@@ -103,7 +116,7 @@ impl NoModel {
             Self::NoFile => sentence!("No file of the install holds the asset"),
             Self::Absent => sentence!("The archive that lists the file gave none"),
             Self::Version(_) => sentence!("The file's version names a model of neither target"),
-            Self::Refused(_) => sentence!("The file does not read"),
+            Self::Read(_) => sentence!("The file does not read"),
             Self::NotInDictionary => sentence!("The dictionary holds no drawable of that name"),
             Self::NoDrawable => sentence!("The fragment holds no drawable"),
             Self::NoLevel => sentence!("The drawable holds no level of detail"),
@@ -697,7 +710,7 @@ pub(crate) fn held_at(linked: &Linked, ask: AssetKey) -> Result<HeldAt<'_>, NoMo
 }
 
 fn refused(error: or_io::Error) -> NoModel {
-    NoModel::Refused(error.to_string())
+    NoModel::Read(Arc::new(error))
 }
 
 /// The drawable of each of `wanted` in the file `bytes`, which holds models as `holding` and is laid out for `T`, handed to `each`.

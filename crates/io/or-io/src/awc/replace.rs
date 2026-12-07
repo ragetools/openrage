@@ -26,12 +26,18 @@ const NO_FIRST_PACKET: u32 = u32::MAX;
 const MP3_KBPS: f32 = 96.0;
 
 /// Why a stream was not replaced, in words a modder reads.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("{0}")]
-pub struct Refused(String);
+#[derive(Debug, thiserror::Error)]
+pub enum Refused {
+    /// What the stream or its samples are that no writer here takes.
+    #[error("{0}")]
+    Said(String),
+    /// What the container or a codec refused.
+    #[error(transparent)]
+    Read(#[from] crate::Error),
+}
 
 fn refuse<T>(why: String) -> Result<T, Refused> {
-    Err(Refused(why))
+    Err(Refused::Said(why))
 }
 
 impl AwcFile {
@@ -119,11 +125,10 @@ impl AwcFile {
                     // streams state a rate the game plays at and frames at 32,000 Hz.
                     let frames_at = codec::mpeg_frame_rate(&old)
                         .unwrap_or(if stream_rate > 40_000 { 48_000 } else { 32_000 });
-                    let mp3 = codec::encode_mp3(pcm, frames_at, MP3_KBPS)
-                        .map_err(|e| Refused(e.to_string()))?;
+                    let mp3 = codec::encode_mp3(pcm, frames_at, MP3_KBPS)?;
                     samples = mp3.samples;
                     let heard = codec::decode(&mp3.data, samples, Codec::Mp3, Accumulator::Clamped)
-                        .ok_or_else(|| Refused("the new MP3 frames do not decode".to_string()))?;
+                        .ok_or_else(|| Refused::Said("the new MP3 frames do not decode".into()))?;
                     let sizes = mp3
                         .frame_sizes
                         .iter()
@@ -162,7 +167,7 @@ impl AwcFile {
         let mut set = |kind, payload| {
             edited
                 .set_chunk_payload(stream, kind, payload)
-                .map_err(|e| Refused(e.to_string()))
+                .map_err(Refused::from)
         };
         set(AwcChunkKind::Format, header)?;
         if let Some(peaks) = peaks {
@@ -310,7 +315,7 @@ impl AwcFile {
         let mut set = |kind, payload| {
             edited
                 .set_chunk_payload(stream, kind, payload)
-                .map_err(|e| Refused(e.to_string()))
+                .map_err(Refused::from)
         };
         set(AwcChunkKind::StreamFormat, header)?;
         if s.chunk(AwcChunkKind::SeekTable).is_some() {
@@ -460,7 +465,7 @@ impl AwcFile {
         let mut set = |kind, payload| {
             edited
                 .set_chunk_payload(stream, kind, payload)
-                .map_err(|e| Refused(e.to_string()))
+                .map_err(Refused::from)
         };
         set(AwcChunkKind::OpusFormat, record)?;
         if s.chunk(AwcChunkKind::Peak).is_some() {
