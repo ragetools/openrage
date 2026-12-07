@@ -4,8 +4,9 @@
 use winit::keyboard::{Key as Typed, KeyCode, ModifiersState, PhysicalKey};
 
 use super::table::{Action, Place, Spec, BASE, COMMANDS};
+use crate::state::prefs::keys_seen::KeysSeen;
 use crate::state::Prefs;
-use crate::ui::shortcuts::{self, KeysSeen, ShortcutMods};
+use crate::ui::shortcuts::{self, ShortcutMods};
 
 const NONE: ShortcutMods = ShortcutMods::none();
 const SHIFT: ShortcutMods = ShortcutMods {

@@ -114,7 +114,7 @@ fn body(ui: &mut egui::Ui, shown: &ImportReport, show: &mut bool, undo: &mut boo
             egui::RichText::new(tr!(
                 "A folder is read up to {depth} levels down and {files} files at once.",
                 depth = bounds.depth,
-                files = super::log::grouped(bounds.files as u64)
+                files = crate::state::shown_text::grouped(bounds.files as u64)
             ))
             .small()
             .color(theme::TEXT_SECONDARY),

@@ -1,5 +1,6 @@
 use crate::diagnostics::log_buffer::LogBuffer;
 use crate::state::front_door::counted;
+use crate::state::shown_text::elide_middle;
 use crate::state::{capabilities, AppState, DocPayload, DocumentKind, Game, LoadingState};
 use crate::ui::commands::{self, Action};
 use crate::ui::panels::game_picker::found_install;
@@ -485,18 +486,6 @@ fn selection_summary(state: &AppState) -> String {
         .and_then(|row| row.selection_summary)
         .map(|summary| summary(&doc.payload, sel))
         .unwrap_or_default()
-}
-
-pub(crate) fn elide_middle(s: &str, max: usize) -> String {
-    let len = s.chars().count();
-    if len <= max {
-        return s.to_string();
-    }
-    let keep = max.saturating_sub(1) / 2;
-    let prefix: String = s.chars().take(keep).collect();
-    let suffix_skip = len.saturating_sub(keep);
-    let suffix: String = s.chars().skip(suffix_skip).collect();
-    format!("{prefix}…{suffix}")
 }
 
 #[cfg(test)]

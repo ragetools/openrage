@@ -84,7 +84,6 @@ use ytd::*;
 
 #[cfg(test)]
 pub(crate) use structure::summary_at;
-pub(crate) use structure::{declared_for, summary_in, Declared};
 pub(crate) use summary::plural;
 
 #[derive(Debug, Clone, Default)]

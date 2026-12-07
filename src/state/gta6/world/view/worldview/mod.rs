@@ -19,7 +19,7 @@ use crate::state::gta6::session::Shared;
 use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::prefs::Game;
-use crate::ui::panels::log::grouped;
+use crate::state::shown_text::grouped;
 
 #[cfg(test)]
 mod edit;

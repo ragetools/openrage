@@ -75,10 +75,14 @@ pub enum LoadingState {
     Error(String),
 }
 
+mod declared;
+
+pub(crate) use declared::{declared_for, summary_in, Declared};
+
 #[allow(clippy::large_enum_variant)]
 mod meta;
 
-pub use meta::{ensure_meta_host, meta_schema, MetaDocument};
+pub use meta::{ensure_meta_host, item_summary, meta_schema, MetaDocument};
 
 mod gta6_meta_names;
 

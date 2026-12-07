@@ -21,7 +21,6 @@ mod textures;
 
 use budget::Budgets;
 pub use budget::WorldCost;
-pub use textures::CpuTexture;
 
 /// What the world viewer drew last, for the screen to say.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

@@ -6,6 +6,7 @@ use or_io::meta::{
     StringKind, Value,
 };
 
+use crate::state::document::item_summary;
 use crate::state::name_index::NameIndexSnapshot;
 use crate::state::reference_names::Reference;
 use crate::state::MetaEdit;
@@ -873,42 +874,6 @@ fn element_of(array: &Field, elem: &FieldType) -> Field {
         description: None,
         hint: FieldHint::None,
     }
-}
-
-pub(crate) fn item_summary(value: &Value) -> String {
-    use or_io::meta::Value as V;
-    let inst = match value {
-        V::Struct(b) => Some(b.as_ref()),
-        V::Pointer(Some(b)) => Some(b.as_ref()),
-        _ => None,
-    };
-    let Some(inst) = inst else {
-        return String::new();
-    };
-    let mut prefix = String::new();
-    if !inst.type_name.is_empty() {
-        prefix.push_str(&inst.type_name);
-    }
-    for (n, v) in &inst.fields {
-        match v {
-            V::Hash(h) if !h.raw.is_empty() => {
-                return if prefix.is_empty() {
-                    format!("{}={}", n, h.raw)
-                } else {
-                    format!("{}  ({}={})", prefix, n, h.raw)
-                };
-            }
-            V::String(s) if !s.is_empty() => {
-                return if prefix.is_empty() {
-                    format!("{}={}", n, s)
-                } else {
-                    format!("{}  ({}={})", prefix, n, s)
-                };
-            }
-            _ => {}
-        }
-    }
-    prefix
 }
 
 fn field_label(field: &Field) -> egui::WidgetText {

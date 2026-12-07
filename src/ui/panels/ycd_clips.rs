@@ -154,7 +154,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                         ui.label(
                             egui::RichText::new(format!("0x{:08X}", row.key))
                                 .monospace()
-                                .color(theme::legible(theme::KIND_YCD, theme::AA)),
+                                .color(theme::legible(crate::state::kinds::KIND_YCD, theme::AA)),
                         );
                         let mut name = egui::RichText::new(&row.name).monospace();
                         if row.compact {

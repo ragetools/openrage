@@ -543,6 +543,8 @@ impl RecentFile {
     }
 }
 
+pub mod dock_layouts;
+pub mod keys_seen;
 mod prefs_ago;
 pub mod world_viewer;
 pub use prefs_ago::ago;
@@ -629,16 +631,16 @@ pub struct Prefs {
     pub shortcut_preset: String,
     /// ⚠ Not kept: what the keyboard in use types, learnt from the presses of this run.
     #[serde(skip)]
-    pub keys_seen: crate::ui::shortcuts::KeysSeen,
+    pub keys_seen: keys_seen::KeysSeen,
     /// The dock arrangement per workspace, as the user last left it.
     ///
     /// ⚠ **Versioned separately from `schema` above**, because this one is a
     /// third party's format: `egui_dock` decides what a `DockState` looks
     /// like and can change it on a minor bump, at which point every other
     /// preference in this file is still perfectly readable. See
-    /// `src/ui/dock_layout.rs`.
-    #[serde(default, deserialize_with = "crate::ui::dock_layout::readable")]
-    pub dock_layouts: crate::ui::dock_layout::SavedLayouts,
+    /// `src/state/prefs/dock_layouts.rs`.
+    #[serde(default, deserialize_with = "dock_layouts::readable")]
+    pub dock_layouts: dock_layouts::SavedLayouts,
     #[serde(default, deserialize_with = "readable_appearance")]
     pub appearance: AppearancePrefs,
     #[serde(default, deserialize_with = "crate::state::explorer::readable")]
@@ -768,7 +770,7 @@ impl Default for Prefs {
             shortcut_bindings: ShortcutBindings::default(),
             shortcut_preset: String::new(),
             keys_seen: Default::default(),
-            dock_layouts: crate::ui::dock_layout::SavedLayouts::default(),
+            dock_layouts: dock_layouts::SavedLayouts::default(),
             appearance: AppearancePrefs::default(),
             explorer: crate::state::explorer::ExplorerPrefs::default(),
             texture_cache_mib: default_texture_cache_mib(),

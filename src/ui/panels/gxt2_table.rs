@@ -204,7 +204,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                         ui.label(
                             egui::RichText::new(key)
                                 .monospace()
-                                .color(theme::legible(theme::KIND_GXT2, theme::AA)),
+                                .color(theme::legible(crate::state::kinds::KIND_GXT2, theme::AA)),
                         );
                         if spoken {
                             ui.label(egui::RichText::new(wave.unwrap_or_default()).monospace())

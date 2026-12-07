@@ -151,7 +151,7 @@ impl Default for WorkspaceDocks {
 impl WorkspaceDocks {
     /// The defaults, with every workspace a saved layout could supply
     /// replaced by what it says.
-    pub fn restored(saved: &crate::ui::dock_layout::SavedLayouts) -> Self {
+    pub fn restored(saved: &crate::state::prefs::dock_layouts::SavedLayouts) -> Self {
         let mut docks = Self::default();
         let restored = crate::ui::dock_layout::restore(saved);
         for (ws, dock) in restored.usable {

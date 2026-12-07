@@ -14,8 +14,8 @@ use super::align::align;
 use super::archive::weighed;
 use super::found::{Change, FieldChange};
 use super::DEPTH;
+use crate::state::document::{declared_for, summary_in, Declared};
 use crate::state::{document, DocumentKind, ResourceImage};
-use crate::ui::panels::inspector::{declared_for, summary_in, Declared};
 
 /// One side: a resource's image, how its type is declared, and the parts it holds.
 pub(super) struct Resource {

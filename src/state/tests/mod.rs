@@ -164,7 +164,7 @@ fn fresh_state() -> AppState {
 
 #[test]
 fn a_fresh_state_starts_in_browse() {
-    use crate::ui::dock_layout::restored_workspace;
+    use crate::state::prefs::dock_layouts::restored_workspace;
     let dir = tempfile::tempdir().expect("a temp dir");
     let first_run = load_prefs_from(&dir.path().join("prefs.json"));
     assert_eq!(

@@ -9,9 +9,9 @@
 use crate::platform::file_dialogs;
 use crate::state::front_door::new_project::{Field, Refusal};
 use crate::state::front_door::{counted, GameChoice, NewProject, Previews, Step, Switch, Template};
+use crate::state::shown_text::elide_middle;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
-use crate::ui::panels::status_bar::elide_middle;
 use crate::ui::panels::{question_escaped, question_titled};
 use crate::ui::theme;
 

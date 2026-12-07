@@ -426,7 +426,7 @@ impl Service {
             Slot::Component(Component::Lowr | Component::Uppr | Component::Hand)
         ) {
             for (_, material) in surfaces.iter_mut() {
-                crate::photo::under_skin(material);
+                crate::state::workbench::dressed::alone::under_skin(material);
             }
         }
         stage("surfaces", started);

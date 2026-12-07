@@ -1,19 +1,13 @@
 //! What a key bound by where it sits is called: the character it types on the keyboard in use, once a press has shown it,
 //! else its place on a US keyboard, said as such.
 
-use std::collections::BTreeMap;
-
 use winit::keyboard::{Key, PhysicalKey};
 
 use super::{format_binding, format_keys, key_label, position_of, shift_picks_the_character};
 use super::{Binding, ShortcutMods};
+use crate::state::prefs::keys_seen::KeysSeen;
 use crate::state::Prefs;
 use crate::ui::commands::{self, Action};
-
-/// What each key pressed since the app started types with no modifier held, by where the key sits.
-// ⚠ Never kept in `prefs.json`: it is what the keyboard in use today types, which no file knows.
-#[derive(Debug, Clone, Default)]
-pub struct KeysSeen(BTreeMap<egui::Key, String>);
 
 impl KeysSeen {
     /// Notes what the key of a press types; `unmodified` is the key as winit reads it with every modifier left out.

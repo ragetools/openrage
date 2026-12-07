@@ -142,7 +142,7 @@ pub(super) fn draw_map(
                     state.show_toggle_button(ui, egui::collapsing_header::paint_default_icon);
                     ui.label(egui::RichText::new(key_text(k)).monospace());
                     super::text_names::draw(ui, ctx, k);
-                    let summary = super::widgets::item_summary(v);
+                    let summary = crate::state::document::item_summary(v);
                     if !summary.is_empty() {
                         ui.label(egui::RichText::new(summary).small().color(theme::TEXT_DIM));
                     }

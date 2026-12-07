@@ -514,3 +514,40 @@ impl MetaDocument {
             })
     }
 }
+
+/// The line a struct or pointer value is named by in a list: its type, then its first named hash or string field.
+pub fn item_summary(value: &or_io::meta::Value) -> String {
+    use or_io::meta::Value as V;
+    let inst = match value {
+        V::Struct(b) => Some(b.as_ref()),
+        V::Pointer(Some(b)) => Some(b.as_ref()),
+        _ => None,
+    };
+    let Some(inst) = inst else {
+        return String::new();
+    };
+    let mut prefix = String::new();
+    if !inst.type_name.is_empty() {
+        prefix.push_str(&inst.type_name);
+    }
+    for (n, v) in &inst.fields {
+        match v {
+            V::Hash(h) if !h.raw.is_empty() => {
+                return if prefix.is_empty() {
+                    format!("{}={}", n, h.raw)
+                } else {
+                    format!("{}  ({}={})", prefix, n, h.raw)
+                };
+            }
+            V::String(s) if !s.is_empty() => {
+                return if prefix.is_empty() {
+                    format!("{}={}", n, s)
+                } else {
+                    format!("{}  ({}={})", prefix, n, s)
+                };
+            }
+            _ => {}
+        }
+    }
+    prefix
+}

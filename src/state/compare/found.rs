@@ -6,8 +6,8 @@ use std::collections::HashMap;
 
 use or_io::meta::{MetaInstance, Value};
 
+use crate::state::document::item_summary;
 use crate::state::textures::Texture;
-use crate::ui::panels::meta_editor::item_summary;
 
 /// How a record, field, texture or line differs between the two sides.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

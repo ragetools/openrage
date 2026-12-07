@@ -3,6 +3,7 @@ pub(crate) mod edit;
 pub(crate) mod effect_facts;
 pub(crate) mod effects;
 pub(crate) mod export;
+pub(crate) mod filters;
 pub(crate) mod fragment;
 pub(crate) mod fragment_records;
 pub(crate) mod gltf_import;

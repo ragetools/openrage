@@ -1,6 +1,7 @@
 use egui::Color32;
 use egui_phosphor::regular as ph;
 
+use crate::state::kinds;
 use crate::state::{DocumentKind, RpfNodeBacking, RpfSessionNode, RpfSessionNodeKind};
 use crate::ui::theme;
 
@@ -115,32 +116,32 @@ pub fn ypt_icon(item: YptItem) -> IconBadge {
     match item {
         YptItem::EffectsSection => IconBadge::new(
             ph::STACK_SIMPLE,
-            theme::KIND_YPT,
+            kinds::KIND_YPT,
             tr!("Particle effect rules"),
         ),
         YptItem::Effect => {
-            IconBadge::new(ph::LIGHTNING, theme::KIND_YPT, tr!("Particle effect rule"))
+            IconBadge::new(ph::LIGHTNING, kinds::KIND_YPT, tr!("Particle effect rule"))
         }
         YptItem::Emitter => {
-            IconBadge::new(ph::DROP_HALF, theme::KIND_YPT, tr!("Event emitter slot"))
+            IconBadge::new(ph::DROP_HALF, kinds::KIND_YPT, tr!("Event emitter slot"))
         }
         YptItem::Particle => {
-            IconBadge::new(ph::SPARKLE, theme::KIND_YPT, tr!("Particle rule reference"))
+            IconBadge::new(ph::SPARKLE, kinds::KIND_YPT, tr!("Particle rule reference"))
         }
         YptItem::EmitterRuleLibrary => {
-            IconBadge::new(ph::DATABASE, theme::KIND_YPT, tr!("Emitter rule library"))
+            IconBadge::new(ph::DATABASE, kinds::KIND_YPT, tr!("Emitter rule library"))
         }
         YptItem::ParticleRuleLibrary => {
-            IconBadge::new(ph::BOOKS, theme::KIND_YPT, tr!("Particle rule library"))
+            IconBadge::new(ph::BOOKS, kinds::KIND_YPT, tr!("Particle rule library"))
         }
         YptItem::TextureDict => IconBadge::new(
             ph::IMAGES_SQUARE,
-            theme::KIND_YTD,
+            kinds::KIND_YTD,
             tr!("Embedded texture dictionary"),
         ),
         YptItem::ModelDict => IconBadge::new(
             ph::CUBE_FOCUS,
-            theme::KIND_YDR,
+            kinds::KIND_YDR,
             tr!("Embedded model / drawable dictionary"),
         ),
         YptItem::Domain => IconBadge::new(
@@ -179,20 +180,20 @@ pub enum YdrSection {
 pub fn ydr_section_icon(section: YdrSection) -> IconBadge {
     match section {
         YdrSection::Lods => {
-            IconBadge::new(ph::STACK, theme::KIND_YDR, tr!("Level-of-detail groups"))
+            IconBadge::new(ph::STACK, kinds::KIND_YDR, tr!("Level-of-detail groups"))
         }
-        YdrSection::Lod => IconBadge::new(ph::CIRCLES_THREE, theme::KIND_YDR, tr!("LOD bucket")),
-        YdrSection::Model => IconBadge::new(ph::CUBE_FOCUS, theme::KIND_YDR, tr!("Model")),
-        YdrSection::Geometry => IconBadge::new(ph::POLYGON, theme::KIND_YDR, tr!("Geometry")),
-        YdrSection::Shaders => IconBadge::new(ph::PALETTE, theme::KIND_YDR, tr!("Shader group")),
-        YdrSection::Shader => IconBadge::new(ph::PAINT_BRUSH, theme::KIND_YDR, tr!("Shader")),
+        YdrSection::Lod => IconBadge::new(ph::CIRCLES_THREE, kinds::KIND_YDR, tr!("LOD bucket")),
+        YdrSection::Model => IconBadge::new(ph::CUBE_FOCUS, kinds::KIND_YDR, tr!("Model")),
+        YdrSection::Geometry => IconBadge::new(ph::POLYGON, kinds::KIND_YDR, tr!("Geometry")),
+        YdrSection::Shaders => IconBadge::new(ph::PALETTE, kinds::KIND_YDR, tr!("Shader group")),
+        YdrSection::Shader => IconBadge::new(ph::PAINT_BRUSH, kinds::KIND_YDR, tr!("Shader")),
         YdrSection::Skeleton => {
-            IconBadge::new(ph::TREE_STRUCTURE, theme::KIND_YDR, tr!("Skeleton"))
+            IconBadge::new(ph::TREE_STRUCTURE, kinds::KIND_YDR, tr!("Skeleton"))
         }
-        YdrSection::Bone => IconBadge::new(ph::TREE_VIEW, theme::KIND_YDR, tr!("Bone")),
-        YdrSection::Lights => IconBadge::new(ph::LIGHTBULB, theme::KIND_YDR, tr!("Lights")),
-        YdrSection::Light => IconBadge::new(ph::LIGHTBULB_FILAMENT, theme::KIND_YDR, tr!("Light")),
-        YdrSection::Bound => IconBadge::new(ph::CUBE_TRANSPARENT, theme::KIND_YBN, tr!("Bound")),
+        YdrSection::Bone => IconBadge::new(ph::TREE_VIEW, kinds::KIND_YDR, tr!("Bone")),
+        YdrSection::Lights => IconBadge::new(ph::LIGHTBULB, kinds::KIND_YDR, tr!("Lights")),
+        YdrSection::Light => IconBadge::new(ph::LIGHTBULB_FILAMENT, kinds::KIND_YDR, tr!("Light")),
+        YdrSection::Bound => IconBadge::new(ph::CUBE_TRANSPARENT, kinds::KIND_YBN, tr!("Bound")),
     }
 }
 
@@ -201,28 +202,28 @@ pub fn bound_icon(composite: bool, polygonal: bool) -> IconBadge {
     if composite {
         return IconBadge::new(
             ph::CUBE_TRANSPARENT,
-            theme::KIND_YBN,
+            kinds::KIND_YBN,
             tr!("Composite bound (container)"),
         );
     }
     if polygonal {
-        IconBadge::new(ph::TRIANGLE, theme::KIND_YBN, tr!("Polygonal bound (mesh)"))
+        IconBadge::new(ph::TRIANGLE, kinds::KIND_YBN, tr!("Polygonal bound (mesh)"))
     } else {
         IconBadge::new(
             ph::SPHERE,
-            theme::KIND_YBN,
+            kinds::KIND_YBN,
             tr!("Primitive bound (analytical)"),
         )
     }
 }
 
 pub fn ytd_texture_icon() -> IconBadge {
-    IconBadge::new(ph::IMAGE_SQUARE, theme::KIND_YTD, tr!("Texture"))
+    IconBadge::new(ph::IMAGE_SQUARE, kinds::KIND_YTD, tr!("Texture"))
 }
 
 pub fn folder_icon(open: bool) -> IconBadge {
     let glyph = if open { ph::FOLDER_OPEN } else { ph::FOLDER };
-    IconBadge::new(glyph, theme::KIND_FOLDER, tr!("Folder"))
+    IconBadge::new(glyph, kinds::KIND_FOLDER, tr!("Folder"))
 }
 
 /// A Files row's icon; `unsaved` marks an archive row whose archive holds an edit no save has written.
@@ -248,7 +249,7 @@ pub fn rpf_node_icon(
         )
         .with_badge(BadgeKind::Error),
         RpfNodeBacking::Archive { recovered_hint, .. } => {
-            let mut icon = IconBadge::new(ph::ARCHIVE, theme::KIND_RPF, tr!("RPF archive"));
+            let mut icon = IconBadge::new(ph::ARCHIVE, kinds::KIND_RPF, tr!("RPF archive"));
             if unsaved {
                 icon = icon.with_badge(BadgeKind::Dirty);
             } else if recovered_hint.is_some() {
@@ -262,7 +263,7 @@ pub fn rpf_node_icon(
             } else {
                 ph::FOLDER_NOTCH
             };
-            IconBadge::new(glyph, theme::KIND_FOLDER, tr!("Folder inside RPF"))
+            IconBadge::new(glyph, kinds::KIND_FOLDER, tr!("Folder inside RPF"))
         }
         RpfNodeBacking::ArchiveFile { override_bytes, .. } => {
             let mut icon = file_icon_for_node(node);
@@ -304,7 +305,7 @@ fn file_icon_for_node(node: &RpfSessionNode) -> IconBadge {
     if let Some(ext) = ext.as_deref() {
         if let Some(kind) = DocumentKind::from_path(std::path::Path::new(&node.name)) {
             if matches!(kind, DocumentKind::Rpf) {
-                return IconBadge::new(ph::ARCHIVE, theme::KIND_RPF, tr!("RPF archive"));
+                return IconBadge::new(ph::ARCHIVE, kinds::KIND_RPF, tr!("RPF archive"));
             }
             return doc_kind_icon(kind, false);
         }
@@ -312,7 +313,7 @@ fn file_icon_for_node(node: &RpfSessionNode) -> IconBadge {
             ext,
             "xml" | "meta" | "ide" | "ipl" | "ini" | "txt" | "log" | "json" | "vdf" | "sps" | "ugc"
         ) {
-            return IconBadge::new(ph::FILE_TEXT, theme::KIND_TEXT, tr!("Text document"));
+            return IconBadge::new(ph::FILE_TEXT, kinds::KIND_TEXT, tr!("Text document"));
         }
     }
     match node.kind {

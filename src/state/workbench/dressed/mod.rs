@@ -23,7 +23,7 @@ use super::wardrobe::select::in_pack;
 use crate::state::AppState;
 use crate::state::Workspace;
 
-mod alone;
+pub(crate) mod alone;
 mod assemble;
 mod before;
 pub mod catalogue;

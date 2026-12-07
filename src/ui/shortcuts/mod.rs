@@ -6,7 +6,7 @@ use crate::ui::commands::{self, Action, Place, Spec, COMMANDS};
 mod position;
 pub mod presets;
 
-pub use position::{format_for, KeysSeen};
+pub use position::format_for;
 
 /// The modifiers a binding names.
 ///

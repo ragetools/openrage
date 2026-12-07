@@ -4,7 +4,28 @@ use egui_phosphor::regular as ph;
 use super::format_handlers::{Live, Tier, Tiered};
 use super::DocumentKind;
 use crate::state::Workspace;
-use crate::ui::theme;
+
+pub const KIND_YPT: Color32 = Color32::from_rgb(0x4e, 0xc9, 0xb0);
+pub const KIND_YTD: Color32 = Color32::from_rgb(0xc5, 0x86, 0xc0);
+pub const KIND_YDR: Color32 = Color32::from_rgb(0x6a, 0xc8, 0x6a);
+pub const KIND_YDD: Color32 = Color32::from_rgb(0x4f, 0xa8, 0x7c);
+pub const KIND_YFT: Color32 = Color32::from_rgb(0x3d, 0xb8, 0xa0);
+pub const KIND_YBN: Color32 = Color32::from_rgb(0xe6, 0x9b, 0x4a);
+pub const KIND_YLD: Color32 = Color32::from_rgb(0x5a, 0xb8, 0xc8);
+pub const KIND_YCD: Color32 = Color32::from_rgb(0xa8, 0x8b, 0xe0);
+pub const KIND_YED: Color32 = Color32::from_rgb(0xb4, 0x9a, 0xe0);
+pub const KIND_YFD: Color32 = Color32::from_rgb(0x8f, 0xa8, 0xe0);
+pub const KIND_YND: Color32 = Color32::from_rgb(0xd8, 0xc8, 0x5a);
+pub const KIND_YNV: Color32 = Color32::from_rgb(0x9a, 0xc8, 0x5a);
+pub const KIND_YPDB: Color32 = Color32::from_rgb(0x7f, 0xc4, 0xd8);
+pub const KIND_FXC: Color32 = Color32::from_rgb(0xd8, 0xa0, 0x6a);
+pub const KIND_RPF: Color32 = Color32::from_rgb(0xe6, 0xc6, 0x4a);
+pub const KIND_GAME_ROOT: Color32 = Color32::from_rgb(0x6a, 0xa9, 0xe9);
+pub const KIND_TEXT: Color32 = Color32::from_rgb(0x9c, 0xd1, 0xff);
+pub const KIND_META: Color32 = Color32::from_rgb(0xc4, 0xa7, 0xe7);
+pub const KIND_GXT2: Color32 = Color32::from_rgb(0x56, 0xc8, 0xa8);
+pub const KIND_FOLDER: Color32 = Color32::from_rgb(0x73, 0x9c, 0xd7);
+pub const KIND_UNKNOWN: Color32 = Color32::from_rgb(0x5a, 0x5a, 0x5a);
 
 #[derive(Debug, Clone, Copy)]
 pub struct KindInfo {
@@ -45,7 +66,7 @@ impl KindInfo {
             noun,
             tooltip: noun,
             glyph: ph::PUZZLE_PIECE,
-            color: theme::KIND_UNKNOWN,
+            color: KIND_UNKNOWN,
             workspace: Workspace::Browse,
             keeps_source_extension: false,
             own_extensions: &[],
@@ -147,7 +168,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Particle Effects"),
         tooltip: tr_key!("YPT — particle effects"),
         glyph: ph::LIGHTNING,
-        color: theme::KIND_YPT,
+        color: KIND_YPT,
         workspace: Workspace::Particle,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -157,7 +178,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Texture Dictionary"),
         tooltip: tr_key!("YTD — texture dictionary"),
         glyph: ph::IMAGES,
-        color: theme::KIND_YTD,
+        color: KIND_YTD,
         workspace: Workspace::Texture,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -167,7 +188,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Drawable"),
         tooltip: tr_key!("YDR — drawable model"),
         glyph: ph::CUBE,
-        color: theme::KIND_YDR,
+        color: KIND_YDR,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -177,7 +198,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Drawable Dictionary"),
         tooltip: tr_key!("YDD — drawable dictionary"),
         glyph: ph::STACK,
-        color: theme::KIND_YDD,
+        color: KIND_YDD,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -187,7 +208,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Fragment"),
         tooltip: tr_key!("YFT — fragment"),
         glyph: ph::SHARE_NETWORK,
-        color: theme::KIND_YFT,
+        color: KIND_YFT,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -197,7 +218,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Physics Bound"),
         tooltip: tr_key!("YBN — collision bound"),
         glyph: ph::POLYGON,
-        color: theme::KIND_YBN,
+        color: KIND_YBN,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -207,7 +228,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Cloth Dictionary"),
         tooltip: tr_key!("YLD — cloth dictionary"),
         glyph: ph::WAVE_SAWTOOTH,
-        color: theme::KIND_YLD,
+        color: KIND_YLD,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -217,7 +238,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Clip Dictionary"),
         tooltip: tr_key!("YCD — animation clip dictionary"),
         glyph: ph::PERSON_SIMPLE_RUN,
-        color: theme::KIND_YCD,
+        color: KIND_YCD,
         workspace: Workspace::Animation,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -227,7 +248,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Expression Dictionary"),
         tooltip: tr_key!("YED — procedural-bone expressions"),
         glyph: ph::FUNCTION,
-        color: theme::KIND_YED,
+        color: KIND_YED,
         workspace: Workspace::Animation,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -237,7 +258,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Frame Filter Dictionary"),
         tooltip: tr_key!("YFD — animation blend masks"),
         glyph: ph::FUNNEL,
-        color: theme::KIND_YFD,
+        color: KIND_YFD,
         workspace: Workspace::Animation,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -248,7 +269,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Path Region"),
         tooltip: tr_key!("YND — traffic path nodes"),
         glyph: ph::PATH,
-        color: theme::KIND_YND,
+        color: KIND_YND,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -258,7 +279,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Navigation Mesh"),
         tooltip: tr_key!("YNV — navmesh cell"),
         glyph: ph::MAP_TRIFOLD,
-        color: theme::KIND_YNV,
+        color: KIND_YNV,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -268,7 +289,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Pose Matcher Database"),
         tooltip: tr_key!("YPDB — pose matcher database"),
         glyph: ph::CROSSHAIR,
-        color: theme::KIND_YPDB,
+        color: KIND_YPDB,
         workspace: Workspace::Animation,
         keeps_source_extension: false,
         own_extensions: &["ypdb"],
@@ -278,7 +299,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Shader Effect"),
         tooltip: tr_key!("FXC — compiled shader effect"),
         glyph: ph::CIRCUITRY,
-        color: theme::KIND_FXC,
+        color: KIND_FXC,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &["fxc"],
@@ -288,7 +309,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Global Text Table"),
         tooltip: tr_key!("GXT2 — global text table"),
         glyph: ph::TRANSLATE,
-        color: theme::KIND_GXT2,
+        color: KIND_GXT2,
         workspace: Workspace::Data,
         keeps_source_extension: false,
         own_extensions: &["gxt2"],
@@ -331,7 +352,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Name Table"),
         tooltip: tr_key!("NAMETABLE — the names a sibling .dat holds only as hashes, one per line"),
         glyph: ph::LIST_BULLETS,
-        color: theme::KIND_TEXT,
+        color: KIND_TEXT,
         workspace: Workspace::Data,
         keeps_source_extension: false,
         own_extensions: &["nametable"],
@@ -351,7 +372,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Move Network"),
         tooltip: tr_key!("MRF — move network definition: state machines, states, transitions and nodes"),
         glyph: ph::FLOW_ARROW,
-        color: theme::KIND_YCD,
+        color: KIND_YCD,
         workspace: Workspace::Animation,
         keeps_source_extension: false,
         own_extensions: &["mrf"],
@@ -361,7 +382,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("DDS Texture"),
         tooltip: tr_key!("DDS — a loose texture, viewed and replaced like a .ytd's"),
         glyph: ph::IMAGE_SQUARE,
-        color: theme::KIND_YTD,
+        color: KIND_YTD,
         workspace: Workspace::Texture,
         keeps_source_extension: false,
         own_extensions: &["dds"],
@@ -371,7 +392,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Texture Pack"),
         tooltip: tr_key!("TTPF — a GTA VI texture pack, listed and viewed one texture at a time; a texture is replaced from an image and the pack saved"),
         glyph: ph::IMAGES_SQUARE,
-        color: theme::KIND_YTD,
+        color: KIND_YTD,
         workspace: Workspace::Texture,
         keeps_source_extension: false,
         own_extensions: &["ttpf"],
@@ -381,7 +402,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Archive"),
         tooltip: tr_key!("RPF — RAGE archive"),
         glyph: ph::ARCHIVE,
-        color: theme::KIND_RPF,
+        color: KIND_RPF,
         workspace: Workspace::Browse,
         keeps_source_extension: false,
         own_extensions: &["rpf"],
@@ -391,7 +412,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Archive"),
         tooltip: tr_key!("RPF9 — a GTA VI archive, shown as what a scan without its table finds, read-only"),
         glyph: ph::SCAN,
-        color: theme::KIND_RPF,
+        color: KIND_RPF,
         workspace: Workspace::Browse,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -401,7 +422,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Animations"),
         tooltip: tr_key!("A GTA VI animation resource found by a scan: its clips, animations and tracks, whose keys and clip windows edit and save as a loose resource"),
         glyph: ph::PERSON_SIMPLE_WALK,
-        color: theme::KIND_YCD,
+        color: KIND_YCD,
         workspace: Workspace::Animation,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -411,7 +432,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Drawable"),
         tooltip: tr_key!("A GTA VI drawable, fragment, bound or dictionary of drawables found by a scan: its geometry drawn with the textures its keys resolve to, and a drawable's materials, which edit and save as a loose resource"),
         glyph: ph::CUBE_TRANSPARENT,
-        color: theme::KIND_YDR,
+        color: KIND_YDR,
         workspace: Workspace::Model,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -421,7 +442,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Text Table"),
         tooltip: tr_key!("A GTA VI text table found by a scan: its keys and texts, which edit and save as a loose resource"),
         glyph: ph::CHAT_TEXT,
-        color: theme::KIND_GXT2,
+        color: KIND_GXT2,
         workspace: Workspace::Data,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -441,7 +462,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Expression Set"),
         tooltip: tr_key!("A GTA VI expression set found by a scan: the facial controls and bones it reads and those it drives, read-only"),
         glyph: ph::SMILEY,
-        color: theme::KIND_YED,
+        color: KIND_YED,
         workspace: Workspace::Animation,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -451,7 +472,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Save"),
         tooltip: tr_key!("A GTA VI save: a story save's blocks or a record's payload, each as the tree of its JSON; a packed copy is not decoded"),
         glyph: ph::FLOPPY_DISK_BACK,
-        color: theme::KIND_GXT2,
+        color: KIND_GXT2,
         workspace: Workspace::Data,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -461,7 +482,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("GTA VI Script"),
         tooltip: tr_key!("A compiled GTA VI script, read from the archive that holds it or from a deciphered file: the source it decompiles to and the classes and functions that source lists, read-only"),
         glyph: ph::CODE,
-        color: theme::KIND_TEXT,
+        color: KIND_TEXT,
         workspace: Workspace::Data,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -471,7 +492,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Game Install"),
         tooltip: tr_key!("Game install — the folder a game was installed to"),
         glyph: ph::TREE_STRUCTURE,
-        color: theme::KIND_GAME_ROOT,
+        color: KIND_GAME_ROOT,
         workspace: Workspace::Browse,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -481,7 +502,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Folder"),
         tooltip: tr_key!("Folder — opened from disk"),
         glyph: ph::FOLDER_OPEN,
-        color: theme::KIND_FOLDER,
+        color: KIND_FOLDER,
         workspace: Workspace::Browse,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -491,7 +512,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Text Document"),
         tooltip: tr_key!("Text document"),
         glyph: ph::FILE_TEXT,
-        color: theme::KIND_TEXT,
+        color: KIND_TEXT,
         workspace: Workspace::Data,
         keeps_source_extension: true,
         own_extensions: super::document::TEXT_DOCUMENT_EXTENSIONS,
@@ -501,7 +522,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Metadata"),
         tooltip: tr_key!("Meta — schema-driven metadata"),
         glyph: ph::TREE_VIEW,
-        color: theme::KIND_META,
+        color: KIND_META,
         workspace: Workspace::Data,
         keeps_source_extension: true,
         own_extensions: &["ymap", "ytyp", "meta", "ymt", "ymf", "pso", "cut", "srl"],
@@ -563,7 +584,7 @@ static KINDS: &[KindInfo] = &[
         noun: tr_key!("Bytes"),
         tooltip: tr_key!("Hex view — a file no reader opens, read-only"),
         glyph: ph::BINARY,
-        color: theme::KIND_UNKNOWN,
+        color: KIND_UNKNOWN,
         workspace: Workspace::Browse,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -574,7 +595,7 @@ static KINDS: &[KindInfo] = &[
         tooltip:
             tr_key!("Comparison — how two files differ, or a file in the mods overlay and the game's own"),
         glyph: ph::GIT_DIFF,
-        color: theme::KIND_TEXT,
+        color: KIND_TEXT,
         workspace: Workspace::Browse,
         keeps_source_extension: false,
         own_extensions: &[],
@@ -697,8 +718,7 @@ mod tests {
         assert_eq!(info.kind, kind);
         assert_eq!(info.noun, ResourceType::Yed.description());
         assert_eq!(
-            info.color,
-            theme::KIND_UNKNOWN,
+            info.color, KIND_UNKNOWN,
             "a provisional row must not borrow a palette entry that says a \
              person chose it"
         );

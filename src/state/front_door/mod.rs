@@ -145,7 +145,7 @@ impl AppState {
     pub fn reopen_project(&mut self, path: PathBuf) {
         let reopens = path.is_file();
         self.open_named_project(path);
-        if let Some(left) = crate::ui::dock_layout::left_on(&self.prefs.dock_layouts) {
+        if let Some(left) = crate::state::prefs::dock_layouts::left_on(&self.prefs.dock_layouts) {
             if reopens && self.project_path.is_some() {
                 self.active_workspace = left;
             }
@@ -160,10 +160,7 @@ impl AppState {
             self.toasts.push(
                 crate::state::toasts::Toast::warning(tr!(
                     "That project is no longer at {path}. It was moved or deleted.",
-                    path = crate::ui::panels::status_bar::elide_middle(
-                        &path.display().to_string(),
-                        60
-                    )
+                    path = crate::state::shown_text::elide_middle(&path.display().to_string(), 60)
                 ))
                 .with_action(crate::state::toasts::ToastAction::OpenProject),
             );

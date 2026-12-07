@@ -2,7 +2,6 @@
 //! hour, the places to go, the camera, what streams, the capture, and then what is streaming and
 //! what the mount found.
 
-use super::super::log::grouped;
 use super::map;
 use super::places::{self, Place};
 use super::plain::ViewKeys;
@@ -11,6 +10,7 @@ use super::{offered, Capture, Pose};
 use crate::render::RenderBridge;
 use crate::state::gta6::world::view::worldview::{self, Viewer};
 use crate::state::prefs::world_viewer::{LOD_SCALES, SPEEDS};
+use crate::state::shown_text::grouped;
 use crate::state::world_session::Picking;
 use crate::state::AppState;
 use crate::ui::accessible_name::named;

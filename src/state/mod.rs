@@ -76,6 +76,7 @@ mod scaleform;
 pub mod search;
 pub mod selection;
 mod shader_defs;
+pub mod shown_text;
 pub mod sim;
 pub mod sinks;
 mod tabs;
@@ -282,7 +283,7 @@ impl AppState {
             .collect();
         let workspace_docks = WorkspaceDocks::restored(&prefs.dock_layouts);
         // ⚠ No project is open at launch, and the Project workspace is offered only while one is.
-        let active_workspace = Some(crate::ui::dock_layout::restored_workspace(
+        let active_workspace = Some(crate::state::prefs::dock_layouts::restored_workspace(
             &prefs.dock_layouts,
         ))
         .filter(|ws| !ws.needs_a_project())
