@@ -1,44 +1,14 @@
 //! A scanned GTA VI dictionary's frame filters and animation records in the outline, a row each
-//! under its name as GTA V's frame filter dictionary lists its filters, and the status line of the
-//! one picked.
+//! under its name as GTA V's frame filter dictionary lists its filters.
 
-use or_io::gta6::headerless::{Entry, Resource};
+use or_io::gta6::headerless::Resource;
 
 use super::*;
-
-/// Each frame filter and animation record of `resource`, by code, in the dictionary's order.
-fn listed(resource: &Resource) -> Vec<(u32, &Entry)> {
-    let Resource::Dictionary(dict) = resource else {
-        return Vec::new();
-    };
-    (dict.entries.iter())
-        .filter_map(|(code, e)| match e {
-            Ok(entry @ (Entry::FrameFilter { .. } | Entry::AnimationRecord { .. })) => {
-                Some((*code, entry))
-            }
-            _ => None,
-        })
-        .collect()
-}
+use crate::state::gta6::drawable::filters::{listed, named};
 
 /// Whether `resource` is a dictionary holding a frame filter or an animation record.
 pub(crate) fn holds_filters(resource: &Resource) -> bool {
     !listed(resource).is_empty()
-}
-
-/// An entry's name, and how many tracks or bones it weights or sets.
-fn named(entry: &Entry) -> (&str, String) {
-    match entry {
-        Entry::FrameFilter { name, tracks } => (
-            name.as_str(),
-            tr_n!("{count} track", "{count} tracks", tracks.len()),
-        ),
-        Entry::AnimationRecord { name, bones } => (
-            name.as_str(),
-            tr_n!("{count} bone", "{count} bones", bones.len()),
-        ),
-        _ => ("", String::new()),
-    }
 }
 
 /// A row for each frame filter and animation record of `resource`; a click selects it.
@@ -68,50 +38,4 @@ pub(super) fn draw_gta6_filters(
     if let Some(sel) = clicked {
         state.selection.select(doc_id, sel);
     }
-}
-
-/// The status line of the frame filter or animation record `selection` picks, else what the
-/// dictionary holds of them; `None` for a dictionary of neither, or of drawables with none picked.
-pub(crate) fn summary(resource: &Resource, selection: SelectionKey) -> Option<String> {
-    let listed = listed(resource);
-    if listed.is_empty() {
-        return None;
-    }
-    let picked = selection
-        .dict_hash()
-        .and_then(|code| listed.iter().position(|(c, _)| *c == code));
-    let Some(at) = picked else {
-        if crate::state::gta6::bodies::resource::dictionary_drawables(resource)
-            .next()
-            .is_some()
-        {
-            return None;
-        }
-        let filters = (listed.iter())
-            .filter(|(_, e)| matches!(e, Entry::FrameFilter { .. }))
-            .count();
-        return Some(tr!(
-            "{filters} frame filters, {records} animation records",
-            filters = filters,
-            records = listed.len() - filters
-        ));
-    };
-    let (name, detail) = named(listed[at].1);
-    let said = match listed[at].1 {
-        Entry::FrameFilter { .. } => tr!(
-            "Frame filter: {name} ({at} of {total}), {detail}",
-            name = name,
-            at = at + 1,
-            total = listed.len(),
-            detail = detail
-        ),
-        _ => tr!(
-            "Animation record: {name} ({at} of {total}), {detail}",
-            name = name,
-            at = at + 1,
-            total = listed.len(),
-            detail = detail
-        ),
-    };
-    Some(said)
 }

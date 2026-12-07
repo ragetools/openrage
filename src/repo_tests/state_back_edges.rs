@@ -14,10 +14,6 @@ const COMPOSITION_ROOT: &str = "capabilities.rs";
 const STATE_TO_UI: &[(&str, &str)] = &[
     ("front_door/cards.rs", "the task screens"),
     ("front_door/template.rs", "the task screens"),
-    (
-        "gta6/drawable/summaries.rs",
-        "a hierarchy panel's filter summary",
-    ),
     ("mod.rs", "WorkspaceDocks"),
     (
         "plugins/surface.rs",
