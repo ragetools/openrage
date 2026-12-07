@@ -9,8 +9,8 @@ use or_io::meta::binary::ContainerLayout;
 use or_io::meta::MetaInstance;
 use or_transport::{TimeRange, Transport};
 
+use crate::state::gta6::reads::Gta6Reads;
 use crate::state::{AppState, DocPayload, Document, DocumentId};
-use crate::ui::panels::gta6_reads::Gta6Reads;
 use crate::ui::theme;
 use crate::ui::timeline::{
     self, ChannelRow, RowEvents, RowId, RowKind, SpanEvent, TimelineSource, TimelineState,

@@ -31,7 +31,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "gta6/drawable/summaries.rs",
         "a hierarchy panel's filter summary",
     ),
-    ("gta6/session.rs", "the Gta6Reads panel state"),
     (
         "gta6/world/view/worldview/mod.rs",
         "the log panel's grouping",
