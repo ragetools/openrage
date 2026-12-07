@@ -11,7 +11,6 @@ use std::path::{Path, PathBuf};
 use super::bcpack::{self, BcPackError};
 use super::platform::{PlatformFacts, TexelOrder};
 use super::tiling::{chain, chain_lengths, volume_chain, Layout, Level, Tile};
-use super::tiling_prospero;
 use crate::bytes::le;
 use crate::codec::texture::{DxgiFormat, GrcTextureFormat, TextureSource};
 use crate::platform::Platform;
@@ -1555,6 +1554,7 @@ fn is_sparse(metadata: &std::fs::Metadata) -> bool {
 #[cfg(feature = "authoring")]
 pub mod author;
 mod calibrate;
+mod tiling_prospero;
 pub use calibrate::{
     calibrate_packs, calibrate_packs_from, coverage, keep_checked, probe_packs, score_packs,
     Calibrated, Coverage,
