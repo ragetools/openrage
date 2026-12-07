@@ -196,13 +196,12 @@ fn summary(c: &Census, not_read: u64) -> Vec<String> {
 }
 
 pub(crate) fn cmd_scan_world(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (from, args) = crate::rpf::split_offset_flag(&args, "--from")?;
-    let (to, args) = crate::rpf::split_offset_flag(&args, "--to")?;
-    let (shard, args) = crate::rpf::split_offset_flag(&args, "--shard")?;
-    let list = args.iter().any(|a| a == "--list");
-    let rest: Vec<&String> = args.iter().filter(|a| a.as_str() != "--list").collect();
-    let [path] = rest.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit", "--from", "--to", "--shard"], &["--list"])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let offset = |flag| crate::rpf::offset_of(&parsed, flag);
+    let (from, to, shard) = (offset("--from")?, offset("--to")?, offset("--shard")?);
+    let list = parsed.has("--list");
+    let [path] = parsed.positional.as_slice() else {
         return Err(WORLD_USAGE.to_string());
     };
     let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
@@ -349,8 +348,9 @@ fn lights_lines(body: &MapBody, found: &MapLights) -> Vec<String> {
 }
 
 pub(crate) fn cmd_scan_lights(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let [path, offset] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit"], &[])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(LIGHTS_USAGE.to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;

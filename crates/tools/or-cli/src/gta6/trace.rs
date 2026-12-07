@@ -239,14 +239,17 @@ fn drawable_of(read: &Resource, entry: Option<u32>) -> Option<&Drawable> {
 /// `rpf trace`: what the ray tracer is given of a scanned drawable, traced on the CPU, as digits
 /// or as a PNG.
 pub(crate) fn cmd_trace(args: &[String]) -> Result<(), Failure> {
-    let (limit, args) = crate::rpf::split_limit(args).map_err(Usage)?;
-    let (effects, args) = crate::rpf::split_effects(&args).map_err(Usage)?;
-    let parsed = crate::args::parse(
-        &args,
-        &["--entry", "--size", "--level", "--split", "--png"],
+    let parsed = crate::args::parse_with_pairs(
+        args,
+        &[
+            "--entry", "--size", "--level", "--split", "--png", "--limit",
+        ],
+        &["--effects"],
         &["--reduced"],
     )
     .map_err(Usage)?;
+    let limit = crate::rpf::limit_of(&parsed).map_err(Usage)?;
+    let effects = crate::rpf::effects_of(&parsed).map_err(Usage)?;
     let entry = match parsed.value("--entry") {
         Some(word) => {
             let code = crate::rpf::parse_offset(word).map_err(Usage)?;

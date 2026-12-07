@@ -20,6 +20,8 @@ use or_world_gta5::{
     map::content_flags, map::extents, map::map_data::MapData, MapGroup,
 };
 
+use crate::args::Parsed;
+
 pub fn run(args: &[String]) -> ExitCode {
     let Some(sub) = args.first() else {
         print_usage();
@@ -28,24 +30,67 @@ pub fn run(args: &[String]) -> ExitCode {
     let rest = &args[1..];
     // ⚠ `or_world`'s import, converge and encode read the installed default.
     crate::meta::ensure_meta_host();
+    let parsed = |cmd, takes, switches| run_parsed(rest, cmd, takes, switches);
+    let manifested = rest
+        .iter()
+        .any(|a| a.split('=').next() == Some("--manifest"));
     match sub.as_str() {
-        "info" => cmd_info(rest),
-        "check" => cmd_check(rest),
-        "extents" => cmd_extents(rest),
-        "manifest" => cmd_manifest(rest),
-        "partition" => cmd_partition(rest),
-        "create" if rest.iter().any(|a| a == "--manifest") => {
-            crate::world::edit::cmd_create_executed(rest)
-        }
-        "create" => cmd_create(rest),
-        "new-map" => crate::world::new::cmd_new_map(rest),
-        "states" => crate::world::edit::cmd_states(rest),
-        "delete-entity" => crate::world::edit::cmd_delete_entity(rest),
-        "delete-map" => crate::world::edit::cmd_delete_map(rest),
+        "info" => parsed(cmd_info, &[], &[]),
+        "check" => parsed(cmd_check, &["--game", "--limit"], &["--json", "--verbose"]),
+        "extents" => parsed(cmd_extents, &["--types", "--limit"], &["--json"]),
+        "manifest" => parsed(cmd_manifest, &["--game", "--limit"], &[]),
+        "partition" => parsed(cmd_partition, &["--game", "--limit"], &[]),
+        "create" if manifested => parsed(
+            crate::world::edit::cmd_create_executed,
+            &[
+                "--game",
+                "--like",
+                "--name",
+                "--manifest",
+                "--out",
+                "--parent",
+            ],
+            &[],
+        ),
+        "create" => parsed(cmd_create, &["--game", "--like", "--name", "--parent"], &[]),
+        "new-map" => parsed(
+            crate::world::new::cmd_new_map,
+            &[
+                "--name",
+                "--entity",
+                "--at",
+                "--lod-dist",
+                "--turn",
+                "--scale",
+                "--flags",
+                "--types",
+                "--as",
+            ],
+            &[],
+        ),
+        "states" => parsed(
+            crate::world::edit::cmd_states,
+            &["--game", "--hour", "--weather", "--request", "--toggle"],
+            &[],
+        ),
+        "delete-entity" => parsed(
+            crate::world::edit::cmd_delete_entity,
+            &["--game", "--map", "--index", "--out"],
+            &["--subtree"],
+        ),
+        "delete-map" => parsed(
+            crate::world::edit::cmd_delete_map,
+            &["--game", "--map", "--out"],
+            &[],
+        ),
         "prefab" => crate::world::edit::cmd_prefab(rest),
-        "to-xml" => cmd_to_xml(rest),
-        "from-xml" => cmd_from_xml(rest),
-        "archetypes" => crate::world::archetypes::run(rest),
+        "to-xml" => parsed(cmd_to_xml, &[], &["--anyway"]),
+        "from-xml" => parsed(cmd_from_xml, &["--like", "--as"], &[]),
+        "archetypes" => parsed(
+            crate::world::archetypes::run,
+            &["--name", "--like", "--lod-dist", "--txd", "--as"],
+            &[],
+        ),
         "index" | "at" | "ground" | "find" | "select" if rest.iter().any(|a| a == "--neutral") => {
             crate::world::neutral::cmd(sub, rest)
         }
@@ -69,8 +114,24 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 }
 
-fn cmd_info(args: &[String]) -> ExitCode {
-    let Some(path) = args.iter().find(|a| !a.starts_with('-')) else {
+/// `cmd` over `args` read against the flags it takes, or the refusal of a flag it does not.
+pub(crate) fn run_parsed(
+    args: &[String],
+    cmd: fn(&Parsed) -> ExitCode,
+    takes: &[&str],
+    switches: &[&str],
+) -> ExitCode {
+    match crate::args::parse(args, takes, switches) {
+        Ok(parsed) => cmd(&parsed),
+        Err(e) => {
+            eprintln!("Error: {e}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn cmd_info(parsed: &Parsed) -> ExitCode {
+    let Some(path) = parsed.positional.first() else {
         eprintln!("Error: world info <file>");
         return ExitCode::from(2);
     };
@@ -254,11 +315,11 @@ impl Source {
 /// of one field.
 const DETAIL_CAP: usize = 200;
 
-fn cmd_check(args: &[String]) -> ExitCode {
-    let json = args.iter().any(|a| a == "--json");
-    let verbose = args.iter().any(|a| a == "--verbose");
+fn cmd_check(parsed: &Parsed) -> ExitCode {
+    let json = parsed.has("--json");
+    let verbose = parsed.has("--verbose");
 
-    let mut source = match flag_value(args, "--game") {
+    let mut source = match parsed.value("--game") {
         Some(game) => match mounted_winners(Path::new(game)) {
             Ok((game, paths)) => Source::Mounted(game, paths),
             Err(e) => {
@@ -267,7 +328,7 @@ fn cmd_check(args: &[String]) -> ExitCode {
             }
         },
         None => {
-            let Some(target) = args.iter().find(|a| !a.starts_with('-')) else {
+            let Some(target) = parsed.positional.first() else {
                 eprintln!("Error: world check <file-or-dir> | --game <dir>");
                 return ExitCode::from(2);
             };
@@ -279,7 +340,7 @@ fn cmd_check(args: &[String]) -> ExitCode {
             Source::Loose(files)
         }
     };
-    if let Some(limit) = limit_of(args) {
+    if let Some(limit) = limit_of(parsed) {
         source.truncate(limit);
     }
     if source.is_mounted() {
@@ -465,14 +526,14 @@ fn kind_of(problem: &validate::Problem) -> &'static str {
     }
 }
 
-fn cmd_extents(args: &[String]) -> ExitCode {
-    let json = args.iter().any(|a| a == "--json");
-    let positional: Vec<&String> = args.iter().filter(|a| !a.starts_with('-')).collect();
-    let Some(target) = positional.first() else {
+fn cmd_extents(parsed: &Parsed) -> ExitCode {
+    let json = parsed.has("--json");
+    let Some(target) = parsed.positional.first() else {
         eprintln!("Error: world extents <file-or-dir> [--types <dir>]");
         return ExitCode::from(2);
     };
-    let types_dir = flag_value(args, "--types")
+    let types_dir = parsed
+        .value("--types")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(target));
 
@@ -505,7 +566,7 @@ fn cmd_extents(args: &[String]) -> ExitCode {
     );
 
     let mut maps = gather(Path::new(target), &["ymap"]);
-    if let Some(limit) = limit_of(args) {
+    if let Some(limit) = limit_of(parsed) {
         maps.truncate(limit);
     }
     let mut complete = 0usize;
@@ -563,8 +624,8 @@ fn cmd_extents(args: &[String]) -> ExitCode {
 /// ⚠ Manifests first and maps second, because the stated half is small and
 /// the derived half is not: a map's tree is dropped as soon as its
 /// dependency set is folded in.
-fn cmd_manifest(args: &[String]) -> ExitCode {
-    let Some(game) = flag_value(args, "--game") else {
+fn cmd_manifest(parsed: &Parsed) -> ExitCode {
+    let Some(game) = parsed.value("--game") else {
         eprintln!("Error: world manifest --game <dir>");
         eprintln!("  A map's dependencies are a fact about the install, not about one file.");
         return ExitCode::from(2);
@@ -634,7 +695,7 @@ fn cmd_manifest(args: &[String]) -> ExitCode {
     // entry is for the *map*; comparing per file charges a grass part with
     // the whole map's statement and reports 456 disagreements that are one
     // map each. Only the fold is kept, never a parsed tree.
-    let limit = limit_of(args);
+    let limit = limit_of(parsed);
     let mut derived_by_name: BTreeMap<u32, or_world_gta5::streaming::manifest::Dependencies> =
         BTreeMap::new();
     let mut files = 0usize;
@@ -736,8 +797,8 @@ fn cmd_manifest(args: &[String]) -> ExitCode {
 ///
 /// ⚠ Withheld, as `meta to-xml` withholds, when the export would not come
 /// back: re-importing it has to reach a fixed point without losing a value.
-fn cmd_to_xml(args: &[String]) -> ExitCode {
-    let positional: Vec<&String> = args.iter().filter(|a| !a.starts_with('-')).collect();
+fn cmd_to_xml(parsed: &Parsed) -> ExitCode {
+    let positional = &parsed.positional;
     let Some(input) = positional.first() else {
         eprintln!("Error: world to-xml <file.ymap|file.ytyp> [out.xml] [--anyway]");
         return ExitCode::from(2);
@@ -749,7 +810,7 @@ fn cmd_to_xml(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if !args.iter().any(|a| a == "--anyway") {
+    if !parsed.has("--anyway") {
         let why = match or_world_gta5::authoring::xml::converge(&bytes) {
             Ok(c) if c.values_moved => Some("re-importing its XML loses a value".to_string()),
             Ok(_) => None,
@@ -796,8 +857,8 @@ fn cmd_to_xml(args: &[String]) -> ExitCode {
 
 /// `world from-xml`: an exported map or type file back to a container,
 /// refused if the game would misread it.
-fn cmd_from_xml(args: &[String]) -> ExitCode {
-    let positional: Vec<&String> = args.iter().filter(|a| !a.starts_with('-')).collect();
+fn cmd_from_xml(parsed: &Parsed) -> ExitCode {
+    let positional = &parsed.positional;
     let (Some(input), Some(out)) = (positional.first(), positional.get(1)) else {
         eprintln!("Error: world from-xml <in.xml> <out> [--as rbm|pso] [--like <donor>]");
         return ExitCode::from(2);
@@ -809,7 +870,7 @@ fn cmd_from_xml(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let donor = match flag_value(args, "--like").map(std::fs::read) {
+    let donor = match parsed.value("--like").map(std::fs::read) {
         None => None,
         Some(Ok(bytes)) => {
             let mut diags = DecodeGaps::new(ErrorMode::Lenient);
@@ -826,7 +887,7 @@ fn cmd_from_xml(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let format = match flag_value(args, "--as").map(|s| s.to_ascii_lowercase()) {
+    let format = match parsed.value("--as").map(|s| s.to_ascii_lowercase()) {
         Some(s) if s == "pso" => or_io::meta::BinaryFormat::Pso,
         Some(s) if s == "rbm" => or_io::meta::BinaryFormat::Rbm,
         Some(other) => {
@@ -866,13 +927,12 @@ fn cmd_from_xml(args: &[String]) -> ExitCode {
 /// needs the mounted install and refuses whatever [`or_world_gta5::Plan`] refuses.
 /// `--manifest` carries the plan out instead, writing the manifest entry
 /// beside the map.
-fn cmd_create(args: &[String]) -> ExitCode {
-    let positional: Vec<&String> = args.iter().filter(|a| !a.starts_with('-')).collect();
+fn cmd_create(parsed: &Parsed) -> ExitCode {
     let (Some(donor), Some(name), Some(out), Some(game)) = (
-        flag_value(args, "--like"),
-        flag_value(args, "--name"),
-        positional.last().copied(),
-        flag_value(args, "--game"),
+        parsed.value("--like"),
+        parsed.value("--name"),
+        parsed.positional.last(),
+        parsed.value("--game"),
     ) else {
         eprintln!(
             "Error: world create --game <dir> --like <donor.ymap> --name <map-name> <out.ymap>"
@@ -903,7 +963,7 @@ fn cmd_create(args: &[String]) -> ExitCode {
     }
 
     let name_hash = name_or_hash(name);
-    let parent_hash = flag_value(args, "--parent").map(name_or_hash).unwrap_or(0);
+    let parent_hash = parsed.value("--parent").map(name_or_hash).unwrap_or(0);
 
     // The set the new map would join, so the plan has something to judge.
     let (mount, world_paths) = match mounted_winners(Path::new(game)) {
@@ -1029,8 +1089,8 @@ fn set_hash(root: &mut MetaInstance, key: u32, hash: u32) {
 ///
 /// ⚠ The second half is the one that matters for writing: a bit no
 /// derivation produces is a bit recomputing the flags would clear.
-fn cmd_partition(args: &[String]) -> ExitCode {
-    let Some(game) = flag_value(args, "--game") else {
+fn cmd_partition(parsed: &Parsed) -> ExitCode {
+    let Some(game) = parsed.value("--game") else {
         eprintln!("Error: world partition --game <dir>");
         return ExitCode::from(2);
     };
@@ -1042,7 +1102,7 @@ fn cmd_partition(args: &[String]) -> ExitCode {
         }
     };
 
-    let limit = limit_of(args);
+    let limit = limit_of(parsed);
     let mut by_suffix: BTreeMap<&'static str, (u64, u64, u64, u64)> = BTreeMap::new();
     let mut extra_bits: BTreeMap<u32, u64> = BTreeMap::new();
     let mut missing_bits: BTreeMap<u32, u64> = BTreeMap::new();
@@ -1144,21 +1204,8 @@ pub(crate) fn bucket(delta: f32) -> &'static str {
 }
 
 /// `--limit N`, for a caller who wants to state how much they ran.
-pub(crate) fn limit_of(args: &[String]) -> Option<usize> {
-    flag_value(args, "--limit")?.parse().ok()
-}
-
-pub(crate) fn flag_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        if arg == flag {
-            return it.next().map(String::as_str);
-        }
-        if let Some(rest) = arg.strip_prefix(&format!("{flag}=")) {
-            return Some(rest);
-        }
-    }
-    None
+fn limit_of(parsed: &Parsed) -> Option<usize> {
+    parsed.value("--limit")?.parse().ok()
 }
 
 pub(crate) fn read(path: &Path, mode: ErrorMode) -> Result<MetaInstance, String> {

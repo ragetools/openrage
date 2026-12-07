@@ -27,8 +27,9 @@ const HILL: u64 = 0x0004;
 /// A type past the last row of the palette, which has no name.
 const SHOP: u64 = 0x00c8;
 
-fn strings(args: &[&str]) -> Vec<String> {
-    args.iter().map(|a| a.to_string()).collect()
+fn parsed(args: &[&str]) -> Parsed {
+    let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+    crate::args::parse(&args, VALUED_FLAGS, PLAIN_FLAGS).expect("the flags read")
 }
 
 /// A table of five materials, named for the test alone.
@@ -138,9 +139,9 @@ fn say(
     kept: &Path,
     args: &[&str],
 ) -> (Vec<String>, serde_json::Value) {
-    let args = strings(args);
-    let asked = asked_of(&args).expect("a position");
-    let (_, options) = mount_of(&args).expect("a mount");
+    let parsed = parsed(args);
+    let asked = asked_of(&parsed, &parsed.positional).expect("a position");
+    let (_, options) = mount_of(&parsed).expect("a mount");
     let (lines, json, not_kept) = said(game, root, kept, false, &asked, options.mode, &palette());
     assert!(not_kept.is_none(), "{not_kept:?}");
     (lines, json)
@@ -331,7 +332,7 @@ fn install_with_packs() -> (tempfile::TempDir, PathBuf) {
 
 /// The install at `root`, mounted as the flags of `args` say.
 fn mounted_as(root: &Path, args: &[&str]) -> MountedGame {
-    let (cutoff, options) = mount_of(&strings(args)).expect("the flags read");
+    let (cutoff, options) = mount_of(&parsed(args)).expect("a mount");
     let install = GtaInstall {
         root: root.to_path_buf(),
     };

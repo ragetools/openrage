@@ -159,13 +159,14 @@ fn cmd_create(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_inspect(args: &[String]) -> Result<(), String> {
-    let (keys_override, args) = crate::rpf::split_keys_arg(args)?;
-    let Some(path) = args.first() else {
+    let parsed = crate::args::parse(args, &["--keys", "--exe"], &[])?;
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let Some(path) = parsed.positional.first() else {
         return Err("expected <dlc.rpf>".into());
     };
     let path = PathBuf::from(path);
     if crate::rpf::is_rpf9(&path) {
-        return crate::gta6::dlc_inspect::run(&path, keys_override.as_deref(), &args[1..]);
+        return crate::gta6::dlc_inspect::run(&path, keys_override.as_deref(), &parsed);
     }
     if is_xml_document(&path)? {
         let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;

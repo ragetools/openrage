@@ -12,16 +12,11 @@ const USAGE: &str =
                      [--entry <code>] [--limit <bytes>] [--fill-missing]";
 
 pub(crate) fn cmd_scan_import(args: &[String]) -> Result<(), String> {
-    let (fill_missing, args) = crate::rpf::split_flag(args, "--fill-missing");
-    let (limit, args) = crate::rpf::split_limit(&args)?;
-    let (entry, args) = crate::rpf::split_value(&args, "--entry")?;
-    let entry = entry
-        .map(|word| {
-            let code = crate::rpf::parse_offset(&word)?;
-            u32::try_from(code).map_err(|_| format!("{word} is not a 32-bit entry code"))
-        })
-        .transpose()?;
-    let [path, offset, mesh, out] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit", "--entry"], &["--fill-missing"])?;
+    let fill_missing = parsed.has("--fill-missing");
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let entry = crate::rpf::entry_of(&parsed)?;
+    let [path, offset, mesh, out] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;

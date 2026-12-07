@@ -266,8 +266,9 @@ fn where_the_layers_are_asked_is_read_before_a_world_is_opened_and_a_wrong_one_i
             "{place}"
         );
     }
+    let parsed = crate::args::parse(&args(&["--at", "-1,2.5,3"]), VALUED_FLAGS, &[]);
     assert_eq!(
-        layers_asked(&args(&["--at", "-1,2.5,3"])),
+        layers_asked(&parsed.expect("the flags read")),
         Ok((Vec3::new(-1.0, 2.5, 3.0), None))
     );
 }

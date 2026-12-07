@@ -24,7 +24,7 @@ use or_world::sentence::Sentence;
 use or_world::slots::{Choices, OptionId, OptionKind, OptionValue};
 use or_world::streaming::NodeState;
 
-use crate::world::flag_value;
+use crate::args::Parsed;
 
 /// The flags of these verbs that take a value.
 const VALUED_FLAGS: &[&str] = &[
@@ -459,11 +459,11 @@ fn place_of(text: &str) -> Result<Vec3, String> {
     }
 }
 
-/// Where `world layers` asks and within what radius, as `args` state them.
-fn layers_asked(args: &[String]) -> Result<(Vec3, Option<f32>), String> {
-    let at = flag_value(args, "--at").ok_or("`--at <x,y,z>` says where")?;
+/// Where `world layers` asks and within what radius, as `parsed` states them.
+fn layers_asked(parsed: &Parsed) -> Result<(Vec3, Option<f32>), String> {
+    let at = parsed.value("--at").ok_or("`--at <x,y,z>` says where")?;
     let at = place_of(at)?;
-    let Some(word) = flag_value(args, "--radius") else {
+    let Some(word) = parsed.value("--radius") else {
         return Ok((at, None));
     };
     let radius: f32 =
@@ -618,18 +618,13 @@ pub(super) fn layers_lines(
     Ok(lines)
 }
 
-/// The options `args` set with `--option <id>=<value>`, each read as its kind among `kinds` takes it: `on` or `off` for a toggle, the number of a choice or its label in any case, and the text as it stands for a name.
+/// The options `parsed` sets with `--option <id>=<value>`, each read as its kind among `kinds` takes it: `on` or `off` for a toggle, the number of a choice or its label in any case, and the text as it stands for a name.
 fn options_of(
-    args: &[String],
+    parsed: &Parsed,
     kinds: &[OptionKind],
 ) -> Result<Vec<(OptionId, OptionValue)>, String> {
     let mut options = Vec::new();
-    let mut words = args.iter();
-    while let Some(word) = words.next() {
-        if word != "--option" {
-            continue;
-        }
-        let set = words.next().ok_or("`--option` takes <id>=<value>")?;
+    for set in parsed.values("--option") {
         let (id, value) = (set.split_once('='))
             .and_then(|(id, value)| Some((id.parse::<u32>().ok()?, value)))
             .ok_or_else(|| format!("`--option` takes <id>=<value>, not `{set}`"))?;
@@ -660,15 +655,15 @@ fn options_of(
     Ok(options)
 }
 
-/// The moment `args` state with `--hour` and `--weather`: noon under the weather 0 where they state none.
-fn moment_of(args: &[String]) -> Result<Moment, String> {
-    let hour = match flag_value(args, "--hour") {
+/// The moment `parsed` states with `--hour` and `--weather`: noon under the weather 0 where it states none.
+fn moment_of(parsed: &Parsed) -> Result<Moment, String> {
+    let hour = match parsed.value("--hour") {
         Some(word) => (word.parse::<u8>().ok())
             .filter(|hour| *hour < 24)
             .ok_or_else(|| format!("--hour is an hour of the day, 0 to 23, not `{word}`"))?,
         None => 12,
     };
-    let weather = match flag_value(args, "--weather") {
+    let weather = match parsed.value("--weather") {
         // In tens, or in sixteens after `0x`, as a hash is written.
         Some(word) => (word.strip_prefix("0x").or_else(|| word.strip_prefix("0X")))
             .map_or_else(
@@ -686,26 +681,22 @@ fn moment_of(args: &[String]) -> Result<Moment, String> {
 
 /// What the verb `verb` says of `args` through the registry's title for the install they name.
 fn said(verb: &str, args: &[String]) -> Result<Vec<String>, String> {
-    let known = |arg: &str| {
-        VALUED_FLAGS.contains(&arg)
-            || arg == "--neutral"
-            || (verb == "layers" && arg == "--json")
-            || (verb == "find" && arg == "--placements")
+    let switches: &[&str] = match verb {
+        "layers" => &["--neutral", "--json"],
+        "find" => &["--neutral", "--placements"],
+        _ => &["--neutral"],
     };
-    if let Some(flag) = (args.iter()).find(|arg| arg.starts_with("--") && !known(arg)) {
-        return Err(format!("`{flag}` is no flag of this verb"));
-    }
-    if let Some(flag) = (args.last()).filter(|arg| VALUED_FLAGS.contains(&arg.as_str())) {
-        return Err(format!("`{flag}` takes a value"));
-    }
+    let parsed = crate::args::parse(args, VALUED_FLAGS, switches)?;
     // ⚠ Read before the world is opened, which takes minutes on an install: a place mistyped is said at once.
-    let layers_asked = (verb == "layers").then(|| layers_asked(args)).transpose()?;
-    let (install, rest) = crate::world::index::install_of(args, VALUED_FLAGS)?;
-    let root = std::fs::canonicalize(&install).map_err(|e| format!("{install}: {e}"))?;
+    let layers_asked = (verb == "layers")
+        .then(|| layers_asked(&parsed))
+        .transpose()?;
+    let (install, rest) = crate::world::index::install_of(&parsed)?;
+    let root = std::fs::canonicalize(install).map_err(|e| format!("{install}: {e}"))?;
     let (entry, game) = or_world_registry::of_install(&root)
         .ok_or("no title of this build opens a world of that install")?;
     let world = WorldSpec {
-        options: options_of(args, &entry.title.options())?,
+        options: options_of(&parsed, &entry.title.options())?,
         ..WorldSpec::of(game, &root)
     };
     let config =
@@ -715,7 +706,7 @@ fn said(verb: &str, args: &[String]) -> Result<Vec<String>, String> {
     let detected = or_title::Game::detect_from_root(&root).unwrap_or(or_title::Game::GtaVLegacy);
     let cache = crate::keys::shared_keys_cache_path_for(detected).filter(|file| file.is_file());
     let executable = detected.find_executable(&root);
-    let keys = match (flag_value(args, "--keys"), &cache, &executable) {
+    let keys = match (parsed.value("--keys"), &cache, &executable) {
         (Some(file), ..) => Keys::Snapshot(Path::new(file)),
         (None, Some(cache), _) => Keys::Snapshot(cache),
         (None, None, Some(executable)) => Keys::Executable(executable),
@@ -726,7 +717,7 @@ fn said(verb: &str, args: &[String]) -> Result<Vec<String>, String> {
         tracing::warn!(error = %e, "the index was not kept");
     }
     let place = || -> Result<Vec3, String> {
-        let numbers = crate::world::index::numbers_of(&rest, VALUED_FLAGS)?;
+        let numbers = crate::world::index::numbers_of(rest)?;
         match numbers[..] {
             [x, y, z] => Ok(Vec3::new(x, y, z)),
             _ => Err(format!(
@@ -737,10 +728,10 @@ fn said(verb: &str, args: &[String]) -> Result<Vec<String>, String> {
     };
     match verb {
         "index" => Ok(index_lines(entry.title, &world, &opened)),
-        "at" => Ok(at_lines(&opened, place()?, &moment_of(args)?)),
-        "select" => Ok(select_lines(&opened, place()?, &moment_of(args)?)),
+        "at" => Ok(at_lines(&opened, place()?, &moment_of(&parsed)?)),
+        "select" => Ok(select_lines(&opened, place()?, &moment_of(&parsed)?)),
         "ground" => {
-            let numbers = crate::world::index::numbers_of(&rest, VALUED_FLAGS)?;
+            let numbers = crate::world::index::numbers_of(rest)?;
             match numbers[..] {
                 [x, y] => ground_lines(&opened, x, y, None),
                 [x, y, z] => ground_lines(&opened, x, y, Some(z)),
@@ -748,27 +739,21 @@ fn said(verb: &str, args: &[String]) -> Result<Vec<String>, String> {
             }
         }
         "find" => {
-            let mut after_flag = false;
-            let text = rest.iter().find(|arg| {
-                let value =
-                    std::mem::replace(&mut after_flag, VALUED_FLAGS.contains(&arg.as_str()));
-                !value && !arg.starts_with("--")
-            });
-            let text = text.ok_or("what to find comes after the install")?;
-            let near = flag_value(args, "--near").map(place_of).transpose();
+            let text = rest.first().ok_or("what to find comes after the install")?;
+            let near = parsed.value("--near").map(place_of).transpose();
             let near = near.map_err(|why| why.replace("--at", "--near"))?;
-            let most = match flag_value(args, "--limit") {
+            let most = match parsed.value("--limit") {
                 None => FIND_MOST,
                 Some(word) => (word.parse::<usize>())
                     .map_err(|_| format!("--limit is a count of rows, not `{word}`"))?,
             };
-            let placements = args.iter().any(|arg| arg == "--placements");
+            let placements = parsed.has("--placements");
             find_lines(&opened, text, near, most, placements)
         }
         "layers" => {
             let (at, radius) = layers_asked.ok_or("`--at <x,y,z>` says where")?;
-            let json = args.iter().any(|arg| arg == "--json");
-            let words = flag_value(args, "--layers");
+            let json = parsed.has("--json");
+            let words = parsed.value("--layers");
             layers_lines(&opened, at, radius, words, json)
         }
         other => Err(format!("`{other}` is no neutral verb")),

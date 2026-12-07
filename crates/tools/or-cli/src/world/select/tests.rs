@@ -189,7 +189,9 @@ fn say(dir: &tempfile::TempDir, args: &[&str]) -> (Vec<String>, serde_json::Valu
     let root = dir.path().to_string_lossy().into_owned();
     let mut all = vec![root.as_str()];
     all.extend(args);
-    let (install, asked) = asked_of(&strings(&all)).expect("a view");
+    let parsed = crate::args::parse(&strings(&all), VALUED_FLAGS, PLAIN_FLAGS);
+    let parsed = parsed.expect("the flags read");
+    let (install, asked) = asked_of(&parsed).expect("a view");
     assert_eq!(install, root);
     let game = mount(dir.path());
     let kept = dir.path().join("world.index");

@@ -712,31 +712,22 @@ fn cmd_calibrate(args: &[String]) -> Result<(), String> {
 /// A folder to export to, and whether as DDS.
 pub(crate) type Export = (PathBuf, bool);
 
-/// Where `--export DIR` and `--format png|dds` ask a scanned dictionary's textures to be written, and the other words.
-pub(crate) fn split_export(args: &[String]) -> Result<(Option<Export>, Vec<String>), String> {
-    let (mut out, mut as_dds, mut rest) = (None, None, Vec::new());
-    let mut words = args.iter();
-    while let Some(word) = words.next() {
-        match word.as_str() {
-            "--export" => {
-                out = Some(PathBuf::from(
-                    words.next().ok_or("--export needs a folder")?,
-                ))
-            }
-            "--format" => {
-                as_dds = match words.next().map(|f| f.to_ascii_lowercase()).as_deref() {
-                    Some("dds") => Some(true),
-                    Some("png") => Some(false),
-                    _ => return Err("--format expects png or dds".into()),
-                }
-            }
-            _ => rest.push(word.clone()),
-        }
-    }
-    match (out, as_dds) {
-        (Some(out), as_dds) => Ok((Some((out, as_dds.unwrap_or(false))), rest)),
+/// The folder `--export` names and whether `--format` asks for DDS, where an export is asked for.
+pub(crate) fn export_of(parsed: &crate::args::Parsed) -> Result<Option<Export>, String> {
+    let as_dds = match parsed
+        .value("--format")
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        None => None,
+        Some("dds") => Some(true),
+        Some("png") => Some(false),
+        Some(_) => return Err("--format expects png or dds".into()),
+    };
+    match (parsed.value("--export"), as_dds) {
+        (Some(out), as_dds) => Ok(Some((PathBuf::from(out), as_dds.unwrap_or(false)))),
         (None, Some(_)) => Err("--format applies to --export".into()),
-        (None, None) => Ok((None, rest)),
+        (None, None) => Ok(None),
     }
 }
 
@@ -821,10 +812,10 @@ fn cmd_replace(args: &[String]) -> Result<(), String> {
     const USAGE: &str = "usage: ttpf replace <file.ttpf> <#index|hash_KEY|name> <image> \
                          -o <out.ttpf> [--format F] [--mips N] [--quality Q] [--filter F] \
                          [--srgb|--linear] [--slice N]";
-    let (slice, args) = crate::rpf::split_value(args, "--slice")?;
-    let slice = (slice.map(|word| word.parse::<u32>()).transpose())
+    let (parsed, rest) = crate::args::parse_known(args, &["--slice"], &[])?;
+    let slice = (parsed.value("--slice").map(str::parse::<u32>).transpose())
         .map_err(|_| "--slice expects a number".to_string())?;
-    let (opts, positional) = crate::texture::parse_flags(&args)?;
+    let (opts, positional) = crate::texture::parse_flags(&rest)?;
     let [input, texture, image] = positional.as_slice() else {
         return Err(USAGE.into());
     };

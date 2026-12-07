@@ -14,10 +14,10 @@ const USAGE: &str =
     "usage: rpf scan-particles <archive.rpf> <offset> [--validate] [--limit <bytes>]";
 
 pub(crate) fn cmd_scan_particles(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let validate = args.iter().any(|a| a == "--validate");
-    let args: Vec<String> = args.into_iter().filter(|a| a != "--validate").collect();
-    let [path, offset] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit"], &["--validate"])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let validate = parsed.has("--validate");
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;

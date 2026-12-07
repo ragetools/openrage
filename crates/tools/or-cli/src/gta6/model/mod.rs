@@ -67,25 +67,20 @@ struct Options {
 }
 
 fn options(args: &[String]) -> Result<Options, String> {
-    let (fill_missing, args) = crate::rpf::split_flag(args, "--fill-missing");
-    let (limit, args) = crate::rpf::split_limit(&args)?;
-    let (entry, args) = crate::rpf::split_value(&args, "--entry")?;
-    let (lods, args) = crate::rpf::split_value(&args, "--lods")?;
-    let (out, args) = crate::rpf::split_value(&args, "--out")?;
-    let [resource, mesh] = args.as_slice() else {
+    let parsed = crate::args::parse(
+        args,
+        &["--limit", "--entry", "--lods", "--out"],
+        &["--fill-missing"],
+    )?;
+    let fill_missing = parsed.has("--fill-missing");
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let [resource, mesh] = parsed.positional.as_slice() else {
         return Err("name one resource and one glTF".into());
     };
-    if let Some(flag) = [resource, mesh].into_iter().find(|a| a.starts_with("--")) {
-        return Err(format!("{flag} is no option of model replace"));
-    }
-    let out = out.ok_or("--out names the new file the resource is written to")?;
-    let entry = entry
-        .map(|word| {
-            let code = crate::rpf::parse_offset(&word)?;
-            u32::try_from(code).map_err(|_| format!("{word} is not a 32-bit entry code"))
-        })
-        .transpose()?;
-    let lods = match lods.as_deref() {
+    let out =
+        (parsed.value("--out")).ok_or("--out names the new file the resource is written to")?;
+    let entry = crate::rpf::entry_of(&parsed)?;
+    let lods = match parsed.value("--lods") {
         None | Some("left") => ModelLods::Left,
         Some("replaced") => ModelLods::Replaced,
         Some(other) => return Err(format!("--lods takes left or replaced, not {other}")),

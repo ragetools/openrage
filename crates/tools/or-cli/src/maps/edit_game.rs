@@ -204,10 +204,11 @@ pub(crate) fn run(args: &[String]) -> Result<ExitCode, Failure> {
     let root = std::fs::canonicalize(game).map_err(|e| Run(format!("{game}: {e}")))?;
     // ⚠ At the level and in the mode `world find` and `world select` were asked at: a path and a place they print name the copy
     // that mount loads, and the index kept for a level is another file than the whole install's.
-    let (cutoff, options) = crate::world::ground::mount_of(args).map_err(Usage)?;
+    let level = flags.get("--level").map(String::as_str);
+    let mode = flags.get("--mode").map(String::as_str);
+    let (cutoff, options) = crate::search::dlc_list_mount(None, level, mode).map_err(Usage)?;
     let keys = flags.get("--keys").map(Path::new);
     let (mount, _) = crate::keys::mount_at(&root, keys, cutoff, options).map_err(Run)?;
-    let level = flags.get("--level").map(String::as_str);
     let kept = match flags.get("--kept") {
         Some(file) => PathBuf::from(file),
         None => crate::world::index::default_kept(&root, level).ok_or_else(|| {

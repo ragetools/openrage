@@ -18,7 +18,8 @@ use or_world_gta5::map::map_data::MapData;
 use or_world_gta5::streaming::state::{weather_name, Gate, StateGroups, WorldState};
 use or_world_gta5::{ArchetypeIndex, Manifest, MapTypes};
 
-use crate::world::{flag_value, mounted_winners, name_or_hash};
+use crate::args::Parsed;
+use crate::world::{mounted_winners, name_or_hash, run_parsed};
 
 fn read_bytes(bytes: &[u8]) -> Result<(MetaInstance, MetaLayout), String> {
     let mut diags = DecodeGaps::lenient();
@@ -95,8 +96,8 @@ fn manifests(game: &or_title::MountedGame) -> Vec<(String, MetaInstance, MetaLay
 }
 
 /// `world states --game <dir> [--hour H] [--weather W] [--request M]... [--toggle M]`
-pub fn cmd_states(args: &[String]) -> ExitCode {
-    let Some(game_root) = flag_value(args, "--game") else {
+pub fn cmd_states(parsed: &Parsed) -> ExitCode {
+    let Some(game_root) = parsed.value("--game") else {
         eprintln!("Error: world states --game <dir> [--hour H --weather W --request <map>... --toggle <map>]");
         return ExitCode::from(2);
     };
@@ -165,17 +166,14 @@ pub fn cmd_states(args: &[String]) -> ExitCode {
         println!("    {p}");
     }
 
-    let hour: u8 = flag_value(args, "--hour")
+    let hour: u8 = parsed
+        .value("--hour")
         .and_then(|h| h.parse().ok())
         .unwrap_or(12);
-    let weather = flag_value(args, "--weather").unwrap_or("EXTRASUNNY");
+    let weather = parsed.value("--weather").unwrap_or("EXTRASUNNY");
     let mut state = WorldState::at(hour, weather);
-    for (i, a) in args.iter().enumerate() {
-        if a == "--request" {
-            if let Some(m) = args.get(i + 1) {
-                state.requested.insert(name_or_hash(m));
-            }
-        }
+    for m in parsed.values("--request") {
+        state.requested.insert(name_or_hash(m));
     }
     let active = held
         .iter()
@@ -186,7 +184,7 @@ pub fn cmd_states(args: &[String]) -> ExitCode {
         weather_name(state.weather).map_or(" (an unnamed weather)", |_| ""),
         held.len()
     );
-    if let Some(toggle) = flag_value(args, "--toggle") {
+    if let Some(toggle) = parsed.value("--toggle") {
         let map = name_or_hash(toggle);
         let on = !state.requested.contains(&map);
         let delta = groups.toggle(&mut state, map, on);
@@ -299,12 +297,12 @@ fn add_maps(ws: &mut WorkingSet, game: &or_title::MountedGame, index: &Index, na
 }
 
 /// `world delete-entity --game <dir> --map <name> --index N [--subtree] --out <dir>`
-pub fn cmd_delete_entity(args: &[String]) -> ExitCode {
+pub fn cmd_delete_entity(parsed: &Parsed) -> ExitCode {
     let (Some(game_root), Some(map), Some(index), Some(out)) = (
-        flag_value(args, "--game"),
-        flag_value(args, "--map"),
-        flag_value(args, "--index").and_then(|i| i.parse::<usize>().ok()),
-        flag_value(args, "--out"),
+        parsed.value("--game"),
+        parsed.value("--map"),
+        (parsed.value("--index")).and_then(|i| i.parse::<usize>().ok()),
+        parsed.value("--out"),
     ) else {
         eprintln!("Error: world delete-entity --game <dir> --map <name|0xHASH> --index <n> [--subtree] --out <dir>");
         eprintln!(
@@ -328,7 +326,7 @@ pub fn cmd_delete_entity(args: &[String]) -> ExitCode {
     let mut ws = WorkingSet::new();
     add_maps(&mut ws, &game, &index_all, &index_all.family(map));
 
-    let result = if args.iter().any(|a| a == "--subtree") {
+    let result = if parsed.has("--subtree") {
         ws.delete_subtree(map, index)
             .map(|s| (s.entities, s.renumbered))
     } else {
@@ -362,11 +360,11 @@ pub fn cmd_delete_entity(args: &[String]) -> ExitCode {
 }
 
 /// `world delete-map --game <dir> --map <name> --out <dir>`
-pub fn cmd_delete_map(args: &[String]) -> ExitCode {
+pub fn cmd_delete_map(parsed: &Parsed) -> ExitCode {
     let (Some(game_root), Some(map), Some(out)) = (
-        flag_value(args, "--game"),
-        flag_value(args, "--map"),
-        flag_value(args, "--out"),
+        parsed.value("--game"),
+        parsed.value("--map"),
+        parsed.value("--out"),
     ) else {
         eprintln!("Error: world delete-map --game <dir> --map <name|0xHASH> --out <dir>");
         eprintln!("  A map is its files, its manifest entries and its world-state group.");
@@ -405,13 +403,13 @@ pub fn cmd_delete_map(args: &[String]) -> ExitCode {
 ///
 /// ⚠ The donor is read out of the install by its map name: the entry of the
 /// new map is a copy of the entry a manifest of the install states for it.
-pub fn cmd_create_executed(args: &[String]) -> ExitCode {
+pub fn cmd_create_executed(parsed: &Parsed) -> ExitCode {
     let (Some(game_root), Some(donor), Some(name), Some(manifest), Some(out)) = (
-        flag_value(args, "--game"),
-        flag_value(args, "--like"),
-        flag_value(args, "--name"),
-        flag_value(args, "--manifest"),
-        flag_value(args, "--out"),
+        parsed.value("--game"),
+        parsed.value("--like"),
+        parsed.value("--name"),
+        parsed.value("--manifest"),
+        parsed.value("--out"),
     ) else {
         eprintln!(
             "Error: world create --game <dir> --like <donor-map> --name <new> --manifest <logical.ymf> --out <dir> [--parent <map>]"
@@ -438,7 +436,7 @@ pub fn cmd_create_executed(args: &[String]) -> ExitCode {
         return ExitCode::FAILURE;
     };
     let name = name_or_hash(name);
-    let parent = flag_value(args, "--parent").map(name_or_hash).unwrap_or(0);
+    let parent = parsed.value("--parent").map(name_or_hash).unwrap_or(0);
 
     let types_index = types_index(&game, &winners);
     let types: BTreeSet<u32> = {
@@ -455,7 +453,7 @@ pub fn cmd_create_executed(args: &[String]) -> ExitCode {
     if parent != 0 {
         add_maps(&mut ws, &game, &index, &[parent]);
     }
-    let label = format!("{}.ymap", flag_value(args, "--name").unwrap_or("created"));
+    let label = format!("{}.ymap", parsed.value("--name").unwrap_or("created"));
     if let Err(e) = ws.create_map(
         label,
         donor_root,
@@ -525,10 +523,19 @@ fn open_catalogue(dir: &Path, title: &str) -> Result<Catalogue, String> {
 
 /// `world prefab capture|place|list ...`
 pub fn cmd_prefab(args: &[String]) -> ExitCode {
+    let parsed = |cmd, takes, switches| run_parsed(&args[1..], cmd, takes, switches);
     match args.first().map(String::as_str) {
-        Some("capture") => prefab_capture(&args[1..]),
-        Some("place") => prefab_place(&args[1..]),
-        Some("list") => prefab_list(&args[1..]),
+        Some("capture") => parsed(
+            prefab_capture,
+            &["--name", "--catalogue", "--title", "--indices", "--origin"],
+            &["--all"],
+        ),
+        Some("place") => parsed(
+            prefab_place,
+            &["--at", "--heading", "--game", "--out", "--manifest-file"],
+            &[],
+        ),
+        Some("list") => parsed(prefab_list, &["--catalogue"], &[]),
         _ => {
             eprintln!("Usage: openrage-cli world prefab <capture|place|list> ...");
             eprintln!("  capture <map.ymap> --name <n> --catalogue <dir> --title <title>");
@@ -542,18 +549,12 @@ pub fn cmd_prefab(args: &[String]) -> ExitCode {
     }
 }
 
-fn prefab_capture(args: &[String]) -> ExitCode {
-    let positional: Vec<&String> = args
-        .iter()
-        .enumerate()
-        .filter(|(i, a)| !a.starts_with('-') && (*i == 0 || !args[*i - 1].starts_with("--")))
-        .map(|(_, a)| a)
-        .collect();
+fn prefab_capture(parsed: &Parsed) -> ExitCode {
     let (Some(input), Some(name), Some(dir), Some(title)) = (
-        positional.first(),
-        flag_value(args, "--name"),
-        flag_value(args, "--catalogue"),
-        flag_value(args, "--title"),
+        parsed.positional.first(),
+        parsed.value("--name"),
+        parsed.value("--catalogue"),
+        parsed.value("--title"),
     ) else {
         eprintln!("Error: world prefab capture <map.ymap> --name <n> --catalogue <dir> --title <title> [--indices a,b | --all] [--origin x,y,z]");
         return ExitCode::from(2);
@@ -565,18 +566,18 @@ fn prefab_capture(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let indices: Vec<usize> = match flag_value(args, "--indices") {
+    let indices: Vec<usize> = match parsed.value("--indices") {
         Some(list) => list
             .split(',')
             .filter_map(|s| s.trim().parse().ok())
             .collect(),
-        None if args.iter().any(|a| a == "--all") => prefab::capturable(&root),
+        None if parsed.has("--all") => prefab::capturable(&root),
         None => {
             eprintln!("Error: name the entities with --indices a,b,c, or take every capturable one with --all");
             return ExitCode::from(2);
         }
     };
-    let origin = match flag_value(args, "--origin").map(parse_vec3) {
+    let origin = match parsed.value("--origin").map(parse_vec3) {
         Some(Some(v)) => v,
         Some(None) => {
             eprintln!("Error: --origin takes x,y,z");
@@ -634,18 +635,13 @@ fn prefab_capture(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn prefab_place(args: &[String]) -> ExitCode {
-    let positional: Vec<&String> = args
-        .iter()
-        .enumerate()
-        .filter(|(i, a)| !a.starts_with('-') && (*i == 0 || !args[*i - 1].starts_with("--")))
-        .map(|(_, a)| a)
-        .collect();
-    let executed = flag_value(args, "--game").is_some();
+fn prefab_place(parsed: &Parsed) -> ExitCode {
+    let positional = &parsed.positional;
+    let executed = parsed.value("--game").is_some();
     let (Some(target), Some(prefab_path), Some(at)) = (
         positional.first(),
         positional.get(1),
-        flag_value(args, "--at").and_then(parse_vec3),
+        parsed.value("--at").and_then(parse_vec3),
     ) else {
         eprintln!("Error: world prefab place <target.ymap> <prefab.ymap> <out.ymap> --at x,y,z [--heading deg]");
         eprintln!("   or: world prefab place <target.ymap> <prefab.ymap> --at x,y,z --game <dir> --out <dir> [--manifest-file <f.ymf>]...");
@@ -661,7 +657,7 @@ fn prefab_place(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    let heading = flag_value(args, "--heading")
+    let heading = (parsed.value("--heading"))
         .and_then(|h| h.parse::<f32>().ok())
         .unwrap_or(0.0)
         .to_radians();
@@ -679,9 +675,9 @@ fn prefab_place(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    if let Some(game_root) = flag_value(args, "--game") {
+    if let Some(game_root) = parsed.value("--game") {
         return place_executed(
-            args,
+            parsed,
             game_root,
             target,
             root,
@@ -732,7 +728,7 @@ fn prefab_place(args: &[String]) -> ExitCode {
 /// flags and extents, judged together and written together.
 #[allow(clippy::too_many_arguments)]
 fn place_executed(
-    args: &[String],
+    parsed: &Parsed,
     game_root: &str,
     target: &str,
     root: MetaInstance,
@@ -741,7 +737,7 @@ fn place_executed(
     at: Vec3,
     heading: f32,
 ) -> ExitCode {
-    let Some(out) = flag_value(args, "--out") else {
+    let Some(out) = parsed.value("--out") else {
         eprintln!("Error: with --game, name the output directory with --out <dir>");
         return ExitCode::from(2);
     };
@@ -762,17 +758,12 @@ fn place_executed(
     for (path, m, l) in manifests(&game) {
         ws.add(path, m, l);
     }
-    for (i, a) in args.iter().enumerate() {
-        if a == "--manifest-file" {
-            let Some(path) = args.get(i + 1) else {
-                continue;
-            };
-            match read_file(Path::new(path)) {
-                Ok((m, l)) => ws.add(path.clone(), m, l),
-                Err(e) => {
-                    eprintln!("Error: {e}");
-                    return ExitCode::FAILURE;
-                }
+    for path in parsed.values("--manifest-file") {
+        match read_file(Path::new(path)) {
+            Ok((m, l)) => ws.add(path.to_string(), m, l),
+            Err(e) => {
+                eprintln!("Error: {e}");
+                return ExitCode::FAILURE;
             }
         }
     }
@@ -829,8 +820,8 @@ fn place_executed(
     write_out(Path::new(out), &written, &[])
 }
 
-fn prefab_list(args: &[String]) -> ExitCode {
-    let Some(dir) = flag_value(args, "--catalogue") else {
+fn prefab_list(parsed: &Parsed) -> ExitCode {
+    let Some(dir) = parsed.value("--catalogue") else {
         eprintln!("Error: world prefab list --catalogue <dir>");
         return ExitCode::from(2);
     };

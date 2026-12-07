@@ -11,7 +11,7 @@ use or_job::{Cancel, Step};
 use or_title::install::gta6_files::{MOST_ARCHIVES, MOST_FOLDERS};
 
 use crate::project::Failure::{self, Run, Usage};
-use crate::rpf::{is_rpf9, scan_row, split_value};
+use crate::rpf::{is_rpf9, scan_row};
 
 /// The most offsets `--sample` prints of a kind, and the most of a kind an archive keeps.
 const MOST_SAMPLE: usize = 10_000;
@@ -23,9 +23,9 @@ type Tally = BTreeMap<String, u64>;
 type Kept = BTreeMap<String, Vec<u64>>;
 
 pub(crate) fn cmd_scan_install(args: &[String]) -> Result<(), Failure> {
-    let (kind, args) = split_value(args, "--kind").map_err(Usage)?;
-    let (sample, args) = split_value(&args, "--sample").map_err(Usage)?;
-    let sample = match sample {
+    let parsed = crate::args::parse(args, &["--kind", "--sample"], &[]).map_err(Usage)?;
+    let kind = parsed.value("--kind").map(str::to_string);
+    let sample = match parsed.value("--sample") {
         None => None,
         Some(n) => Some(
             (n.parse::<usize>().ok())
@@ -33,7 +33,7 @@ pub(crate) fn cmd_scan_install(args: &[String]) -> Result<(), Failure> {
                 .ok_or_else(|| Usage(format!("--sample takes 1 to {MOST_SAMPLE}, not {n}")))?,
         ),
     };
-    let [folder] = args.as_slice() else {
+    let [folder] = parsed.positional.as_slice() else {
         return Err(Usage(
             "usage: rpf scan-install <folder> [--kind <kind>] [--sample <n>]".to_string(),
         ));

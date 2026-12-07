@@ -12,13 +12,15 @@ use or_world_gta5::archetypes::map_types::MapTypes;
 use or_world_gta5::archetypes::ArchetypeIndex;
 use or_world_gta5::authoring::create::{self, Placed};
 
+use crate::args::Parsed;
+
 const USAGE: &str = "world new-map --name <map-name> [--entity <archetype> --at <x,y,z> \
                      --lod-dist <distance> [--turn <x,y,z degrees>] [--scale <xy>[,<z>]] \
                      [--flags <number>] --types <file.ytyp-or-dir>] [--as pso|rbm] <out.ymap>";
 
 /// The container `--as` names, PSO when it is not given.
-pub(crate) fn container(args: &[String]) -> Result<BinaryFormat, String> {
-    match crate::world::flag_value(args, "--as").map(str::to_ascii_lowercase) {
+pub(crate) fn container(parsed: &Parsed) -> Result<BinaryFormat, String> {
+    match parsed.value("--as").map(str::to_ascii_lowercase) {
         None => Ok(BinaryFormat::Pso),
         Some(s) if s == "pso" => Ok(BinaryFormat::Pso),
         Some(s) if s == "rbm" => Ok(BinaryFormat::Rbm),
@@ -69,8 +71,8 @@ fn word(flag: &str, text: &str) -> Result<u32, String> {
 }
 
 /// The entity the arguments ask for, none when they ask for an empty map.
-fn entity(args: &[String]) -> Result<Option<Placed>, String> {
-    let value = |flag| crate::world::flag_value(args, flag);
+fn entity(parsed: &Parsed) -> Result<Option<Placed>, String> {
+    let value = |flag| parsed.value(flag);
     let Some(archetype) = value("--entity") else {
         // ⚠ An option of an entity with no entity would make an empty map and say nothing of what it dropped.
         let stray = [
@@ -140,17 +142,17 @@ fn boxes(root: &Path) -> Result<ArchetypeIndex, String> {
     Ok(index)
 }
 
-fn made(args: &[String], name: &str) -> Result<Vec<u8>, String> {
+fn made(parsed: &Parsed, name: &str) -> Result<Vec<u8>, String> {
     if name.trim().is_empty() {
         return Err("--name is empty, and the game finds a map by its name".to_string());
     }
-    let format = container(args)?;
+    let format = container(parsed)?;
     // Said before anything is read: no type file changes which container can be written.
     create::writable(format).map_err(|e| e.to_string())?;
     let mut map = create::map(name);
     let mut index = ArchetypeIndex::new();
-    if let Some(placed) = entity(args)? {
-        let types = crate::world::flag_value(args, "--types").ok_or(
+    if let Some(placed) = entity(parsed)? {
+        let types = parsed.value("--types").ok_or(
             "--entity needs --types <file.ytyp-or-dir>: the extents of the map hold the \
              entity's box, which its archetype declares",
         )?;
@@ -161,31 +163,12 @@ fn made(args: &[String], name: &str) -> Result<Vec<u8>, String> {
 }
 
 /// `world new-map`: an empty map with a name, or one that places an entity.
-pub fn cmd_new_map(args: &[String]) -> ExitCode {
-    let positional: Vec<&String> = {
-        let mut skip = false;
-        args.iter()
-            .filter(|a| {
-                if skip {
-                    skip = false;
-                    return false;
-                }
-                if a.starts_with("--") {
-                    skip = !a.contains('=');
-                    return false;
-                }
-                true
-            })
-            .collect()
-    };
-    let (Some(name), [out]) = (
-        crate::world::flag_value(args, "--name"),
-        positional.as_slice(),
-    ) else {
+pub fn cmd_new_map(parsed: &Parsed) -> ExitCode {
+    let (Some(name), [out]) = (parsed.value("--name"), parsed.positional.as_slice()) else {
         eprintln!("Error: {USAGE}");
         return ExitCode::from(2);
     };
-    let encoded = match made(args, name) {
+    let encoded = match made(parsed, name) {
         Ok(bytes) => bytes,
         Err(e) => {
             eprintln!("Error: {e}");

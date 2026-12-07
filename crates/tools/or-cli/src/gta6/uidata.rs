@@ -136,12 +136,6 @@ fn open(path: &str) -> Result<fs::File, String> {
     fs::File::open(path).map_err(|e| format!("open({path}): {e}"))
 }
 
-/// The words of `args` that are no `flag`, and whether `flag` was among them.
-fn without(args: &[String], flag: &str) -> (bool, Vec<String>) {
-    let rest: Vec<String> = args.iter().filter(|a| *a != flag).cloned().collect();
-    (rest.len() < args.len(), rest)
-}
-
 /// A language archive's place among its file's, as a table with no registered name is told.
 fn place(ordinal: usize) -> String {
     format!("#{}", ordinal + 1)
@@ -292,10 +286,12 @@ fn named(texts: &BTreeMap<u32, Vec<Subtitle>>, key: u32) -> String {
 }
 
 pub(crate) fn cmd_scan_radio(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (language, args) = crate::rpf::split_value(&args, "--language")?;
-    let (tracks, paths) = without(&args, "--tracks");
-    if paths.is_empty() || paths.iter().any(|p| p.starts_with("--")) {
+    let parsed = crate::args::parse(args, &["--limit", "--language"], &["--tracks"])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let language = parsed.value("--language").map(str::to_string);
+    let tracks = parsed.has("--tracks");
+    let paths = parsed.positional;
+    if paths.is_empty() {
         return Err(RADIO_USAGE.to_string());
     }
     let mut found: Vec<Music> = Vec::new();
@@ -531,10 +527,12 @@ fn dialogue_rows(dialogue: &Dialogue, texts: &BTreeMap<u32, Vec<Subtitle>>) -> V
 }
 
 pub(crate) fn cmd_scan_dialogue(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (out, args) = crate::rpf::split_value(&args, "--out")?;
-    let (language, paths) = crate::rpf::split_value(&args, "--language")?;
-    if paths.is_empty() || paths.iter().any(|p| p.starts_with("--")) {
+    let parsed = crate::args::parse(args, &["--limit", "--out", "--language"], &[])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let out = parsed.value("--out").map(str::to_string);
+    let language = parsed.value("--language").map(str::to_string);
+    let paths = parsed.positional;
+    if paths.is_empty() {
         return Err(DIALOGUE_USAGE.to_string());
     }
     // The keys and their texts lie in different archives: every key is read before any table.

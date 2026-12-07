@@ -653,20 +653,21 @@ fn census_line(
 }
 
 pub(crate) fn cmd_scan_maps(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (from, args) = crate::rpf::split_offset_flag(&args, "--from")?;
-    let (to, args) = crate::rpf::split_offset_flag(&args, "--to")?;
-    let flag = |name: &str| args.iter().any(|a| a == name);
+    let parsed = crate::args::parse(
+        args,
+        &["--limit", "--from", "--to"],
+        &["--list", "--check", "--extents", "--names"],
+    )?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let from = crate::rpf::offset_of(&parsed, "--from")?;
+    let to = crate::rpf::offset_of(&parsed, "--to")?;
     let asked = Asked {
-        list: flag("--list"),
-        check: flag("--check"),
-        extents: flag("--extents"),
+        list: parsed.has("--list"),
+        check: parsed.has("--check"),
+        extents: parsed.has("--extents"),
     };
-    let keep_names = flag("--names");
-    let rest: Vec<&String> = (args.iter())
-        .filter(|a| !matches!(a.as_str(), "--list" | "--check" | "--extents" | "--names"))
-        .collect();
-    let [path] = rest.as_slice() else {
+    let keep_names = parsed.has("--names");
+    let [path] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;

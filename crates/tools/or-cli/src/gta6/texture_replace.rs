@@ -20,19 +20,14 @@ fn same(a: &Path, b: &Path) -> bool {
 }
 
 fn replace(args: &[String]) -> Result<(), String> {
-    let (out, args) = crate::rpf::split_value(args, "--out")?;
-    let (slice, args) = crate::rpf::split_value(&args, "--slice")?;
-    let slice = (slice.map(|word| word.parse::<u32>()).transpose())
+    let (parsed, rest) =
+        crate::args::parse_known(args, &["--out", "--slice"], &["--resize", "--dds-mips"])?;
+    let out = parsed.value("--out");
+    let slice = (parsed.value("--slice").map(str::parse::<u32>).transpose())
         .map_err(|_| "--slice expects a number".to_string())?
         .unwrap_or(0);
-    let (resize, dds_mips) = (
-        args.iter().any(|a| a == "--resize"),
-        args.iter().any(|a| a == "--dds-mips"),
-    );
-    let args: Vec<String> = (args.into_iter())
-        .filter(|a| a != "--resize" && a != "--dds-mips")
-        .collect();
-    let (opts, positional) = crate::texture::parse_flags(&args)?;
+    let (resize, dds_mips) = (parsed.has("--resize"), parsed.has("--dds-mips"));
+    let (opts, positional) = crate::texture::parse_flags(&rest)?;
     if opts.format.is_some() || opts.mips.is_some() {
         return Err(
             "texture replace keeps the texture's format and mips; ttpf replace gives it others"

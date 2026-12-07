@@ -478,10 +478,12 @@ fn column_names(motion: &Motion, columns: &[or_io::gta6::anim::Column]) -> Strin
 
 /// `rpf scan-anim`: an animation body as a JSON report, or bound to the skeleton of a scanned
 /// drawable or fragment body, with the binding report and a pose, as `inspect anim` does a `.ycd`'s.
-pub(crate) fn cmd_scan_anim(args: &[String], limit: u64) -> Result<(), Failure> {
+pub(crate) fn cmd_scan_anim(args: &[String]) -> Result<(), Failure> {
     const USAGE: &str = "usage: rpf scan-anim <archive.rpf> <offset> [--json] [--on <archive.rpf> <offset> [--clip <name>] [--at <seconds>]]";
-    let parsed = crate::args::parse_with_pairs(args, &["--clip", "--at"], &["--on"], &["--json"])
-        .map_err(Usage)?;
+    let parsed =
+        crate::args::parse_with_pairs(args, &["--clip", "--at", "--limit"], &["--on"], &["--json"])
+            .map_err(Usage)?;
+    let limit = crate::rpf::limit_of(&parsed).map_err(Usage)?;
     let json = parsed.has("--json");
     let on = (parsed.pairs("--on").last())
         .map(|(archive, offset)| (archive.to_string(), offset.to_string()));

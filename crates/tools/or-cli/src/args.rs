@@ -61,6 +61,28 @@ pub(crate) fn parse_with_pairs(
     pairs: &[&str],
     switches: &[&str],
 ) -> Result<Parsed, String> {
+    read(args, takes, pairs, switches, None)
+}
+
+/// Read `args` as [`parse`] does, and pass every other word, flag or not, through in order, for a reader of another grammar.
+pub(crate) fn parse_known(
+    args: &[String],
+    takes: &[&str],
+    switches: &[&str],
+) -> Result<(Parsed, Vec<String>), String> {
+    let mut passed = Vec::new();
+    let parsed = read(args, takes, &[], switches, Some(&mut passed))?;
+    Ok((parsed, passed))
+}
+
+/// Read `args`; a word no flag takes goes to `passed` where there is one, and is otherwise a positional or, starting with `--`, refused.
+fn read(
+    args: &[String],
+    takes: &[&str],
+    pairs: &[&str],
+    switches: &[&str],
+    mut passed: Option<&mut Vec<String>>,
+) -> Result<Parsed, String> {
     let mut parsed = Parsed::default();
     let mut args = args.iter();
     while let Some(arg) = args.next() {
@@ -85,6 +107,8 @@ pub(crate) fn parse_with_pairs(
                 None => (args.next().cloned()).ok_or_else(|| format!("{word} needs a value"))?,
             };
             parsed.values.push((flag.to_string(), value));
+        } else if let Some(passed) = passed.as_deref_mut() {
+            passed.push(arg.clone());
         } else if arg.starts_with("--") {
             return Err(format!("unknown option {arg}"));
         } else {
@@ -96,7 +120,7 @@ pub(crate) fn parse_with_pairs(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, parse_with_pairs};
+    use super::{parse, parse_known, parse_with_pairs};
 
     fn words(line: &str) -> Vec<String> {
         line.split_whitespace().map(String::from).collect()
@@ -148,5 +172,25 @@ mod tests {
         assert_eq!(parsed.value("--game"), Some("g"));
         let refused = parse_with_pairs(&words("a --on x"), TAKES, &["--on"], SWITCHES);
         assert_eq!(refused.unwrap_err(), "--on needs two values");
+    }
+
+    #[test]
+    fn the_words_another_reader_takes_pass_through_in_order() {
+        let (parsed, passed) = parse_known(
+            &words("a --game x -f DXT1 --srgb b --tag=2 -Name- -j --other=3"),
+            TAKES,
+            SWITCHES,
+        )
+        .expect("it parses");
+        assert_eq!(parsed.value("--game"), Some("x"));
+        assert_eq!(parsed.value("--tag"), Some("2"));
+        assert!(parsed.has("--json"));
+        assert!(parsed.positional.is_empty());
+        assert_eq!(
+            passed,
+            ["a", "-f", "DXT1", "--srgb", "b", "-Name-", "--other=3"]
+        );
+        let refused = parse_known(&words("a --game"), TAKES, SWITCHES);
+        assert_eq!(refused.unwrap_err(), "--game needs a value");
     }
 }

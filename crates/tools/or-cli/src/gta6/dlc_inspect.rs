@@ -21,9 +21,12 @@ struct Inspected {
 }
 
 /// `dlc inspect` of the GTA VI archive at `path`, `snapshot` being `--keys` and `rest` the arguments after the path.
-pub(crate) fn run(path: &Path, snapshot: Option<&Path>, rest: &[String]) -> Result<(), String> {
-    let parsed = crate::args::parse(rest, &["--exe"], &[])?;
-    if let Some(other) = parsed.positional.first() {
+pub(crate) fn run(
+    path: &Path,
+    snapshot: Option<&Path>,
+    parsed: &crate::args::Parsed,
+) -> Result<(), String> {
+    if let Some(other) = parsed.positional.get(1) {
         return Err(format!("unknown argument {other:?} for a GTA VI pack"));
     }
     let keys = crate::gta6::keys::load(snapshot, parsed.value("--exe").map(Path::new))?;

@@ -103,13 +103,11 @@ type Parsed = (u64, Vec<u64>, String, u64, u64, String);
 
 /// The `--limit`, every `--neighbour` offset, the path, the offset, the polygon and the output.
 fn parse(args: &[String]) -> Result<Parsed, String> {
-    let (limit, mut rest) = crate::rpf::split_limit(args)?;
-    let mut neighbours = Vec::new();
-    while let (Some(word), next) = crate::rpf::split_value(&rest, "--neighbour")? {
-        neighbours.push(crate::rpf::parse_offset(&word)?);
-        rest = next;
-    }
-    let [path, offset, polygon, out] = rest.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit", "--neighbour"], &[])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let neighbours = (parsed.values("--neighbour").map(crate::rpf::parse_offset))
+        .collect::<Result<Vec<_>, _>>()?;
+    let [path, offset, polygon, out] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let at = crate::rpf::parse_offset(offset)?;
