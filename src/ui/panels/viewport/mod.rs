@@ -229,7 +229,7 @@ pub(crate) fn select_on_click(
 #[derive(Default)]
 struct ModeRestored(bool);
 
-impl crate::ui::panel_state::PanelState for ModeRestored {
+impl crate::state::panel_state::PanelState for ModeRestored {
     const KEY: &'static str = "viewport-mode-restored";
 }
 
@@ -303,7 +303,7 @@ pub(crate) fn framing_requested(input: &egui::InputState, prefs: &Prefs) -> Opti
 #[derive(Default)]
 pub struct FramingRequest(Option<Action>);
 
-impl crate::ui::panel_state::PanelState for FramingRequest {
+impl crate::state::panel_state::PanelState for FramingRequest {
     const KEY: &'static str = "viewport-framing-request";
 }
 

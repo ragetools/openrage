@@ -17,10 +17,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "compare/resource.rs",
         "the inspector's declared rows and summary",
     ),
-    (
-        "document/gta6_script/jobs.rs",
-        "the script view's ScriptAsk",
-    ),
     ("front_door/cards.rs", "the task screens"),
     (
         "front_door/mod.rs",
@@ -31,7 +27,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "gta6/drawable/summaries.rs",
         "a hierarchy panel's filter summary",
     ),
-    ("gta6/session.rs", "the Gta6Reads panel state"),
     (
         "gta6/world/view/worldview/mod.rs",
         "the log panel's grouping",
@@ -52,7 +47,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
 const STATE_TO_RENDER: &[(&str, &str)] = &[
-    ("app_clusters.rs", "GpuUsage, whose reader asks wgpu"),
     (
         "cutscene/load.rs",
         "the dressed scene's parts and the mesh tile job",
@@ -75,6 +69,7 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "workbench/dressed/assemble.rs",
         "the game scene's carried parts",
     ),
+    ("workbench/dressed/catalogue.rs", "the headless device"),
     (
         "workbench/dressed/read.rs",
         "surfaces_of_asset and the mesh builders",

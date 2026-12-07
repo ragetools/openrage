@@ -6,7 +6,7 @@ use std::sync::Arc;
 use or_io::gta6::anim::read_camera_cuts;
 
 use super::*;
-use crate::ui::panels::gta6_reads::{Cuts, Gta6Reads};
+use crate::state::gta6::reads::{Cuts, Gta6Reads};
 
 /// The table of the document `doc_id`, read from `section` once.
 fn cuts_of(reads: &Gta6Reads, doc_id: DocumentId, section: &[u8]) -> Cuts {

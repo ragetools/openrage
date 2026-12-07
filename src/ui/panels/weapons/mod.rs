@@ -13,8 +13,8 @@ pub use list::draw as draw_list;
 pub use preview::draw as draw_preview;
 pub use weapon::draw as draw_weapon;
 
+use crate::state::panel_state::PanelState;
 use crate::state::AppState;
-use crate::ui::panel_state::PanelState;
 
 /// What the panels keep between frames.
 #[derive(Default)]

@@ -861,7 +861,7 @@ mod tests {
             .add_file_copy(root, "a.ytd", vec![1; 4])
             .expect("a file");
         let ws = state.active_workspace;
-        let files = crate::ui::panels::registry::ids::FILES;
+        let files = crate::state::panel_ids::FILES;
         crate::ui::dock_commands::reveal(state.workspace_docks.get_mut(ws), files);
         let ctx = egui::Context::default();
         ctx.enable_accesskit();

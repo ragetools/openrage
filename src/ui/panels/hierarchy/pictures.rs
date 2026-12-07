@@ -38,7 +38,7 @@ pub struct PictureCache {
     order: VecDeque<PictureKey>,
 }
 
-impl crate::ui::panel_state::PanelState for PictureCache {
+impl crate::state::panel_state::PanelState for PictureCache {
     const KEY: &'static str = "files-pictures";
 }
 

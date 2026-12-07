@@ -3,8 +3,8 @@
 //! textures, each open document's bytes, the app's other long-lived CPU state and wgpu's own
 //! objects, read from the counters the app already keeps.
 
-use crate::render::gpu_budget::{DriverObjects, GpuUsage};
 use crate::state::frame_stats::FramePhase;
+use crate::state::gpu_usage::{DriverObjects, GpuUsage};
 use crate::state::memory::CpuState;
 use crate::state::AppState;
 use crate::ui::theme;

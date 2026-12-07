@@ -139,7 +139,7 @@ pub struct Capture {
     kept_for: Option<PathBuf>,
 }
 
-impl crate::ui::panel_state::PanelState for Capture {
+impl crate::state::panel_state::PanelState for Capture {
     const KEY: &'static str = "world-capture";
 }
 

@@ -13,8 +13,8 @@ mod window;
 
 use super::question;
 use crate::platform::file_dialogs;
+use crate::state::panel_state::PanelState;
 use crate::state::{AppState, EditMode, ExportFixes, Game, Prefs, RpfOutputMode};
-use crate::ui::panel_state::PanelState;
 use crate::ui::theme;
 use appearance::draw_appearance_page;
 use editing::draw_editing_page;

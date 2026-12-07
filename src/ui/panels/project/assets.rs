@@ -4,10 +4,10 @@ use egui_extras::{Column, TableBuilder};
 
 use super::{command_button, elided_in_the_middle, open_in_submenu, state_colour, REFRESH};
 use crate::state::front_door::counted;
+use crate::state::panel_state::PanelState;
 use crate::state::workbench::{content_name, AssetRow, Glimpse, Kept, Want};
 use crate::state::AppState;
 use crate::ui::commands::{self, Action};
-use crate::ui::panel_state::PanelState;
 use crate::ui::shortcuts;
 use crate::ui::theme;
 

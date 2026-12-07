@@ -5,12 +5,12 @@
 
 use super::builds_editor::named_choice;
 use super::{fitted, severity_colour, REFRESH};
+use crate::state::panel_state::PanelState;
 use crate::state::workbench::{
     problem_about, problem_content, problem_heading, problem_rows, Finding, Fix, Place,
     ProblemGroup, ProblemRow, ProblemShow, ProblemSort, ProblemView, Scope,
 };
 use crate::state::AppState;
-use crate::ui::panel_state::PanelState;
 use crate::ui::theme;
 
 /// What the person asked the list to show, kept while the project is open.

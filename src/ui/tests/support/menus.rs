@@ -1,7 +1,7 @@
 //! Context menus drawn through real frames and found by name.
 
+use crate::state::panel_ids as ids;
 use crate::state::{AppState, DocPayload, DocumentId, RpfNodeId};
-use crate::ui::panels::registry::ids;
 use egui::accesskit::{NodeId, Role};
 
 /// A widget one frame drew, as AccessKit describes it.

@@ -4,11 +4,11 @@
 use std::path::{Path, PathBuf};
 
 use crate::platform::file_dialogs;
+use crate::state::panel_ids as ids;
 use crate::state::{AppState, DocumentKind, Game, LoadingState, RecentFile};
 use crate::ui::commands::{self, Action};
 use crate::ui::dock::Workspace;
 use crate::ui::panels::game_picker::{found_install, recent_files};
-use crate::ui::panels::registry::ids;
 use crate::ui::task_screens;
 use crate::ui::theme;
 

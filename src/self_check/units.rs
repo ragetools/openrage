@@ -112,7 +112,7 @@ pub(super) fn kind_units(
         );
     }
     let compared = DocPayload::Compare(one_change_comparison());
-    let centre = crate::ui::panels::registry::ids::DOCUMENT;
+    let centre = crate::state::panel_ids::DOCUMENT;
     let outcome = kind_panel(
         state,
         bridge.as_deref_mut(),
@@ -161,8 +161,8 @@ fn explorer_units(
     report: &mut Report,
 ) {
     use crate::state::explorer::{ExplorerPrefs, GroupKey, ViewMode};
+    use crate::state::panel_ids as ids;
     use crate::state::{DocPayload, DocumentKind};
-    use crate::ui::panels::registry::ids;
 
     let saved = state.prefs.explorer.clone();
     let doc = state.new_empty_document(DocumentKind::Rpf);
@@ -274,8 +274,8 @@ fn script_unit(
     frames: usize,
     report: &mut Report,
 ) {
+    use crate::state::panel_ids as ids;
     use crate::state::{DocumentKind, ScriptDocument};
-    use crate::ui::panels::registry::ids;
     use or_io::container::resource::{ResourceType, YSC_FILE_VERSION};
     use or_io::gta5::script::{opcode, ScrProgram};
 
@@ -363,8 +363,8 @@ fn name_table_unit(
     frames: usize,
     report: &mut Report,
 ) {
+    use crate::state::panel_ids as ids;
     use crate::state::{name_table_text, DocPayload, DocumentKind};
-    use crate::ui::panels::registry::ids;
     use or_io::gta5::data::nametable;
 
     let doc = state.new_empty_document(DocumentKind::Text);
@@ -671,7 +671,7 @@ fn inspector_unit(
     what: &str,
     payload: Result<crate::state::DocPayload, String>,
 ) {
-    use crate::ui::panels::registry::ids;
+    use crate::state::panel_ids as ids;
 
     let outcome = payload.and_then(|payload| {
         kind_panel(state, bridge, frames, ids::DETAILS, payload, |_| true).and_then(|painted| {
@@ -698,8 +698,8 @@ fn texture_preview_units(
     frames: usize,
     report: &mut Report,
 ) {
+    use crate::state::panel_ids as ids;
     use crate::state::DocPayload;
-    use crate::ui::panels::registry::ids;
 
     let previewed = [
         (

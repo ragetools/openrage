@@ -11,8 +11,8 @@ use or_io::gta6::mission_tables::{Body, Run, StateTable, RECORD};
 mod other;
 
 use super::*;
+use crate::state::gta6::reads::{FormKey, Gta6Reads};
 use crate::state::MetaDocument;
-use crate::ui::panels::gta6_reads::{FormKey, Gta6Reads};
 
 /// The edited document's current form, encoded once per revision; `None` where it does not write.
 fn current_form(reads: &Gta6Reads, key: FormKey, meta: &MetaDocument) -> Option<Arc<[u8]>> {

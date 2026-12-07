@@ -50,7 +50,7 @@ fn read(source: &Path, name: &str) -> Result<CWeaponInfo, String> {
 #[derive(Default)]
 pub(super) struct Kept(pub(super) Option<Info>);
 
-impl crate::ui::panel_state::PanelState for Kept {
+impl crate::state::panel_state::PanelState for Kept {
     const KEY: &'static str = "weapon_info";
 }
 

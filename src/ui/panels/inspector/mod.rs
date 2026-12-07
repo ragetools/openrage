@@ -22,10 +22,7 @@ mod fxc;
 mod gen9;
 mod gfx;
 mod gta6;
-pub(crate) use gta6::anim::{
-    choice_count as gta6_choice_count, choice_label as gta6_choice_label,
-    draw_timeline as gta6_timeline, model_drawn as gta6_model_drawn,
-};
+pub(crate) use gta6::anim::draw_timeline as gta6_timeline;
 pub(crate) use gta6::text as gta6_text;
 mod height_map_cell;
 mod hex;
@@ -96,7 +93,7 @@ pub struct InspectorUiState {
     pub filter: String,
 }
 
-impl crate::ui::panel_state::PanelState for InspectorUiState {
+impl crate::state::panel_state::PanelState for InspectorUiState {
     const KEY: &'static str = "inspector";
 }
 
@@ -680,7 +677,7 @@ fn draw_header(ui: &mut egui::Ui, state: &mut AppState) {
                 let ws = state.active_workspace;
                 state
                     .workspace_docks
-                    .reveal(ws, super::registry::ids::OUTLINE);
+                    .reveal(ws, crate::state::panel_ids::OUTLINE);
                 ui.ctx().request_repaint();
             }
         }

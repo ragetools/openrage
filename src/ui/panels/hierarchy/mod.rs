@@ -171,7 +171,7 @@ pub struct RenameState {
     pub in_centre: bool,
 }
 
-impl crate::ui::panel_state::PanelState for HierarchyUiState {
+impl crate::state::panel_state::PanelState for HierarchyUiState {
     const KEY: &'static str = "hierarchy";
 }
 

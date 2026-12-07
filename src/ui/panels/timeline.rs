@@ -12,7 +12,7 @@ pub type TimelineUiState = timeline::TimelineState;
 #[derive(Default)]
 pub struct ParticleTimelineState(pub TimelineUiState);
 
-impl crate::ui::panel_state::PanelState for ParticleTimelineState {
+impl crate::state::panel_state::PanelState for ParticleTimelineState {
     const KEY: &'static str = "timeline";
 }
 

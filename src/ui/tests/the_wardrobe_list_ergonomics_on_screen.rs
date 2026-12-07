@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::{build::layout, Ped, Skin};
 
+use crate::state::panel_ids as ids;
 use crate::ui::commands::Action;
 use crate::ui::dock::Workspace;
-use crate::ui::panels::registry::ids;
 use crate::ui::tests::support::accessibility::mute;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};
 use crate::ui::tests::support::wardrobe::{

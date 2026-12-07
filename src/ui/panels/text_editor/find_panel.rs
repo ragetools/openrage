@@ -3,8 +3,8 @@ use std::sync::atomic::AtomicBool;
 
 use egui::Align2;
 
+use crate::state::panel_state::PanelState;
 use crate::state::{AppState, DocumentId};
-use crate::ui::panel_state::PanelState;
 use crate::ui::theme;
 
 use super::editor_state::{load_state, FindMode};

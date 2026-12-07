@@ -3,12 +3,12 @@ use super::*;
 /// One row per clip of a GTA VI animation resource, or per animation where it has no clip, drawing
 /// only the rows in view: a dictionary can hold hundreds. A row's selection is what plays.
 pub(crate) fn draw_gta6_anim(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) {
-    use crate::ui::panels::inspector::{gta6_choice_count, gta6_choice_label};
+    use crate::state::gta6::anim::anim_play::{choice_count, choice_label};
     let Some(DocPayload::Gta6Anim(resource)) = state.document(doc_id).map(|d| &d.payload) else {
         return;
     };
     let resource = std::sync::Arc::clone(resource);
-    let count = gta6_choice_count(&resource);
+    let count = choice_count(&resource);
     let text = if resource.clips.is_empty() {
         tr_n!("{count} animation", "{count} animations", count)
     } else {
@@ -28,7 +28,7 @@ pub(crate) fn draw_gta6_anim(ui: &mut egui::Ui, state: &mut AppState, doc_id: Do
         let first = first.min(end);
         ui.add_space(first as f32 * row_height);
         for index in first..end {
-            let Some((label, seconds)) = gta6_choice_label(&resource, index) else {
+            let Some((label, seconds)) = choice_label(&resource, index) else {
                 continue;
             };
             let selected = state

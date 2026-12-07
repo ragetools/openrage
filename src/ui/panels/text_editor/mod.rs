@@ -50,7 +50,7 @@ pub struct TextHistory {
     fitted: Option<(crate::state::DocumentId, crate::ui::dock::Workspace)>,
 }
 
-impl crate::ui::panel_state::PanelState for TextHistory {
+impl crate::state::panel_state::PanelState for TextHistory {
     const KEY: &'static str = "text_history";
 }
 
@@ -63,7 +63,7 @@ pub fn new_frame(state: &mut AppState) {
 
 /// ⚠ A leaf keeps the tab last in front: a document the Text panel has no view of would open on its empty tab, so the Document tab beside it comes forward, once per document and workspace.
 fn front_the_document_tab(state: &mut AppState) {
-    use crate::ui::panels::registry::ids;
+    use crate::state::panel_ids as ids;
     let ws = state.active_workspace;
     let now = state.active_document.map(|doc| (doc, ws));
     let fitted = &mut state.panels.get_or_default_mut::<TextHistory>().fitted;

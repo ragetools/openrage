@@ -9,9 +9,9 @@ use std::collections::HashSet;
 
 use egui::accesskit::{NodeId, Role};
 
+use crate::state::panel_ids as ids;
 use crate::state::{AppState, DocPayload, DocumentId, Prefs, RpfNodeId, SelectionKey};
 use crate::ui::commands::{self, Action, Hits, Target, COMMANDS};
-use crate::ui::panels::registry::ids;
 use crate::ui::shortcuts::{self, ShortcutMods};
 use crate::ui::tests::support::menus::{
     find, frame, in_files, leaf, node, shell, Area, Draw, Drawn,

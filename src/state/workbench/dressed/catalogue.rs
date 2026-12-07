@@ -101,7 +101,7 @@ fn file_names(stem: &str, turns: u32) -> Vec<String> {
 
 /// Draw each request on a device of this thread's own, and say what became of each.
 fn work(requests: Receiver<Request>, made: std::sync::mpsc::Sender<Made>, out: &Path, turns: u32) {
-    let mut bridge = crate::self_check::headless_bridge();
+    let mut bridge = crate::render::headless::bridge();
     for request in requests {
         let result = match &mut bridge {
             Err(why) => Err(why.clone()),

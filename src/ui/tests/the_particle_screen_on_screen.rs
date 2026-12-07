@@ -9,9 +9,9 @@ use or_io::decl::Hash32;
 
 use crate::state::front_door::cards::read_card;
 use crate::state::front_door::Template;
+use crate::state::panel_ids as ids;
 use crate::state::SelectionKey;
 use crate::ui::dock::Workspace;
-use crate::ui::panels::registry::ids;
 use crate::ui::tests::support::front_door::{a_first_launch, a_project};
 use crate::ui::tests::support::project_screens::centre_of;
 use crate::ui::tests::support::shell::{names, shows, Shell};

@@ -6,7 +6,7 @@ pub struct AboutModal {
     pub open: bool,
 }
 
-impl crate::ui::panel_state::PanelState for AboutModal {
+impl crate::state::panel_state::PanelState for AboutModal {
     const KEY: &'static str = "about";
 }
 

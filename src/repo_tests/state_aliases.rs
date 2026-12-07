@@ -1,5 +1,6 @@
 //! The root of each listed module tree brings in no module by a shorter path and renames nothing
 //! it imports: a caller names a module by the folder it lives in, so a flat spelling cannot come back.
+//! No file under `src/ui/` republishes a state path under another name.
 
 use std::path::Path;
 
@@ -154,6 +155,71 @@ fn a_module_alias_and_a_rename_are_both_refused() {
             "`gta6::anim::face` is a module brought in by a shorter path",
             "`rpf::rpf9_scan` is a module brought in by a shorter path",
             "`gta6::world::world_fits::Fit` is renamed `WorldFit`",
+        ],
+    );
+}
+
+/// Each `pub use crate::state::…` statement of `text` that binds a name of its own.
+fn renamed_state_exports(text: &str) -> Vec<String> {
+    let mut found = Vec::new();
+    let mut lines = text.lines().map(str::trim_start);
+    while let Some(line) = lines.next() {
+        let Some(rest) = line.strip_prefix("pub") else {
+            continue;
+        };
+        let rest = match rest.strip_prefix('(') {
+            Some(scoped) => scoped.split_once(')').map_or("", |(_, after)| after),
+            None => rest,
+        };
+        if !rest.trim_start().starts_with("use crate::state") {
+            continue;
+        }
+        let mut statement = line.to_string();
+        while !statement.contains(';') {
+            let Some(next) = lines.next() else { break };
+            statement.push(' ');
+            statement.push_str(next);
+        }
+        if statement.contains(" as ") {
+            found.push(statement.split_whitespace().collect::<Vec<_>>().join(" "));
+        }
+    }
+    found
+}
+
+#[test]
+fn no_ui_file_republishes_a_state_path_under_another_name() {
+    let mut files = Vec::new();
+    super::story_imports::walk(&repository().join("src/ui"), &mut files);
+    files.sort();
+    let mut refused = Vec::new();
+    for file in files {
+        let text = std::fs::read_to_string(&file).expect("a ui file reads");
+        let rel = file
+            .strip_prefix(repository())
+            .unwrap_or(&file)
+            .display()
+            .to_string();
+        refused.extend((renamed_state_exports(&text).into_iter()).map(|s| format!("{rel}: `{s}`")));
+    }
+    assert!(
+        refused.is_empty(),
+        "a ui file gives a state path a second spelling; callers name it under crate::state:\n  {}",
+        refused.join("\n  "),
+    );
+}
+
+#[test]
+fn a_renamed_state_export_is_refused_and_a_private_one_is_not() {
+    let text = "pub use crate::state::panel_ids as ids;\n\
+                use crate::state::panel_ids as ids;\n\
+                pub(crate) use crate::state::{\n    a::B as C,\n};\n\
+                pub use crate::state::Workspace;\n";
+    assert_eq!(
+        renamed_state_exports(text),
+        [
+            "pub use crate::state::panel_ids as ids;",
+            "pub(crate) use crate::state::{ a::B as C, };",
         ],
     );
 }

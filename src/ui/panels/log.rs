@@ -8,9 +8,9 @@ use tracing::Level;
 
 use crate::diagnostics::crash;
 use crate::diagnostics::log_buffer::{self, LogBuffer, LogRecord, Snapshot};
+use crate::state::panel_ids as ids;
+use crate::state::panel_state::PanelState;
 use crate::state::AppState;
-use crate::ui::panel_state::PanelState;
-use crate::ui::panels::registry::ids;
 use crate::ui::theme;
 
 /// The quietest level a view shows.

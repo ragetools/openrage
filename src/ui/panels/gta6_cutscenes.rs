@@ -55,7 +55,7 @@ struct CutscenesView {
     laid_in: u64,
 }
 
-impl crate::ui::panel_state::PanelState for CutscenesView {
+impl crate::state::panel_state::PanelState for CutscenesView {
     const KEY: &'static str = "gta6_cutscenes";
 }
 

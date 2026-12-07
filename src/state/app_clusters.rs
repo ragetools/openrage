@@ -206,7 +206,7 @@ impl DocumentIoQueue {
 pub struct FrameTelemetry {
     pub frame_stats: FrameStats,
     /// What the viewport holds on the GPU, as the render bridge last published it.
-    pub gpu_usage: crate::render::gpu_budget::GpuUsage,
+    pub gpu_usage: crate::state::gpu_usage::GpuUsage,
     /// The stages of the last viewport frame the device timed, each with its milliseconds; none where it cannot time them.
     pub gpu_stages: Vec<(&'static str, f32)>,
 }

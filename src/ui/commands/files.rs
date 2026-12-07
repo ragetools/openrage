@@ -13,10 +13,10 @@ use crate::state::explorer::Place;
 use crate::state::extract::job::TypeFilter;
 use crate::state::gltf::Model;
 use crate::state::navigation::{Arrival, Location};
+use crate::state::panel_ids as ids;
 use crate::state::{
     AppState, DocPayload, DocumentId, DocumentKind, RpfNodeBacking, RpfNodeId, RpfSessionNode,
 };
-use crate::ui::panels::registry::ids;
 use crate::ui::panels::{hierarchy, search};
 use crate::ui::shortcuts::ShortcutMods;
 
@@ -408,8 +408,7 @@ pub(super) const PROPERTIES: Spec = Spec {
                     .get_or_default_mut::<hierarchy::FilesViewUi>()
                     .properties = shown;
                 let on_screen = state.active_workspace;
-                (state.workspace_docks)
-                    .reveal(on_screen, crate::ui::panels::registry::ids::DETAILS);
+                (state.workspace_docks).reveal(on_screen, crate::state::panel_ids::DETAILS);
             }
         },
     }),

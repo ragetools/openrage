@@ -9,7 +9,6 @@ pub mod guide_links;
 pub mod icons;
 pub mod os_drop;
 pub mod panel_registry;
-pub mod panel_state;
 pub mod panels;
 pub mod root;
 pub mod shortcuts;

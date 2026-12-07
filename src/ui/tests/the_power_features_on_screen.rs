@@ -401,9 +401,9 @@ fn the_size_map_ranks_the_garments_of_the_build_that_states_a_tag_rule_and_count
     use or_wardrobe::Depth;
 
     use crate::state::front_door::counted;
+    use crate::state::panel_ids as ids;
     use crate::state::workbench::LastBuild;
     use crate::ui::dock::Workspace;
-    use crate::ui::panels::registry::ids;
 
     let human = or_job::human_bytes;
     let _serial = theme::serial();

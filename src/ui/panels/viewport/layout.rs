@@ -114,7 +114,7 @@ fn preview_lines(state: &AppState) -> (Vec<String>, bool) {
         lines.push(format!("and {} more", sources.len() - NAMED));
     }
     // A GTA VI animation draws the model its Inspector picked, which no Preview source names.
-    let gta6_model = crate::ui::panels::inspector::gta6_model_drawn(state);
+    let gta6_model = crate::state::gta6::anim::anim_play::gta6_model_drawn(state);
     lines.extend(
         (gta6_model.and_then(|(doc, _)| state.document(doc)))
             .map(|doc| format!("{} · {}", doc.file_name(), doc.kind().info().noun)),

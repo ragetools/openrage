@@ -1,5 +1,5 @@
+use crate::state::panel_state::PanelState;
 use crate::state::AppState;
-use crate::ui::panel_state::PanelState;
 
 use super::{SettingsCategory, SettingsUiState};
 

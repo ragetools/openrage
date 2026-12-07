@@ -34,6 +34,7 @@ pub mod front_door;
 pub mod game_discovery;
 mod game_pack;
 pub mod gltf;
+pub mod gpu_usage;
 pub(crate) mod gta6;
 pub mod install;
 pub mod jobs;

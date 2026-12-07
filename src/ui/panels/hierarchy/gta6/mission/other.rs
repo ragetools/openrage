@@ -11,7 +11,7 @@ use or_io::meta::Value;
 
 use super::*;
 use crate::state::gta6::install::names;
-use crate::ui::panels::gta6_reads::{Decoded, OtherRow};
+use crate::state::gta6::reads::{Decoded, OtherRow};
 
 /// What an element's key is shown as: the name `vocabulary` holds for it, else the metadata names'
 /// for a narrow key, else its digits.

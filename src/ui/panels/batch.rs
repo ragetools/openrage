@@ -2,9 +2,9 @@
 
 use crate::state::batch::Batch;
 use crate::state::navigation::Arrival;
+use crate::state::panel_state::PanelState;
 use crate::state::AppState;
 use crate::ui::commands::{self, Action, Command, Hits, Target};
-use crate::ui::panel_state::PanelState;
 use crate::ui::theme;
 
 /// Whether the window is up.

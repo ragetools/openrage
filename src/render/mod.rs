@@ -3,6 +3,7 @@ pub mod dressed;
 pub mod game_scene;
 pub mod gpu_budget;
 pub mod gta6;
+pub(crate) mod headless;
 pub mod heel_floor;
 pub mod lines;
 pub mod map_overlay;

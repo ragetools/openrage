@@ -27,7 +27,7 @@ struct View {
     written: Option<(u64, u64)>,
 }
 
-impl crate::ui::panel_state::PanelState for View {
+impl crate::state::panel_state::PanelState for View {
     const KEY: &'static str = "cutscene_view";
 }
 

@@ -8,8 +8,8 @@ mod effects;
 
 pub use effects::draw as draw_effects;
 
+use crate::state::panel_state::PanelState;
 use crate::state::AppState;
-use crate::ui::panel_state::PanelState;
 
 /// What the panel keeps between frames.
 #[derive(Default)]

@@ -6,9 +6,9 @@ use super::rows::{
 use super::rpf::{classify_rename_response, finish_rename, rpf_context_menu, rpf_path_supported};
 use super::*;
 use crate::state::explorer::{gta5_counterpart, gta6_kind, row_matches};
+use crate::state::panel_ids as ids;
 use crate::state::RpfEditSession;
 use crate::ui::commands::{self, Action, Command, Target};
-use crate::ui::panels::registry::ids;
 use or_io::container::rpf::Rpf9Kind;
 use std::collections::HashSet;
 use std::sync::Arc;

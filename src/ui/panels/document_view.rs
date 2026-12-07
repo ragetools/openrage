@@ -9,9 +9,9 @@
 use or_io::container::resource::ResourceType;
 
 use crate::render::RenderBridge;
+use crate::state::panel_ids as ids;
 use crate::state::{AppState, DocumentId, DocumentKind};
 use crate::ui::panels;
-use crate::ui::panels::registry::ids;
 
 enum View {
     /// An install, a folder or an archive, or nothing open: the Files view of the folder selected in Files.

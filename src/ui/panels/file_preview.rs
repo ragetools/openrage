@@ -44,7 +44,7 @@ pub struct PreviewCache {
     reading: Option<Mutex<Receiver<EntryPreview>>>,
 }
 
-impl crate::ui::panel_state::PanelState for PreviewCache {
+impl crate::state::panel_state::PanelState for PreviewCache {
     const KEY: &'static str = "file-preview";
 }
 
