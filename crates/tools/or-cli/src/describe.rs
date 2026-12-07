@@ -156,51 +156,26 @@ impl Totals {
 }
 
 fn cmd_describe(args: &[String]) -> Result<ExitCode, String> {
-    let mut root: Option<PathBuf> = None;
-    let mut keys: Option<PathBuf> = None;
-    let mut glob: Option<String> = None;
-    let mut limit: Option<usize> = None;
-    let mut as_json = false;
-    let mut summary = false;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--game" => {
-                root = Some(PathBuf::from(args.get(i + 1).ok_or("--game needs a path")?));
-                i += 2;
-            }
-            "--keys" => {
-                keys = Some(PathBuf::from(args.get(i + 1).ok_or("--keys needs a path")?));
-                i += 2;
-            }
-            "--glob" => {
-                glob = Some(args.get(i + 1).ok_or("--glob needs a pattern")?.clone());
-                i += 2;
-            }
-            "--limit" => {
-                limit = Some(
-                    args.get(i + 1)
-                        .ok_or("--limit needs a number")?
-                        .parse()
-                        .map_err(|e| format!("--limit: {e}"))?,
-                );
-                i += 2;
-            }
-            "--json" => {
-                as_json = true;
-                i += 1;
-            }
-            "--summary" => {
-                summary = true;
-                i += 1;
-            }
-            "-h" | "--help" => {
-                print_usage();
-                return Err(String::new());
-            }
-            other => return Err(format!("unknown argument: {other}")),
-        }
+    let parsed = crate::args::parse(
+        args,
+        &["--game", "--keys", "--glob", "--limit"],
+        &["--json", "--summary", "--help|-h"],
+    )?;
+    if parsed.has("--help") {
+        print_usage();
+        return Err(String::new());
     }
+    if let Some(other) = parsed.positional.first() {
+        return Err(format!("unknown argument: {other}"));
+    }
+    let root = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let glob = parsed.value("--glob").map(String::from);
+    let limit: Option<usize> = match parsed.value("--limit") {
+        Some(v) => Some(v.parse().map_err(|e| format!("--limit: {e}"))?),
+        None => None,
+    };
+    let (as_json, summary) = (parsed.has("--json"), parsed.has("--summary"));
 
     let root = root.ok_or_else(|| {
         print_usage();
