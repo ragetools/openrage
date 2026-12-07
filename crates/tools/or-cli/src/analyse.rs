@@ -57,55 +57,28 @@ fn level(name: &str) -> Option<Confidence> {
 }
 
 fn cmd_analyse(args: &[String]) -> Result<ExitCode, String> {
-    let mut path: Option<PathBuf> = None;
-    let mut game: Option<PathBuf> = None;
-    let mut glob: Option<String> = None;
-    let mut top = 40usize;
-    let mut min = Confidence::Plausible;
-    let mut show_sites = false;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--game" => {
-                game = Some(PathBuf::from(args.get(i + 1).ok_or("--game needs a path")?));
-                i += 2;
-            }
-            "--glob" => {
-                glob = Some(args.get(i + 1).ok_or("--glob needs a pattern")?.clone());
-                i += 2;
-            }
-            "--top" => {
-                top = args
-                    .get(i + 1)
-                    .ok_or("--top needs a number")?
-                    .parse()
-                    .map_err(|e| format!("--top: {e}"))?;
-                i += 2;
-            }
-            "--all" => {
-                top = usize::MAX;
-                i += 1;
-            }
-            "--min" => {
-                let name = args.get(i + 1).ok_or("--min needs a level")?;
-                min = level(name).ok_or_else(|| format!("--min: unknown level `{name}`"))?;
-                i += 2;
-            }
-            "--sites" => {
-                show_sites = true;
-                i += 1;
-            }
-            "-h" | "--help" => {
-                print_usage();
-                return Err(String::new());
-            }
-            other if other.starts_with('-') => return Err(format!("unknown argument: {other}")),
-            other => {
-                path = Some(PathBuf::from(other));
-                i += 1;
-            }
-        }
+    let parsed = crate::args::parse(
+        args,
+        &["--game", "--glob", "--top", "--min"],
+        &["--all", "--sites", "--help|-h"],
+    )?;
+    if parsed.has("--help") {
+        print_usage();
+        return Err(String::new());
     }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let glob = parsed.value("--glob").map(String::from);
+    let top = match parsed.value("--top") {
+        _ if parsed.has("--all") => usize::MAX,
+        Some(top) => top.parse().map_err(|e| format!("--top: {e}"))?,
+        None => 40,
+    };
+    let min = match parsed.value("--min") {
+        Some(name) => level(name).ok_or_else(|| format!("--min: unknown level `{name}`"))?,
+        None => Confidence::Plausible,
+    };
+    let show_sites = parsed.has("--sites");
+    let path = parsed.positional.last().map(PathBuf::from);
 
     if let Some(root) = game {
         let glob = glob.ok_or("--game needs --glob to say which files")?;
