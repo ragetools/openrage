@@ -3669,7 +3669,7 @@ staged corpus's 4,096 MP3 peak checks measure 593.3.
 
 `AwcFile::with_stream_replaced` replaces a multi-channel stream from an interleaved WAV of its channel
 count and rebuilds the shared blocks, each channel in its own codec, PCM16 or ADPCM
-(`crates/io/or-io/src/awc/replace.rs`). ⚠ **The blocks follow the shipped containers' own geometry,
+(`crates/io/or-io/src/awc/replace/mod.rs`). ⚠ **The blocks follow the shipped containers' own geometry,
 measured rather than chosen.** A full block holds the most packets of each channel that fit beside its
 table and one spare packet, so four channels take 63 packets each of a 256-packet block, two take 127
 and sixteen take 31 of 504 (`a_rebuilt_container_has_the_blocks_the_shipped_ones_have` holds

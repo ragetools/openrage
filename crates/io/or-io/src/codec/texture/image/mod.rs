@@ -3,7 +3,6 @@ use crate::error::{Error, Result};
 use crate::half_to_f32;
 
 #[cfg(test)]
-#[path = "legacy_bcn.rs"]
 mod legacy;
 
 #[derive(Debug, Clone)]
