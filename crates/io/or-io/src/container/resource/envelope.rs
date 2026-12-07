@@ -82,6 +82,12 @@ impl Rsc7Seal {
         self.0.virtual_page_size()
     }
 
+    /// How many pages each flag word describes, virtual then physical.
+    pub fn page_counts(&self) -> (usize, usize) {
+        let pages = |flags| super::builder::DatResourceSizes::from_flags(flags).page_count();
+        (pages(self.0.info.r#virtual), pages(self.0.info.physical))
+    }
+
     pub fn physical_size(&self) -> u32 {
         self.0.physical_page_size()
     }
@@ -155,6 +161,8 @@ pub struct Authoring<'a> {
     pub virtual_sizes: Option<&'a DatResourceSizeInfo>,
     pub physical_sizes: Option<&'a DatResourceSizeInfo>,
     pub compression: Compression,
+    /// The bytes of the virtual half the save allocated, where it is given the page map a Legacy root's `first_node` leads to.
+    pub page_map: Option<usize>,
 }
 
 /// Where an authored header's version comes from.
@@ -172,6 +180,7 @@ impl<'a> Authoring<'a> {
             virtual_sizes: None,
             physical_sizes: None,
             compression,
+            page_map: None,
         }
     }
 
@@ -182,11 +191,23 @@ impl<'a> Authoring<'a> {
             virtual_sizes: None,
             physical_sizes: None,
             compression,
+            page_map: None,
         }
     }
 
     pub fn for_generation(mut self, generation: Generation) -> Self {
         self.generation = generation;
+        self
+    }
+
+    /// The file is written with a page map after the `allocated` bytes of the virtual half the save used, for a root whose
+    /// first words are a `pgBase`: `{ null, virtual pages, physical pages, subtype 0 }` and a slot per page, and the root's
+    /// `first_node` leading to it.
+    ///
+    /// ⚠ Only where the padding of the pages has room for it ([`Rsc7::page_map_room`]), and only over a `first_node` that is
+    /// null: the file is otherwise written as it is, and the caller that has to have one allocates the room first.
+    pub fn with_page_map(mut self, allocated: usize) -> Self {
+        self.page_map = Some(allocated);
         self
     }
 
@@ -209,6 +230,11 @@ impl<'a> Authoring<'a> {
 }
 
 impl Rsc7 {
+    /// The bytes the page map of a resource of `pages` pages takes (see [`Authoring::with_page_map`]).
+    pub fn page_map_room(pages: usize) -> usize {
+        super::header::page_map_room(pages)
+    }
+
     /// Write a new file, inventing its header from the sizes given.
     pub fn author(
         spec: Authoring<'_>,
@@ -223,6 +249,7 @@ impl Rsc7 {
                     virtual_size_info: virtual_sizes,
                     physical_size_info: spec.physical_sizes,
                     compression: spec.compression,
+                    page_map: spec.page_map,
                 },
                 virtual_data,
                 physical_data,
@@ -232,6 +259,7 @@ impl Rsc7 {
                 virtual_data,
                 physical_data,
                 spec.compression,
+                spec.page_map,
             ),
         }
     }
@@ -368,6 +396,7 @@ mod tests {
             virtual_data,
             Vec::new(),
             Compression::fast(),
+            None,
         )
         .expect("authoring an RSC7 file");
         let payload = Rsc7::open(&bytes).expect("opens").data;

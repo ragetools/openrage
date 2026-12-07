@@ -70,6 +70,12 @@ impl CoveredSites {
     }
 }
 
+/// The sites a save writes live after it has built the file, which the description cannot say and a check of its own holds
+/// (`a_save_writes_the_page_map`): the page map a Legacy root's `first_node` leads to.
+///
+/// ⚠ Still excluded from the comparison, as any field nothing can rebuild is: this only lets the save write one.
+const WRITTEN_AFTER_THE_BUILD: &[(&str, &str)] = &[("PgBase", "first_node")];
+
 fn nothing_covered() -> &'static CoveredSites {
     static NONE: std::sync::OnceLock<CoveredSites> = std::sync::OnceLock::new();
     NONE.get_or_init(CoveredSites::new)
@@ -507,7 +513,7 @@ pub fn live_unrebuildable_using(
                     let repr = &site.field.repr;
                     let key = (site.owner.name.as_str(), site.field.name.as_str());
                     if !is_rebuildable(repr, arrival, key, elements, covered) {
-                        if carries_content(field) {
+                        if carries_content(field) && !WRITTEN_AFTER_THE_BUILD.contains(&key) {
                             return Some(format!("{here} (in a `{}`)", site.owner.name));
                         }
                         continue;

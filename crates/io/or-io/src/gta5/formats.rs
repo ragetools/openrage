@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use crate::container::paging::PgRscBuilder;
-use crate::container::resource::{Authoring, Rsc7};
+use crate::container::resource::{Authoring, ResourceEnvelope, Rsc7};
 use crate::decl::{describe, root, Described, Reach};
 use crate::desc::value::{BlobCodecs, ElementTypes};
 use crate::desc::{Image, Pack, Value};
@@ -294,6 +294,29 @@ pub static FORMATS: &[Format] = &[
     },
 ];
 
+/// The formats whose Legacy files a save gives the page map their root's `pgBase.first_node` leads to.
+///
+/// ⚠ Every Legacy file of these the game ships carries one, and a streamed resource without one makes the engine log
+/// `tried to get a blockmap from a streaming entry without blockmap` each time its defragmenter reaches it. A format is listed
+/// once its root begins with a `pgBase` (`a_save_writes_the_page_map`): the others write `first_node` null (`census::RULED`),
+/// and `.ynd`, `.ynv`, `.yvr` and `.ywr` declare their page map as a field.
+const PAGE_MAPPED: &[&str] = &["ytd", "ydd", "ydr", "yft", "ypt"];
+
+/// How many times a save builds a file that has to carry a page map: once, and again with room reserved for it, whose pages may
+/// add one more.
+const PAGE_MAP_BUILDS: usize = 3;
+
+/// The bytes to reserve after the `allocated` ones of a virtual half of `virtual_size` bytes and `pages` pages so that its page map
+/// fits, or `None` where the padding has room already.
+fn page_map_reserve(allocated: usize, pages: usize, virtual_size: usize) -> Option<usize> {
+    let at = allocated.next_multiple_of(16);
+    if at + Rsc7::page_map_room(pages) <= virtual_size {
+        return None;
+    }
+    // The reservation may add a page, which takes its slot, and it starts at `allocated`, up to fifteen bytes before the map.
+    Some(Rsc7::page_map_room(pages + 1) + 16)
+}
+
 /// Versions retail files ship at whose layout the bytes do not fix, each with what is missing.
 ///
 /// ⚠ Measured by `a_ybd_at_40_or_42_misreads_its_geometries_at_43s_layout`
@@ -499,6 +522,11 @@ impl Format {
         })
     }
 
+    /// Whether a save of a file at `target` leads its root's `first_node` to a page map (see `PAGE_MAPPED`).
+    pub fn writes_a_page_map(&self, target: Generation) -> bool {
+        target == Generation::Gen8 && PAGE_MAPPED.contains(&self.ext)
+    }
+
     /// The canonical form of `value` as a whole RSC7 file, refused if the game would misread it.
     pub fn save(&self, target: Generation, value: &Value) -> Result<Vec<u8>, Error> {
         self.save_reporting(target, value).map(|(bytes, _)| bytes)
@@ -510,6 +538,39 @@ impl Format {
         target: Generation,
         value: &Value,
     ) -> Result<(Vec<u8>, crate::write::BuildReport), Error> {
+        // A page map goes in the padding the pages leave after what the save allocated; a file with too little of it is built
+        // again with the room reserved at the end of its virtual half.
+        let mut reserve = 0;
+        for attempt in 1..=PAGE_MAP_BUILDS {
+            let (bytes, report, allocated) = self.build_file(target, value, reserve)?;
+            if let Some(allocated) = allocated.filter(|_| attempt < PAGE_MAP_BUILDS) {
+                let seal = Rsc7::peek(&bytes).map_err(|e| Error::Save {
+                    ext: self.ext,
+                    why: e.to_string(),
+                })?;
+                let (virtual_pages, physical_pages) = seal.page_counts();
+                if let Some(more) = page_map_reserve(
+                    allocated,
+                    virtual_pages + physical_pages,
+                    seal.virtual_size() as usize,
+                ) {
+                    reserve = more;
+                    continue;
+                }
+            }
+            return Ok((bytes, report));
+        }
+        unreachable!("the last attempt returns")
+    }
+
+    /// One build of the file, with `reserve` bytes after what the save allocated of the virtual half, and how many bytes that was
+    /// where the file is to carry a page map.
+    fn build_file(
+        &self,
+        target: Generation,
+        value: &Value,
+        reserve: usize,
+    ) -> Result<(Vec<u8>, crate::write::BuildReport, Option<usize>), Error> {
         let pack = self.description(target)?;
         let save = |why: String| Error::Save { ext: self.ext, why };
         let mut builder = PgRscBuilder::new_bucketed_default().targeting(target);
@@ -517,6 +578,10 @@ impl Format {
         let (root, report) =
             crate::write::build_into_reporting_with(builder.heap_mut(), &pack, value, &writers)
                 .map_err(|e| save(e.to_string()))?;
+        let allocated = builder.heap().virtual_data().len();
+        if reserve > 0 {
+            builder.heap_mut().alloc_virtual(reserve);
+        }
         builder.ready_build();
         let virtual_sizes = builder.virtual_size_info();
         let physical_sizes = builder.physical_size_info();
@@ -544,8 +609,12 @@ impl Format {
         if let Some(ref sizes) = virtual_sizes {
             spec = spec.with_sizes(sizes, physical_sizes.as_ref());
         }
+        let page_map = self.writes_a_page_map(target).then_some(allocated);
+        if let Some(allocated) = page_map {
+            spec = spec.with_page_map(allocated);
+        }
         Rsc7::author(spec, virtual_data, physical_data)
-            .map(|bytes| (bytes, report))
+            .map(|bytes| (bytes, report, page_map))
             .map_err(|e| save(e.to_string()))
     }
 }
@@ -572,5 +641,27 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_page_map_with_room_in_the_padding_reserves_nothing() {
+        assert_eq!(page_map_reserve(0x100, 2, 8192), None);
+        assert_eq!(
+            page_map_reserve(8192 - 64, 2, 8192),
+            None,
+            "it ends where the pages do"
+        );
+    }
+
+    #[test]
+    fn a_page_map_without_room_reserves_it_and_the_slot_of_a_page_the_room_may_add() {
+        // A small drawable dictionary: one 8 KiB page of each heap, 60 bytes of padding, and a map of 64.
+        let more = page_map_reserve(8192 - 60, 2, 8192).expect("no room");
+        assert!(more >= Rsc7::page_map_room(3), "{more}");
+        assert_eq!(
+            page_map_reserve(8192 - 12, 2, 8192),
+            Some(more),
+            "the room follows the pages, not the padding"
+        );
     }
 }

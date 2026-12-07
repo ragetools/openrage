@@ -8636,7 +8636,11 @@ it sits at 0x58 ([Oracle_Testimony.md](../guides/Oracle_Testimony.md)).
   `.ydr` `GrmShaderGroup.shader_datas` written null, in 2 files (`what_a_save_drops_is_the_list`,
   at `497a4363`); it leaves the list once read, save, read equality and the testimony show the save
   keeps it, the gate shown failing first. `PgBase.first_node` is written null by decision
-  (`census::RULED`): in no shipped `.yed`, `.yfd` or Gen8 `.ytd` does it lead to a non-zero byte.
+  (`census::RULED`) in a format that writes no page map: the eight bytes it leads to hold zero in every shipped file. A Gen8
+  `.ytd`, `.ydd`, `.ydr`, `.yft` or `.ypt` save leads a root's to the page map the shipped files carry (`{ null, virtual pages,
+  physical pages, subtype 0 }` and a slot per page, after what the save allocated: `Authoring::with_page_map`,
+  `a_save_writes_the_page_map`), because a streamed resource without one makes the engine log `tried to get a blockmap from a
+  streaming entry without blockmap` each time its defragmenter reaches it.
 - **Bit ranges** (OD-BITS): `#[bits]` is in `#[record]`, and RPF7's header and entry name their
   ranges with it (#262); no GTA V resource declaration declares its bit ranges yet.
 - **What references still leave.** A copied `.ypt` rule and a hand-written `RefPath` are tracked

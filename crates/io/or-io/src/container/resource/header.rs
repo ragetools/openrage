@@ -12,6 +12,7 @@ use super::compression::{dat_compress, dat_decompress_expecting};
 use super::versions::YPT_FILE_VERSION;
 use super::versions_registry::{validate_version, ResourceType, TitleId, GTA5};
 use crate::container::paging::chunk_map::DatResourceSizeInfo;
+use crate::container::paging::FIXED_VIRTUAL_BASE;
 use crate::decl::*;
 use crate::error::{Error, Result};
 #[cfg(test)]
@@ -137,6 +138,52 @@ pub(super) struct ResourceWriteOptions<'a> {
     pub virtual_size_info: &'a DatResourceSizeInfo,
     pub physical_size_info: Option<&'a DatResourceSizeInfo>,
     pub compression: Compression,
+    /// The bytes of the virtual half a save allocated, where it gets a page map after them (see [`place_page_map`]).
+    pub page_map: Option<usize>,
+}
+
+/// What a Legacy resource's `first_node` leads to: `{ null, virtual pages, physical pages, subtype 0 }`, then a slot per page.
+const PAGE_MAP_HEAD: usize = 0x10;
+/// ⚠ The game keeps three pointers a page (FiveM's `rage::PageMap::pageInfo`), so that is the room a map is given.
+const PAGE_MAP_PER_PAGE: usize = 3 * 8;
+
+/// The bytes a page map of a resource of `pages` pages takes.
+pub(super) fn page_map_room(pages: usize) -> usize {
+    (PAGE_MAP_HEAD + PAGE_MAP_PER_PAGE * pages).next_multiple_of(16)
+}
+
+/// Writes the page map the root's `first_node` leads to, just after the `allocated` bytes a save used of `virtual_data`
+/// (the whole virtual half, padded to its pages), and returns whether it did.
+///
+/// ⚠ The game loads a resource with the page map the file carries at its head, counts the pages again and fills the slots at
+/// load; shipped files carry one, and the log of a game that streams one without says
+/// `tried to get a blockmap from a streaming entry without blockmap` each time the defragmenter reaches it. The map goes in the padding
+/// the pages leave after what the save allocated, never over a byte of it: a file whose padding is too short for it, or one that
+/// states a `first_node` already, is left as it is.
+fn place_page_map(
+    virtual_data: &mut [u8],
+    allocated: usize,
+    virtual_flags: u32,
+    physical_flags: u32,
+) -> bool {
+    if virtual_data.len() < 16 || virtual_data[8..16].iter().any(|b| *b != 0) {
+        return false;
+    }
+    let virtual_pages = DatResourceSizes::from_flags(virtual_flags).page_count();
+    let physical_pages = DatResourceSizes::from_flags(physical_flags).page_count();
+    let (Ok(v), Ok(p)) = (u8::try_from(virtual_pages), u8::try_from(physical_pages)) else {
+        return false;
+    };
+    let room = page_map_room(virtual_pages + physical_pages);
+    let at = allocated.next_multiple_of(16);
+    if at + room > virtual_data.len() {
+        return false;
+    }
+    virtual_data[at + 8] = v;
+    virtual_data[at + 9] = p;
+    let address = FIXED_VIRTUAL_BASE + at as u64;
+    virtual_data[8..16].copy_from_slice(&address.to_le_bytes());
+    true
 }
 
 fn checked_u32_len(len: usize) -> Result<u32> {
@@ -154,6 +201,7 @@ impl DatResourceWriter {
         virtual_data: Vec<u8>,
         physical_data: Vec<u8>,
         compression: Compression,
+        page_map: Option<usize>,
     ) -> Result<Vec<u8>> {
         let mut virtual_data = virtual_data;
         let mut physical_data = physical_data;
@@ -172,6 +220,10 @@ impl DatResourceWriter {
 
         if physical_data.len() < physical_page_size {
             physical_data.resize(physical_page_size, 0);
+        }
+
+        if let Some(allocated) = page_map {
+            place_page_map(&mut virtual_data, allocated, virtual_flags, physical_flags);
         }
 
         let mut raw_data = virtual_data;
@@ -214,6 +266,7 @@ impl DatResourceWriter {
             virtual_size_info,
             physical_size_info,
             compression,
+            page_map,
         } = options;
         let mut virtual_data = virtual_data;
         let mut physical_data = physical_data;
@@ -279,6 +332,10 @@ impl DatResourceWriter {
         }
         if physical_data.len() < physical_page_size {
             physical_data.resize(physical_page_size, 0);
+        }
+
+        if let Some(allocated) = page_map {
+            place_page_map(&mut virtual_data, allocated, virtual_flags, physical_flags);
         }
 
         let mut raw_data = virtual_data;
@@ -352,6 +409,66 @@ impl DatResourceReader {
 mod tests {
     use super::*;
 
+    /// A virtual half of `len` bytes whose first sixteen hold a vtable and a null `first_node`, and a word of data at `data_at`.
+    fn virtual_half(len: usize, data_at: usize) -> Vec<u8> {
+        let mut bytes = vec![0u8; len];
+        bytes[0..8].copy_from_slice(&0x1_4000_0000u64.to_le_bytes());
+        bytes[data_at..data_at + 8].copy_from_slice(&0x1234_5678u64.to_le_bytes());
+        bytes
+    }
+
+    /// One 8 KiB page and one physical page: flags a leaf shift of 0 and a single base page.
+    const ONE_PAGE: u32 = 1 << 17;
+
+    #[test]
+    fn a_page_map_goes_after_the_allocated_bytes_with_the_counts_of_the_flags_and_changes_nothing_else(
+    ) {
+        let before = virtual_half(8192, 0x40);
+        let mut bytes = before.clone();
+        assert!(place_page_map(&mut bytes, 0x48, ONE_PAGE, ONE_PAGE));
+
+        let at = 0x50;
+        assert_eq!(
+            u64::from_le_bytes(bytes[8..16].try_into().unwrap()),
+            FIXED_VIRTUAL_BASE + at as u64,
+            "the root's first_node leads to the map"
+        );
+        assert_eq!((bytes[at + 8], bytes[at + 9], bytes[at + 11]), (1, 1, 0));
+        let mut expected = before;
+        expected[8..16].copy_from_slice(&bytes[8..16]);
+        expected[at + 8] = 1;
+        expected[at + 9] = 1;
+        assert_eq!(bytes, expected, "nothing else changed");
+    }
+
+    #[test]
+    fn a_page_map_never_lands_on_a_zero_the_save_allocated() {
+        // The last allocated word is zero, as a runtime field is: the map still starts after it.
+        let mut bytes = virtual_half(8192, 0x40);
+        assert!(place_page_map(&mut bytes, 0x80, ONE_PAGE, ONE_PAGE));
+        assert_eq!(
+            u64::from_le_bytes(bytes[8..16].try_into().unwrap()),
+            FIXED_VIRTUAL_BASE + 0x80
+        );
+    }
+
+    #[test]
+    fn a_file_that_states_a_first_node_is_left_as_it_is() {
+        let mut bytes = virtual_half(8192, 0x40);
+        bytes[8..12].copy_from_slice(&0x5000_0010u32.to_le_bytes());
+        let before = bytes.clone();
+        assert!(!place_page_map(&mut bytes, 0x48, ONE_PAGE, ONE_PAGE));
+        assert_eq!(bytes, before);
+    }
+
+    #[test]
+    fn a_file_whose_padding_has_no_room_is_left_as_it_is() {
+        let mut bytes = virtual_half(8192, 0x40);
+        let before = bytes.clone();
+        assert!(!place_page_map(&mut bytes, 8192 - 0x20, ONE_PAGE, ONE_PAGE));
+        assert_eq!(bytes, before);
+    }
+
     fn make_rsc7_header(version: u32) -> [u8; 16] {
         let mut data = [0u8; 16];
         data[0..4].copy_from_slice(&DAT_RESOURCE_MAGIC.to_le_bytes());
@@ -417,6 +534,7 @@ mod tests {
                     virtual_size_info: &size_info,
                     physical_size_info: None,
                     compression: Compression::fast(),
+                    page_map: None,
                 },
                 vec![0u8; 16],
                 vec![0u8; 16],

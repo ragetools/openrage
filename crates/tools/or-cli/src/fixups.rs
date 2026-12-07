@@ -394,7 +394,7 @@ pub fn convert_to_prop_bytes(
     }
     // ⚠ The stride a geometry states is the component's: a count is rewritten from its run, as `repair --fix-counts` does.
     let (bytes, _) = file.to_bytes_repairing(Repair::Lossless).map_err(e)?;
-    Ok((said.join("\n"), with_page_map(bytes)?))
+    Ok((said.join("\n"), bytes))
 }
 
 pub fn repair_bytes(
@@ -412,7 +412,6 @@ pub fn repair_bytes(
         }
         _ => {
             repair::<or_io::decl::Gen8>(&opened, data, drop_copies, fix_counts, fix_palettes, place)
-                .and_then(|(outcome, bytes)| Ok((outcome, with_page_map(bytes)?)))
         }
     }
 }
@@ -693,115 +692,4 @@ pub fn run(args: &[String]) -> Result<ExitCode, String> {
     } else {
         ExitCode::FAILURE
     })
-}
-
-/// What a Legacy resource's `pgBase.first_node` leads to: `{ null, virtual page count, physical page count }`, then the room for the game's bookkeeping.
-const PAGE_MAP_HEAD: usize = 0x10;
-/// ⚠ The game's `PageMap` keeps three pointers a page (FiveM's `rage::PageMap::pageInfo`), so that is the room a map is given.
-const PAGE_MAP_PER_PAGE: usize = 3 * 8;
-
-/// The pages an RSC7 flag word describes: the four tails, and the counts of the five sizes of a leaf.
-fn pages_of(flags: u32) -> usize {
-    [(4, 1), (5, 3), (7, 15), (11, 63), (17, 127)]
-        .iter()
-        .map(|(shift, mask)| ((flags >> shift) & mask) as usize)
-        .sum::<usize>()
-        + (24..28).filter(|bit| flags >> bit & 1 == 1).count()
-}
-
-/// A Legacy resource written with the page map the game expects at the head of its root, which the writer leaves null.
-///
-/// ⚠ The game wants one: 4,865 of the 4,866 ped components that load in the game carry it, and three that the writer left without
-/// crashed a client with `Invalid fixup, address is neither virtual nor physical`. The writer writes `PgBase.first_node` null by
-/// decision (`census::RULED`) and its gates refuse a live word there, so the map is added here, to the bytes of a repair, in the
-/// zero tail of the virtual half; a file with a word there already, or without room for the map, is returned as it is.
-fn with_page_map(bytes: Vec<u8>) -> Result<Vec<u8>, String> {
-    let e = |e: or_io::Error| e.to_string();
-    let opened = Rsc7::open(&bytes).map_err(e)?;
-    let (virtual_size, mut data) = (opened.virtual_size as usize, opened.data);
-    if data.len() < 16 || data[8..16].iter().any(|b| *b != 0) {
-        return Ok(bytes);
-    }
-    let flags = |at: usize| {
-        u32::from_le_bytes(
-            bytes[at..at + 4]
-                .try_into()
-                .expect("a header is sixteen bytes"),
-        )
-    };
-    let (virtual_pages, physical_pages) = (pages_of(flags(8)), pages_of(flags(12)));
-    let room =
-        (PAGE_MAP_HEAD + PAGE_MAP_PER_PAGE * (virtual_pages + physical_pages)).next_multiple_of(16);
-    let used = data[..virtual_size]
-        .iter()
-        .rposition(|b| *b != 0)
-        .map_or(0, |last| last + 1);
-    let at = used.next_multiple_of(16);
-    let (Ok(v), Ok(p)) = (u8::try_from(virtual_pages), u8::try_from(physical_pages)) else {
-        return Ok(bytes);
-    };
-    if at + room > virtual_size {
-        return Ok(bytes);
-    }
-    data[at + 8] = v;
-    data[at + 9] = p;
-    data[8..12].copy_from_slice(&(0x5000_0000 + at as u32).to_le_bytes());
-    Rsc7::reseal(
-        &data,
-        &opened.seal,
-        or_io::container::resource::Compression::best(),
-    )
-    .map_err(e)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_legacy_file_without_a_page_map_gets_one_with_the_counts_of_its_flags_and_nothing_else_changes(
-    ) {
-        use or_io::container::resource::{Authoring, ResourceType};
-        let mut virtual_data = vec![0u8; 8192];
-        virtual_data[0..8].copy_from_slice(&0x1_4000_0000u64.to_le_bytes());
-        virtual_data[0x40..0x48].copy_from_slice(&0x1234_5678u64.to_le_bytes());
-        let physical_data = vec![7u8; 8192];
-        let spec = Authoring::new(
-            ResourceType::Ydd,
-            or_io::container::resource::Compression::default(),
-        )
-        .for_generation(Generation::Gen8);
-        let file =
-            Rsc7::author(spec, virtual_data.clone(), physical_data.clone()).expect("authored");
-        let mapped = with_page_map(file.clone()).expect("mapped");
-        let opened = Rsc7::open(&mapped).expect("opens");
-        let first_node = u64::from_le_bytes(opened.data[8..16].try_into().unwrap());
-        assert_ne!(first_node, 0, "the page map was not added");
-        let at = (first_node - 0x5000_0000) as usize;
-        assert_eq!(
-            at, 0x50,
-            "the map goes in the zero tail, after the last word the file holds"
-        );
-        let flags = |at: usize| u32::from_le_bytes(file[at..at + 4].try_into().unwrap());
-        assert_eq!(
-            (opened.data[at + 8] as usize, opened.data[at + 9] as usize),
-            (pages_of(flags(8)), pages_of(flags(12)))
-        );
-        assert!(opened.data[at..at + 8].iter().all(|b| *b == 0));
-        let mut expected = virtual_data;
-        expected[8..12].copy_from_slice(&(first_node as u32).to_le_bytes());
-        expected[at + 8] = opened.data[at + 8];
-        expected[at + 9] = opened.data[at + 9];
-        assert_eq!(
-            &opened.data[..8192],
-            &expected[..],
-            "the file changed beyond the pointer and the counts"
-        );
-        assert_eq!(&opened.data[8192..], &physical_data[..]);
-        assert_eq!(
-            with_page_map(mapped.clone()).unwrap(),
-            mapped,
-            "a file with a page map is returned as it is"
-        );
-    }
 }

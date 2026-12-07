@@ -248,7 +248,10 @@ pub fn liveness(
     out
 }
 
-/// Sites a canonical save writes null by decision, whatever the format, and why.
+/// Sites a canonical save writes null by decision, and why.
+///
+/// ⚠ `PgBase.first_node` is written null by the formats that write no page map; `PAGE_MAPPED` in `or-io`'s `gta5::formats` lists the
+/// others, whose saves lead a root's to the page map they write (the padding census holds each format to its row).
 pub const RULED: &[(&str, &str)] = &[(
     "PgBase.first_node",
     "pgBase's list head, the defragmenter's runtime pointer: the eight bytes it leads \
