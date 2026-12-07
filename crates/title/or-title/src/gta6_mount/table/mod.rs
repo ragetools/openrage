@@ -315,5 +315,4 @@ pub fn entry_offset(archive: &Path, path: &str, keys: &GtaViKeys) -> Option<u64>
 }
 
 #[cfg(test)]
-#[path = "table_tests.rs"]
 mod tests;
