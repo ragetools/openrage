@@ -161,6 +161,23 @@ pub struct Ask {
     pub picked: Option<BTreeSet<u32>>,
 }
 
+/// What the script commands ask of the next paint of a script's source.
+#[derive(Default)]
+pub struct ScriptAsk {
+    pub definition: bool,
+    pub references: bool,
+    /// The documents whose source was written anew, each with the line of it the caret goes to.
+    pub landed: Vec<(DocumentId, u32)>,
+    /// Whether this session asked to build a project, which it asks once.
+    pub project_asked: bool,
+    /// Whether the answer was to build: only then is the project of a script's archive built unasked.
+    pub project_wanted: bool,
+}
+
+impl crate::state::panel_state::PanelState for ScriptAsk {
+    const KEY: &'static str = "gta6_script_ask";
+}
+
 /// What named things and what stood beside the program when its source was written.
 #[derive(Clone, Debug, Default)]
 pub struct Read {

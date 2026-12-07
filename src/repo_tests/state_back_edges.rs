@@ -17,10 +17,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "compare/resource.rs",
         "the inspector's declared rows and summary",
     ),
-    (
-        "document/gta6_script/jobs.rs",
-        "the script view's ScriptAsk",
-    ),
     ("front_door/cards.rs", "the task screens"),
     (
         "front_door/mod.rs",

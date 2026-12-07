@@ -9,12 +9,11 @@ use std::time::Instant;
 use or_gta6_script::lift::Progress;
 
 use super::build::{self, Building};
-use super::{names_dir, set_level, Ask, Gta6ScriptDocument};
+use super::{names_dir, set_level, Ask, Gta6ScriptDocument, ScriptAsk};
 use crate::state::jobs::lock;
 use crate::state::panel_state::PanelState;
 use crate::state::SelectionKey;
 use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, RpfEntryBinding};
-use crate::ui::panels::text_editor::script_view::ScriptAsk;
 
 /// What a decompile comes to.
 type Done = Result<Gta6ScriptDocument, String>;

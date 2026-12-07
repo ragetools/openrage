@@ -3,8 +3,8 @@
 use egui::Key;
 
 use super::table::{none_if, Action, Place, Spec, BASE};
+use crate::state::document::gta6_script::ScriptAsk;
 use crate::state::{AppState, DocPayload};
-use crate::ui::panels::text_editor::script_view::ScriptAsk;
 use crate::ui::shortcuts::ShortcutMods;
 
 const NONE: ShortcutMods = ShortcutMods::none();

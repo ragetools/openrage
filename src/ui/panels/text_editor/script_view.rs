@@ -6,30 +6,13 @@ use ropey::Rope;
 use super::editor_state::{load_state, EditorState, FindMode};
 use super::highlighters::Language;
 use super::{draw_footer, empty_state, find_keys, paint_editor};
-use crate::state::panel_state::PanelState;
+use crate::state::document::gta6_script::ScriptAsk;
 use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::commands::Action;
 use crate::ui::shortcuts;
 
 /// The characters of a name read each way from the caret: a longer run is no name.
 const LONGEST_NAME: usize = 512;
-
-/// What the script commands ask of the next paint of a script's source.
-#[derive(Default)]
-pub struct ScriptAsk {
-    pub definition: bool,
-    pub references: bool,
-    /// The documents whose source was written anew, each with the line of it the caret goes to.
-    pub landed: Vec<(DocumentId, u32)>,
-    /// Whether this session asked to build a project, which it asks once.
-    pub project_asked: bool,
-    /// Whether the answer was to build: only then is the project of a script's archive built unasked.
-    pub project_wanted: bool,
-}
-
-impl PanelState for ScriptAsk {
-    const KEY: &'static str = "gta6_script_ask";
-}
 
 /// A name of the source, as the caret found it.
 #[derive(Debug, PartialEq, Eq)]
