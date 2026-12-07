@@ -39,7 +39,7 @@ use super::prefs::{Game, Prefs};
 use super::preview_scene::AnimSession;
 use super::reference_names::{InstallInteriors, InstallTables};
 use super::save_destination::SaveDestinationChoice;
-use super::search_session::{SearchQuery, SearchSession};
+use super::search::session::{SearchQuery, SearchSession};
 use super::shader_defs::ShaderDefsController;
 use super::textures::cache::TextureCache;
 use super::textures::resolution::{AttachedDictionary, TextureResolutionReport};

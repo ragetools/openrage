@@ -13,10 +13,10 @@ use or_title::install::search_index::{
     self, BuildOptions, BuildProgress, Hit, Kind, Query, SearchIndex, Summary,
 };
 
-use super::jobs::{JobKind, RunningJob};
-use super::memory::vec_bytes;
-use super::navigation::Arrival;
-use super::Selection;
+use crate::state::jobs::{JobKind, RunningJob};
+use crate::state::memory::vec_bytes;
+use crate::state::navigation::Arrival;
+use crate::state::Selection;
 
 /// How many hits one query hands the panel.
 const MOST_HITS: usize = 2_000;
@@ -73,7 +73,7 @@ impl Default for IndexSession {
 
 /// Where the index of the install at `root` is kept; `None` with no configuration folder.
 pub fn index_file(root: &Path) -> Option<PathBuf> {
-    super::prefs::config_root().map(|config| search_index::index_path(&config, root))
+    crate::state::prefs::config_root().map(|config| search_index::index_path(&config, root))
 }
 
 impl IndexSession {
@@ -125,7 +125,7 @@ impl IndexSession {
     pub(crate) fn start_build(
         &mut self,
         provider: Arc<dyn RpfCryptoProvider>,
-        rpf9: super::rpf::Rpf9Session,
+        rpf9: crate::state::rpf::Rpf9Session,
         update: bool,
     ) {
         if self.is_building() {
@@ -303,12 +303,12 @@ fn said(summary: &Summary) -> String {
 /// The GTA VI session the first RPF9 archive below `root` opens with; `None` where there is none
 /// or no key is held. It waits for the names, so only the build's worker asks.
 fn gta6_provider(
-    rpf9: &super::rpf::Rpf9Session,
+    rpf9: &crate::state::rpf::Rpf9Session,
     root: &Path,
 ) -> Option<Arc<dyn RpfCryptoProvider>> {
     let archives = or_title::install::gta6_files::list(root).archive_paths();
     let first = archives.into_iter().find(|path| is_rpf9(path))?;
-    super::rpf::rpf_archive_open::gta6_crypto(rpf9, &first)
+    crate::state::rpf::rpf_archive_open::gta6_crypto(rpf9, &first)
 }
 
 fn is_rpf9(path: &Path) -> bool {
@@ -318,7 +318,7 @@ fn is_rpf9(path: &Path) -> bool {
     read.is_ok() && RpfVersion::detect(head) == Some(RpfVersion::Rpf9)
 }
 
-impl super::AppState {
+impl crate::state::AppState {
     /// Build or update the index of the active install.
     pub fn build_search_index(&mut self, update: bool) {
         let provider = self.keys.provider();

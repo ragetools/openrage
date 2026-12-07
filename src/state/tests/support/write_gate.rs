@@ -186,7 +186,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "writing a Scaleform movie as an SWF to a path a picker chose",
     ),
     (
-        "search_session.rs",
+        "search/session.rs",
         "export_search_results",
         "writing search results TSV to a path a picker chose",
     ),

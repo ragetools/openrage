@@ -100,9 +100,9 @@ fn every_kind_running(scratch: &Path) -> AppState {
         },
     );
     state.find.session.start(
-        crate::state::search_session::SearchRequest {
+        crate::state::search::session::SearchRequest {
             pattern: "railgun".into(),
-            mode: crate::state::search_session::SearchMode::Text,
+            mode: crate::state::search::session::SearchMode::Text,
             case_sensitive: false,
             extensions: Vec::new(),
             under: String::new(),

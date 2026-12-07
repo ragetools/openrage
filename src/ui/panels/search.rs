@@ -4,7 +4,7 @@
 use or_title::install::search_index::Kind;
 
 use crate::state::navigation::Arrival;
-use crate::state::search_session::{split_extensions, SearchMode, SearchRequest};
+use crate::state::search::session::{split_extensions, SearchMode, SearchRequest};
 use crate::state::{AppState, DocumentId, Selection};
 use crate::ui::commands::{self, Action, Command, Hits, Target};
 use crate::ui::theme;

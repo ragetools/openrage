@@ -15,7 +15,7 @@ use or_io::container::NoOpCryptoProvider;
 use crate::state::document::{DocumentId, RpfNodeId};
 use crate::state::extract_job::TypeFilter;
 use crate::state::navigation::{resolve_path, Arrival, Resolved};
-use crate::state::search_session::{SearchMode, SearchRequest};
+use crate::state::search::session::{SearchMode, SearchRequest};
 use crate::state::tests::support::archives::archive;
 use crate::state::Workspace;
 use crate::state::{AppState, DocPayload, DocumentKind, Game, Prefs};
@@ -276,7 +276,7 @@ fn a_search_panel_result_inside_a_dlc_sub_pack_in_the_title_update_opens_from_it
     let root = install_with_a_sub_pack_in_the_title_update();
     let (mut state, install) = searched_for(root.path(), 1);
     assert_eq!(
-        crate::state::search_session::hit_path(&state.find.session.hits[0]),
+        crate::state::search::session::hit_path(&state.find.session.hits[0]),
         NOTES,
         "the hit names the whole chain of archives holding the file"
     );

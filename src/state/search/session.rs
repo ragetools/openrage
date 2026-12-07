@@ -14,10 +14,10 @@ use or_job::Cancel;
 use or_title::install::content::{search_contents, ContentHit, Progress, Query, Scope};
 use or_title::install::LOOSE;
 
-use super::jobs::{JobKind, RunningJob};
-use super::memory::vec_bytes;
-use super::navigation::Arrival;
-use super::Selection;
+use crate::state::jobs::{JobKind, RunningJob};
+use crate::state::memory::vec_bytes;
+use crate::state::navigation::Arrival;
+use crate::state::Selection;
 
 /// What the user asked for, before it becomes a `Needle`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -121,7 +121,7 @@ pub struct SearchSession {
     /// The install the hits were found in.
     pub root: Option<PathBuf>,
     /// The kept index of the install, which answers without reading the install again.
-    pub index: super::search_index::IndexSession,
+    pub index: super::index::IndexSession,
     /// What was searched for, as the user typed it.
     asked: String,
     rx: Option<Receiver<Message>>,
@@ -288,7 +288,7 @@ pub fn hit_path(hit: &ContentHit) -> String {
     }
 }
 
-impl super::AppState {
+impl crate::state::AppState {
     /// Go to the hits at `rows` in the install they were found in, then do what `then` says.
     pub fn go_to_search_hits(&mut self, rows: &[usize], then: Arrival) {
         let Some(root) = self.find.session.root.clone() else {
@@ -343,7 +343,7 @@ fn run(
     let _ = tx.send(Message::Done(progress));
 }
 
-impl super::AppState {
+impl crate::state::AppState {
     /// Write the current search results as TSV to a picker-chosen `path`, gated by the edit gate.
     pub fn export_search_results(&mut self, path: &std::path::Path) {
         if !self.gate_permits_unasked(path) {
