@@ -271,37 +271,36 @@ fn census_command(args: &[String]) -> Result<(), String> {
         limit: limit.unwrap_or(DEFAULT_LIMIT),
         ..Options::default()
     };
-    let (mut root, mut out, mut names, mut keys, mut exe) = (None, None, None, None, None);
-    let mut listings = None;
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        if let Some(v) = arg.strip_prefix("--max-bodies=") {
-            options.bodies = options.bodies.parse(BODIES_FLAG, v)?;
-            continue;
-        }
-        let mut value = |flag: &str| {
-            it.next()
-                .cloned()
-                .ok_or(format!("{flag} needs a value\n{USAGE}"))
-        };
-        match arg.as_str() {
-            "--top-only" => options.top_only = true,
-            "--out" => out = Some(PathBuf::from(value("--out")?)),
-            "--names" => names = Some(PathBuf::from(value("--names")?)),
-            "--keys" => keys = Some(PathBuf::from(value("--keys")?)),
-            "--exe" => exe = Some(PathBuf::from(value("--exe")?)),
-            "--listings" => listings = Some(PathBuf::from(value("--listings")?)),
-            BODIES_FLAG => {
-                options.bodies = options.bodies.parse(BODIES_FLAG, &value(BODIES_FLAG)?)?
-            }
-            other if other.starts_with("--") => {
-                return Err(format!("unknown option {other}\n{USAGE}"))
-            }
-            other if root.is_none() => root = Some(PathBuf::from(other)),
-            _ => return Err(format!("give one install\n{USAGE}")),
-        }
+    let parsed = crate::args::parse(
+        &args,
+        &[
+            "--out",
+            "--names",
+            "--keys",
+            "--exe",
+            "--listings",
+            BODIES_FLAG,
+        ],
+        &["--top-only"],
+    )
+    .map_err(|e| format!("{e}\n{USAGE}"))?;
+    options.top_only = parsed.has("--top-only");
+    if let Some(v) = parsed.value(BODIES_FLAG) {
+        options.bodies = options.bodies.parse(BODIES_FLAG, v)?;
     }
-    let root = root.ok_or(format!("give an install to census\n{USAGE}"))?;
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (out, names, keys, exe) = (
+        path("--out"),
+        path("--names"),
+        path("--keys"),
+        path("--exe"),
+    );
+    let listings = path("--listings");
+    let root = match parsed.positional.as_slice() {
+        [root] => PathBuf::from(root),
+        [] => return Err(format!("give an install to census\n{USAGE}")),
+        _ => return Err(format!("give one install\n{USAGE}")),
+    };
     let listed = or_title::install::gta6_files::list(&root);
     if listed.truncated {
         eprintln!("note: the walk stopped at a limit: the archives past it are not counted");

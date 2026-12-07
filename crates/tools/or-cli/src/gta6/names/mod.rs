@@ -209,33 +209,28 @@ fn pack_lines(
 }
 
 pub(crate) fn cmd_scan_names(args: &[String]) -> Result<(), String> {
-    let (mut archives, mut prefix, mut packs) = (Vec::new(), HARVEST_PREFIX, Vec::new());
-    let mut threads = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let mut lists = Vec::new();
-    let mut words = args.iter();
-    while let Some(word) = words.next() {
-        match word.as_str() {
-            "--prefix" => {
-                let bytes = words.next().ok_or("--prefix needs a byte count")?;
-                prefix = crate::rpf::parse_offset(bytes)? as usize;
-            }
-            "--threads" => {
-                let count = words.next().ok_or("--threads needs a count")?;
-                threads =
-                    (count.parse().ok().filter(|n| *n > 0)).ok_or("--threads needs a count")?;
-            }
-            // Once the most a body inflated to; a harvest holds only a body's first bytes.
-            "--limit" => {
-                words.next().ok_or("--limit needs a byte count")?;
-            }
-            "--pack" => {
-                let given = words.next().ok_or("--pack needs a file or a folder")?;
-                packs_at(Path::new(given), &mut packs);
-            }
-            "--names" => lists.push(words.next().ok_or("--names needs a file")?),
-            other if other.starts_with('-') => return Err(USAGE.to_string()),
-            path => archives.push(path),
-        }
+    // `--limit` was once the most a body inflated to; a harvest holds only a body's first bytes.
+    let parsed = crate::args::parse(
+        args,
+        &["--prefix", "--threads", "--limit", "--pack", "--names"],
+        &[],
+    )?;
+    let prefix = match parsed.value("--prefix") {
+        Some(bytes) => crate::rpf::parse_offset(bytes)? as usize,
+        None => HARVEST_PREFIX,
+    };
+    let threads = match parsed.value("--threads") {
+        Some(count) => (count.parse().ok().filter(|n| *n > 0)).ok_or("--threads needs a count")?,
+        None => std::thread::available_parallelism().map_or(1, |n| n.get()),
+    };
+    let mut packs = Vec::new();
+    for given in parsed.values("--pack") {
+        packs_at(Path::new(given), &mut packs);
+    }
+    let lists: Vec<&str> = parsed.values("--names").collect();
+    let archives = &parsed.positional;
+    if archives.iter().any(|path| path.starts_with('-')) {
+        return Err(USAGE.to_string());
     }
     let root = or_title::config::config_dir();
     let kept = root.as_deref().map(names::vocabulary_file);
