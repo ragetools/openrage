@@ -74,18 +74,14 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "apply_asi_action",
         "enabling, disabling, installing or removing an ASI plugin in the game folder",
     ),
+    ("rpf/tree.rs", "rpf_add_folder", "a folder in an archive"),
     (
-        "rpf/rpf_tree.rs",
-        "rpf_add_folder",
-        "a folder in an archive",
-    ),
-    (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_rename_node",
         "renaming an archive entry",
     ),
     (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_delete_node",
         "deleting an archive entry",
     ),
@@ -95,12 +91,12 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "the delete itself, once its question is answered",
     ),
     (
-        "rpf/rpf_moves.rs",
+        "rpf/moves.rs",
         "rpf_move_nodes",
         "moving archive entries or files on disk, one row or several",
     ),
     (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_import_file_to_folder",
         "importing a file into an archive",
     ),

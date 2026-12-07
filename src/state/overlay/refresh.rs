@@ -400,7 +400,7 @@ mod tests {
         /// The copy's archive open in the install's tree, as it is once expanded.
         fn open_in_tree(&mut self) -> (DocumentId, RpfNodeId) {
             self.state.open_game_root(self.root.clone());
-            let opened = crate::state::rpf::rpf_archive_open::open_archive_from_disk(
+            let opened = crate::state::rpf::archive_open::open_archive_from_disk(
                 &self.copy,
                 self.state.keys.provider(),
             )

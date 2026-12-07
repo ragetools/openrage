@@ -28,8 +28,8 @@ use crate::state::document::{ArchiveId, DocumentId, RpfNodeId};
 use crate::state::extract::job::{plan, ExtractItem, TypeFilter};
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, Then};
-use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::node::{ArchiveSource, RpfNodeBacking};
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::rpf::Rpf9Session;
 use crate::state::{AppState, DocPayload};
 

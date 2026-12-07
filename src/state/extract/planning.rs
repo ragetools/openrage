@@ -13,8 +13,8 @@ use or_io::container::rpf::BodyForm;
 use super::job::{extension_census, extraction_label, ExtractStart, TypeFilter};
 use crate::state::document::{DocumentId, RpfNodeId};
 use crate::state::jobs::{JobKind, RunningJob};
-use crate::state::rpf::rpf_node::RpfNodeBacking;
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::node::RpfNodeBacking;
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::{AppState, DocPayload};
 
 /// ⚠ The cycle guard as well: a nested archive's entry can name the bytes of the one holding it.

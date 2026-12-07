@@ -145,7 +145,7 @@ fn each_listed_root_imports_no_module_and_renames_nothing() {
 #[test]
 fn a_module_alias_and_a_rename_are_both_refused() {
     let text = "pub(crate) use gta6::anim::face;\n\
-                pub use rpf::{rpf9_scan, rpf_node::RpfSessionNode};\n\
+                pub use rpf::{rpf9_scan, node::RpfSessionNode};\n\
                 pub use gta6::world::world_fits::{Fit as WorldFit, WorldFits};\n\
                 pub use toasts::{ToastType, Toasts};\n";
     assert_eq!(

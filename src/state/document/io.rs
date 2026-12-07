@@ -11,8 +11,8 @@ use crate::state::gta6::bodies::save;
 use crate::state::jobs::lock;
 use crate::state::payload_handlers;
 use crate::state::prefs::RpfOutputMode;
-use crate::state::rpf::rpf_node::RpfNodeBacking;
-use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
+use crate::state::rpf::node::RpfNodeBacking;
+use crate::state::rpf::session::{RpfDocument, RpfEditSession};
 
 /// The message the four enumerating matches in this file end with.
 ///
@@ -224,7 +224,7 @@ pub(in crate::state) fn parse_payload_from_path(
     // ⚠ Before the whole read: a GTA VI archive can be tens of gigabytes, and is scanned instead, as is the tab of one read again.
     if matches!(kind, DocumentKind::Rpf | DocumentKind::Rpf9) {
         // Where a key opens its table it is the tree every archive opens as, and no scan runs.
-        if let Some(tree) = crate::state::rpf::rpf_archive_open::gta6_tree(&gta6.rpf9, path) {
+        if let Some(tree) = crate::state::rpf::archive_open::gta6_tree(&gta6.rpf9, path) {
             return Ok((tree, None));
         }
         // Else its scan lists it, and a toast says why.
@@ -548,7 +548,7 @@ pub(in crate::state) fn serialize_payload(
         DocPayload::MoveNetwork(network) => network.to_bytes().map_err(|e| e.to_string()),
         DocPayload::Dds(texture) => crate::state::document::dds::save(texture),
         DocPayload::Rpf(v) => {
-            match crate::state::rpf::rpf_archive_open::tree_verbs::refused_tree(&v.session) {
+            match crate::state::rpf::archive_open::tree_verbs::refused_tree(&v.session) {
                 Some(why) => Err(why),
                 None => serialize_archive_records(v.session.file_records()?, rpf_mode, crypto),
             }
@@ -722,9 +722,9 @@ fn empty_non_resource_payload(kind: DocumentKind) -> Option<DocPayload> {
                 },
                 focused_node: None,
                 tree_kind: match kind {
-                    DocumentKind::GameRoot => crate::state::rpf::rpf_session::RpfTreeKind::GameRoot,
-                    DocumentKind::Folder => crate::state::rpf::rpf_session::RpfTreeKind::Folder,
-                    _ => crate::state::rpf::rpf_session::RpfTreeKind::Archive,
+                    DocumentKind::GameRoot => crate::state::rpf::session::RpfTreeKind::GameRoot,
+                    DocumentKind::Folder => crate::state::rpf::session::RpfTreeKind::Folder,
+                    _ => crate::state::rpf::session::RpfTreeKind::Archive,
                 },
                 entry_documents: std::collections::HashMap::new(),
             })

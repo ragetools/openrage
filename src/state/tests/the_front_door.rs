@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use crate::state::document::{Document, TextDocument};
 use crate::state::project::{load_project, save_project, ProjectDocument, ProjectFile};
-use crate::state::rpf::rpf_session::RpfEntryBinding;
+use crate::state::rpf::session::RpfEntryBinding;
 use crate::state::Workspace;
 use crate::state::{AppState, CloseAnswer, DocPayload, DocumentKind, Game, LoadingState, Prefs};
 use crate::ui::dock::WorkspaceDocks;

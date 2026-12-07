@@ -1,7 +1,7 @@
 //! Archives staged on disk and opened in a state, and the keys and saves that drive them.
 
 use crate::state::document::{DocumentId, RpfNodeId, TextDocument};
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::save_destination::SaveDestination;
 use crate::state::tests::support::files_view::frame;
 use crate::state::tests::support::resources::finish_load;
@@ -186,7 +186,7 @@ pub(crate) fn save(state: &mut AppState, doc: DocumentId) {
 }
 
 pub(crate) fn on_disk(state: &AppState, path: &Path) -> Arc<RpfArchive> {
-    crate::state::rpf::rpf_archive_open::open_archive_from_disk(path, state.keys.provider())
+    crate::state::rpf::archive_open::open_archive_from_disk(path, state.keys.provider())
         .expect("the saved archive opens")
 }
 

@@ -14,10 +14,10 @@ use or_io::gta6::hash::name_hash64;
 
 use super::{become_copy, listed, reopened};
 use crate::state::document::{DocumentId, RpfNodeId};
+use crate::state::rpf::archive_open::tree_open::{leave, name, row_of};
+use crate::state::rpf::archive_open::tree_verbs::tests::synthetic_keys;
 use crate::state::rpf::rpf9_scan::{body_path, View};
-use crate::state::rpf::rpf_archive_open::tree_open::{leave, name, row_of};
-use crate::state::rpf::rpf_archive_open::tree_verbs::tests::synthetic_keys;
-use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
+use crate::state::rpf::session::{RpfDocument, RpfEditSession};
 use crate::state::{AppState, DocPayload, Document, RpfNodeBacking, ToastType};
 
 const KEY_ID: u32 = 0xDEAD_BEEF;
@@ -31,7 +31,7 @@ fn notes() -> Vec<u8> {
     text
 }
 
-use crate::state::rpf::rpf_archive_open::gta6_session::{self, Reading};
+use crate::state::rpf::archive_open::gta6_session::{self, Reading};
 
 /// Archives opened through [`showing`] while this is held are read with the synthetic keys and the row's name.
 fn reading() -> Reading {

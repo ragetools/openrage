@@ -8,7 +8,7 @@ use or_io::container::rpf::BodyForm;
 use super::document::{DocumentId, RpfNodeId};
 use super::extract::job::{plan, TypeFilter};
 use super::files_view::pictures::{PictureKind, PICTURE_LIMIT};
-use super::rpf::rpf_session::RpfEditSession;
+use super::rpf::session::RpfEditSession;
 use super::{AppState, DocPayload, RpfNodeBacking};
 
 /// Entries larger than this are described but not read.

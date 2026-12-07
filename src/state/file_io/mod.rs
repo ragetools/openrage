@@ -728,7 +728,7 @@ impl AppState {
         let DocPayload::Rpf(rpf) = &mut doc.payload else {
             return Ok(fs_path);
         };
-        let read_back = super::rpf::rpf_archive_open::open_archive_from_disk(
+        let read_back = super::rpf::archive_open::open_archive_from_disk(
             &fs_path,
             Arc::clone(&rpf.session.crypto),
         )
@@ -772,7 +772,7 @@ impl AppState {
                     archive_id = archive_id
                 )
             })?;
-            super::rpf::rpf_archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
+            super::rpf::archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
             let fs_path = slot.fs_path.clone().ok_or_else(|| {
                 tr!(
                     "Archive {archive_id} has no on-disk path",

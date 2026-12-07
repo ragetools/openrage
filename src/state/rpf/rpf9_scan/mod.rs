@@ -492,9 +492,9 @@ pub(in crate::state) fn read_body(
     }
     // A clear row the archive's tree opened is read by its table, under the kind its start names.
     if let Some(read) =
-        crate::state::rpf::rpf_archive_open::tree_open::read(&gta6.rpf9, path, archive, offset)
+        crate::state::rpf::archive_open::tree_open::read(&gta6.rpf9, path, archive, offset)
     {
-        use crate::state::rpf::rpf_archive_open::tree_open::TableRead;
+        use crate::state::rpf::archive_open::tree_open::TableRead;
         return match read? {
             TableRead::Body(find, bytes) => {
                 gta6.rpf9

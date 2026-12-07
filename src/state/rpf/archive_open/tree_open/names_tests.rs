@@ -12,14 +12,14 @@ use or_io::container::RpfArchive;
 use or_io::gta6::hash::name_hash64;
 
 use super::*;
-use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{rbm_section, synthetic_keys};
-use crate::state::rpf::rpf_session::RpfDocument;
+use crate::state::rpf::archive_open::tree_verbs::tests::{rbm_section, synthetic_keys};
+use crate::state::rpf::session::RpfDocument;
 use crate::state::Document;
 
 const DOC: DocumentId = crate::state::DocumentId(9_400);
 const FIRST: &str = "a/model.ydr";
 
-use crate::state::rpf::rpf_archive_open::gta6_session;
+use crate::state::rpf::archive_open::gta6_session;
 
 /// A headerless resource's entry, which opens by a scan of its body and so needs no key to read.
 fn resource(name: &str) -> (String, Rpf9NewBody) {

@@ -17,8 +17,8 @@ use or_title::vfs::{is_archive_segment, ArchiveDevice, FolderDevice, GlobResult,
 use super::document::DocumentId;
 use super::memory::{hash_table_bytes, vec_bytes};
 use super::navigation::Arrival;
-use super::rpf::rpf_node::RpfNodeBacking;
-use super::rpf::rpf_session::RpfEditSession;
+use super::rpf::node::RpfNodeBacking;
+use super::rpf::session::RpfEditSession;
 use super::Selection;
 
 /// The mount an open document's own contents answer to.
@@ -239,7 +239,7 @@ mod tests {
     /// `Arc<RpfArchive>` the explorer already holds, so no second open
     /// happens, and resolves the hierarchy's glob into nested archives the tree
     /// has never expanded. `state/expander.rs` lists an archive through
-    /// `ArchiveDevice::entries` off the UI thread, and `state/rpf_session.rs`
+    /// `ArchiveDevice::entries` off the UI thread, and `state/rpf/session.rs`
     /// fills the explorer's tree from that listing: each node takes its entry
     /// index and, for a nested archive, the opened handle. The session reads an
     /// entry's bytes and opens a nested archive the listing could not through
@@ -300,7 +300,7 @@ mod tests {
                 "state/name_index.rs",
                 "state/reference_names.rs",
                 "state/retail.rs",
-                "state/rpf/rpf_session.rs",
+                "state/rpf/session.rs",
                 "state/tests/the_panel_counts_the_apps_cpu_state.rs",
                 "state/vfs_session.rs",
                 "state/workbench/dressed/mod.rs",

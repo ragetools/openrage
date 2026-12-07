@@ -23,8 +23,8 @@ use super::super::tests::reading_with;
 use super::super::{plan_tree, tree_edits, Edit, Writes};
 use crate::state::document::{DocumentId, RpfNodeId};
 use crate::state::gta6::drawable::edit::is_scanned_dictionary;
-use crate::state::rpf::rpf_node::RpfNodeBacking;
-use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
+use crate::state::rpf::node::RpfNodeBacking;
+use crate::state::rpf::session::{RpfDocument, RpfEditSession};
 use crate::state::{AppState, DocPayload, Document, ToastType};
 use edits::{
     edit_bound, edit_cell, edit_expression, edit_filter, edit_key, edit_map, edit_material,
@@ -430,7 +430,7 @@ struct Walked {
 impl Walked {
     /// The archive `disk` opened and walked until `until`, as [`walk`] walks it with `heads`.
     fn open(disk: &Path, until: Instant, heads: bool) -> Option<Self> {
-        let crypto = crate::state::rpf::rpf_archive_open::gta6_session::crypto();
+        let crypto = crate::state::rpf::archive_open::gta6_session::crypto();
         let tree = (RpfArchive::open_with(disk, crypto).map_err(|e| e.to_string()))
             .and_then(RpfDocument::new)
             .ok()?;
@@ -627,7 +627,7 @@ fn attempt(
     if !waited(&mut state, AppState::poll_load_result, loaded) {
         return None;
     }
-    let row_of = crate::state::rpf::rpf_archive_open::tree_open::row_of;
+    let row_of = crate::state::rpf::archive_open::tree_open::row_of;
     let doc = (state.documents.iter()).find(|d| {
         d.path
             .as_deref()

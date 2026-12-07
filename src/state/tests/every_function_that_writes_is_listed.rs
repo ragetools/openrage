@@ -147,32 +147,32 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "a cache in the configuration folder",
     ),
     (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_rename_node_inner",
         "the rename rpf_rename_node asked for",
     ),
     (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_move_node_inner",
         "the move rpf_move_nodes asked for",
     ),
     (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "add_file_to_row",
         "the add rpf_add_empty_file or rpf_import_file_to_folder asked for",
     ),
     (
-        "rpf/rpf_undo.rs",
+        "rpf/undo.rs",
         "write",
         "an undo or redo that may_write asked for",
     ),
     (
-        "rpf/rpf_undo.rs",
+        "rpf/undo.rs",
         "write_again",
         "an undo or redo that may_write asked for",
     ),
     (
-        "rpf/rpf_archive_open/tree_verbs/in_place.rs",
+        "rpf/archive_open/tree_verbs/in_place.rs",
         "write_in_place",
         "a GTA VI archive saved in place, which asks a question of its own",
     ),

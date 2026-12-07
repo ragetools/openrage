@@ -8,7 +8,7 @@ use or_io::container::{RpfArchive, RpfCryptoProvider};
 use or_title::vfs::{ArchiveDevice, ArchiveEntry, ArchiveEntryKind};
 
 use super::document::{DocumentId, RpfNodeId};
-use super::rpf::rpf_archive_open::open_archive_from_disk;
+use super::rpf::archive_open::open_archive_from_disk;
 
 pub enum ExpansionRequest {
     DiskFolder {

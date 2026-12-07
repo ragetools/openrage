@@ -5,7 +5,7 @@ use or_io::gta5::shaders::fxc::GrcEffect;
 use or_io::gta5::text::Gxt2;
 
 use super::{DatTable, DocumentKind, HexDocument, MetaDocument, RelDocument, TextDocument};
-use crate::state::rpf::rpf_session::{RpfDocument, RpfTreeKind};
+use crate::state::rpf::session::{RpfDocument, RpfTreeKind};
 
 /// A `.fxc`, and the bytes its DXBC blobs are located inside.
 ///

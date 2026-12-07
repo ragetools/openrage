@@ -5,7 +5,7 @@ use or_io::gta6::text::{key_of, TextTable};
 use or_io::gta6::text_language::TEXT_TABLE_TYPE;
 
 use super::*;
-use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{archive_of, synthetic_keys};
+use crate::state::rpf::archive_open::tree_verbs::tests::{archive_of, synthetic_keys};
 
 /// The key every language's table holds, and one only the first one holds.
 const KEY: u32 = 0x0000_0101;

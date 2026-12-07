@@ -18,8 +18,8 @@ use or_io::container::RpfArchive;
 use super::document::{DocumentId, RpfNodeId};
 use super::explorer::{ColumnValue, SortKey};
 use super::navigation::{resolve_path, Location, Resolved};
-use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNode};
-use super::rpf::rpf_session::RpfEditSession;
+use super::rpf::node::{ArchiveSource, RpfNodeBacking, RpfSessionNode};
+use super::rpf::session::RpfEditSession;
 use super::selection::SelectionKey;
 use super::{AppState, DocPayload, DocumentKind};
 use crate::state::jobs::lock;
@@ -676,7 +676,7 @@ mod tests {
         use or_io::container::RpfArchive;
 
         use super::super::*;
-        use crate::state::rpf::rpf_archive_open::gta6_session;
+        use crate::state::rpf::archive_open::gta6_session;
 
         fn size(session: &RpfEditSession, id: RpfNodeId) -> Option<u64> {
             row_facts(session, id).and_then(|facts| facts.size)

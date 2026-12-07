@@ -16,12 +16,12 @@ use or_io::gta6::hash::name_hash64;
 
 use super::super::{leave, name, row_of};
 use crate::state::document::{DocumentId, RpfNodeId};
-use crate::state::rpf::rpf9_scan::{body_path, View};
-use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{synthetic_keys, table_form_pso};
-use crate::state::rpf::rpf_archive_open::tree_verbs::{
+use crate::state::rpf::archive_open::tree_verbs::tests::{synthetic_keys, table_form_pso};
+use crate::state::rpf::archive_open::tree_verbs::{
     chains, plan_save, write_planned, Planned, Replaced, Saved, Writes,
 };
-use crate::state::rpf::rpf_session::RpfDocument;
+use crate::state::rpf::rpf9_scan::{body_path, View};
+use crate::state::rpf::session::RpfDocument;
 use crate::state::{AppState, DocPayload, Document, RpfNodeBacking, ToastType};
 
 const KEY_ID: u32 = 0xDEAD_BEEF;
@@ -37,7 +37,7 @@ fn notes() -> Vec<u8> {
     text
 }
 
-use crate::state::rpf::rpf_archive_open::gta6_session::{self, Reading};
+use crate::state::rpf::archive_open::gta6_session::{self, Reading};
 
 /// Archives opened through [`showing`] while this is held are read with `keys` and the given names.
 fn reading(keys: Arc<GtaViKeys>, named: &[&str]) -> Reading {
@@ -85,7 +85,7 @@ fn showing(path: &Path) -> AppState {
     state
 }
 
-fn session(state: &AppState) -> &crate::state::rpf::rpf_session::RpfEditSession {
+fn session(state: &AppState) -> &crate::state::rpf::session::RpfEditSession {
     match state.document(DOC).map(|d| &d.payload) {
         Some(DocPayload::Rpf(rpf)) => &rpf.session,
         _ => panic!("the tree is open"),

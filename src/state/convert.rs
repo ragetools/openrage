@@ -21,7 +21,7 @@ use super::extract::job::{
 };
 use super::gltf::model_name;
 use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use super::rpf::rpf_session::RpfEditSession;
+use super::rpf::session::RpfEditSession;
 use super::{AppState, DocPayload};
 
 const ONLY: &str =

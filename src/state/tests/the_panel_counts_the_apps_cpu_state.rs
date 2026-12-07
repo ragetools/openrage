@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use or_io::container::RpfArchive;
 
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::tests::support::archives::archive;
 use crate::state::{ArchiveSource, RpfNodeBacking};
 

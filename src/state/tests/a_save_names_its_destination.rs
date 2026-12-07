@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 use crate::state::document::{Document, DocumentId, RpfNodeId, TextDocument};
 use crate::state::prefs::{EditMode, ExportFixes};
-use crate::state::rpf::rpf_session::{RpfEditSession, RpfEntryBinding};
+use crate::state::rpf::session::{RpfEditSession, RpfEntryBinding};
 use crate::state::save_destination::SaveDestination;
 use crate::state::{AppState, DocPayload, RpfNodeBacking, RpfOutputMode};
 
@@ -40,7 +40,7 @@ fn mounted(root: &Path, install: bool, mode: EditMode, name: &str, shipped: &[u8
     )
     .expect("archive bytes");
     std::fs::write(&archive_path, bytes).expect("archive");
-    let archive = crate::state::rpf::rpf_archive_open::open_archive_from_disk(
+    let archive = crate::state::rpf::archive_open::open_archive_from_disk(
         &archive_path,
         state.keys.provider(),
     )
@@ -102,7 +102,7 @@ fn open_entry(state: &mut AppState, game: DocumentId, entry: RpfNodeId, name: &s
 /// The bytes `name` holds in the archive at `path`, read back from disk.
 fn entry_on_disk(state: &AppState, path: &Path, name: &str) -> Vec<u8> {
     let archive =
-        crate::state::rpf::rpf_archive_open::open_archive_from_disk(path, state.keys.provider())
+        crate::state::rpf::archive_open::open_archive_from_disk(path, state.keys.provider())
             .expect("the archive reopens");
     let session = RpfEditSession::from_archive((*archive).clone()).expect("the archive lists");
     let id = session

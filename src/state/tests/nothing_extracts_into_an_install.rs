@@ -18,7 +18,7 @@ use or_io::container::rpf::BodyForm;
 use crate::state::document::{Document, DocumentId, RpfNodeId};
 use crate::state::extract::job::{ExtractStart, TypeFilter};
 use crate::state::prefs::EditMode;
-use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
+use crate::state::rpf::session::{RpfDocument, RpfEditSession};
 use crate::state::tests::support::extraction::{files_under, run_to_completion};
 use crate::state::{AppState, DocPayload, RetailEditDecision};
 

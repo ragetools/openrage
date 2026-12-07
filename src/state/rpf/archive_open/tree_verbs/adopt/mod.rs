@@ -10,8 +10,8 @@ use or_io::container::{RpfArchive, RpfCryptoProvider};
 use or_io::gta6::hash::name_hash64;
 
 use crate::state::document::{ArchiveId, RpfNodeId};
-use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNodeKind};
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::node::{ArchiveSource, RpfNodeBacking, RpfSessionNodeKind};
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::{DocPayload, Document};
 
 /// A written copy read back on the save's worker: its top archive, and each nested archive the
@@ -155,7 +155,7 @@ pub(super) fn become_copy(
     }
     rpf.session = session;
     if let Some(from) = &doc.path {
-        crate::state::rpf::rpf_archive_open::tree_open::follow_copy(rpf9, doc.id, from, out);
+        crate::state::rpf::archive_open::tree_open::follow_copy(rpf9, doc.id, from, out);
     }
     doc.path = Some(out.to_path_buf());
     if let Some(stem) = out.file_stem().and_then(|s| s.to_str()) {

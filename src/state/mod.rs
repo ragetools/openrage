@@ -138,8 +138,8 @@ pub use prefs::{
 };
 pub use preview_scene::{MeshSource, PreviewScene, SkeletonSource};
 pub use project::{ProjectDocument, PROJECT_EXTENSION};
-pub use rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNode, RpfSessionNodeKind};
-pub use rpf::rpf_session::{RpfDocument, RpfEditSession, RpfEntryBinding};
+pub use rpf::node::{ArchiveSource, RpfNodeBacking, RpfSessionNode, RpfSessionNodeKind};
+pub use rpf::session::{RpfDocument, RpfEditSession, RpfEntryBinding};
 pub use selection::{DictPart, Selection, SelectionKey, YptDomainKind};
 pub use shader_defs::ShaderDefsStatus;
 pub use textures::cache::{CachedTexture, DEFAULT_BUDGET_MIB};

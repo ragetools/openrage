@@ -26,8 +26,8 @@ use crate::state::document::io::{canonical_form, canonical_form_repairing, has_c
 use crate::state::document::{DocumentId, RpfNodeId};
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
 use crate::state::prefs::ExportFixes;
-use crate::state::rpf::rpf_node::RpfNodeBacking;
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::node::RpfNodeBacking;
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::{AppState, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
 
 /// Which extensions an extraction is for.
@@ -175,7 +175,7 @@ impl ExtractItem {
                 device,
                 entry_index,
                 ..
-            } => match crate::state::rpf::rpf_archive_open::tree_verbs::loose_body(
+            } => match crate::state::rpf::archive_open::tree_verbs::loose_body(
                 device.archive(),
                 *entry_index,
                 form,

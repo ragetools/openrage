@@ -13,7 +13,7 @@ use or_io::container::RpfCryptoProvider;
 use super::super::document::io::parse_payload;
 use super::super::document::{DocumentId, RpfNodeId};
 use super::super::extract::job::{plan, ExtractItem, TypeFilter};
-use super::super::rpf::rpf_session::RpfEditSession;
+use super::super::rpf::session::RpfEditSession;
 use super::super::textures::{self, TextureListing};
 use super::super::{DocPayload, DocumentKind};
 

@@ -12,7 +12,7 @@ use or_io::container::rpf::GtaViKeys;
 use or_job::Cancel;
 
 use crate::state::jobs::lock;
-use crate::state::rpf::rpf_archive_open::tree_verbs::Writes;
+use crate::state::rpf::archive_open::tree_verbs::Writes;
 use crate::state::{AppState, DocPayload};
 
 /// Where a plan finds the keys the archive's tables open with.

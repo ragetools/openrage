@@ -975,7 +975,7 @@ which every bulk operation has to plan for.
 nested archive saves back through the outermost archive that is on disk.
 
 **Where it stands.** Done. Rebuilding an archive, whether an install's tree saves it or it is open
-as a document of its own, writes each archive nested in it as one entry (`src/state/rpf/rpf_records.rs`):
+as a document of its own, writes each archive nested in it as one entry (`src/state/rpf/records.rs`):
 the bytes its parent stores for it, or, once anything inside it was edited, a rebuild from its own
 records, recursively, under the encryption it was read with. An edit marks every archive around it
 unsaved, so the edit gate is asked about the archive on disk that holds it and that archive is the
@@ -1613,7 +1613,7 @@ Explorer already takes them all, and a drag never opens a rename.
 **Where it stands.** Done. A drop onto a folder row in Files or the Files view moves the rows the
 drag carries (`maybe_drop_into_folder`): the selection when it holds the row dragged, the rule the
 drag out to Explorer now shares (`Selection::dragged`); let go over one of those rows, the drag
-went nowhere. They move through `src/state/rpf/rpf_moves.rs`, which a single move (Move to, a cut's
+went nowhere. They move through `src/state/rpf/moves.rs`, which a single move (Move to, a cut's
 paste) now takes too: a row inside another goes with it; a drop into a folder inside a row it
 carries is refused, naming the row, before the edit gate asks; the gate is asked once for the
 folder and every archive or folder the rows leave, so one Yes moves them all and a refusal moves
@@ -2466,7 +2466,7 @@ change cannot go; above it, it stays. Dropping the step without moving the mark 
 [R27l](#r27l-a-change-on-disk-keeps-the-undo-steps-beside-it) rejected, since the undos left could
 reach a saved mark the kept change made false. Any other document empties its history as before:
 its steps name places by path or index, which the kept change may have moved. A row on disk cut and
-pasted into an archive is part of the paste's step (`Cut` in `src/state/rpf/rpf_undo.rs`): undone, its
+pasted into an archive is part of the paste's step (`Cut` in `src/state/rpf/undo.rs`): undone, its
 files are written back where they were from the pasted copy and its rows go back into the tree;
 redone, it goes to the Recycle Bin again. Written back, not restored from the bin, which no call
 restores from and which outside Windows deletes for good; the copy holds the bytes, in memory until
@@ -2510,7 +2510,7 @@ finds the row back in the archive and no file left on disk; a test cuts a file f
 tree into another's archive, undoes, and finds the first tree listing it without a Refresh; a test
 undoes a step the edit gate would ask about and finds the question asked; a test flips a
 spawner-name step and a new-entry step and finds false only where nothing changed; and a test
-recycles two folders of one name through the stand-in. The clauses hold in the tree, each seen failing first: the two swaps that could change something and say false now say it only where nothing changed (`a_new_entry_that_cannot_come_back_because_its_name_is_taken_changes_nothing`: `NewEntry` put its texture over the entry of that name and said false; `spawner_names_that_cannot_all_go_back_change_none_of_them`: `SpawnerNames` put the names back that it reached before the place that was gone); the Recycle Bin's stand-in numbers a second item of one name as a real bin does (`two_folders_of_one_name_are_both_taken_as_a_real_bin_takes_them`); and an undo or a redo the gate would ask about asks, holding the step, and the answer takes it through (`PendingRetailEdit::Step`, in `undoing_a_cut_asks_the_edit_gate_before_it_writes_the_file_back`); and a cut of an archive row pasted into a folder on disk is undone whole, since a file written into a folder on disk now records a step that takes it back (`Written` in `src/state/rpf/rpf_undo.rs`, held by `undoing_a_cut_of_an_archive_row_pasted_into_a_folder_on_disk_puts_it_back_whole`, which also redoes it and finds a file changed since not deleted); and a file cut from one document's tree into another's archive is listed again by the tree it left once the undo has written it back, since the step names that document and the undo has it read the folder again (`Swap::leaves_a_tree_stale`, held by `undoing_a_cut_between_two_trees_lists_the_file_in_the_tree_it_left_without_a_refresh`, which fails by timeout when the read is taken out). All five clauses hold.
+recycles two folders of one name through the stand-in. The clauses hold in the tree, each seen failing first: the two swaps that could change something and say false now say it only where nothing changed (`a_new_entry_that_cannot_come_back_because_its_name_is_taken_changes_nothing`: `NewEntry` put its texture over the entry of that name and said false; `spawner_names_that_cannot_all_go_back_change_none_of_them`: `SpawnerNames` put the names back that it reached before the place that was gone); the Recycle Bin's stand-in numbers a second item of one name as a real bin does (`two_folders_of_one_name_are_both_taken_as_a_real_bin_takes_them`); and an undo or a redo the gate would ask about asks, holding the step, and the answer takes it through (`PendingRetailEdit::Step`, in `undoing_a_cut_asks_the_edit_gate_before_it_writes_the_file_back`); and a cut of an archive row pasted into a folder on disk is undone whole, since a file written into a folder on disk now records a step that takes it back (`Written` in `src/state/rpf/undo.rs`, held by `undoing_a_cut_of_an_archive_row_pasted_into_a_folder_on_disk_puts_it_back_whole`, which also redoes it and finds a file changed since not deleted); and a file cut from one document's tree into another's archive is listed again by the tree it left once the undo has written it back, since the step names that document and the undo has it read the folder again (`Swap::leaves_a_tree_stale`, held by `undoing_a_cut_between_two_trees_lists_the_file_in_the_tree_it_left_without_a_refresh`, which fails by timeout when the read is taken out). All five clauses hold.
 
 ### R27o The Animation preview follows its sources fully
 
@@ -8073,7 +8073,7 @@ be seen waiting.
 **Where it stands.** Found while closing [R60i](#r60i-what-a-write-still-does-not-ask-after-r60h)
 (#572): a folder pasted, Ctrl dragged or dropped into a folder a job reads is refused file by file,
 but its directories are made first with no ask (`import_one` in `src/state/os_drop.rs`,
-`rpf_add_folder_inner` in `src/state/rpf/rpf_tree.rs`), leaving empty folders in the folder a pack is
+`rpf_add_folder_inner` in `src/state/rpf/tree.rs`), leaving empty folders in the folder a pack is
 built from and one message a file, and the test imports single files only; an extraction asks the
 jobs before its Replace, Skip or Keep both, so one into a folder where a job reads a file that
 already exists is refused though the user would answer Skip, as `write_conversion` does; the SWF,

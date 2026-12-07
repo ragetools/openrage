@@ -10,7 +10,7 @@ use or_io::awc::{AwcFile, AwcKey};
 use crate::state::document::{DocPayload, Document};
 use crate::state::gta6::bodies::other_bodies_save::Write;
 use crate::state::gta6::bodies::resource_save::EditedSave;
-use crate::state::rpf::rpf_archive_open::tree_open::{self, TableRead};
+use crate::state::rpf::archive_open::tree_open::{self, TableRead};
 
 /// The audio container row's `edited_sections`: a GTA VI body's edit laid on the worker in the
 /// extents of the container as read, else the whole container; `None` while nothing is edited.
@@ -93,16 +93,16 @@ mod tests {
 
     use super::{as_read, laid};
     use crate::state::document::{DocumentId, RpfNodeId};
-    use crate::state::rpf::rpf9_scan::{body_path, scanned_body, View};
-    use crate::state::rpf::rpf_archive_open::gta6_session::{self, Reading};
-    use crate::state::rpf::rpf_archive_open::tree_open::{leave, name, row_of};
-    use crate::state::rpf::rpf_archive_open::tree_verbs::headerless_tests::saves_per_kind::overlaid;
-    use crate::state::rpf::rpf_archive_open::tree_verbs::tests::synthetic_keys;
-    use crate::state::rpf::rpf_archive_open::tree_verbs::{
+    use crate::state::rpf::archive_open::gta6_session::{self, Reading};
+    use crate::state::rpf::archive_open::tree_open::{leave, name, row_of};
+    use crate::state::rpf::archive_open::tree_verbs::headerless_tests::saves_per_kind::overlaid;
+    use crate::state::rpf::archive_open::tree_verbs::tests::synthetic_keys;
+    use crate::state::rpf::archive_open::tree_verbs::{
         chains, plan_save, Planned, Replaced, Writes,
     };
-    use crate::state::rpf::rpf_node::ArchiveSource;
-    use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
+    use crate::state::rpf::node::ArchiveSource;
+    use crate::state::rpf::rpf9_scan::{body_path, scanned_body, View};
+    use crate::state::rpf::session::{RpfDocument, RpfEditSession};
     use crate::state::tests::support::audio::gta_vi;
     use crate::state::{AppState, DocPayload, Document, RpfNodeBacking, ToastType};
 

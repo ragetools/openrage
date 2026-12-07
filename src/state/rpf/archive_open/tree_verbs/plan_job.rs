@@ -316,7 +316,7 @@ mod tests {
     use super::super::{plan_tree_with, push_ended, tree_edits, write_planned_with, Edit};
     use super::*;
     use crate::state::jobs::{Outcome, Then};
-    use crate::state::rpf::rpf_session::RpfDocument;
+    use crate::state::rpf::session::RpfDocument;
     use crate::state::DocPayload;
 
     const BIG: &str = "data/big.bin";

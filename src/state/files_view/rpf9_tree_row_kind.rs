@@ -6,7 +6,7 @@ impl AppState {
     /// The kind in words of the tree row `doc_id` was opened from; `None` for a document no row opened.
     pub(crate) fn tree_row_kind(&self, doc_id: DocumentId) -> Option<String> {
         let path = self.document(doc_id)?.path.as_deref()?;
-        let row = crate::state::rpf::rpf_archive_open::tree_open::row_of(self, path)?;
+        let row = crate::state::rpf::archive_open::tree_open::row_of(self, path)?;
         let DocPayload::Rpf(rpf) = &self.document(row.parent_doc_id)?.payload else {
             return None;
         };

@@ -308,7 +308,7 @@ fn gta6_provider(
 ) -> Option<Arc<dyn RpfCryptoProvider>> {
     let archives = or_title::install::gta6_files::list(root).archive_paths();
     let first = archives.into_iter().find(|path| is_rpf9(path))?;
-    crate::state::rpf::rpf_archive_open::gta6_crypto(rpf9, &first)
+    crate::state::rpf::archive_open::gta6_crypto(rpf9, &first)
 }
 
 fn is_rpf9(path: &Path) -> bool {

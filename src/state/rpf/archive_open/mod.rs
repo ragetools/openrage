@@ -44,7 +44,7 @@ pub(in crate::state) fn gta6_tree(
             crate::state::gta6::install::gta_vi::rpf9_unopened_at(path, &e)
                 .unwrap_or_else(|| e.to_string())
         })
-        .and_then(crate::state::rpf::rpf_session::RpfDocument::new);
+        .and_then(crate::state::rpf::session::RpfDocument::new);
     match opened {
         Ok(tree) => Some(crate::state::DocPayload::Rpf(tree)),
         Err(why) => {

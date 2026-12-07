@@ -19,11 +19,11 @@ use or_job::{Cancel, Progress};
 
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
-use crate::state::rpf::rpf_archive_open::tree_verbs::{
+use crate::state::rpf::archive_open::tree_verbs::{
     as_read_said, patched_said, plan_save, with_kept, write_planned, Found as RowAt, Replaced,
     Saved,
 };
+use crate::state::rpf::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
 use crate::state::{AppState, DocumentId};
 
 /// The most bytes a text table read by the search inflates to.
@@ -455,7 +455,7 @@ impl AppState {
         };
         let path = body_path(&line.archive, table.offset, View::Bytes);
         let rpf9 = self.gta6.rpf9.clone();
-        crate::state::rpf::rpf_archive_open::tree_open::leave(
+        crate::state::rpf::archive_open::tree_open::leave(
             &self.gta6.rpf9,
             &path,
             &place,

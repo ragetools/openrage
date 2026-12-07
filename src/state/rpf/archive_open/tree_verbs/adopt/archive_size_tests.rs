@@ -7,8 +7,8 @@ use or_io::container::rpf::Gta6Context;
 use or_io::container::RpfArchive;
 
 use crate::state::files_view::measured_bytes;
-use crate::state::rpf::rpf_archive_open::gta6_session;
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::archive_open::gta6_session;
+use crate::state::rpf::session::RpfEditSession;
 
 /// The build's largest archive under 64 GiB holds the build's one row past 4 GiB, a nested archive.
 #[test]

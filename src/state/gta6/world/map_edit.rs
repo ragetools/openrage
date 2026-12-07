@@ -198,7 +198,7 @@ impl AppState {
     /// where a GTA VI tree's row opened it, else only as a file of its own.
     pub(crate) fn scanned_map_save_note(&self) -> &'static str {
         let path = self.scanned_map().map(|s| s.path.as_path());
-        match path.and_then(|p| crate::state::rpf::rpf_archive_open::tree_open::row_of(self, p)) {
+        match path.and_then(|p| crate::state::rpf::archive_open::tree_open::row_of(self, p)) {
             Some(_) => tr!("This body was opened from its row of a GTA VI archive's tree: Save writes its edits into that row, and the archive's Save as… writes a new file, a patched copy where the body fits its entry's chunks, whose table is unchanged and which no run of the game has loaded, else a rebuilt archive, which the game refuses because only its maker can sign the table."),
             None => crate::i18n::tr(crate::state::rpf::rpf9_scan::READ_ONLY_BODY),
         }

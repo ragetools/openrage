@@ -275,7 +275,7 @@ impl AppState {
         .chain(super::gta6::install::install_scan::job(&self.gta6.install))
         .chain(super::gta6::modding::text_search::job(&self.gta6.modding))
         .chain(super::ttpf_document::calibration::job(&self.gta6.ttpf))
-        .chain(super::rpf::rpf_archive_open::tree_verbs::plan_job::jobs(
+        .chain(super::rpf::archive_open::tree_verbs::plan_job::jobs(
             &self.gta6.rpf9,
         ))
         .collect()
@@ -318,7 +318,7 @@ impl AppState {
             JobKind::Save => {
                 self.cancel_save();
                 // ⚠ A GTA VI tree's save being planned says its end once its worker sees the stop.
-                super::rpf::rpf_archive_open::tree_verbs::plan_job::stop(&self.gta6.rpf9);
+                super::rpf::archive_open::tree_verbs::plan_job::stop(&self.gta6.rpf9);
                 false
             }
             JobKind::Conversion => {
