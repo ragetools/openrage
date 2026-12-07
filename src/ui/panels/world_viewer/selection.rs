@@ -117,7 +117,7 @@ pub struct SelectionTyped {
     pub(super) typed: Option<Typed>,
 }
 
-impl crate::ui::panel_state::PanelState for SelectionTyped {
+impl crate::state::panel_state::PanelState for SelectionTyped {
     const KEY: &'static str = "world-selection-held";
 }
 

@@ -41,8 +41,8 @@ use or_wardrobe::Ped;
 pub use preview::draw as draw_preview;
 pub use words::{ped_words, slot_words};
 
+use crate::state::panel_state::PanelState;
 use crate::state::AppState;
-use crate::ui::panel_state::PanelState;
 
 /// The chip that narrows the list to some of its garments.
 #[derive(Default, Debug, Clone, Copy, PartialEq, Eq)]

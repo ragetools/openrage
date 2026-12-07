@@ -20,8 +20,8 @@ pub use list::draw as draw_list;
 pub use plan::draw as draw_plan;
 pub use scene::draw as draw_scene;
 
+use crate::state::panel_state::PanelState;
 use crate::state::AppState;
-use crate::ui::panel_state::PanelState;
 
 /// What the panels keep between frames.
 #[derive(Default)]

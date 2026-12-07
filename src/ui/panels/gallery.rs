@@ -39,7 +39,7 @@ pub struct Tiles {
     aimed: Option<(egui::Rect, DocumentId, String, TextureSource)>,
 }
 
-impl crate::ui::panel_state::PanelState for Tiles {
+impl crate::state::panel_state::PanelState for Tiles {
     const KEY: &'static str = "gallery-tiles";
 }
 

@@ -16,7 +16,7 @@ pub struct DragOutRequest {
     pub paths: Vec<PathBuf>,
 }
 
-impl crate::ui::panel_state::PanelState for DragOutRequest {
+impl crate::state::panel_state::PanelState for DragOutRequest {
     const KEY: &'static str = "drag-out-request";
 }
 
@@ -24,7 +24,7 @@ impl crate::ui::panel_state::PanelState for DragOutRequest {
 #[derive(Default)]
 pub struct ProjectArea(Option<(egui::Rect, u64)>);
 
-impl crate::ui::panel_state::PanelState for ProjectArea {
+impl crate::state::panel_state::PanelState for ProjectArea {
     const KEY: &'static str = "project-drop-area";
 }
 

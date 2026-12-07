@@ -420,7 +420,7 @@ fn no_panel_reserves_a_field_on_app_state() {
         breaches.is_empty(),
         "docs/reference/Crate_Reference.md: `AppState` holds application state; no panel \
          reserves a field on it.\n{}\n\n\
-         Put it in `crate::ui::panel_state` keyed by the surface instead — \
+         Put it in `crate::state::panel_state` keyed by the surface instead — \
          `PanelStore::get` for a value touched at one point, `take`/`put` for \
          one interleaved with `state` across a draw. If it genuinely is \
          application state that happens to be spelled in the UI layer, add it \

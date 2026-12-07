@@ -50,7 +50,7 @@ pub struct TextHistory {
     fitted: Option<(crate::state::DocumentId, crate::ui::dock::Workspace)>,
 }
 
-impl crate::ui::panel_state::PanelState for TextHistory {
+impl crate::state::panel_state::PanelState for TextHistory {
     const KEY: &'static str = "text_history";
 }
 

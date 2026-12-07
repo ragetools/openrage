@@ -14,8 +14,8 @@ pub(super) use crate::state::gta6::anim::anim_play::{choice, Choice, Model, Play
 use crate::state::gta6::anim::anim_play::{
     choice_count, choice_label, external_sets, may_hold_a_skeleton, publish, take, Shown,
 };
+use crate::state::panel_state::PanelState;
 use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, SelectionKey, Workspace};
-use crate::ui::panel_state::PanelState;
 use crate::ui::timeline::{self, TimelineSource, TimelineState};
 
 mod keys;

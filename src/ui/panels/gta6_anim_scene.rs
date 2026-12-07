@@ -66,7 +66,7 @@ struct SceneTimelineState {
     built: Option<(Arc<AnimSceneBody>, usize, Arc<SceneTimeline>)>,
 }
 
-impl crate::ui::panel_state::PanelState for SceneTimelineState {
+impl crate::state::panel_state::PanelState for SceneTimelineState {
     const KEY: &'static str = "gta6_anim_scene_timeline";
 }
 

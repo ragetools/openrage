@@ -33,7 +33,7 @@ pub struct CommandPalette {
     opening: Option<&'static str>,
 }
 
-impl crate::ui::panel_state::PanelState for CommandPalette {
+impl crate::state::panel_state::PanelState for CommandPalette {
     const KEY: &'static str = "command-palette";
 }
 

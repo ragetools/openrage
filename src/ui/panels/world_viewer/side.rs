@@ -52,7 +52,7 @@ pub struct Places {
     found: Vec<Place>,
 }
 
-impl crate::ui::panel_state::PanelState for Places {
+impl crate::state::panel_state::PanelState for Places {
     const KEY: &'static str = "world-places";
 }
 
@@ -60,7 +60,7 @@ impl crate::ui::panel_state::PanelState for Places {
 #[derive(Default)]
 pub struct GroupFilter(String);
 
-impl crate::ui::panel_state::PanelState for GroupFilter {
+impl crate::state::panel_state::PanelState for GroupFilter {
     const KEY: &'static str = "world-group-filter";
 }
 

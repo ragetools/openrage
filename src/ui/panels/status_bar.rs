@@ -12,7 +12,7 @@ pub struct GameSwitcher {
     pub open: bool,
 }
 
-impl crate::ui::panel_state::PanelState for GameSwitcher {
+impl crate::state::panel_state::PanelState for GameSwitcher {
     const KEY: &'static str = "game-switcher";
 }
 
@@ -228,7 +228,7 @@ pub struct ProjectMenu {
     pub open: bool,
 }
 
-impl crate::ui::panel_state::PanelState for ProjectMenu {
+impl crate::state::panel_state::PanelState for ProjectMenu {
     const KEY: &'static str = "project-menu";
 }
 

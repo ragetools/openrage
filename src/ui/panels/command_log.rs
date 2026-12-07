@@ -25,7 +25,7 @@ pub struct CommandLog {
     ran: Vec<Ran>,
 }
 
-impl crate::ui::panel_state::PanelState for CommandLog {
+impl crate::state::panel_state::PanelState for CommandLog {
     const KEY: &'static str = "command-log";
 }
 

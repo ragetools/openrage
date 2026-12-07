@@ -9,7 +9,7 @@ use or_io::codec::anim::ChannelWalk;
 use or_io::gta5::{CrAnimation, CrClipAny, CrClipDictionary};
 use or_transport::TimeRange;
 
-use crate::ui::panel_state::PanelState;
+use crate::state::panel_state::PanelState;
 use crate::ui::theme;
 use crate::ui::timeline;
 use crate::ui::timeline::{

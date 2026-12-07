@@ -90,7 +90,7 @@ pub struct Fields {
     typed: Option<Typed>,
 }
 
-impl crate::ui::panel_state::PanelState for Fields {
+impl crate::state::panel_state::PanelState for Fields {
     const KEY: &'static str = "world-plain-fields";
 }
 

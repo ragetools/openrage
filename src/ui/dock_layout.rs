@@ -286,7 +286,7 @@ pub struct LayoutPersist {
     pending: Option<(String, Instant)>,
 }
 
-impl crate::ui::panel_state::PanelState for LayoutPersist {
+impl crate::state::panel_state::PanelState for LayoutPersist {
     const KEY: &'static str = "dock-layout-persist";
 }
 

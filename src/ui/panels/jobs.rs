@@ -12,7 +12,7 @@ pub struct JobList {
     pub drawn: Option<egui::Rect>,
 }
 
-impl crate::ui::panel_state::PanelState for JobList {
+impl crate::state::panel_state::PanelState for JobList {
     const KEY: &'static str = "job-list";
 }
 

@@ -9,8 +9,8 @@ use super::play::Choice;
 use super::timeline::Playing;
 use super::ROWS_IN_VIEW;
 use crate::state::gta6::anim::face::{expression_set, is_expression_set};
+use crate::state::panel_state::PanelState;
 use crate::state::{AppState, DocumentId};
-use crate::ui::panel_state::PanelState;
 
 #[derive(Default)]
 struct FaceState {

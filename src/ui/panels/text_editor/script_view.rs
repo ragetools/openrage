@@ -6,9 +6,9 @@ use ropey::Rope;
 use super::editor_state::{load_state, EditorState, FindMode};
 use super::highlighters::Language;
 use super::{draw_footer, empty_state, find_keys, paint_editor};
+use crate::state::panel_state::PanelState;
 use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::commands::Action;
-use crate::ui::panel_state::PanelState;
 use crate::ui::shortcuts;
 
 /// The characters of a name read each way from the caret: a longer run is no name.

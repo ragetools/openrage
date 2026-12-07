@@ -29,7 +29,7 @@ pub struct FilesViewUi {
     pub listed: Vec<RpfNodeId>,
 }
 
-impl crate::ui::panel_state::PanelState for FilesViewUi {
+impl crate::state::panel_state::PanelState for FilesViewUi {
     const KEY: &'static str = "files-view";
 }
 

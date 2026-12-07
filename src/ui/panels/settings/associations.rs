@@ -61,7 +61,7 @@ pub struct AssociationsPage {
     message: Option<(bool, String)>,
 }
 
-impl crate::ui::panel_state::PanelState for AssociationsPage {
+impl crate::state::panel_state::PanelState for AssociationsPage {
     const KEY: &'static str = "settings-associations";
 }
 

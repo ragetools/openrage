@@ -3265,7 +3265,7 @@ the format-agnostic timeline both previews use.
   out holds infinite rects, which `serde_json` writes as `null` and then
   refuses, losing every other preference in the file; the geometry is flattened
   on capture and the layout read through a `serde_json::Value`.
-- Panel scratch state lives in the `PanelStore` of `crate::ui::panel_state`,
+- Panel scratch state lives in the `PanelStore` of `crate::state::panel_state`,
   never in an `AppState` field, so a runtime-registered panel keeps state across
   frames (`a_panel_registered_at_runtime_keeps_state_across_frames`). `get`
   serves a value touched at one point, `take` and `put` state held across a

@@ -329,7 +329,7 @@ pub struct Overview {
     pub place: Option<String>,
 }
 
-impl crate::ui::panel_state::PanelState for Overview {
+impl crate::state::panel_state::PanelState for Overview {
     const KEY: &'static str = "world-overview";
 }
 

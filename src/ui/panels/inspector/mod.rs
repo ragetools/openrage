@@ -93,7 +93,7 @@ pub struct InspectorUiState {
     pub filter: String,
 }
 
-impl crate::ui::panel_state::PanelState for InspectorUiState {
+impl crate::state::panel_state::PanelState for InspectorUiState {
     const KEY: &'static str = "inspector";
 }
 
