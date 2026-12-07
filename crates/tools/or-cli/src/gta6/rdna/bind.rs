@@ -5,13 +5,12 @@
 //! programs translate, and what fills each binding they declare.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::fs;
 
 use or_gta6_shaders::dxil::ShaderKind;
 use or_gta6_shaders::rdna_bind::picks::{deferred_targets, material_textures, picks};
 use or_gta6_shaders::rdna_bind::shading::{sources, Source};
 use or_gta6_shaders::rdna_bind::{self, Join, Native, Unbound};
-use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind};
+use or_io::container::rpf::Rpf9BodyKind;
 use or_io::gta5::shaders::sgd5::{Sgd5File, Sgd5Program, Sgd5Table};
 use or_io::gta5::shaders::sgd5_pack::{first_passes, technique_programs, vertex_pixel_passes};
 
@@ -324,8 +323,7 @@ pub(crate) fn cmd_scan_rdna_bind(args: &[String]) -> Result<(), String> {
         );
     };
     let offset = crate::rpf::parse_offset(offset)?;
-    let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, offset, limit)?;
     if !matches!(find.kind, Rpf9BodyKind::Sgd5 { .. }) {
         return Err(format!(
             "the body at {offset:#X} is not an SGD5 effect container"

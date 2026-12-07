@@ -9,7 +9,7 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 
 use or_io::codec::texture::{save_png, RgbaImage};
-use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Role, Rpf9ZlibRun};
+use or_io::container::rpf::{Rpf9BodyKind, Rpf9Role, Rpf9ZlibRun};
 use or_io::gta5::shaders::sgd5::Sgd5File;
 use or_io::gta6::accel::select::{
     level, select_level, triangles, twice_described, Selection, Traced,
@@ -143,8 +143,7 @@ struct Taken {
 
 /// The name hashes of the effects described twice in the `SGD5` container at `at` of `path`.
 fn twice_at(path: &str, at: u64, limit: u64) -> Result<HashSet<u32>, String> {
-    let file = std::fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(file, at, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, at, limit)?;
     if !matches!(find.kind, Rpf9BodyKind::Sgd5 { .. }) {
         return Err(format!("--effects {at:#X} is not an SGD5 effect container"));
     }
@@ -189,8 +188,7 @@ fn traced(
     limit: u64,
     entry: Option<u32>,
 ) -> Result<(TraceWords, Resource), String> {
-    let file = std::fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, offset, limit)?;
     let Rpf9BodyKind::Zlib(Rpf9ZlibRun {
         resource: Some(resource),
         signature: Some(signature),

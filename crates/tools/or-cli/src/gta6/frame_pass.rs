@@ -12,8 +12,6 @@ use or_io::gta5::shaders::sgd5::{Sgd5File, Sgd5Program};
 /// `rpf scan-frame-pass`: the lighting pass of one material kind of the `SGD5` container at an
 /// offset, translated, with what fills each binding.
 pub(crate) fn cmd_scan_frame_pass(args: &[String]) -> Result<(), String> {
-    use or_io::container::rpf::read_rpf9_body;
-
     let parsed = crate::args::parse(
         args,
         &["--limit", "--wgsl", "--kind", "--program", "--pass"],
@@ -36,8 +34,7 @@ pub(crate) fn cmd_scan_frame_pass(args: &[String]) -> Result<(), String> {
     // As the app binds for a hardware adapter: no stage is refused for its size.
     let hardware = true;
     let offset = crate::rpf::parse_offset(offset)?;
-    let file = std::fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (_, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (_, bytes) = crate::rpf::rpf9_body(path, offset, limit)?;
     let platform = or_io::container::rpf::rpf9_platform_of(std::path::Path::new(path))
         .unwrap_or(or_io::Platform::XboxSeries);
     let container = Sgd5File::from_bytes(&bytes, platform)

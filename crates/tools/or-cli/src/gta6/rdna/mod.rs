@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 
 use or_gta6_shaders::rdna;
 use or_gta6_shaders::rdna_corpus::{self, Corpus};
-use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind};
+use or_io::container::rpf::Rpf9BodyKind;
 use or_io::gta5::shaders::sgd5::Sgd5File;
 use sha1::{Digest, Sha1};
 
@@ -102,8 +102,7 @@ fn corpus_of(path: &str, offset: u64, limit: u64, fresh: bool) -> Result<PathBuf
         return Ok(kept);
     }
     let started = Instant::now();
-    let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, offset, limit)?;
     if !matches!(find.kind, Rpf9BodyKind::Sgd5 { .. }) {
         return Err(format!(
             "the body at {offset:#X} is not an SGD5 effect container"

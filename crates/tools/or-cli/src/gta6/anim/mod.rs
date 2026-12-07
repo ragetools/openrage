@@ -522,20 +522,10 @@ pub(crate) fn cmd_scan_anim(args: &[String]) -> Result<(), Failure> {
     }
 }
 
-fn body(
-    path: &str,
-    offset: &str,
-    limit: u64,
-) -> Result<(or_io::container::rpf::Rpf9ScanFind, Vec<u8>), String> {
-    let offset = crate::rpf::parse_offset(offset)?;
-    let file = std::fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    or_io::container::rpf::read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())
-}
-
 /// The virtual section of the animation resource at `offset`, and whether it is stored whole in an RSC8.
 fn animation_section(path: &str, offset: &str, limit: u64) -> Result<(Vec<u8>, bool), String> {
     use or_io::container::rpf::{rsc8::Rsc8, Rpf9BodyKind, Rpf9Content};
-    let (find, bytes) = body(path, offset, limit)?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, crate::rpf::parse_offset(offset)?, limit)?;
     match find.kind {
         Rpf9BodyKind::Zlib(run) if run.content == Rpf9Content::ClipRoot => {
             let resource = run.resource.ok_or("this run starts no headerless resource")?;
@@ -556,7 +546,7 @@ fn skeleton_at(
     limit: u64,
 ) -> Result<or_io::gta6::headerless::Skeleton, String> {
     use or_io::container::rpf::{Rpf9BodyKind, Rpf9Role};
-    let (find, bytes) = body(path, offset, limit)?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, crate::rpf::parse_offset(offset)?, limit)?;
     let Rpf9BodyKind::Zlib(run) = find.kind else {
         return Err("the body there is no headerless resource".into());
     };
