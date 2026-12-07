@@ -104,5 +104,4 @@ pub(super) fn add_texts(
 }
 
 #[cfg(test)]
-#[path = "strings_tests.rs"]
 mod tests;

@@ -1896,9 +1896,7 @@ fn class_name(class: &RbmClass) -> String {
 }
 
 #[cfg(test)]
-#[path = "layout_tests.rs"]
 mod tests;
 
 #[cfg(test)]
-#[path = "layout_grow_tests.rs"]
 mod grow_tests;

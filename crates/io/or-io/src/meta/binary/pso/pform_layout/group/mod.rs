@@ -252,5 +252,4 @@ impl<'a> Placer<'a> {
 }
 
 #[cfg(test)]
-#[path = "group_tests.rs"]
 mod tests;

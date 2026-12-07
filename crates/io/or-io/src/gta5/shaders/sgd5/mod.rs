@@ -1329,5 +1329,4 @@ fn check_effect(e: &Sgd5Effect, counts: &[Option<u32>; BANKS], heads: &[u32]) ->
 }
 
 #[cfg(test)]
-#[path = "sgd5_tests.rs"]
 mod tests;

@@ -83,5 +83,4 @@ fn is_fixed_point(bytes: &[u8], expected: Option<&MetaInstance>) -> Result<bool>
 }
 
 #[cfg(test)]
-#[path = "canonical_tests.rs"]
 mod tests;

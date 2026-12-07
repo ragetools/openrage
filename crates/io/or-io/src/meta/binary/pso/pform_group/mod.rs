@@ -160,5 +160,4 @@ pub(super) fn value_array(
 }
 
 #[cfg(test)]
-#[path = "pform_group_tests.rs"]
 mod tests;

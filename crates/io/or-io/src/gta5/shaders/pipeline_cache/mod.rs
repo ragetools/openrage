@@ -400,5 +400,4 @@ fn qword(b: &[u8], at: usize) -> u64 {
 }
 
 #[cfg(test)]
-#[path = "pipeline_cache_tests.rs"]
 mod tests;

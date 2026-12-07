@@ -447,5 +447,4 @@ fn block(package: &[u8]) -> io::Result<Vec<u8>> {
 }
 
 #[cfg(test)]
-#[path = "xdat_tests.rs"]
 mod tests;
