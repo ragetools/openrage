@@ -546,5 +546,4 @@ fn rotation(sampler: &mut Sampler, dof: usize, time: f32) -> Result<Option<Quat>
 }
 
 #[cfg(test)]
-#[path = "gta6_tests.rs"]
 mod tests;

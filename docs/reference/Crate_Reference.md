@@ -2455,7 +2455,7 @@ Skinning is `world * inverse_bind`, in that order
 (`reversed_multiplication_order_would_be_wrong`). It stays apart from
 `or-simulation`, because a clip is a pure function of time and particle state
 is integrated ([Animation_Preview.md](../features/Animation_Preview.md)). Its `gta6` feature poses a
-GTA VI animation on a GTA VI skeleton (`crates/runtime/or-anim/src/gta6.rs`): a track moves the bone
+GTA VI animation on a GTA VI skeleton (`crates/runtime/or-anim/src/gta6/mod.rs`): a track moves the bone
 whose name's hash is its id, and a track that poses nothing is reported by name.
 
 **or-gta6-interchange.** GTA VI's drawables and animations out to the interchange scene a glTF carries, and
