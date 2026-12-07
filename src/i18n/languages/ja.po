@@ -13,6 +13,9 @@ msgstr "(シェーダーグループなし)"
 msgid "(no skeleton)"
 msgstr "(スケルトンなし)"
 
+msgid "1 to {lines}"
+msgstr "1～{lines}"
+
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "GTA VI の本体は GTA V のどちらのエディションでもないため、変換されません"
 
@@ -214,6 +217,9 @@ msgstr "作業範囲をクリア (またはルーラーをダブルクリック)
 msgid "Click to unpin"
 msgstr "クリックでピン留めを解除"
 
+msgid "Close (Esc)"
+msgstr "閉じる (Esc)"
+
 msgid "Cloudy"
 msgstr "くもり"
 
@@ -388,6 +394,12 @@ msgstr "武器をフィルター"
 msgid "Filter weapons by name"
 msgstr "名前で武器をフィルター"
 
+msgid "Find"
+msgstr "検索"
+
+msgid "Find in Open Text Documents"
+msgstr "開いているテキスト文書で検索"
+
 msgid "Firing and reloading"
 msgstr "発射とリロード"
 
@@ -420,6 +432,9 @@ msgstr "プロパティに、時間0・値0のキーフレームを追加しま�
 
 msgid "Go to end (End)"
 msgstr "末尾へ移動 (End)"
+
+msgid "Go to line"
+msgstr "行へ移動"
 
 msgid "Go to start (Home)"
 msgstr "先頭へ移動 (Home)"
@@ -462,6 +477,9 @@ msgstr "選択した.yptファイルをパーティクルにインポートし�
 
 msgid "Imports into the weapons the models, textures and weapon files you pick: each game file is decompiled into a source of the pack, the weapons a weapon file defines join the pack, and a model or a texture goes to the weapon whose file names it. Dropping them on the Weapons screen does the same"
 msgstr "選択したモデル、テクスチャ、武器ファイルを武器にインポートします。各ゲームファイルはデコンパイルされてパックのソースになり、武器ファイルが定義する武器はパックに加わり、モデルとテクスチャは、そのファイルが名前で指定している武器に割り当てられます。武器画面にドロップしても同じ結果になります"
+
+msgid "In sel"
+msgstr "選択内"
 
 msgid "Include pre-releases"
 msgstr "プレリリースを含める"
@@ -535,6 +553,9 @@ msgstr "マップを追加しました：マップ画面に.ymapファイルと.
 msgid "Maps: an empty pack, ready for the .ymap and .ytyp files you add to it"
 msgstr "マップ：空のパックです。.ymapファイルと.ytypファイルを追加できます"
 
+msgid "Match case"
+msgstr "大文字と小文字を区別"
+
 msgid "Mesh"
 msgstr "メッシュ"
 
@@ -558,6 +579,9 @@ msgstr "新しい武器"
 
 msgid "Next frame (Right)"
 msgstr "次のフレーム (→)"
+
+msgid "Next match (Enter)"
+msgstr "次の一致 (Enter)"
 
 msgid "No .ypt file was found among those dropped"
 msgstr "ドロップされたファイルに.yptファイルはありませんでした"
@@ -601,6 +625,9 @@ msgstr "このパックにはまだマップファイルがありません：こ
 msgid "No maps in this project"
 msgstr "このプロジェクトにマップはありません"
 
+msgid "No matches."
+msgstr "一致はありません。"
+
 msgid "No metadata of this weapon defines it, so there is nothing to change"
 msgstr "この武器を定義するメタデータがないため、変更するものがありません"
 
@@ -612,6 +639,9 @@ msgstr "このプロジェクトにパーティクルエフェクトはありま
 
 msgid "No ped catalogue was found in this build"
 msgstr "このビルドに ped カタログが見つかりませんでした"
+
+msgid "No results"
+msgstr "結果なし"
 
 msgid "No type file of this set declares it: its box is drawn one metre wide"
 msgstr "このセットのどのタイプファイルにも宣言されていません：ボックスは幅1メートルで描画されます"
@@ -751,6 +781,9 @@ msgstr "ポータル {at}：ルーム {from} からルーム {to}、角 {corners
 msgid "Previous frame (Left)"
 msgstr "前のフレーム (←)"
 
+msgid "Previous match (Shift+Enter)"
+msgstr "前の一致 (Shift+Enter)"
+
 msgid "Project ▸ More ▸ Maps"
 msgstr "プロジェクト ▸ その他 ▸ マップ"
 
@@ -793,6 +826,9 @@ msgstr "マップの変更をやり直す"
 msgid "Redo weapon change"
 msgstr "武器の変更をやり直す"
 
+msgid "Regex"
+msgstr "正規表現"
+
 msgid "Remove archetype"
 msgstr "アーキタイプを取り除く"
 
@@ -821,6 +857,48 @@ msgid "Entity {index} was left: {count} other entity places the same model at th
 msgid_plural "Entity {index} was left: {count} other entities place the same model at the same pose, and a deletion would not know which of them goes"
 msgstr[0] "エンティティ {index}は残しました: 同じモデルを同じ姿勢で配置するエンティティがほかに {count} 個あり、削除ではどれを取り除くのか決められません"
 msgstr[1] "エンティティ {index}は残しました: 同じモデルを同じ姿勢で配置するエンティティがほかに {count} 個あり、削除ではどれを取り除くのか決められません"
+
+msgid "Replace All"
+msgstr "すべて置換"
+
+msgid "Replace every match"
+msgstr "すべての一致を置換"
+
+msgid "Replace the active match (then advance)"
+msgstr "現在の一致を置換 (その後次へ)"
+
+msgid "Search inside selection only"
+msgstr "選択範囲の中だけを検索"
+
+msgid "Toggle Find ↔ Replace"
+msgstr "検索と置換を切り替え"
+
+msgid "Toggle Find ↔ Replace ({keys})"
+msgstr "検索と置換を切り替え ({keys})"
+
+msgid "Type a query to search across every open .xml/.meta/… document."
+msgstr "検索語を入力すると、開いているすべての .xml/.meta/… 文書を検索します。"
+
+msgid "Whole word"
+msgstr "単語単位"
+
+msgid "replacement"
+msgstr "置換文字列"
+
+msgid "replacement (use $1, $2, {named})"
+msgstr "置換文字列 ($1、$2、{named} を使用)"
+
+msgid "text or pattern"
+msgstr "テキストまたはパターン"
+
+msgid "{active} of {total}"
+msgstr "{active} / {total}"
+
+msgid "{active} of {total} (searching…)"
+msgstr "{active} / {total} (検索中…)"
+
+msgid "{active} of {total}+"
+msgstr "{active} / {total}+"
 
 msgid "{count} far model that stood for nothing else went with it"
 msgid_plural "{count} far models that stood for nothing else went with it"

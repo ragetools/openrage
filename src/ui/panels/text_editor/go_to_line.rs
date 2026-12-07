@@ -41,14 +41,14 @@ pub fn draw(ui: &mut egui::Ui, body: egui::Rect, bar: &mut GoToLine, lines: usiz
                 ui.set_max_width(room);
                 ui.horizontal_wrapped(|ui| {
                     ui.label(
-                        egui::RichText::new("Go to line")
+                        egui::RichText::new(tr!("Go to line"))
                             .color(theme::TEXT_SECONDARY)
                             .small(),
                     );
                     let field = ui.add(
                         egui::TextEdit::singleline(&mut bar.typed)
                             .desired_width(FIELD_WIDTH.min(room))
-                            .hint_text(format!("1 to {lines}")),
+                            .hint_text(tr!("1 to {lines}", lines = lines)),
                     );
                     if std::mem::take(&mut bar.focus) {
                         field.request_focus();

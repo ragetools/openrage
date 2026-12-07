@@ -13,6 +13,9 @@ msgstr "(sin grupo de shaders)"
 msgid "(no skeleton)"
 msgstr "(sin esqueleto)"
 
+msgid "1 to {lines}"
+msgstr "1 a {lines}"
+
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "Un cuerpo de GTA VI no es de ninguna edición de GTA V, así que no se convierte"
 
@@ -214,6 +217,9 @@ msgstr "Borrar el intervalo de trabajo (o hacer doble clic en la regla)"
 msgid "Click to unpin"
 msgstr "Clic para desanclar"
 
+msgid "Close (Esc)"
+msgstr "Cerrar (Esc)"
+
 msgid "Cloudy"
 msgstr "Nublado"
 
@@ -388,6 +394,12 @@ msgstr "Filtrar armas"
 msgid "Filter weapons by name"
 msgstr "Filtrar armas por nombre"
 
+msgid "Find"
+msgstr "Buscar"
+
+msgid "Find in Open Text Documents"
+msgstr "Buscar en los documentos de texto abiertos"
+
 msgid "Firing and reloading"
 msgstr "Disparo y recarga"
 
@@ -420,6 +432,9 @@ msgstr "Asignar a la propiedad un fotograma clave en el tiempo y el valor cero"
 
 msgid "Go to end (End)"
 msgstr "Ir al final (Fin)"
+
+msgid "Go to line"
+msgstr "Ir a la línea"
 
 msgid "Go to start (Home)"
 msgstr "Ir al inicio (Inicio)"
@@ -462,6 +477,9 @@ msgstr "Importa en las partículas los archivos .ypt que se elijan: cada uno pas
 
 msgid "Imports into the weapons the models, textures and weapon files you pick: each game file is decompiled into a source of the pack, the weapons a weapon file defines join the pack, and a model or a texture goes to the weapon whose file names it. Dropping them on the Weapons screen does the same"
 msgstr "Importa en las armas los modelos, texturas y archivos de armas que se elijan: cada archivo del juego se descompila en una fuente del pack, las armas que define un archivo de armas se unen al pack, y un modelo o una textura va al arma cuyo archivo lo nombra. Soltarlos en la pantalla Armas hace lo mismo"
+
+msgid "In sel"
+msgstr "En sel."
 
 msgid "Include pre-releases"
 msgstr "Incluir versiones preliminares"
@@ -535,6 +553,9 @@ msgstr "Mapas agregados: soltar archivos .ymap y .ytyp en la pantalla Mapa para 
 msgid "Maps: an empty pack, ready for the .ymap and .ytyp files you add to it"
 msgstr "Mapas: un pack vacío, listo para los archivos .ymap y .ytyp que se le agreguen"
 
+msgid "Match case"
+msgstr "Distinguir mayúsculas y minúsculas"
+
 msgid "Mesh"
 msgstr "Malla"
 
@@ -558,6 +579,9 @@ msgstr "Arma nueva"
 
 msgid "Next frame (Right)"
 msgstr "Fotograma siguiente (Flecha derecha)"
+
+msgid "Next match (Enter)"
+msgstr "Coincidencia siguiente (Intro)"
 
 msgid "No .ypt file was found among those dropped"
 msgstr "No se encontró ningún archivo .ypt entre los soltados"
@@ -601,6 +625,9 @@ msgstr "Aún no hay archivos de mapa en este pack: soltar aquí archivos .ymap y
 msgid "No maps in this project"
 msgstr "No hay mapas en este proyecto"
 
+msgid "No matches."
+msgstr "Sin coincidencias."
+
 msgid "No metadata of this weapon defines it, so there is nothing to change"
 msgstr "Ningún metadato de esta arma la define, así que no hay nada que cambiar"
 
@@ -612,6 +639,9 @@ msgstr "No hay efectos de partículas en este proyecto"
 
 msgid "No ped catalogue was found in this build"
 msgstr "No se encontró ningún catálogo de peds en esta compilación"
+
+msgid "No results"
+msgstr "Sin resultados"
 
 msgid "No type file of this set declares it: its box is drawn one metre wide"
 msgstr "Ningún archivo de tipos de este conjunto lo declara: su caja se dibuja de un metro de ancho"
@@ -751,6 +781,9 @@ msgstr "Portal {at}: sala {from} a sala {to}, {corners} esquinas, flags {flags}"
 msgid "Previous frame (Left)"
 msgstr "Fotograma anterior (Flecha izquierda)"
 
+msgid "Previous match (Shift+Enter)"
+msgstr "Coincidencia anterior (Mayús+Intro)"
+
 msgid "Project ▸ More ▸ Maps"
 msgstr "Proyecto ▸ Más ▸ Mapas"
 
@@ -793,6 +826,9 @@ msgstr "Rehacer cambio de mapa"
 msgid "Redo weapon change"
 msgstr "Rehacer cambio de arma"
 
+msgid "Regex"
+msgstr "Expresión regular"
+
 msgid "Remove archetype"
 msgstr "Quitar arquetipo"
 
@@ -821,6 +857,48 @@ msgid "Entity {index} was left: {count} other entity places the same model at th
 msgid_plural "Entity {index} was left: {count} other entities place the same model at the same pose, and a deletion would not know which of them goes"
 msgstr[0] "La entidad {index} se dejó: {count} otra entidad coloca el mismo modelo en la misma pose, y un borrado no sabría cuál de ellas quitar"
 msgstr[1] "La entidad {index} se dejó: {count} otras entidades colocan el mismo modelo en la misma pose, y un borrado no sabría cuál de ellas quitar"
+
+msgid "Replace All"
+msgstr "Reemplazar todo"
+
+msgid "Replace every match"
+msgstr "Reemplazar todas las coincidencias"
+
+msgid "Replace the active match (then advance)"
+msgstr "Reemplazar la coincidencia activa (y avanzar)"
+
+msgid "Search inside selection only"
+msgstr "Buscar solo dentro de la selección"
+
+msgid "Toggle Find ↔ Replace"
+msgstr "Alternar entre Buscar y Reemplazar"
+
+msgid "Toggle Find ↔ Replace ({keys})"
+msgstr "Alternar entre Buscar y Reemplazar ({keys})"
+
+msgid "Type a query to search across every open .xml/.meta/… document."
+msgstr "Escriba una búsqueda para buscar en cada documento .xml/.meta/… abierto."
+
+msgid "Whole word"
+msgstr "Palabra completa"
+
+msgid "replacement"
+msgstr "reemplazo"
+
+msgid "replacement (use $1, $2, {named})"
+msgstr "reemplazo (use $1, $2, {named})"
+
+msgid "text or pattern"
+msgstr "texto o patrón"
+
+msgid "{active} of {total}"
+msgstr "{active} de {total}"
+
+msgid "{active} of {total} (searching…)"
+msgstr "{active} de {total} (buscando…)"
+
+msgid "{active} of {total}+"
+msgstr "{active} de {total}+"
 
 msgid "{count} far model that stood for nothing else went with it"
 msgid_plural "{count} far models that stood for nothing else went with it"

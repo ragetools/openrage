@@ -13,6 +13,9 @@ msgstr "(нет группы шейдеров)"
 msgid "(no skeleton)"
 msgstr "(нет скелета)"
 
+msgid "1 to {lines}"
+msgstr "от 1 до {lines}"
+
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "Тело GTA VI не относится ни к одному изданию GTA V, поэтому оно не преобразуется"
 
@@ -214,6 +217,9 @@ msgstr "Сбросить рабочий диапазон (или двойной 
 msgid "Click to unpin"
 msgstr "Щёлкните, чтобы открепить"
 
+msgid "Close (Esc)"
+msgstr "Закрыть (Esc)"
+
 msgid "Cloudy"
 msgstr "Облачно"
 
@@ -388,6 +394,12 @@ msgstr "Фильтр оружия"
 msgid "Filter weapons by name"
 msgstr "Фильтр оружия по имени"
 
+msgid "Find"
+msgstr "Найти"
+
+msgid "Find in Open Text Documents"
+msgstr "Найти в открытых текстовых документах"
+
 msgid "Firing and reloading"
 msgstr "Стрельба и перезарядка"
 
@@ -420,6 +432,9 @@ msgstr "Создать для свойства ключевой кадр со в
 
 msgid "Go to end (End)"
 msgstr "Перейти в конец (End)"
+
+msgid "Go to line"
+msgstr "Перейти к строке"
 
 msgid "Go to start (Home)"
 msgstr "Перейти в начало (Home)"
@@ -462,6 +477,9 @@ msgstr "Импортирует в частицы выбранные файлы .
 
 msgid "Imports into the weapons the models, textures and weapon files you pick: each game file is decompiled into a source of the pack, the weapons a weapon file defines join the pack, and a model or a texture goes to the weapon whose file names it. Dropping them on the Weapons screen does the same"
 msgstr "Импортирует в оружие выбранные модели, текстуры и файлы оружия: каждый игровой файл декомпилируется в источник пака, оружие, которое определяет файл оружия, входит в пак, а модель или текстура достаётся тому оружию, чей файл их называет. Перетаскивание их на экран «Оружие» делает то же самое"
+
+msgid "In sel"
+msgstr "В выдел."
 
 msgid "Include pre-releases"
 msgstr "Включать предварительные выпуски"
@@ -535,6 +553,9 @@ msgstr "Карты добавлены: перетащите файлы .ymap и 
 msgid "Maps: an empty pack, ready for the .ymap and .ytyp files you add to it"
 msgstr "Карты: пустой пак, готовый к добавлению файлов .ymap и .ytyp"
 
+msgid "Match case"
+msgstr "Учитывать регистр"
+
 msgid "Mesh"
 msgstr "Меш"
 
@@ -558,6 +579,9 @@ msgstr "Новое оружие"
 
 msgid "Next frame (Right)"
 msgstr "Следующий кадр (→)"
+
+msgid "Next match (Enter)"
+msgstr "Следующее совпадение (Enter)"
 
 msgid "No .ypt file was found among those dropped"
 msgstr "Среди перетащенных файлов нет файлов .ypt"
@@ -601,6 +625,9 @@ msgstr "В этом паке пока нет файлов карты: перет
 msgid "No maps in this project"
 msgstr "В этом проекте нет карт"
 
+msgid "No matches."
+msgstr "Совпадений нет."
+
 msgid "No metadata of this weapon defines it, so there is nothing to change"
 msgstr "Это оружие не определяют никакие метаданные, поэтому менять нечего"
 
@@ -612,6 +639,9 @@ msgstr "В этом проекте нет эффектов частиц"
 
 msgid "No ped catalogue was found in this build"
 msgstr "В этой сборке не найден каталог педов"
+
+msgid "No results"
+msgstr "Нет результатов"
 
 msgid "No type file of this set declares it: its box is drawn one metre wide"
 msgstr "Ни один файл типов этого набора его не объявляет: бокс нарисован шириной в один метр"
@@ -751,6 +781,9 @@ msgstr "Портал {at}: из комнаты {from} в комнату {to}, у
 msgid "Previous frame (Left)"
 msgstr "Предыдущий кадр (←)"
 
+msgid "Previous match (Shift+Enter)"
+msgstr "Предыдущее совпадение (Shift+Enter)"
+
 msgid "Project ▸ More ▸ Maps"
 msgstr "Проект ▸ Ещё ▸ Карты"
 
@@ -793,6 +826,9 @@ msgstr "Повторить изменение карты"
 msgid "Redo weapon change"
 msgstr "Повторить изменение оружия"
 
+msgid "Regex"
+msgstr "Регулярное выражение"
+
 msgid "Remove archetype"
 msgstr "Убрать архетип"
 
@@ -822,6 +858,48 @@ msgid_plural "Entity {index} was left: {count} other entities place the same mod
 msgstr[0] "Сущность {index} оставлена: ещё {count} сущность размещает ту же модель в той же позе, и удаление не знало бы, какую из них убрать"
 msgstr[1] "Сущность {index} оставлена: ещё {count} сущности размещают ту же модель в той же позе, и удаление не знало бы, какую из них убрать"
 msgstr[2] "Сущность {index} оставлена: ещё {count} сущностей размещают ту же модель в той же позе, и удаление не знало бы, какую из них убрать"
+
+msgid "Replace All"
+msgstr "Заменить все"
+
+msgid "Replace every match"
+msgstr "Заменить каждое совпадение"
+
+msgid "Replace the active match (then advance)"
+msgstr "Заменить текущее совпадение (и перейти дальше)"
+
+msgid "Search inside selection only"
+msgstr "Искать только в выделенном"
+
+msgid "Toggle Find ↔ Replace"
+msgstr "Переключить поиск и замену"
+
+msgid "Toggle Find ↔ Replace ({keys})"
+msgstr "Переключить поиск и замену ({keys})"
+
+msgid "Type a query to search across every open .xml/.meta/… document."
+msgstr "Введите запрос, чтобы искать во всех открытых документах .xml/.meta/…."
+
+msgid "Whole word"
+msgstr "Слово целиком"
+
+msgid "replacement"
+msgstr "замена"
+
+msgid "replacement (use $1, $2, {named})"
+msgstr "замена (используйте $1, $2, {named})"
+
+msgid "text or pattern"
+msgstr "текст или шаблон"
+
+msgid "{active} of {total}"
+msgstr "{active} из {total}"
+
+msgid "{active} of {total} (searching…)"
+msgstr "{active} из {total} (поиск…)"
+
+msgid "{active} of {total}+"
+msgstr "{active} из {total}+"
 
 msgid "{count} far model that stood for nothing else went with it"
 msgid_plural "{count} far models that stood for nothing else went with it"

@@ -13,6 +13,9 @@ msgstr "（无着色器组）"
 msgid "(no skeleton)"
 msgstr "（无骨架）"
 
+msgid "1 to {lines}"
+msgstr "1 到 {lines}"
+
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "GTA VI 主体不属于任何 GTA V 版本，因此不会转换"
 
@@ -214,6 +217,9 @@ msgstr "清除工作范围（或双击标尺）"
 msgid "Click to unpin"
 msgstr "单击以取消固定"
 
+msgid "Close (Esc)"
+msgstr "关闭 (Esc)"
+
 msgid "Cloudy"
 msgstr "多云"
 
@@ -388,6 +394,12 @@ msgstr "筛选武器"
 msgid "Filter weapons by name"
 msgstr "按名称筛选武器"
 
+msgid "Find"
+msgstr "查找"
+
+msgid "Find in Open Text Documents"
+msgstr "在打开的文本文档中查找"
+
 msgid "Firing and reloading"
 msgstr "射击与装填"
 
@@ -420,6 +432,9 @@ msgstr "为该属性在时间和值均为零处添加关键帧"
 
 msgid "Go to end (End)"
 msgstr "转到末尾 (End)"
+
+msgid "Go to line"
+msgstr "转到行"
 
 msgid "Go to start (Home)"
 msgstr "转到开头 (Home)"
@@ -462,6 +477,9 @@ msgstr "将所选的 .ypt 文件导入粒子：每个文件都会成为该包的
 
 msgid "Imports into the weapons the models, textures and weapon files you pick: each game file is decompiled into a source of the pack, the weapons a weapon file defines join the pack, and a model or a texture goes to the weapon whose file names it. Dropping them on the Weapons screen does the same"
 msgstr "将所选的模型、纹理和武器文件导入武器：每个游戏文件都会反编译为该包的一个源，武器文件定义的武器会加入该包，模型或纹理会归入其文件所指名的武器。将它们拖放到“武器”界面上效果相同"
+
+msgid "In sel"
+msgstr "选区内"
 
 msgid "Include pre-releases"
 msgstr "包括预发布版本"
@@ -535,6 +553,9 @@ msgstr "已添加地图：将 .ymap 和 .ytyp 文件拖放到“地图”界面�
 msgid "Maps: an empty pack, ready for the .ymap and .ytyp files you add to it"
 msgstr "地图：一个空包，可接收添加的 .ymap 和 .ytyp 文件"
 
+msgid "Match case"
+msgstr "区分大小写"
+
 msgid "Mesh"
 msgstr "网格"
 
@@ -558,6 +579,9 @@ msgstr "新建武器"
 
 msgid "Next frame (Right)"
 msgstr "下一帧 (→)"
+
+msgid "Next match (Enter)"
+msgstr "下一个匹配 (Enter)"
 
 msgid "No .ypt file was found among those dropped"
 msgstr "拖放的文件中没有 .ypt 文件"
@@ -601,6 +625,9 @@ msgstr "此包中尚无地图文件：在此处拖放 .ymap 和 .ytyp 文件，�
 msgid "No maps in this project"
 msgstr "此项目中没有地图"
 
+msgid "No matches."
+msgstr "没有匹配。"
+
 msgid "No metadata of this weapon defines it, so there is nothing to change"
 msgstr "没有任何元数据定义此武器，因此没有可更改的内容"
 
@@ -612,6 +639,9 @@ msgstr "此项目中没有粒子效果"
 
 msgid "No ped catalogue was found in this build"
 msgstr "此构建中未找到 ped 目录"
+
+msgid "No results"
+msgstr "无结果"
 
 msgid "No type file of this set declares it: its box is drawn one metre wide"
 msgstr "此集合的类型文件中均未声明它：其边界框按 1 米宽绘制"
@@ -751,6 +781,9 @@ msgstr "门户 {at}：房间 {from} 至房间 {to}，{corners} 个角点，标�
 msgid "Previous frame (Left)"
 msgstr "上一帧 (←)"
 
+msgid "Previous match (Shift+Enter)"
+msgstr "上一个匹配 (Shift+Enter)"
+
 msgid "Project ▸ More ▸ Maps"
 msgstr "项目 ▸ 更多 ▸ 地图"
 
@@ -793,6 +826,9 @@ msgstr "重做地图更改"
 msgid "Redo weapon change"
 msgstr "重做武器更改"
 
+msgid "Regex"
+msgstr "正则表达式"
+
 msgid "Remove archetype"
 msgstr "移除原型"
 
@@ -821,6 +857,48 @@ msgid "Entity {index} was left: {count} other entity places the same model at th
 msgid_plural "Entity {index} was left: {count} other entities place the same model at the same pose, and a deletion would not know which of them goes"
 msgstr[0] "实体 {index} 已保留：另有 {count} 个实体以相同姿态放置同一模型，删除时无法分辨该移除哪一个"
 msgstr[1] "实体 {index} 已保留：另有 {count} 个实体以相同姿态放置同一模型，删除时无法分辨该移除哪一个"
+
+msgid "Replace All"
+msgstr "全部替换"
+
+msgid "Replace every match"
+msgstr "替换每个匹配"
+
+msgid "Replace the active match (then advance)"
+msgstr "替换当前匹配 (然后前进)"
+
+msgid "Search inside selection only"
+msgstr "仅在选区内搜索"
+
+msgid "Toggle Find ↔ Replace"
+msgstr "在查找和替换之间切换"
+
+msgid "Toggle Find ↔ Replace ({keys})"
+msgstr "在查找和替换之间切换 ({keys})"
+
+msgid "Type a query to search across every open .xml/.meta/… document."
+msgstr "输入查询以搜索每个打开的 .xml/.meta/… 文档。"
+
+msgid "Whole word"
+msgstr "全字匹配"
+
+msgid "replacement"
+msgstr "替换内容"
+
+msgid "replacement (use $1, $2, {named})"
+msgstr "替换内容 (可用 $1、$2、{named})"
+
+msgid "text or pattern"
+msgstr "文本或模式"
+
+msgid "{active} of {total}"
+msgstr "{active} / {total}"
+
+msgid "{active} of {total} (searching…)"
+msgstr "{active} / {total} (正在搜索…)"
+
+msgid "{active} of {total}+"
+msgstr "{active} / {total}+"
 
 msgid "{count} far model that stood for nothing else went with it"
 msgid_plural "{count} far models that stood for nothing else went with it"
