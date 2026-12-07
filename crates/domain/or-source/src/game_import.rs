@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
 
+use or_job::Watch;
 use sha2::{Digest, Sha256};
 
 use crate::asset::{
@@ -159,18 +160,6 @@ pub struct Report {
     pub bounds: Option<Bounds>,
     /// Stopped before the last file: what it made stays, and `left_out` lists the files it did not reach.
     pub cancelled: bool,
-}
-
-/// Told how many files are done, how many there are in all, and the name of the file about to be done.
-pub type Say<'a> = &'a dyn Fn(usize, usize, &str);
-
-/// What a caller sees and says while an import runs.
-#[derive(Default)]
-pub struct Watch<'a> {
-    /// Asked before each file; once it says true the import stops and keeps what it made.
-    pub cancelled: Option<&'a dyn Fn() -> bool>,
-    /// Told before each file.
-    pub progress: Option<Say<'a>>,
 }
 
 type Extract = fn(&[u8], &str, &Path, &Facts) -> Result<PathBuf, Vec<Problem>>;
@@ -422,12 +411,12 @@ pub fn import(project_root: &Path, inputs: &[Input<'_>], options: &Options) -> R
     import_watched(project_root, inputs, options, &Watch::default())
 }
 
-/// As [`import`], telling `watch` how far it has got and stopping, keeping what it made, when `watch` says so.
+/// As [`import`], telling `watch` before each file how many are done and its name, and stopping, keeping what it made, once `watch` is cancelled.
 pub fn import_watched(
     project_root: &Path,
     inputs: &[Input<'_>],
     options: &Options,
-    watch: &Watch<'_>,
+    watch: &Watch,
 ) -> Report {
     let sources = project_root.join(SOURCES_DIR);
     let mut run = Run {
@@ -440,13 +429,11 @@ pub fn import_watched(
     // ⚠ Every file is found before the first is made, so that progress has its total and a stop can list the rest.
     let todo = run.expand(inputs);
     for (done, item) in todo.iter().enumerate() {
-        if watch.cancelled.is_some_and(|stop| stop()) {
+        if watch.cancel.is_set() {
             run.stopped(&todo[done..], done);
             break;
         }
-        if let Some(say) = watch.progress {
-            say(done, todo.len(), item.name());
-        }
+        watch.report(item.name(), done as u64, todo.len() as u64);
         run.item(item);
     }
     if let Some(note) = kept_note(&run.report.files) {

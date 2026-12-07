@@ -55,7 +55,7 @@ pub enum Error {
     #[error("the pack already holds a weapon called {name}")]
     DuplicateWeapon { name: String },
     #[error("{0}")]
-    Serialize(String),
+    Serialize(#[source] or_io::Error),
     #[error("{0}")]
     Model(#[from] crate::model::Error),
 }
@@ -316,9 +316,7 @@ pub fn new_weapon(folder: &Path, name: &str) -> Result<(String, PathBuf), Error>
     let mut blob = CWeaponInfoBlob::default();
     blob.name = stem.clone();
     blob.infos.push(group);
-    let bytes = blob
-        .to_bytes()
-        .map_err(|e| Error::Serialize(e.to_string()))?;
+    let bytes = blob.to_bytes().map_err(Error::Serialize)?;
     let dir = or_source::metadata::extract(
         &bytes,
         &stem,

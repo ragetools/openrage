@@ -14,7 +14,7 @@ use or_project::OutputKind;
 use zip::ZipArchive;
 
 use crate::intake::reopen::{Door, Error, Options, Reopened};
-use crate::ops::edit::Watch;
+use or_job::Watch;
 
 /// What every byte of the file is XORed with.
 pub const XOR: u8 = 0x2B;

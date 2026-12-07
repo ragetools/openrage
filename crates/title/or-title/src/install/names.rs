@@ -1,6 +1,6 @@
 //! Which completion names an install holds, and what an install cannot hold.
 
-use std::sync::atomic::{AtomicBool, Ordering};
+use or_job::Cancel;
 
 use crate::vfs::MountedGame;
 
@@ -52,7 +52,7 @@ pub fn classify_leaf(leaf: &str) -> Option<(InstalledNameKind, &str)> {
 pub struct NameBatcher<'c, F> {
     batch: Vec<(InstalledNameKind, String)>,
     size: usize,
-    cancelled: &'c AtomicBool,
+    cancelled: &'c Cancel,
     emit: F,
 }
 
@@ -60,7 +60,7 @@ impl<'c, F> NameBatcher<'c, F>
 where
     F: FnMut(Vec<(InstalledNameKind, String)>),
 {
-    pub fn new(cancelled: &'c AtomicBool, size: usize, emit: F) -> Self {
+    pub fn new(cancelled: &'c Cancel, size: usize, emit: F) -> Self {
         let size = size.max(1);
         Self {
             batch: Vec::with_capacity(size),
@@ -71,7 +71,7 @@ where
     }
 
     pub fn offer(&mut self, leaf: &str) {
-        if self.cancelled.load(Ordering::Relaxed) {
+        if self.cancelled.is_set() {
             return;
         }
         let Some((kind, stem)) = classify_leaf(leaf) else {
@@ -85,7 +85,7 @@ where
     }
 
     pub fn finish(mut self) {
-        if self.batch.is_empty() || self.cancelled.load(Ordering::Relaxed) {
+        if self.batch.is_empty() || self.cancelled.is_set() {
             return;
         }
         let last = std::mem::take(&mut self.batch);
@@ -99,7 +99,7 @@ where
 /// has no early exit, so a cancelled scan still descends the archives it has
 /// left; what it stops doing is classifying, allocating and emitting. The
 /// thread therefore ends on its own rather than at once.
-pub fn scan_install_names<F>(game: &MountedGame, cancelled: &AtomicBool, batch_size: usize, emit: F)
+pub fn scan_install_names<F>(game: &MountedGame, cancelled: &Cancel, batch_size: usize, emit: F)
 where
     F: FnMut(Vec<(InstalledNameKind, String)>),
 {

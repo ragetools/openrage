@@ -220,11 +220,11 @@ pub fn default_origin() -> Option<&'static Path> {
 }
 
 pub fn decode(bytes: &[u8]) -> Result<SchemaLibrary> {
-    bincode::deserialize::<SchemaLibrary>(bytes).map_err(|e| MetaError::Snapshot(e.to_string()))
+    bincode::deserialize::<SchemaLibrary>(bytes).map_err(MetaError::SnapshotBytes)
 }
 
 pub fn encode(lib: &SchemaLibrary) -> Result<Vec<u8>> {
-    bincode::serialize(lib).map_err(|e| MetaError::Snapshot(e.to_string()))
+    bincode::serialize(lib).map_err(MetaError::SnapshotBytes)
 }
 
 #[cfg(test)]

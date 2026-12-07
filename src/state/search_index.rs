@@ -2,12 +2,13 @@
 //! a whole-install build nor a large index stalls a frame.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_io::container::rpf::RpfVersion;
+use or_job::Cancel;
 use or_title::install::search_index::{
     self, BuildOptions, BuildProgress, Hit, Kind, Query, SearchIndex, Summary,
 };
@@ -23,7 +24,7 @@ const MOST_HITS: usize = 2_000;
 struct Build {
     rx: Receiver<Result<Summary, String>>,
     progress: Arc<BuildProgress>,
-    stop: Arc<AtomicBool>,
+    stop: Cancel,
 }
 
 /// The index of the active install, the query asked of it and what it answered.
@@ -145,9 +146,9 @@ impl IndexSession {
         let previous =
             (self.index.clone()).filter(|index| update && index.info.metadata == options.metadata);
         let progress = Arc::new(BuildProgress::default());
-        let stop = Arc::new(AtomicBool::new(false));
+        let stop = Cancel::new();
         let (tx, rx) = channel();
-        let (counts, stopped) = (Arc::clone(&progress), Arc::clone(&stop));
+        let (counts, stopped) = (Arc::clone(&progress), stop.clone());
         std::thread::spawn(move || {
             // A GTA VI install's archives open only with the keys of its own build.
             let provider = gta6_provider(&rpf9, &root).unwrap_or(provider);
@@ -169,7 +170,7 @@ impl IndexSession {
     /// Ask a build in flight to stop; the last index stays as it was.
     pub fn stop_build(&mut self) {
         if let Some(build) = &self.build {
-            build.stop.store(true, Ordering::Relaxed);
+            build.stop.set();
         }
     }
 
@@ -259,7 +260,7 @@ impl IndexSession {
     /// The build in flight, as the job list draws it.
     pub fn job(&self) -> Option<RunningJob> {
         let (done, total, records) = self.progress()?;
-        let stopping = (self.build.as_ref()).is_some_and(|b| b.stop.load(Ordering::Relaxed));
+        let stopping = (self.build.as_ref()).is_some_and(|b| b.stop.is_set());
         Some(RunningJob {
             kind: JobKind::Search,
             doing: tr!("Indexing the install").to_string(),

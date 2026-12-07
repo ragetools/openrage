@@ -342,7 +342,14 @@ fn replace_each(st: &mut Replacing, body: &[u8], what: &str) {
         };
         st.streams += 1;
         let wav = or_io::awc::wav::wav_from_pcm16(&pcm, wanted.rate, wanted.channels);
-        let r = match replaced(&file, i, &wav, AwcKey::default(), Length::Own, &|_, _| true) {
+        let r = match replaced(
+            &file,
+            i,
+            &wav,
+            AwcKey::default(),
+            Length::Own,
+            &or_job::Watch::default(),
+        ) {
             Ok(r) => r,
             Err(why) => {
                 tally(format!("replace refused: {}", masked(why)));

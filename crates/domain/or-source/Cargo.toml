@@ -25,6 +25,8 @@ schemars.workspace = true
 sha2.workspace = true
 # The random bytes of an asset's id.
 getrandom.workspace = true
+# The watch an import reports to and is stopped by.
+or-job.workspace = true
 
 [dev-dependencies]
 or-test-support.workspace = true

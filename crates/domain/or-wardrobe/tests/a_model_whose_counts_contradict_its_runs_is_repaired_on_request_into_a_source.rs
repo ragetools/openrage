@@ -8,7 +8,8 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use common::{garment, put_bytes, snapshot, JBIB};
-use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_job::Watch;
+use or_wardrobe::ops::edit::undo_revision;
 use or_wardrobe::ops::fix::{all_safe, repair_garment, Step};
 use or_wardrobe::{Ped, Wardrobe};
 

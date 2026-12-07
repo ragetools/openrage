@@ -270,10 +270,10 @@ fn run_content(
         max_hits: args.max_hits.limit().unwrap_or(0) as usize,
     };
 
-    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel = or_job::Cancel::new();
     {
-        let cancel = Arc::clone(&cancel);
-        let _ = super::jobs::install_stop_handler(move || cancel.store(true, Ordering::Relaxed));
+        let cancel = cancel.clone();
+        let _ = super::jobs::install_stop_handler(move || cancel.set());
     }
 
     for w in &warnings {

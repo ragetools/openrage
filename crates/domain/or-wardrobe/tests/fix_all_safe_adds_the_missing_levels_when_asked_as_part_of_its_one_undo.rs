@@ -8,9 +8,10 @@ use std::path::{Path, PathBuf};
 use common::{garment, put_bytes, snapshot, JBIB};
 use or_io::decl::{File, Gen8};
 use or_io::gta5::{GtaDrawable, PgDictionary};
+use or_job::Watch;
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::sample;
-use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::edit::undo_revision;
 use or_wardrobe::ops::fix::{all_safe, all_safe_also, Also, Step};
 use or_wardrobe::{allocate, check, inspect, Depth, Ped, Wardrobe};
 

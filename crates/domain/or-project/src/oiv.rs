@@ -19,7 +19,7 @@ use crate::container::Output;
 use crate::contribution::{ArchiveContents, ManifestEntry};
 use crate::dlc;
 use crate::plan::{Origin, Plan, PlannedFile};
-use crate::watch::Watch;
+use or_job::Watch;
 
 /// The extension of the file a build writes, which is `<resource>.oiv` in the resource's folder.
 pub const EXTENSION: &str = "oiv";

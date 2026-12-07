@@ -21,10 +21,11 @@ use crate::intake::facts::{inspect, Depth};
 use crate::intake::Scratch;
 use crate::model::rules::{check, name_of};
 use crate::model::Wardrobe;
-use crate::ops::edit::{garment_mut, remedy, write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::edit::{garment_mut, remedy, write_with_revision, Copying, Error, Revision};
 use crate::ops::mesh::{self, Op};
 use crate::ops::repair::{self, Repaired};
 use crate::ops::textures;
+use or_job::Watch;
 
 /// A step of the pipeline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

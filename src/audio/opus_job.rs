@@ -9,7 +9,7 @@ use or_io::awc::opus::OpusStream;
 use or_io::awc::wav::read_wav;
 use or_io::awc::wav::wav_from_pcm16;
 use or_io::awc::{AwcFile, AwcKey};
-use or_job::{Cancel, Progress};
+use or_job::{Cancel, Progress, Watch};
 use or_media::replace::{replaced_with_markers, Length, Replaced, XmaMarkers};
 
 use crate::state::jobs::lock;
@@ -94,10 +94,7 @@ impl OpusJob {
             Arc::clone(&job.ended),
         );
         std::thread::spawn(move || {
-            let watch = |done: u64, total: u64| {
-                progress.reached(done, total);
-                !cancel.is_set()
-            };
+            let watch = Watch { progress, cancel };
             // A panic still ends the job, or the list shows it running for ever.
             let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(work, &watch)))
                 .unwrap_or_else(|_| Err(tr!("It stopped on an internal error").to_string()));
@@ -118,7 +115,7 @@ impl Drop for OpusJob {
     }
 }
 
-fn run(work: Work, watch: or_media::opus::KeepGoing<'_>) -> Result<Made, String> {
+fn run(work: Work, watch: &Watch) -> Result<Made, String> {
     match work {
         Work::Decode { groups, wav } => {
             let pcm = or_media::awc::opus_pcm(&groups, watch).map_err(|e| e.to_string())?;

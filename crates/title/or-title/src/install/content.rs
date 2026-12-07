@@ -1,12 +1,12 @@
 //! Looking inside an install's files rather than at their names.
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 use super::crawl::{self, ControlFlow, Found};
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_io::needle::{hex_preview, Needle};
+use or_job::Cancel;
 
 /// Where in the install to look.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -82,13 +82,13 @@ pub fn search_contents(
     game_root: &Path,
     provider: Arc<dyn RpfCryptoProvider>,
     query: &Query<'_>,
-    cancel: &AtomicBool,
+    cancel: &Cancel,
     warnings: &mut Vec<String>,
     on_hit: &mut dyn FnMut(&ContentHit, &Progress),
 ) -> Progress {
     let mut progress = Progress::default();
     let outcome = crawl::crawl(game_root, provider, warnings, &mut |found| {
-        if cancel.load(Ordering::Relaxed) {
+        if cancel.is_set() {
             return ControlFlow::Break(());
         }
         progress.files_seen += 1;
@@ -162,7 +162,7 @@ mod tests {
         dir
     }
 
-    fn run(dir: &Path, query: &Query<'_>, cancel: &AtomicBool) -> (Vec<ContentHit>, Progress) {
+    fn run(dir: &Path, query: &Query<'_>, cancel: &Cancel) -> (Vec<ContentHit>, Progress) {
         let provider: Arc<dyn RpfCryptoProvider> = Arc::new(NoOpCryptoProvider::new());
         let mut warnings = Vec::new();
         let mut hits = Vec::new();
@@ -200,7 +200,7 @@ mod tests {
         let (hits, progress) = run(
             dir.path(),
             &query(&needle, &Scope::Everywhere, &[]),
-            &AtomicBool::new(false),
+            &Cancel::new(),
         );
 
         assert_eq!(hits.len(), 2);

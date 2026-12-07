@@ -4,8 +4,9 @@
 //! ⚠ **Nothing here decides what is safe or what a texture comes to.** `or-wardrobe` does, and this asks for it, shows how far it
 //! has got, stops it when asked and carries what it said back to the screen.
 
+use or_job::Watch;
 use or_source::optimise::{Options, Scale};
-use or_wardrobe::ops::edit::{self, Watch};
+use or_wardrobe::ops::edit;
 use or_wardrobe::{ops::fix, ops::textures};
 
 use super::super::Question;

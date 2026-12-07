@@ -31,6 +31,8 @@ dirs.workspace = true
 ureq = { workspace = true, optional = true }
 # The texts a search index keeps, deflated.
 flate2.workspace = true
+# The flag a long search, index build or name scan is stopped by.
+or-job.workspace = true
 
 # Steam and the Rockstar launcher name an install in the registry.
 [target.'cfg(windows)'.dependencies]

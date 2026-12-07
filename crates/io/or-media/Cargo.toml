@@ -23,6 +23,8 @@ or-io = { workspace = true, features = ["awc"] }
 thiserror.workspace = true
 # GTA VI's Opus streams, decoded and encoded; BSD-3-Clause, and only `src/opus.rs` names it.
 ropus.workspace = true
+# The watch a long encode or decode reports to and is stopped by.
+or-job.workspace = true
 
 [dev-dependencies]
 or-test-support.workspace = true

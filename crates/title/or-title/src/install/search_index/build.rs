@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{BufWriter, Seek, SeekFrom, Write};
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -17,6 +17,7 @@ use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_io::container::rpf::{read_rpf9_body, Rpf9Sections, RpfVersion};
 use or_io::gta5::File as _;
 use or_io::hash::string_hash;
+use or_job::Cancel;
 
 use super::{inflate, tokens, Doc, IndexError, Kind, SearchIndex, Source, MAGIC};
 use crate::install::crawl::{self, ControlFlow, Found, LOOSE};
@@ -74,7 +75,7 @@ pub fn build(
     options: BuildOptions,
     previous: Option<&SearchIndex>,
     progress: &BuildProgress,
-    stop: &AtomicBool,
+    stop: &Cancel,
 ) -> Result<Summary, IndexError> {
     if let Some(dir) = out.parent() {
         std::fs::create_dir_all(dir)?;
@@ -100,7 +101,7 @@ fn write(
     options: BuildOptions,
     previous: Option<&SearchIndex>,
     progress: &BuildProgress,
-    stop: &AtomicBool,
+    stop: &Cancel,
 ) -> Result<Summary, IndexError> {
     progress
         .total
@@ -123,7 +124,7 @@ fn write(
         &mut warnings,
         &mut |path| skip.borrow().as_deref() != Some(crawl::display_rel(root, path).as_str()),
         &mut |found| {
-            if stop.load(Ordering::Relaxed) {
+            if stop.is_set() {
                 return ControlFlow::Break(());
             }
             let step = (|| -> Result<(), IndexError> {
@@ -189,10 +190,10 @@ fn stamp(path: &Path) -> (u64, u64) {
 }
 
 /// How many files there are on disk below `root`.
-fn files_below(root: &Path, stop: &AtomicBool) -> usize {
+fn files_below(root: &Path, stop: &Cancel) -> usize {
     let (mut folders, mut files) = (vec![root.to_path_buf()], 0);
     while let Some(folder) = folders.pop() {
-        if stop.load(Ordering::Relaxed) {
+        if stop.is_set() {
             break;
         }
         for entry in std::fs::read_dir(&folder).into_iter().flatten().flatten() {

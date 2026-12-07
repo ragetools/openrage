@@ -11,11 +11,11 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use or_job::{Cancel, Progress};
+use or_job::{Cancel, Progress, Watch};
 use or_project::{project_folder, shadow_root, ModuleKind};
 use or_source::asset::{Source, MANIFEST};
 use or_source::game_import::{
-    import_watched, Created, Facts, FileReport, Input, Options, Report, Skeleton, Verdict, Watch,
+    import_watched, Created, Facts, FileReport, Input, Options, Report, Skeleton, Verdict,
 };
 use or_source::{create, git};
 use or_title::vfs::is_archive_segment;
@@ -163,7 +163,7 @@ pub fn said(report: &Report) -> String {
 }
 
 impl Work {
-    fn run(self, root: &Path, watch: &Watch<'_>) -> Report {
+    fn run(self, root: &Path, watch: &Watch) -> Report {
         match self {
             Self::Import { items, skeletons } => {
                 // A ped component's skin is bound to the skeleton of its ped, which is in another file: the one of the ped its path or its name states.
@@ -454,18 +454,12 @@ impl AppState {
             _ => None,
         };
         let (cancel, progress) = (Cancel::new(), Progress::new());
-        let (stop, told) = (cancel.clone(), progress.clone());
+        let watch = Watch {
+            progress: progress.clone(),
+            cancel: cancel.clone(),
+        };
         let (tx, receiver) = channel();
         std::thread::spawn(move || {
-            let cancelled = || stop.is_set();
-            let say = |done: usize, total: usize, name: &str| {
-                told.reached(done as u64, total as u64);
-                told.now_on(name);
-            };
-            let watch = Watch {
-                cancelled: Some(&cancelled),
-                progress: Some(&say),
-            };
             let _ = tx.send(work.run(&root, &watch));
         });
         self.workbench.imports.running = Some(Running {

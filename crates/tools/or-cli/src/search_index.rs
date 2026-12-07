@@ -161,7 +161,7 @@ fn build(root: &Path, out: &Path, args: &Args, update: bool) -> Result<(), Strin
     }
     let options = BuildOptions { metadata };
     let progress = BuildProgress::default();
-    let stop = AtomicBool::new(false);
+    let stop = or_job::Cancel::new();
     let finished = AtomicBool::new(false);
     let began = Instant::now();
     let built = std::thread::scope(|scope| {

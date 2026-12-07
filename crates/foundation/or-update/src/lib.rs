@@ -25,7 +25,7 @@ pub enum UpdateError {
     #[error("{url}: {why}")]
     Network { url: String, why: String },
     #[error("the list of releases does not read: {0}")]
-    Answer(String),
+    Answer(#[source] serde_json::Error),
     #[error("the release has no package for this system ({os} {arch})")]
     NoPackage { os: String, arch: String },
     #[error("the release has no checksum for {0}")]
@@ -115,8 +115,7 @@ pub fn is_newer(version: &semver::Version, current: &str) -> bool {
 
 /// The newest release the API's answer `json` lists, pre-releases only when `include_pre`.
 pub fn newest_of(json: &str, include_pre: bool) -> Result<Option<Release>, UpdateError> {
-    let listed: Vec<Listed> =
-        serde_json::from_str(json).map_err(|e| UpdateError::Answer(e.to_string()))?;
+    let listed: Vec<Listed> = serde_json::from_str(json).map_err(UpdateError::Answer)?;
     Ok(listed
         .into_iter()
         .filter(|r| !r.draft)

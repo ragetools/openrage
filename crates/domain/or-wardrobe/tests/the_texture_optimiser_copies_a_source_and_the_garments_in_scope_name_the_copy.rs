@@ -7,10 +7,11 @@ use std::path::{Path, PathBuf};
 
 use common::{garment, put_bytes, snapshot, ytd_of, JBIB};
 use or_io::codec::texture::GrcTextureFormat;
+use or_job::Watch;
 use or_project::reference::Reference;
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::optimise::Scale;
-use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::edit::undo_revision;
 use or_wardrobe::ops::textures::{optimise, safe_options};
 use or_wardrobe::{Ped, Wardrobe};
 

@@ -111,6 +111,38 @@ impl Progress {
     }
 }
 
+/// What a long job is watched by: how far it has got, and the flag that stops it, both shared between clones.
+#[derive(Clone, Default)]
+pub struct Watch {
+    pub progress: Progress,
+    pub cancel: Cancel,
+}
+
+/// The job was asked to stop; a crate's error turns it into its own `Stopped`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Stopped;
+
+impl Watch {
+    /// `Err` once somebody asked the job to stop, which the step in hand returns at once.
+    pub fn stop_if_asked(&self) -> Result<(), Stopped> {
+        match self.cancel.is_set() {
+            true => Err(Stopped),
+            false => Ok(()),
+        }
+    }
+
+    /// The item the job is working on, and how many of its `total` are done.
+    pub fn report(&self, item: &str, done: u64, total: u64) {
+        self.progress.now_on(item);
+        self.progress.reached(done, total);
+    }
+
+    /// Every one of the job's `total` is done in the step that ends.
+    pub fn report_done(&self, total: u64) {
+        self.progress.reached(total, total);
+    }
+}
+
 /// The counts at one moment.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Snapshot {
@@ -458,6 +490,21 @@ mod tests {
             peak.load(Ordering::SeqCst) <= 2,
             "peak concurrency {} exceeded pool limit 2",
             peak.load(Ordering::SeqCst)
+        );
+    }
+
+    #[test]
+    fn a_watch_says_how_far_a_job_got_and_stops_it_once_a_clone_is_cancelled() {
+        let watch = Watch::default();
+        watch.report("a.ydr", 3, 8);
+        assert_eq!(watch.stop_if_asked(), Ok(()));
+        watch.clone().cancel.set();
+        assert_eq!(watch.stop_if_asked(), Err(Stopped));
+        watch.report_done(8);
+        let seen = watch.progress.snapshot();
+        assert_eq!(
+            (seen.attempted, seen.total, seen.item.as_str()),
+            (8, 8, "a.ydr")
         );
     }
 

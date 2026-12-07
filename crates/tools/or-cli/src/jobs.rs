@@ -147,14 +147,14 @@ pub(crate) fn install_stop_handler(_on_signal: impl Fn() + Send + 'static) -> Re
 ///
 /// ⚠ A build stopped removes the folder it was writing and leaves the last good build, so the interrupt is safe to take.
 pub struct BuildWatch {
-    pub watch: or_project::Watch,
+    pub watch: or_job::Watch,
     finished: Arc<Flag>,
     printer: Option<std::thread::JoinHandle<()>>,
 }
 
 impl BuildWatch {
     pub fn start() -> Self {
-        let watch = or_project::Watch {
+        let watch = or_job::Watch {
             progress: Progress::new(),
             cancel: on_interrupt(),
         };

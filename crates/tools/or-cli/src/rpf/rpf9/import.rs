@@ -1088,9 +1088,16 @@ fn audio_body(body: &[u8], folder: &Path, inner: &[String]) -> Result<Vec<u8>, S
             .ok_or_else(|| format!("{name}: no stream {id:08X} with samples"))?;
         let path = folder.join(name);
         let wave = fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        file = replaced(&file, at, &wave, key, Length::Own, &|_, _| true)
-            .map_err(|e| format!("{name}: {e}"))?
-            .file;
+        file = replaced(
+            &file,
+            at,
+            &wave,
+            key,
+            Length::Own,
+            &or_job::Watch::default(),
+        )
+        .map_err(|e| format!("{name}: {e}"))?
+        .file;
     }
     let laid = original.in_extent(&file).map_err(|e| {
         format!("the container no longer keeps where its chunks lie ({e}), so a patched copy cannot hold it")

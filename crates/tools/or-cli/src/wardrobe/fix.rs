@@ -7,9 +7,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use or_job::Watch;
 use or_project::{ModuleKind, Project};
 use or_source::optimise::Scale;
-use or_wardrobe::ops::edit::Watch;
 use or_wardrobe::ops::lock::PackLock;
 use serde_json::{json, Value};
 

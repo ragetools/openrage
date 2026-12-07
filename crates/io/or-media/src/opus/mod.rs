@@ -8,6 +8,7 @@ use or_io::awc::ogg::PRE_SKIP;
 use or_io::awc::opus::{split_packets, OpusStream, OPUS_FRAME};
 use or_io::awc::replace::{loudness_windows, opus_peak_windows, LOUDNESS_STEP, LOUDNESS_WINDOW};
 use or_io::awc::{AwcChunkKind, AwcFile};
+use or_job::Watch;
 use ropus::{
     Application, Bitrate, Channels, DecodeMode, Decoder, Encoder, ForceChannels, FrameDuration,
 };
@@ -88,19 +89,22 @@ fn layout(channels: u8) -> Result<Channels, MediaError> {
     }
 }
 
-/// Told how many of a work's steps are done, of how many; `false` stops the work with [`MediaError::Stopped`].
-pub type KeepGoing<'a> = &'a dyn Fn(u64, u64) -> bool;
-
 pub(crate) fn stopped() -> MediaError {
     MediaError::Stopped
 }
 
-/// A tick per step of a work of `total` steps, each told to `watch`.
-pub(crate) fn ticks<'a>(watch: KeepGoing<'a>, total: u64) -> impl Fn() -> bool + 'a {
+/// `done` of `total` steps reported to `watch`; `false` once it was asked to stop, which ends the work with [`MediaError::Stopped`].
+pub(crate) fn going(watch: &Watch, done: u64, total: u64) -> bool {
+    watch.progress.reached(done, total);
+    !watch.cancel.is_set()
+}
+
+/// A tick per step of a work of `total` steps, each reported to `watch`.
+pub(crate) fn ticks(watch: &Watch, total: u64) -> impl Fn() -> bool + '_ {
     let done = std::cell::Cell::new(0u64);
     move || {
         done.set(done.get() + 1);
-        watch(done.get(), total)
+        going(watch, done.get(), total)
     }
 }
 
@@ -248,7 +252,7 @@ pub fn replaced(
     rate: u32,
     channels: u16,
 ) -> Result<AwcFile, MediaError> {
-    replaced_watched(file, stream, pcm, rate, channels, &|_, _| true)
+    replaced_watched(file, stream, pcm, rate, channels, &Watch::default())
 }
 
 /// [`replaced`], `watch` told of each frame encoded and each packet decoded.
@@ -258,7 +262,7 @@ pub fn replaced_watched(
     pcm: &[u8],
     rate: u32,
     channels: u16,
-    watch: KeepGoing<'_>,
+    watch: &Watch,
 ) -> Result<AwcFile, MediaError> {
     replaced_scaled(file, stream, pcm, rate, channels, 1.0, watch)
 }
@@ -271,7 +275,7 @@ pub fn replaced_scaled(
     rate: u32,
     channels: u16,
     scale: f64,
-    watch: KeepGoing<'_>,
+    watch: &Watch,
 ) -> Result<AwcFile, MediaError> {
     let refuse = |why: String| Err(MediaError::Encode(why));
     let Some(s) = file.streams.get(stream) else {
@@ -335,7 +339,7 @@ pub(crate) fn encoded_mono(
     id: u32,
     pcm: &[i16],
     settings: Settings,
-    watch: KeepGoing<'_>,
+    watch: &Watch,
 ) -> Result<(OpusStream, Vec<u16>), MediaError> {
     let Ok(samples) = u32::try_from(pcm.len()) else {
         return Err(MediaError::Encode(
@@ -525,8 +529,10 @@ mod tests {
             samples: 2000,
             packets,
         };
+        let watch = Watch::default();
+        watch.cancel.set();
         assert_eq!(
-            crate::awc::opus_pcm(&[stream], &|_, _| false),
+            crate::awc::opus_pcm(&[stream], &watch),
             Err(MediaError::Stopped)
         );
     }

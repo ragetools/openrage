@@ -2,7 +2,6 @@
 //! shown to produce anything at all.
 
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use or_io::container::rpf::crypto::{extract_keys, ExtractionProgress, Gta5RetailCryptoProvider};
@@ -53,7 +52,7 @@ fn an_install_supplies_a_name_for_every_category_the_scan_offers() {
     )
     .expect("a retail install mounts");
 
-    let cancelled = AtomicBool::new(false);
+    let cancelled = or_job::Cancel::new();
     let mut counts: Vec<(InstalledNameKind, usize)> = InstalledNameKind::ALL
         .iter()
         .map(|kind| (*kind, 0usize))

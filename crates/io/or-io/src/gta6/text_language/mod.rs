@@ -166,7 +166,7 @@ pub fn language_label(
 #[derive(Debug, thiserror::Error)]
 pub enum LanguageTableError {
     #[error("the archive's table does not open: {0}")]
-    Archive(String),
+    Archive(#[source] crate::Error),
     #[error("the text table {path} is not read: {why}")]
     Table { path: String, why: String },
 }
@@ -208,8 +208,7 @@ pub fn tables_of<R: Read + Seek>(
     root: &str,
     stop: &dyn Fn() -> bool,
 ) -> Result<LanguageTables, LanguageTableError> {
-    let mut mount = Gta6Mount::open_root(&mut *src, keys)
-        .map_err(|e| LanguageTableError::Archive(e.to_string()))?;
+    let mut mount = Gta6Mount::open_root(&mut *src, keys).map_err(LanguageTableError::Archive)?;
     mount.archive.resolve_names(resolver);
     let mut walk = Walk {
         src,

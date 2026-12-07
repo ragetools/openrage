@@ -143,6 +143,14 @@ fn failed(error: impl std::error::Error + Send + Sync + 'static) -> EditError {
     EditError::Title(Box::new(error))
 }
 
+/// A project file that does not load as one.
+#[derive(Debug, thiserror::Error)]
+#[error("{}: {source}", file.display())]
+pub struct ProjectUnread {
+    pub file: PathBuf,
+    pub source: or_project::ProjectError,
+}
+
 impl Project {
     /// The project whose file is `file` and states `container`, with the first maps content it holds itself.
     pub fn of(file: &Path, container: Container) -> Result<Self, EditError> {
@@ -183,7 +191,10 @@ impl Project {
                 what: file.display().to_string(),
                 source,
             },
-            other => EditError::Refused(format!("{}: {other}", file.display())),
+            source => failed(ProjectUnread {
+                file: file.clone(),
+                source,
+            }),
         })?;
         Self::of(file, project.container)
     }
@@ -967,5 +978,25 @@ impl EditSession for Edits<'_> {
         use first_edit::Game;
         let world = World::of(&*self.install, &self.index).ok()?;
         world.read(&at.0).map(|bytes| Base(bytes.into()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_project_file_that_does_not_load_keeps_why_as_its_source() {
+        let folder = tempfile::tempdir().expect("a scratch folder");
+        let file = folder.path().join(format!("broken.{PROJECT}"));
+        std::fs::write(&file, b"not a project").expect("it writes");
+        let Err(EditError::Title(error)) = Project::in_folder(folder.path()) else {
+            panic!("a project file that is no JSON opens no store, as the title's own error");
+        };
+        let unread = (error.downcast_ref::<ProjectUnread>()).expect("why the file did not load");
+        assert!(matches!(unread.source, or_project::ProjectError::Json(_)));
+        assert!(error
+            .to_string()
+            .starts_with(&format!("{}: ", file.display())));
     }
 }

@@ -6,8 +6,8 @@
 
 use std::path::{Path, PathBuf};
 
+use or_job::Watch;
 use or_project::OutputKind;
-use or_wardrobe::ops::edit::Watch;
 
 use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::os_drop::{plan, DropAction, DropTarget};
