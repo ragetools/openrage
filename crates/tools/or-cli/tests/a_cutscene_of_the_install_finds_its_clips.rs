@@ -70,7 +70,7 @@ fn a_cutscene_of_the_install_finds_its_clips() {
     let sections: Vec<Option<or_io::gta5::CrClipDictionary>> = (0..cut.sections().len())
         .map(|at| {
             let path = dictionaries.get(&format!("{stem}-{at}"))?;
-            match or_io::from_bytes_as(&game.vfs.open(path)?, "ycd") {
+            match or_io::from_bytes_as("ycd", &game.vfs.open(path)?) {
                 Ok(or_io::Asset::Clips(dictionary)) => Some(dictionary),
                 _ => None,
             }

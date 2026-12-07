@@ -244,7 +244,7 @@ pub(super) fn handler_for_payload(payload: &DocPayload) -> Option<PayloadHandler
 
 /// The owned root or-io reads: `id` names the format and the file's RSC7 version its target.
 fn parse_owned(id: FormatId, _path: &Path, data: &[u8]) -> Result<DocPayload, String> {
-    or_io::from_bytes_as(data, id.resource.extension())
+    or_io::from_bytes_as(id.resource.extension(), data)
         .map(DocPayload::Resource)
         .map_err(parse_error)
 }

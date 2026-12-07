@@ -197,7 +197,7 @@ pub fn open(path: impl AsRef<Path>) -> Result<Asset, Error> {
         source,
     })?;
     let mut asset = match path.extension().and_then(|e| e.to_str()) {
-        Some(ext) => from_bytes_as(&bytes, ext)?,
+        Some(ext) => from_bytes_as(ext, &bytes)?,
         None => read(&bytes, None)?,
     };
     *asset.origin_mut() = Origin::new(path);
@@ -205,7 +205,7 @@ pub fn open(path: impl AsRef<Path>) -> Result<Asset, Error> {
 }
 
 /// A whole file named with the extension `ext`, as the owned root that extension and its header name.
-pub fn from_bytes_as(bytes: &[u8], ext: &str) -> Result<Asset, Error> {
+pub fn from_bytes_as(ext: &str, bytes: &[u8]) -> Result<Asset, Error> {
     if ext.eq_ignore_ascii_case(Gxt2::EXTENSION) {
         return Gxt2::from_bytes(bytes).map(Asset::TextTable);
     }

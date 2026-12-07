@@ -161,7 +161,7 @@ pub(super) fn run(job: Job, sender: &Sender<Loaded>) {
             .open(logical)
             .ok_or_else(|| tr!("{file} does not read", file = file).to_string())
             .and_then(|bytes| {
-                or_io::from_bytes_as(&bytes, "ycd")
+                or_io::from_bytes_as("ycd", &bytes)
                     .map_err(|e| tr!("{file} does not read: {e}", file = file, e = e).to_string())
             });
         match read {
@@ -203,7 +203,7 @@ fn cast_model(
             .open(logical)
             .ok_or_else(|| tr!("{file} does not read", file = leaf).to_string())
             .and_then(|bytes| {
-                or_io::from_bytes_as(&bytes, ext)
+                or_io::from_bytes_as(ext, &bytes)
                     .map_err(|e| tr!("{file} does not read: {e}", file = leaf, e = e).to_string())
             });
         Some(asset.map(|asset| (leaf, asset)))
