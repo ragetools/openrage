@@ -77,7 +77,7 @@ enum ExtractSource {
     Edited {
         archive: PathBuf,
         offset: u64,
-        edit: Arc<crate::state::gta6::drawable::gta6_edit::EditSections>,
+        edit: Arc<crate::state::gta6::drawable::edit::EditSections>,
     },
     /// Bytes a writer makes on the worker.
     Written(Arc<crate::state::gta6::bodies::other_bodies_save::Write>),
@@ -117,7 +117,7 @@ impl ExtractItem {
         rel_path: String,
         archive: PathBuf,
         offset: u64,
-        edit: Arc<crate::state::gta6::drawable::gta6_edit::EditSections>,
+        edit: Arc<crate::state::gta6::drawable::edit::EditSections>,
     ) -> Self {
         let source = ExtractSource::Edited {
             archive,
@@ -169,7 +169,7 @@ impl ExtractItem {
                 archive,
                 offset,
                 edit,
-            } => crate::state::gta6::drawable::gta6_edit::written(archive, *offset, &**edit),
+            } => crate::state::gta6::drawable::edit::written(archive, *offset, &**edit),
             ExtractSource::Written(write) => write(),
             ExtractSource::Archive {
                 device,

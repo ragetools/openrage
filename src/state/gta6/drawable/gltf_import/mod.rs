@@ -16,7 +16,7 @@ use or_io::gta6::headerless::{
 use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::resource_save::EditedSave;
-use crate::state::gta6::drawable::gta6_edit::EditSections;
+use crate::state::gta6::drawable::edit::EditSections;
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::lock;
 use crate::state::{AppState, DocPayload, DocumentId};
@@ -70,8 +70,7 @@ impl Gta6Import {
             return None;
         };
         let selection = state.selection.selected(doc);
-        let Some(code) =
-            crate::state::gta6::drawable::gta6_edit::drawable_code(resource, selection)
+        let Some(code) = crate::state::gta6::drawable::edit::drawable_code(resource, selection)
         else {
             return Some(Err(only_a_drawable()));
         };

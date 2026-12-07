@@ -315,7 +315,7 @@ impl AppState {
         source: TextureSource,
     ) -> bool {
         self.document_mut(doc).is_some_and(|document| {
-            let scanned = crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
+            let scanned = crate::state::gta6::drawable::edit::is_scanned_dictionary(document);
             scanned
                 || document.read_only.is_none()
                     && (matches!(document.payload, DocPayload::Dds(_) | DocPayload::Ttpf(_))
@@ -441,7 +441,7 @@ impl AppState {
         let Some(document) = self.document_mut(doc) else {
             return Err(tr!("That document is no longer open").to_string());
         };
-        let scanned = crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
+        let scanned = crate::state::gta6::drawable::edit::is_scanned_dictionary(document);
         let Some(dictionary) = textures::legacy_dictionary_mut(&mut document.payload) else {
             return Err(crate::i18n::tr(NOT_A_LEGACY_DICTIONARY).to_string());
         };

@@ -6,7 +6,7 @@ use or_io::gta6::hash::name_hash32;
 use or_io::gta6::headerless::{shader_layout_holds, Parameter, ParameterValue, Shader};
 
 use crate::state::edit_history::Change;
-use crate::state::gta6::drawable::gta6_edit::shader_mut;
+use crate::state::gta6::drawable::edit::shader_mut;
 use crate::state::{AppState, DocumentId};
 
 /// What an edit of a GTA VI material's layout sets.
@@ -25,7 +25,7 @@ pub(crate) enum LayoutEdit {
         offset: u16,
         words: usize,
     },
-    /// The shader as its effect declares it, made by `gta6_material_declared`: a changed effect
+    /// The shader as its effect declares it, made by `material_declared`: a changed effect
     /// given its parameters where `effect`, else one parameter added from the effect's list.
     Declared { shader: Box<Shader>, effect: bool },
 }

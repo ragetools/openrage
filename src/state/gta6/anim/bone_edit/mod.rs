@@ -15,7 +15,7 @@ use super::AnimSession;
 use crate::state::bone_numbers::BoneEdit;
 use crate::state::document::Document;
 use crate::state::gta6::bodies::resource_save::EditedSave;
-use crate::state::gta6::drawable::gta6_edit::EditSections;
+use crate::state::gta6::drawable::edit::EditSections;
 use crate::state::gta6::session::Gta6Session;
 use crate::state::{AppState, Change, DocPayload, DocumentId, Swap};
 

@@ -90,7 +90,7 @@ pub(in crate::state) fn facts(
             ));
             lines.push(tr!("Each structure's nodes are the console driver's, so no geometry is read from them.").to_string());
         }
-        Resource::MorphTarget(m) => crate::state::gta6::drawable::gta6_morph::morph_lines(&m, &mut lines),
+        Resource::MorphTarget(m) => crate::state::gta6::drawable::morph::morph_lines(&m, &mut lines),
         Resource::NavMesh(m) => {
             lines.push(tr!(
                 "A navigation mesh of cell {cell}: {vertices} vertices, {polygons} polygons and {sides} side records, in a quadtree of {nodes} nodes.",
@@ -111,7 +111,7 @@ pub(in crate::state) fn facts(
             open = t.open,
             surface = t.surface,
         )),
-        Resource::Cloth(c) => crate::state::gta6::drawable::gta6_fragment::cloth_lines(&c, &mut lines),
+        Resource::Cloth(c) => crate::state::gta6::drawable::fragment::cloth_lines(&c, &mut lines),
         Resource::VertexBuffers(set) => lines.push(tr!(
             "{buffers} vertex buffers of {vertices} vertices in all, with no index buffer: which drawable's they are is not known.",
             buffers = set.buffers.len(),
@@ -204,7 +204,7 @@ fn fragment_lines(r: &DrawableWithBound, bodies: Option<&BodiesSession>, lines: 
         Some(bound) => bound_lines(bound, false, lines),
         None => lines.push(tr!("It has no bound: its record at 0x10 is null.").to_string()),
     }
-    crate::state::gta6::drawable::gta6_fragment::fragment_lines(&r.fragment, lines);
+    crate::state::gta6::drawable::fragment::fragment_lines(&r.fragment, lines);
 }
 
 /// The drawable a scanned body shows: its own, its fragment's, or the dictionary entry `selection` names.
@@ -263,9 +263,7 @@ pub(crate) fn body_lines(
             }
         }
         Resource::Drawable(d) => drawable_lines(d, None, &mut lines),
-        Resource::Cloth(c) => {
-            crate::state::gta6::drawable::gta6_fragment::cloth_lines(c, &mut lines)
-        }
+        Resource::Cloth(c) => crate::state::gta6::drawable::fragment::cloth_lines(c, &mut lines),
         _ => {}
     }
     lines
@@ -784,7 +782,7 @@ fn texture_detail(
 /// hex elsewhere, beside the effect's default where it sets one; and whether a known effect leaves
 /// it undeclared.
 fn constant_values(words: &[u32], effect: Option<&ShaderDef>, hash: u32) -> (String, bool) {
-    use crate::state::gta6::drawable::gta6_constant_types as types;
+    use crate::state::gta6::drawable::constant_types as types;
     use or_io::gta5::shaders::shader_defs::ShaderParamValue;
     let def = effect.map(|e| drawable_parameter(e, hash));
     let declared = def.flatten();
@@ -965,7 +963,7 @@ fn drawable_lines(d: &Drawable, bodies: Option<&BodiesSession>, lines: &mut Vec<
     lines.extend(
         d.embedded
             .as_deref()
-            .map(crate::state::gta6::drawable::gta6_fragment::surfaces_line),
+            .map(crate::state::gta6::drawable::fragment::surfaces_line),
     );
     lines.extend(refused);
 }

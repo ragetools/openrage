@@ -436,7 +436,7 @@ impl RenderBridge {
         doc: crate::state::DocumentId,
         hashes: &[u32],
     ) {
-        use crate::state::gta6::drawable::gta6_shaders;
+        use crate::state::gta6::drawable::shaders;
         // The install's folder where one is set, else the folder above the drawable's own archive.
         let install = || {
             let set = crate::state::gta6::install::gta_vi::install(&state.prefs)
@@ -448,7 +448,7 @@ impl RenderBridge {
                     .find(|archive| archive.is_file())
             })
         };
-        gta6_shaders::request(
+        shaders::request(
             &state.gta6.drawable,
             &crate::render::gta6::meshlets::worn(state, self.gta6.overrides.beside()),
             install,
@@ -460,8 +460,8 @@ impl RenderBridge {
             self.gta6.maps = Default::default();
             self.start_decoding_gta6(state);
         }
-        let running = gta6_shaders::running(&state.gta6.drawable);
-        let pack = gta6_shaders::pack(&state.gta6.drawable);
+        let running = shaders::running(&state.gta6.drawable);
+        let pack = shaders::pack(&state.gta6.drawable);
         let key = MeshCacheKey::of(state, doc, pack.as_ref().map_or(0, |(number, _)| *number));
         // A map learnt or decoded since the scene was bound is bound where it is read
         self.take_on_gta6_maps(state, key);
@@ -565,11 +565,11 @@ impl RenderBridge {
             );
         }
         let said = crate::render::gta6::shaded::said(
-            &gta6_shaders::status(&state.gta6.drawable, hashes),
+            &shaders::status(&state.gta6.drawable, hashes),
             drawn,
             drawn + left_out.len(),
         );
-        let by_cycles = crate::state::gta6::drawable::gta6_shaders::timecycle::timecycle(state)
+        let by_cycles = crate::state::gta6::drawable::shaders::timecycle::timecycle(state)
             .is_some_and(|tables| super::gta6_day::lights(&tables, state.drivers.weather.state));
         let said =
             crate::render::gta6::shaded::said_of_own(said, self.gta6.own.as_ref(), by_cycles);

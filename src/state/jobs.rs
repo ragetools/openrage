@@ -261,12 +261,10 @@ impl AppState {
         .flatten()
         .chain(self.archive_scans().filter_map(|scan| scan.job()))
         .chain(self.archive_scans().filter_map(|scan| scan.effects_job()))
-        .chain(super::gta6::drawable::gta6_effects::install_job(
+        .chain(super::gta6::drawable::effects::install_job(
             &self.gta6.drawable,
         ))
-        .chain(super::gta6::drawable::gta6_shaders::job(
-            &self.gta6.drawable,
-        ))
+        .chain(super::gta6::drawable::shaders::job(&self.gta6.drawable))
         .chain(self.texture_naming_jobs())
         .chain(self.neighbour_search_job())
         .chain(self.set_finding_jobs())
@@ -370,8 +368,8 @@ impl AppState {
             // ⚠ Its end is said once its worker sees the stop, by `poll_effects_reads`.
             JobKind::EffectsRead => {
                 self.archive_scans().for_each(|scan| scan.stop_effects());
-                super::gta6::drawable::gta6_effects::stop_install_read(&self.gta6.drawable);
-                super::gta6::drawable::gta6_shaders::stop(&self.gta6.drawable);
+                super::gta6::drawable::effects::stop_install_read(&self.gta6.drawable);
+                super::gta6::drawable::shaders::stop(&self.gta6.drawable);
                 false
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_texture_naming`.

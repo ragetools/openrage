@@ -115,7 +115,7 @@ impl MeshCacheKey {
             gta6_posed_on: crate::state::gta6::anim::anim_play::gta6_model_drawn(state).or_else(
                 || crate::state::gta6::anim::anim_play::gta6_posed(state).map(|p| (p.model, true)),
             ),
-            terrain_tiles: crate::state::gta6::drawable::gta6_shaders::terrain_tile::reads_ended(
+            terrain_tiles: crate::state::gta6::drawable::shaders::terrain_tile::reads_ended(
                 &state.gta6.drawable,
             ),
         }

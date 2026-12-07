@@ -5,9 +5,8 @@ use super::*;
 use crate::state::{
     document, gta6::anim::entry_skeletons, gta6::anim::face, gta6::audio::dialogue,
     gta6::audio::text, gta6::bodies::other_bodies, gta6::bodies::resource,
-    gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
-    gta6::drawable::gta6_weapon_parts, gta6::install::name_pool, gta6::particles::list,
-    ttpf_document,
+    gta6::drawable::effect_facts, gta6::drawable::head, gta6::drawable::weapon_parts,
+    gta6::install::name_pool, gta6::particles::list, ttpf_document,
 };
 
 /// What `bytes`, the body `find` of `archive`, open as under `path`: its view's read, else its bytes.
@@ -58,7 +57,7 @@ pub(super) fn body_payload(
         View::Effects => {
             let platform = or_io::container::rpf::rpf9_platform_of(archive)
                 .unwrap_or(or_io::Platform::XboxSeries);
-            gta6_effect_facts::payload(path, platform, &bytes)
+            effect_facts::payload(path, platform, &bytes)
         }
         View::Movie => Ok(DocPayload::Bik(crate::video::BikDocument::new(&bytes))),
         View::Audio => crate::audio::AwcDocument::open(&bytes).map(DocPayload::Awc),
@@ -156,7 +155,7 @@ pub(super) fn body_payload(
             read.map(|read| {
                 let read = Arc::new(read);
                 if let Some(fragment) = fragment {
-                    gta6_head::keep(
+                    head::keep(
                         &gta6.drawable,
                         path,
                         &read,
@@ -164,7 +163,7 @@ pub(super) fn body_payload(
                         physical,
                         fragment,
                     );
-                    gta6_weapon_parts::keep(gta6, path, archive, &read);
+                    weapon_parts::keep(gta6, path, archive, &read);
                 }
                 DocPayload::Gta6Drawable(read)
             })

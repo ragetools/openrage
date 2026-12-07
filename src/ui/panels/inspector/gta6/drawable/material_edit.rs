@@ -9,8 +9,8 @@ use super::*;
 use crate::state::gta6::bodies::resource::{
     drawable_lines_stamp, drawable_of, effect_def, parameter_rows, texture_name,
 };
-use crate::state::gta6::drawable::gta6_edit::{drawable_code, texture_key, MaterialEdit};
-use crate::state::gta6::drawable::gta6_material_declared::declared_default;
+use crate::state::gta6::drawable::edit::{drawable_code, texture_key, MaterialEdit};
+use crate::state::gta6::drawable::material_declared::declared_default;
 
 /// Each shader's parameter rows: a name, whether the words are floats, and the default the effect
 /// sets for a constant of its size.

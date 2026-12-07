@@ -143,7 +143,7 @@ fn effects(
         or_io::container::rpf::rpf9_platform_of(archive).unwrap_or(or_io::Platform::XboxSeries);
     let count =
         crate::state::gta6::bodies::resource::learn_effects(&gta6.bodies, &bytes, platform)?;
-    crate::state::gta6::drawable::gta6_shaders::add_source(
+    crate::state::gta6::drawable::shaders::add_source(
         &gta6.drawable,
         archive,
         find.offset,
@@ -181,7 +181,7 @@ fn every_container(
                 &bytes,
                 platform,
             )?;
-            crate::state::gta6::drawable::gta6_shaders::add_source(
+            crate::state::gta6::drawable::shaders::add_source(
                 &gta6.drawable,
                 archive,
                 find.offset,
@@ -303,6 +303,6 @@ impl AppState {
             };
             self.jobs.record(JobKind::EffectsRead, outcome, said);
         }
-        crate::state::gta6::drawable::gta6_shaders::poll(&self.gta6.drawable, &mut self.jobs);
+        crate::state::gta6::drawable::shaders::poll(&self.gta6.drawable, &mut self.jobs);
     }
 }

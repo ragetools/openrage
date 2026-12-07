@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::state::gta6::drawable::gta6_head::{head_lines, head_of};
+use crate::state::gta6::drawable::head::{head_lines, head_of};
 
 /// The colours a palette's strip shows at most, and the side of each, in points.
 const SWATCHES: usize = 256;

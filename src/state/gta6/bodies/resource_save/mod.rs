@@ -12,7 +12,7 @@ use or_io::container::rpf::Rpf9Sections;
 
 use crate::state::capabilities::EditedSectionsFn;
 use crate::state::extract::job::{ExtractItem, OnClash};
-use crate::state::gta6::drawable::gta6_edit::EditSections;
+use crate::state::gta6::drawable::edit::EditSections;
 use crate::state::{AppState, DocumentId, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
 
 mod awc_in_extent;
@@ -302,7 +302,7 @@ pub(in crate::state) mod tests {
             return None;
         };
         let sections = HELD.with(|held| held.borrow().clone());
-        let edited = || crate::state::gta6::drawable::gta6_gltf_import::edited_save(doc, gta6);
+        let edited = || crate::state::gta6::drawable::gltf_import::edited_save(doc, gta6);
         super::held(sections.map(Ok)).or_else(edited)
     }
 

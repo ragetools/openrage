@@ -18,7 +18,7 @@ use super::ModdingSession;
 use crate::state::document::Document;
 use crate::state::edit_history::{Change, Swap};
 use crate::state::gta6::bodies::resource_save::EditedSave;
-use crate::state::gta6::drawable::gta6_edit::EditSections;
+use crate::state::gta6::drawable::edit::EditSections;
 use crate::state::gta6::session::{Gta6Session, Shared};
 use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::{AppState, DocPayload, DocumentId};
@@ -125,7 +125,7 @@ fn made(archive: &Path, offset: u64, earlier: &[Held], new: &Held) -> Result<Mad
     Ok((geometry, d.box_min, d.box_max, lines))
 }
 
-use crate::state::gta6::drawable::gta6_gltf_import::{body, drawable_mut, only_a_drawable};
+use crate::state::gta6::drawable::gltf_import::{body, drawable_mut, only_a_drawable};
 
 fn geometry_mut(
     payload: &mut DocPayload,
@@ -161,7 +161,7 @@ pub(crate) fn edited_save(
     document: &Document,
     gta6: &Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
-    let save = crate::state::gta6::drawable::gta6_gltf_import::edited_save(document, gta6)?;
+    let save = crate::state::gta6::drawable::gltf_import::edited_save(document, gta6)?;
     let list = (document.path.as_deref())
         .and_then(|p| gta6.modding.model_replace.held.lock().get(p).cloned());
     let Some(list) = list.filter(|l| !l.is_empty()) else {
@@ -218,7 +218,7 @@ impl AppState {
             return Err(only_a_drawable());
         };
         let selection = self.selection.selected(doc);
-        let code = crate::state::gta6::drawable::gta6_edit::drawable_code(resource, selection)
+        let code = crate::state::gta6::drawable::edit::drawable_code(resource, selection)
             .ok_or_else(only_a_drawable)?;
         let no_file = || {
             tr!("This body has no file to be read again from, so no glTF replaces its geometry.")

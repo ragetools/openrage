@@ -27,7 +27,7 @@ pub(in crate::state) fn fragment_lines(f: &Fragment, lines: &mut Vec<String>) {
             f.bone_bounds.len()
         ));
     }
-    crate::state::gta6::drawable::gta6_fragment_records::record_lines(f, lines);
+    crate::state::gta6::drawable::fragment_records::record_lines(f, lines);
     // Of the root's records, only the vehicle record at 0xE8 is read for its counts alone.
     let slots: Vec<String> = (f.records.iter())
         .filter(|(slot, _)| *slot == 0xE8)

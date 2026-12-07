@@ -11,8 +11,8 @@ use or_renderer::gta6::overrides::{Gta6DrawOverrides, Part};
 use or_renderer::gta6::terrain::TerrainCache;
 
 use crate::state::gta6::bodies::resource::{drawable_of, effect_name};
-use crate::state::gta6::drawable::gta6_shaders::layer_index as gta6_layer_index;
-use crate::state::{gta6::drawable::gta6_shaders, AppState, DocPayload};
+use crate::state::gta6::drawable::shaders::layer_index as gta6_layer_index;
+use crate::state::{gta6::drawable::shaders, AppState, DocPayload};
 
 /// What decodes the first level of the texture of `key`, found as [`super::maps::stored`]
 /// finds it.
@@ -77,7 +77,7 @@ pub(crate) fn drawn_level(state: &AppState) -> Option<(&Drawable, &[Model])> {
 
 /// What the active GTA VI drawable's geometries wear: each one's effect with the streams it
 /// holds, which its shading pass is picked by. Empty where the document shows no such drawable.
-pub(crate) fn worn(state: &AppState, beside: Option<&[Part]>) -> Vec<gta6_shaders::Worn> {
+pub(crate) fn worn(state: &AppState, beside: Option<&[Part]>) -> Vec<shaders::Worn> {
     let mut worn = Vec::new();
     each_shown(state, beside, &mut |drawable, models, _| {
         worn.extend(worn_by(drawable, models))
@@ -144,19 +144,19 @@ pub(crate) fn meshlets(
         &mut |drawable, models, placement| {
             let name = drawable.name.as_str();
             let sources = Sources {
-                shading: &|hash, data| gta6_shaders::shading(&state.gta6.drawable, hash, data),
+                shading: &|hash, data| shaders::shading(&state.gta6.drawable, hash, data),
                 effect_name: &|hash| effect_name(&state.gta6.bodies, hash),
                 map: &|key| session.decoded(key, || stored(key)),
                 layered: &|| gta6_layer_index::worn_as(state, name, true),
                 lost: session.lost(),
                 unmade: &unmade,
-                ped: &|| crate::state::gta6::drawable::gta6_shaders::ped_assets::worn(state, name),
-                tile: &|| crate::state::gta6::drawable::gta6_shaders::terrain_tile::worn(state),
+                ped: &|| crate::state::gta6::drawable::shaders::ped_assets::worn(state, name),
+                tile: &|| crate::state::gta6::drawable::shaders::terrain_tile::worn(state),
                 game_texture: &|name| {
-                    crate::state::gta6::drawable::gta6_shaders::global_textures::worn(state, name)
+                    crate::state::gta6::drawable::shaders::global_textures::worn(state, name)
                 },
                 skin_tones: &|| {
-                    crate::state::gta6::drawable::gta6_shaders::ped_assets::skin_tones::worn(state)
+                    crate::state::gta6::drawable::shaders::ped_assets::skin_tones::worn(state)
                 },
             };
             let made = meshlets_of(

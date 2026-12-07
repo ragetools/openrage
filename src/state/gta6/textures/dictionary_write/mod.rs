@@ -10,7 +10,7 @@ use or_io::gta6::headerless::{write_dictionary_textures, HeldTexture, TexturePla
 use or_io::gta6::slice_sources::slice_images;
 
 use crate::state::document::Document;
-use crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary;
+use crate::state::gta6::drawable::edit::is_scanned_dictionary;
 use crate::state::textures::edit::TextureEdit;
 use crate::state::DocPayload;
 
@@ -198,7 +198,7 @@ pub(in crate::state) fn import(
         size && !format && !mips
     });
     if same {
-        return crate::state::gta6::drawable::gta6_edit::replace_scanned_texture(
+        return crate::state::gta6::drawable::edit::replace_scanned_texture(
             ttpf, doc, name, image, choice, options,
         );
     }

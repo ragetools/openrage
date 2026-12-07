@@ -11,7 +11,7 @@ pub(in crate::state) fn gta6_drawable_summary(payload: &DocPayload, sel: Selecti
     };
     let chosen = crate::state::gta6::bodies::resource::drawable_of(resource, Some(sel));
     if let Some(said) =
-        chosen.and_then(|d| crate::state::gta6::drawable::gta6_selected::summary(&d.name, sel))
+        chosen.and_then(|d| crate::state::gta6::drawable::selected::summary(&d.name, sel))
     {
         return said;
     }

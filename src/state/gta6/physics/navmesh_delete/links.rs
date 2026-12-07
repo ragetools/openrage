@@ -12,7 +12,7 @@ use super::super::PhysicsSession;
 use crate::state::document::{DocPayload, Document};
 use crate::state::edit_history::Swap;
 use crate::state::extract::job::ExtractItem;
-use crate::state::gta6::drawable::gta6_edit::{self, EditSections};
+use crate::state::gta6::drawable::edit::{self, EditSections};
 use crate::state::gta6::session::Shared;
 use crate::state::{gta6::physics::navmesh, rpf::rpf9_scan};
 
@@ -72,7 +72,7 @@ pub(in crate::state) fn planned(
             let edit = move |_, s: &mut Rpf9Sections| {
                 (write_links(s, links.clone()).map(drop)).map_err(|e| e.to_string())
             };
-            gta6_edit::written(archive, offset, &edit)?;
+            edit::written(archive, offset, &edit)?;
         }
         out.push((body_path, after));
     }

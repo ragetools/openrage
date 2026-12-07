@@ -235,7 +235,7 @@ pub(crate) fn parts_drawn(
     }
     (state.preview_scene.assemble_parts)
         .then(|| {
-            crate::state::gta6::drawable::gta6_weapon_parts::of(
+            crate::state::gta6::drawable::weapon_parts::of(
                 &state.gta6.drawable,
                 doc.path.as_deref()?,
             )

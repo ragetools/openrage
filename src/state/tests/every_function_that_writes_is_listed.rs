@@ -82,22 +82,22 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "a cache in the configuration folder",
     ),
     (
-        "gta6/drawable/gta6_shaders/layer_index.rs",
+        "gta6/drawable/shaders/layer_index.rs",
         "keep",
         "a cache in the configuration folder",
     ),
     (
-        "gta6/drawable/gta6_shaders/mod.rs",
+        "gta6/drawable/shaders/mod.rs",
         "keep_effect",
         "a cache in the configuration folder",
     ),
     (
-        "gta6/drawable/gta6_shaders/ped_assets/mod.rs",
+        "gta6/drawable/shaders/ped_assets/mod.rs",
         "build",
         "a cache in the configuration folder",
     ),
     (
-        "gta6/drawable/gta6_shaders/ped_assets/skin_tones.rs",
+        "gta6/drawable/shaders/ped_assets/skin_tones.rs",
         "read",
         "a cache in the configuration folder",
     ),

@@ -676,7 +676,7 @@ impl AppState {
         // A dictionary opens on its first entry: the viewport draws an entry only while it is selected.
         let first_entry = selection::lookup::ydd_first_entry_hash(&doc.payload);
         self.documents.push(doc);
-        gta6::drawable::gta6_head::trim(&self.gta6.drawable, &self.documents);
+        gta6::drawable::head::trim(&self.gta6.drawable, &self.documents);
         self.remember_where_the_front_document_is_seen(id);
         self.active_document = Some(id);
         self.hide_start_page();
