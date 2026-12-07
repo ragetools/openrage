@@ -14,6 +14,7 @@ pub(crate) mod meshes;
 pub(crate) mod morph;
 pub(crate) mod selected;
 pub(crate) mod shaders;
+pub(crate) mod shown;
 pub(crate) mod summaries;
 pub(crate) mod weapon_parts;
 

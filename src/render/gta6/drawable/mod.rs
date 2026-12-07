@@ -3,8 +3,6 @@
 //! where a GTA VI clip poses a skeleton; or a bound's triangles and primitive children, each child
 //! placed by its matrix.
 
-use std::sync::Arc;
-
 use glam::{Mat3, Mat4, Vec3, Vec4};
 use or_io::gta5::data::materials_palette::MaterialPalette;
 use or_io::gta5::{
@@ -27,6 +25,7 @@ use crate::state::gta6::bodies::resource::{drawable_of, texture_name};
 use crate::state::gta6::drawable::meshes::{
     base_colours, drawn_level, level_drawn, meshes_at, skinned_parts, upload,
 };
+use crate::state::gta6::drawable::shown::parts_drawn;
 use crate::state::meshes::{face_normals, MeshUpload};
 use crate::state::{AppState, DocPayload, DocumentId};
 use or_renderer::gta6::overrides::Part;
@@ -221,25 +220,6 @@ pub(crate) fn layered_parts(
         meshes
     });
     Some(meshes.collect())
-}
-
-/// The parts drawn in place of `doc`'s own mesh: those kept for a weapon, while the row's box is ticked.
-pub(crate) fn parts_drawn(
-    state: &AppState,
-    doc: &crate::state::Document,
-) -> Option<Arc<Vec<Part>>> {
-    // A character the Characters panel assembled is drawn as its parts on the document it opened.
-    if let Some(parts) = crate::state::gta6::characters::parts_of(state, doc.id) {
-        return Some(parts);
-    }
-    (state.preview_scene.assemble_parts)
-        .then(|| {
-            crate::state::gta6::drawable::weapon_parts::of(
-                &state.gta6.drawable,
-                doc.path.as_deref()?,
-            )
-        })
-        .flatten()
 }
 
 /// A part's meshes at `lod`, in the weapon's frame.

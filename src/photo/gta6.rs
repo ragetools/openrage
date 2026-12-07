@@ -856,7 +856,7 @@ pub(super) fn dress(
     let layered = ctx.layers.as_ref().and_then(|table| {
         crate::render::gta6::drawable::layered_parts(state, doc, &|model| table.get(model).cloned())
     });
-    let parts = crate::render::gta6::drawable::parts_drawn(state, doc).is_some();
+    let parts = crate::state::gta6::drawable::shown::parts_drawn(state, doc).is_some();
     let surfaced = (ctx.surfaces.as_ref().filter(|_| !parts))
         .zip(crate::render::gta6::drawable::own_model_name(doc))
         .and_then(|(table, model)| table.get(&model))

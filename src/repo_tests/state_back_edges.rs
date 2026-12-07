@@ -28,7 +28,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
 const STATE_TO_RENDER: &[(&str, &str)] = &[
-    ("gta6/drawable/shaders/layer_index.rs", "the meshlets shown"),
     (
         "workbench/dressed/alone.rs",
         "the game scene's carried parts and surfaces",
