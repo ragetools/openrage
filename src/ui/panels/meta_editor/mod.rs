@@ -14,7 +14,6 @@ use crate::state::{gta_install_root_from_prefs, reference_names, AppState, Chang
 use crate::ui::theme;
 
 use ctx::EditorCtx;
-pub(crate) use widgets::item_summary;
 
 pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     let Some(doc_id) = state.active_document else {

@@ -12,7 +12,6 @@ const COMPOSITION_ROOT: &str = "capabilities.rs";
 
 /// The non-test files under `src/state/` that name `crate::ui`, each with what it takes.
 const STATE_TO_UI: &[(&str, &str)] = &[
-    ("compare/found.rs", "the metadata editor's item summary"),
     (
         "compare/resource.rs",
         "the inspector's declared rows and summary",
