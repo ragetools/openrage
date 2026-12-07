@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::state::gta6::world::gta6_world::worldview::Viewer;
+use crate::state::gta6::world::view::worldview::Viewer;
 
 /// The World screen's controls, as the person last left them.
 #[derive(Debug, Clone, PartialEq, Serialize)]

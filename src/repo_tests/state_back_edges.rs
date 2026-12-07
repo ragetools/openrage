@@ -33,7 +33,7 @@ const STATE_TO_UI: &[(&str, &str)] = &[
     ),
     ("gta6/session.rs", "the Gta6Reads panel state"),
     (
-        "gta6/world/gta6_world/worldview/mod.rs",
+        "gta6/world/view/worldview/mod.rs",
         "the log panel's grouping",
     ),
     ("kinds.rs", "the theme's colours"),
@@ -66,12 +66,9 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "gta6/drawable/gta6_shaders/layer_index.rs",
         "the meshlets shown",
     ),
-    ("gta6/world/gta6_map/links/mod.rs", "meshes_at"),
-    ("gta6/world/gta6_world/worldview/model/mod.rs", "meshes_at"),
-    (
-        "gta6/world/gta6_world/worldview/texture/mod.rs",
-        "CpuTexture",
-    ),
+    ("gta6/world/map/links/mod.rs", "meshes_at"),
+    ("gta6/world/view/worldview/model/mod.rs", "meshes_at"),
+    ("gta6/world/view/worldview/texture/mod.rs", "CpuTexture"),
     ("rpf/rpf9_scan/payload.rs", "the GTA VI cloth reader"),
     (
         "workbench/dressed/alone.rs",

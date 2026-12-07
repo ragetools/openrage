@@ -111,7 +111,7 @@ In the app, the Mods panel of a GTA VI install makes a mod package from the edit
 
 ### A map's entities on the Map screen
 
-The Map screen of a GTA VI map body adds and takes out entities with the edit `rpf map-entity` makes, each as a job the list shows and stops (`src/state/gta6/world/gta6_map/entity.rs`, drawn by `src/ui/panels/maps/scanned_author.rs`):
+The Map screen of a GTA VI map body adds and takes out entities with the edit `rpf map-entity` makes, each as a job the list shows and stops (`src/state/gta6/world/map/entity.rs`, drawn by `src/ui/panels/maps/scanned_author.rs`):
 
 - **Add an entity** copies the entity selected, else the first, to where the view is looking, on the grid where the grid snaps; an entity of a level of detail above HD is copied as an orphan.
 - **Duplicate** copies the entity selected and the entities marked, each a grid step east of its source, or a metre where the grid is off, in one job.

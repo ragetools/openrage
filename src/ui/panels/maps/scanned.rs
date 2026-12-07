@@ -7,8 +7,8 @@
 
 use or_maps::Name;
 
-use crate::state::gta6::world::gta6_map::links::{self, Parent, Shown};
-use crate::state::gta6::world::gta6_map::{ScannedMap, Source};
+use crate::state::gta6::world::map::links::{self, Parent, Shown};
+use crate::state::gta6::world::map::{ScannedMap, Source};
 use crate::state::workbench::{Pick, PickKind};
 use crate::state::AppState;
 use crate::ui::accessible_name::named;

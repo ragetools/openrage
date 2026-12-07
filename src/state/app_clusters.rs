@@ -26,7 +26,7 @@ use super::gta6::{
     particles::particle_models,
     physics::gta6_navmesh,
     textures::{gta6_texture_index, gta6_texture_naming},
-    world::gta6_map,
+    world::map,
 };
 use super::keys::KeysController;
 use super::materials_palette::MaterialsPaletteController;
@@ -180,7 +180,7 @@ pub(super) struct Gta6Finders {
     pub(super) set_finding: Vec<gta6_set_finding::SetFinding>,
     pub(super) clip_finding: Option<gta6_clip_finding::ClipFinding>,
     pub(super) particle_model_finding: Option<particle_models::ModelFinding>,
-    pub(super) map_search: Vec<gta6_map::ArchetypeSearch>,
+    pub(super) map_search: Vec<map::ArchetypeSearch>,
     pub(super) neighbour_search: Option<gta6_navmesh::Search>,
 }
 

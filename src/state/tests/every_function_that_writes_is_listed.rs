@@ -107,7 +107,7 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "the list of installed packages, after the install's own question",
     ),
     (
-        "gta6/world/gta6_world/fill.rs",
+        "gta6/world/view/fill.rs",
         "write",
         "a cache in the configuration folder",
     ),

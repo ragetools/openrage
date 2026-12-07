@@ -9,7 +9,7 @@ use super::plain::ViewKeys;
 use super::selection::{selection_done, selection_drawn, Edits, SelectionTyped};
 use super::{offered, Capture, Pose};
 use crate::render::RenderBridge;
-use crate::state::gta6::world::gta6_world::worldview::{self, Viewer};
+use crate::state::gta6::world::view::worldview::{self, Viewer};
 use crate::state::prefs::world_viewer::{LOD_SCALES, SPEEDS};
 use crate::state::world_session::Picking;
 use crate::state::AppState;

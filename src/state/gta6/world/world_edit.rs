@@ -10,7 +10,7 @@
 //! Redo or a move made on the Map screen is drawn by the next selection, and a document closed gives its map back as the build
 //! has it. A map the Map screen alone changed is not followed.
 //!
-//! An entity is taken out by `gta6_map`'s `world_delete`, and whether a changed map still fits its archive is `gta6_world_fits`'s.
+//! An entity is taken out by `map`'s `world_delete`, and whether a changed map still fits its archive is `world_fits`'s.
 
 use std::fs::File;
 use std::path::Path;
@@ -21,8 +21,8 @@ use or_world::sentence::Sentence;
 use or_world::transform::Pose;
 use or_world_gta6::edit::{self, POSITION, ROTATION, SCALE_XY, SCALE_Z};
 
-use crate::state::gta6::world::gta6_map::opened_map;
-use crate::state::gta6::world::gta6_map_edit::refused_said;
+use crate::state::gta6::world::map::opened_map;
+use crate::state::gta6::world::map_edit::refused_said;
 use crate::state::rpf::rpf9_scan::scanned_body;
 use crate::state::workbench::{pose_of_picked, WorldChange};
 use crate::state::world_session::LaidTree;

@@ -34,12 +34,10 @@ const KEPT: u32 = 128;
 pub(super) type Slots<T> = Mutex<Vec<(PathBuf, Arc<OnceLock<Option<Arc<T>>>>)>>;
 
 #[derive(Clone, Default)]
-pub(in crate::state::gta6::world::gta6_world::worldview) struct GroundCache(
-    Arc<Slots<WaterGround>>,
-);
+pub(in crate::state::gta6::world::view::worldview) struct GroundCache(Arc<Slots<WaterGround>>);
 
 /// The ground under the water of the install at `root`, read once on a worker and held: `None` until it is read, and where the install's tables give none or it does not read.
-pub(in crate::state::gta6::world::gta6_world::worldview) fn ground(
+pub(in crate::state::gta6::world::view::worldview) fn ground(
     cache: &GroundCache,
     root: &Path,
 ) -> Option<Arc<WaterGround>> {

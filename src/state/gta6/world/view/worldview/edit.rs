@@ -290,7 +290,7 @@ fn what_a_click_selected_is_moved_in_its_maps_document_drawn_where_it_was_moved_
         prop_lists: Vec::new(),
         grass_lists: Vec::new(),
     };
-    crate::state::gta6::world::gta6_map::keep_read(&state.gta6.world, &path, MapBody::Data(read));
+    crate::state::gta6::world::map::keep_read(&state.gta6.world, &path, MapBody::Data(read));
     let mut meta = MetaDocument::empty();
     let mut read_tree = tree(&records);
     // ⚠ A height scale the tree states to more places than what is drawn holds: a move that wrote the drawn scale back would change it.

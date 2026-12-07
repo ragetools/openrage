@@ -24,7 +24,7 @@ mod side;
 mod water;
 
 use crate::render::RenderBridge;
-use crate::state::gta6::world::gta6_world::worldview::{self, Viewer};
+use crate::state::gta6::world::view::worldview::{self, Viewer};
 use crate::state::prefs::world_viewer::WorldViewerPrefs;
 use crate::state::world_session::ray_through;
 use crate::state::AppState;

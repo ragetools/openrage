@@ -301,9 +301,7 @@ fn kind_of(
             "particles"
         }
         DocPayload::Meta(meta) => {
-            if let Some(Ok(body)) =
-                crate::state::gta6::world::gta6_map::opened_map(&gta6.world, path)
-            {
+            if let Some(Ok(body)) = crate::state::gta6::world::map::opened_map(&gta6.world, path) {
                 return Some(match &*body {
                     MapBody::Data(_) => "map data",
                     MapBody::Types(_) => "map types",

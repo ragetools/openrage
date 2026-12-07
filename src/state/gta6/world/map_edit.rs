@@ -216,7 +216,7 @@ impl AppState {
         {
             held.push(archive);
         }
-        crate::state::gta6::world::gta6_map::links::interior_in(&self.gta6.world, &held, word)
+        crate::state::gta6::world::map::links::interior_in(&self.gta6.world, &held, word)
     }
 
     /// The archetypes entity `index` of the scanned map shown may take, as (word, name).
@@ -510,7 +510,7 @@ mod tests {
             entity(true, 0x55, 0xCCCC_0003),
         ];
         let mut state = AppState::new();
-        crate::state::gta6::world::gta6_map::keep_read(
+        crate::state::gta6::world::map::keep_read(
             &state.gta6.world,
             &path,
             MapBody::Data(map(entities.clone())),
@@ -587,7 +587,7 @@ mod tests {
         e.lod_dist = 40.0;
         let read = map(vec![e.clone()]);
         let mut state = AppState::new();
-        crate::state::gta6::world::gta6_map::keep_read(
+        crate::state::gta6::world::map::keep_read(
             &state.gta6.world,
             &path,
             MapBody::Data(read.clone()),

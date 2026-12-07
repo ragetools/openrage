@@ -187,7 +187,7 @@ fn an_archetype_a_map_names_is_found_among_the_bodies_of_its_scan_as_a_job() {
 
 #[test]
 fn the_world_index_is_a_job_of_its_own_and_a_folder_with_no_game_fails_naming_it() {
-    use crate::state::gta6::world::gta6_world::worldview::Viewer;
+    use crate::state::gta6::world::view::worldview::Viewer;
     let folder = tempfile::tempdir().expect("a scratch folder");
     std::fs::write(folder.path().join("readme.txt"), "no game").expect("a file that is no game");
     let mut viewer = Viewer::default();

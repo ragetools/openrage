@@ -60,7 +60,7 @@ not (
       | test(/^state::tests::every_write_into_a_folder_a_job_reads_is_refused::/)
       | test(/^state::tests::fix_all_safe_and_the_optimiser_in_the_app::/)
       | test(/^state::tests::gltf_in_and_out_from_the_app::/)
-      | test(/^state::gta6::world::gta6_world::worldview::reference::of_the_install::/)
+      | test(/^state::gta6::world::view::worldview::reference::of_the_install::/)
       | test(/^state::tests::maps_and_a_budget_in_the_app::/)
       | test(/^state::tests::no_save_replaces_a_file_a_job_reads::/)
       | test(/^state::tests::nothing_draws_over_what_it_belongs_to::/)

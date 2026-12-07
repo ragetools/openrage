@@ -11121,8 +11121,8 @@ rows in place of the Map screen's store, with the two files this row deletes.
 **Done when.** On the fake title a click returns the node under the pixel, a drag applies one
 operation to its edit session, the next selection draws the node moved, and Undo takes it back, in
 real frames with no window; a tool whose capability a title lacks is greyed and says why; the plan
-overlay of a GTA VI archive draws the same shots as before; and `src/state/gta6/world/gta6_world/mod.rs` and
-`src/state/gta6/world/gta6_world/fill.rs` are gone.
+overlay of a GTA VI archive draws the same shots as before; and `src/state/gta6/world/view/mod.rs` and
+`src/state/gta6/world/view/fill.rs` are gone.
 
 ### R71k Red Dead Redemption 2
 

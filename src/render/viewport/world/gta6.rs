@@ -25,9 +25,9 @@ use super::layout::{Layout, View};
 use super::ready;
 use super::textures::{self, Texture, Textures, ABSENT, MISSING};
 use super::{RenderBridge, WorldDrawn};
-use crate::state::gta6::world::gta6_world::worldview::stream::pick::Tinted;
-use crate::state::gta6::world::gta6_world::worldview::stream::{Instance, Rows, Selected};
-use crate::state::gta6::world::gta6_world::worldview::{Bucket, CpuMaterial, Viewer};
+use crate::state::gta6::world::view::worldview::stream::pick::Tinted;
+use crate::state::gta6::world::view::worldview::stream::{Instance, Rows, Selected};
+use crate::state::gta6::world::view::worldview::{Bucket, CpuMaterial, Viewer};
 
 /// One mesh of a level of a model: where it lies in the pages and what draws it.
 pub(super) struct Mesh {
@@ -202,7 +202,7 @@ impl RenderBridge {
         self.frame.mode = self.world_plain_mode();
         let bc = (self.device.features()).contains(wgpu::Features::TEXTURE_COMPRESSION_BC);
         let budgets = self.world_budgets();
-        let mut viewer = crate::state::gta6::world::gta6_world::worldview::viewer(world_session);
+        let mut viewer = crate::state::gta6::world::view::worldview::viewer(world_session);
         let eye = viewer.camera.position;
         let now = Instant::now();
         let lead = self.world.gta6.was.map_or(eye, |(then, was)| {
@@ -446,7 +446,7 @@ impl RenderBridge {
             .collect();
         let mut wanted = merged(wanted);
         gta6.textures.hold(&mut wanted);
-        let mut viewer = crate::state::gta6::world::gta6_world::worldview::viewer(world_session);
+        let mut viewer = crate::state::gta6::world::view::worldview::viewer(world_session);
         viewer.see_models(in_view);
         viewer.want_textures(wanted);
     }

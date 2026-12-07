@@ -398,7 +398,7 @@ impl AppState {
             }
             // ⚠ Its end is said once its worker sees the stop, by `poll_map_search`.
             JobKind::WorldIndex => {
-                super::gta6::world::gta6_world::worldview::viewer(&self.gta6.world).stop();
+                super::gta6::world::view::worldview::viewer(&self.gta6.world).stop();
                 false
             }
             // ⚠ Its end shows in the audio game data's view once its worker sees the stop.

@@ -45,7 +45,7 @@ fn world_title(state: &AppState) -> Option<Game> {
     let on = state.active_workspace == crate::ui::dock::Workspace::World;
     let shown = on && crate::ui::panels::world_viewer::offered(state);
     let failed = || {
-        crate::state::gta6::world::gta6_world::worldview::viewer(&state.gta6.world)
+        crate::state::gta6::world::view::worldview::viewer(&state.gta6.world)
             .failed
             .is_some()
     };
