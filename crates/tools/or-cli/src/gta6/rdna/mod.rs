@@ -48,37 +48,19 @@ const BUDGET_MS: u64 = 10_000;
 /// The bytes at the body's offset a kept corpus is named by, with the archive's size and date.
 const FINGERPRINT_BYTES: usize = 64 << 10;
 
-/// Takes `--flag <value>` out of `args`.
-fn take_value(args: &mut Vec<String>, flag: &str) -> Result<Option<String>, String> {
-    let Some(at) = args.iter().position(|a| a == flag) else {
-        return Ok(None);
-    };
-    if at + 1 >= args.len() {
-        return Err(format!("{flag} needs a value"));
-    }
-    Ok(args.drain(at..at + 2).nth(1))
-}
-
-/// [`take_value`] as a number.
-fn take_number(args: &mut Vec<String>, flag: &str) -> Result<Option<usize>, String> {
-    take_value(args, flag)?
+/// `flag`'s value as a number.
+fn number_of(parsed: &crate::args::Parsed, flag: &str) -> Result<Option<usize>, String> {
+    (parsed.value(flag))
         .map(|word| (word.parse()).map_err(|e| format!("{flag} {word} is not a number: {e}")))
         .transpose()
 }
 
-/// Takes `flag` out of `args`; whether it was there.
-fn take_flag(args: &mut Vec<String>, flag: &str) -> bool {
-    let before = args.len();
-    args.retain(|a| a != flag);
-    args.len() != before
-}
-
 /// What the flags of a scan ask of its workers. The lowered text is wanted of one program printed.
-pub(crate) fn wanted(args: &mut Vec<String>, printed: bool) -> Want {
+pub(crate) fn wanted(parsed: &crate::args::Parsed, printed: bool) -> Want {
     Want {
-        backends: take_flag(args, "--backends"),
+        backends: parsed.has("--backends"),
         wgsl: printed,
-        optimise: take_flag(args, "--optimise"),
+        optimise: parsed.has("--optimise"),
     }
 }
 
@@ -498,31 +480,43 @@ const USAGE: &str = "usage: rpf scan-rdna <archive.rpf> <offset> [--program <n>]
 /// `rpf scan-rdna`: the programs of the `SGD5` container at an offset translated by workers, a
 /// range each, and reported; `--program` takes one program and prints it.
 pub(crate) fn cmd_scan_rdna(args: &[String]) -> Result<(), String> {
-    let (limit, mut args) = crate::rpf::split_limit(args)?;
-    let program = take_number(&mut args, "--program")?;
-    let json = take_value(&mut args, "--json")?;
-    let stage = take_value(&mut args, "--stage")?;
-    let reason = take_value(&mut args, "--reason")?;
-    let sample = take_number(&mut args, "--sample")?;
+    let (limit, args) = crate::rpf::split_limit(args)?;
+    let parsed = crate::args::parse(
+        &args,
+        &[
+            "--program",
+            "--json",
+            "--stage",
+            "--reason",
+            "--sample",
+            "--worker-memory",
+            "--jobs",
+            "--memory",
+            "--batch",
+            "--budget",
+        ],
+        &["--backends", "--optimise", "--cache", "--fresh", "--arena"],
+    )?;
+    let program = number_of(&parsed, "--program")?;
+    let value = |flag: &str| parsed.value(flag).map(String::from);
+    let (json, stage, reason) = (value("--json"), value("--stage"), value("--reason"));
+    let sample = number_of(&parsed, "--sample")?;
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
     let worker_mb =
-        take_number(&mut args, "--worker-memory")?.map_or(limits::WORKER_MB, |mb| mb as u64);
+        number_of(&parsed, "--worker-memory")?.map_or(limits::WORKER_MB, |mb| mb as u64);
     let jobs = limits::workers(
-        take_number(&mut args, "--jobs")?,
+        number_of(&parsed, "--jobs")?,
         threads,
-        take_number(&mut args, "--memory")?.map(|mb| mb as u64),
+        number_of(&parsed, "--memory")?.map(|mb| mb as u64),
         worker_mb,
         limits::physical_mb(),
     );
-    let batch = take_number(&mut args, "--batch")?.unwrap_or(BATCH);
-    let budget = take_number(&mut args, "--budget")?.map_or(BUDGET_MS, |ms| ms as u64);
-    let want = wanted(&mut args, program.is_some());
-    let (cached, fresh) = (
-        take_flag(&mut args, "--cache"),
-        take_flag(&mut args, "--fresh"),
-    );
-    let arena = take_flag(&mut args, "--arena");
-    let [path, offset] = args.as_slice() else {
+    let batch = number_of(&parsed, "--batch")?.unwrap_or(BATCH);
+    let budget = number_of(&parsed, "--budget")?.map_or(BUDGET_MS, |ms| ms as u64);
+    let want = wanted(&parsed, program.is_some());
+    let (cached, fresh) = (parsed.has("--cache"), parsed.has("--fresh"));
+    let arena = parsed.has("--arena");
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(USAGE.to_owned());
     };
     let offset = crate::rpf::parse_offset(offset)?;
