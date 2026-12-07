@@ -127,36 +127,25 @@ struct ExportArgs {
 
 /// The arguments of `mesh export` as it reads them, `None` when they ask for its usage; an `Err` is a usage error.
 fn export_args(args: &[String]) -> Result<Option<ExportArgs>, String> {
-    let mut positional: Vec<&str> = Vec::new();
-    let mut lods = LodSelection::Highest;
-    let mut textures = true;
-    let mut only: Option<usize> = None;
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-h" | "--help" => return Ok(None),
-            "--no-textures" => textures = false,
-            "--entry" => {
-                i += 1;
-                match args.get(i).map(|v| v.parse::<usize>()) {
-                    Some(Ok(n)) => only = Some(n),
-                    _ => return Err("--entry needs a number".into()),
-                }
-            }
-            "--lods" => {
-                i += 1;
-                match args.get(i).map(String::as_str) {
-                    Some("all") => lods = LodSelection::All,
-                    Some("high") | Some("highest") => lods = LodSelection::Highest,
-                    _ => return Err("--lods takes `high` or `all`".into()),
-                }
-            }
-            other if other.starts_with('-') => return Err(format!("unknown option '{other}'")),
-            other => positional.push(other),
-        }
-        i += 1;
+    let parsed = crate::args::parse(
+        args,
+        &["--entry", "--lods"],
+        &["--help|-h", "--no-textures"],
+    )?;
+    if parsed.has("--help") {
+        return Ok(None);
     }
+    let only = match parsed.value("--entry") {
+        Some(v) => Some(v.parse::<usize>().map_err(|_| "--entry needs a number")?),
+        None => None,
+    };
+    let lods = match parsed.value("--lods") {
+        None | Some("high") | Some("highest") => LodSelection::Highest,
+        Some("all") => LodSelection::All,
+        Some(_) => return Err("--lods takes `high` or `all`".into()),
+    };
+    let textures = !parsed.has("--no-textures");
+    let positional: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
 
     let [input, output] = positional[..] else {
         return Err("mesh export needs an input and an output path".into());
@@ -288,46 +277,70 @@ fn export(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
+/// The marker a garment verb reads its cloth by when `--marker` names none.
+const MARKER: &str = "lowr_normal_015";
+
+/// The number `flag` was given, `default` when it was not given; an `Err` is `refusal`.
+fn number<T: std::str::FromStr>(
+    parsed: &crate::args::Parsed,
+    flag: &str,
+    default: T,
+    refusal: &str,
+) -> Result<T, String> {
+    match parsed.value(flag) {
+        Some(v) => v.parse().map_err(|_| refusal.to_string()),
+        None => Ok(default),
+    }
+}
+
+/// The UV island `flag` names as `U` or `U,V`.
+fn island_of(parsed: &crate::args::Parsed, flag: &str) -> Result<Option<[f32; 2]>, String> {
+    let Some(value) = parsed.value(flag) else {
+        return Ok(None);
+    };
+    let parts: Vec<f32> = value
+        .split(',')
+        .filter_map(|p| p.trim().parse().ok())
+        .collect();
+    match parts[..] {
+        [u] => Ok(Some([u, 0.0])),
+        [u, v] => Ok(Some([u, v])),
+        _ => Err(format!("{flag} needs U or U,V")),
+    }
+}
+
+/// The four numbers `flag` names, split by commas.
+fn four_of(parsed: &crate::args::Parsed, flag: &str) -> Result<Option<[f32; 4]>, String> {
+    let Some(value) = parsed.value(flag) else {
+        return Ok(None);
+    };
+    let parts: Vec<f32> = value
+        .split(',')
+        .filter_map(|p| p.trim().parse().ok())
+        .collect();
+    (<[f32; 4]>::try_from(parts).map(Some)).map_err(|_| format!("{flag} needs four numbers"))
+}
+
 /// The extension and bytes of a drawable-bearing input, or a usage error.
 /// `mesh retuck <garment.ydd> <output.ydd> [--entry N] [--marker NAME] [--margin METRES]`: the skin of an already grafted garment pushed under its cloth again.
 fn retuck(args: &[String]) -> ExitCode {
-    let mut positional: Vec<&str> = Vec::new();
-    let (mut entry, mut marker, mut margin) = (0usize, "lowr_normal_015".to_string(), 0.003f32);
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            flag @ ("--entry" | "--marker" | "--margin") => {
-                i += 1;
-                let Some(value) = args.get(i) else {
-                    eprintln!("Error: {flag} needs a value");
-                    return ExitCode::from(2);
-                };
-                match flag {
-                    "--marker" => marker = value.clone(),
-                    "--margin" => match value.parse::<f32>() {
-                        Ok(v) => margin = v,
-                        Err(_) => {
-                            eprintln!("Error: --margin needs a number of metres");
-                            return ExitCode::from(2);
-                        }
-                    },
-                    _ => match value.parse::<usize>() {
-                        Ok(n) => entry = n,
-                        Err(_) => {
-                            eprintln!("Error: --entry needs a number");
-                            return ExitCode::from(2);
-                        }
-                    },
-                }
-            }
-            other if other.starts_with('-') => {
-                eprintln!("Error: unknown option '{other}'");
-                return ExitCode::from(2);
-            }
-            other => positional.push(other),
-        }
-        i += 1;
-    }
+    let flags = (|| {
+        let parsed = crate::args::parse(args, &["--entry", "--marker", "--margin"], &[])?;
+        let entry = number(&parsed, "--entry", 0usize, "--entry needs a number")?;
+        let margin = number(
+            &parsed,
+            "--margin",
+            0.003f32,
+            "--margin needs a number of metres",
+        )?;
+        let marker = parsed.value("--marker").unwrap_or(MARKER).to_string();
+        Ok::<_, String>((parsed.positional, entry, marker, margin))
+    })();
+    let (positional, entry, marker, margin) = match flags {
+        Ok(flags) => flags,
+        Err(e) => return crate::usage_error(&e),
+    };
+    let positional: Vec<&str> = positional.iter().map(String::as_str).collect();
     let [garment, output] = positional[..] else {
         eprintln!("Error: mesh retuck needs a garment and an output path");
         return ExitCode::from(2);
@@ -390,51 +403,18 @@ fn retuck(args: &[String]) -> ExitCode {
 
 /// `mesh underwear <garment.ydd> <output.ydd> [--entry N] [--marker NAME] [--island U,V]`: the donor's underwear dropped from an already grafted garment.
 fn underwear(args: &[String]) -> ExitCode {
-    let mut positional: Vec<&str> = Vec::new();
-    let (mut entry, mut marker, mut island) =
-        (0usize, "lowr_normal_015".to_string(), [0.5f32, 0.0f32]);
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            flag @ ("--entry" | "--marker" | "--island") => {
-                i += 1;
-                let Some(value) = args.get(i) else {
-                    eprintln!("Error: {flag} needs a value");
-                    return ExitCode::from(2);
-                };
-                match flag {
-                    "--marker" => marker = value.clone(),
-                    "--island" => {
-                        let parts: Vec<f32> = value
-                            .split(',')
-                            .filter_map(|p| p.trim().parse().ok())
-                            .collect();
-                        match parts[..] {
-                            [u] => island = [u, 0.0],
-                            [u, v] => island = [u, v],
-                            _ => {
-                                eprintln!("Error: --island needs U or U,V");
-                                return ExitCode::from(2);
-                            }
-                        }
-                    }
-                    _ => match value.parse::<usize>() {
-                        Ok(n) => entry = n,
-                        Err(_) => {
-                            eprintln!("Error: --entry needs a number");
-                            return ExitCode::from(2);
-                        }
-                    },
-                }
-            }
-            other if other.starts_with('-') => {
-                eprintln!("Error: unknown option '{other}'");
-                return ExitCode::from(2);
-            }
-            other => positional.push(other),
-        }
-        i += 1;
-    }
+    let flags = (|| {
+        let parsed = crate::args::parse(args, &["--entry", "--marker", "--island"], &[])?;
+        let entry = number(&parsed, "--entry", 0usize, "--entry needs a number")?;
+        let marker = parsed.value("--marker").unwrap_or(MARKER).to_string();
+        let island = island_of(&parsed, "--island")?.unwrap_or([0.5, 0.0]);
+        Ok::<_, String>((parsed.positional, entry, marker, island))
+    })();
+    let (positional, entry, marker, island) = match flags {
+        Ok(flags) => flags,
+        Err(e) => return crate::usage_error(&e),
+    };
+    let positional: Vec<&str> = positional.iter().map(String::as_str).collect();
     let [garment, output] = positional[..] else {
         eprintln!("Error: mesh underwear needs a garment and an output path");
         return ExitCode::from(2);
@@ -497,53 +477,19 @@ fn underwear(args: &[String]) -> ExitCode {
 
 /// `mesh unskin <garment.ydd> <output.ydd> [--entry N] [--marker NAMES]`: the skin taken out of an already grafted garment (to graft it again with other settings); prints `bounds U0,V0,U1,V1`.
 fn unskin(args: &[String]) -> ExitCode {
-    let mut positional: Vec<&str> = Vec::new();
-    let (mut entry, mut marker) = (0usize, "lowr_normal_015".to_string());
-    let mut bounds_only = false;
-    let mut island: Option<[f32; 2]> = None;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--bounds" => bounds_only = true,
-            flag @ ("--entry" | "--marker" | "--island") => {
-                i += 1;
-                let Some(value) = args.get(i) else {
-                    eprintln!("Error: {flag} needs a value");
-                    return ExitCode::from(2);
-                };
-                if flag == "--marker" {
-                    marker = value.clone();
-                } else if flag == "--island" {
-                    let parts: Vec<f32> = value
-                        .split(',')
-                        .filter_map(|p| p.trim().parse().ok())
-                        .collect();
-                    island = match parts[..] {
-                        [u] => Some([u, 0.0]),
-                        [u, v] => Some([u, v]),
-                        _ => {
-                            eprintln!("Error: --island needs U or U,V");
-                            return ExitCode::from(2);
-                        }
-                    };
-                } else {
-                    match value.parse::<usize>() {
-                        Ok(n) => entry = n,
-                        Err(_) => {
-                            eprintln!("Error: --entry needs a number");
-                            return ExitCode::from(2);
-                        }
-                    }
-                }
-            }
-            other if other.starts_with('-') => {
-                eprintln!("Error: unknown option '{other}'");
-                return ExitCode::from(2);
-            }
-            other => positional.push(other),
-        }
-        i += 1;
-    }
+    let flags = (|| {
+        let parsed = crate::args::parse(args, &["--entry", "--marker", "--island"], &["--bounds"])?;
+        let entry = number(&parsed, "--entry", 0usize, "--entry needs a number")?;
+        let marker = parsed.value("--marker").unwrap_or(MARKER).to_string();
+        let island = island_of(&parsed, "--island")?;
+        let bounds_only = parsed.has("--bounds");
+        Ok::<_, String>((parsed.positional, entry, marker, island, bounds_only))
+    })();
+    let (positional, entry, marker, island, bounds_only) = match flags {
+        Ok(flags) => flags,
+        Err(e) => return crate::usage_error(&e),
+    };
+    let positional: Vec<&str> = positional.iter().map(String::as_str).collect();
     let (garment, output) = match (positional[..].to_vec().as_slice(), bounds_only) {
         ([garment], true) => (*garment, ""),
         ([garment, output], false) => (*garment, *output),
@@ -621,37 +567,17 @@ fn unskin(args: &[String]) -> ExitCode {
 
 /// `mesh cutout <garment.ydd> <stock.ydd> <output.ydd> [--entry N] [--marker NAMES]`: the garment's own shaders drawn as cutouts, as the stock material of `stock` is.
 fn cutout(args: &[String]) -> ExitCode {
-    let mut positional: Vec<&str> = Vec::new();
-    let (mut entry, mut marker) = (0usize, "lowr_normal_015".to_string());
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            flag @ ("--entry" | "--marker") => {
-                i += 1;
-                let Some(value) = args.get(i) else {
-                    eprintln!("Error: {flag} needs a value");
-                    return ExitCode::from(2);
-                };
-                if flag == "--marker" {
-                    marker = value.clone();
-                } else {
-                    match value.parse::<usize>() {
-                        Ok(n) => entry = n,
-                        Err(_) => {
-                            eprintln!("Error: --entry needs a number");
-                            return ExitCode::from(2);
-                        }
-                    }
-                }
-            }
-            other if other.starts_with('-') => {
-                eprintln!("Error: unknown option '{other}'");
-                return ExitCode::from(2);
-            }
-            other => positional.push(other),
-        }
-        i += 1;
-    }
+    let flags = (|| {
+        let parsed = crate::args::parse(args, &["--entry", "--marker"], &[])?;
+        let entry = number(&parsed, "--entry", 0usize, "--entry needs a number")?;
+        let marker = parsed.value("--marker").unwrap_or(MARKER).to_string();
+        Ok::<_, String>((parsed.positional, entry, marker))
+    })();
+    let (positional, entry, marker) = match flags {
+        Ok(flags) => flags,
+        Err(e) => return crate::usage_error(&e),
+    };
+    let positional: Vec<&str> = positional.iter().map(String::as_str).collect();
     let [garment, stock, output] = positional[..] else {
         eprintln!("Error: mesh cutout needs a garment, a stock drawable and an output path");
         return ExitCode::from(2);
@@ -730,99 +656,69 @@ fn cutout(args: &[String]) -> ExitCode {
 
 /// `mesh graft`: the skin geometries of a donor legs drawable moved into a garment (`or_interchange::doctor::graft`).
 fn graft(args: &[String]) -> ExitCode {
-    let mut positional: Vec<&str> = Vec::new();
-    let (mut entry, mut donor_entry) = (0usize, 0usize);
-    let mut prefix = "mp_fm_skin".to_string();
-    let mut marker: Option<String> = None;
-    let mut tuck = false;
-    let mut hide_island: Option<[f32; 2]> = None;
-    let mut unskin_marker: Option<String> = None;
-    let mut margin: Option<f32> = None;
-    let (mut skin_uv, mut target_uv): (Option<[f32; 4]>, Option<[f32; 4]>) = (None, None);
-    let mut texture_files: Vec<(PathBuf, Option<String>)> = Vec::new();
-    let four = |value: &str| -> Option<[f32; 4]> {
-        let parts: Vec<f32> = value
-            .split(',')
-            .filter_map(|p| p.trim().parse().ok())
-            .collect();
-        <[f32; 4]>::try_from(parts).ok()
+    let parsed = match crate::args::parse(
+        args,
+        &[
+            "--entry",
+            "--donor-entry",
+            "--prefix",
+            "--marker",
+            "--skin-uv",
+            "--target-uv",
+            "--texture",
+            "--hide-island",
+            "--margin",
+            "--unskin",
+        ],
+        &["--help|-h", "--all", "--tuck"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return crate::usage_error(&e),
     };
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-h" | "--help" => {
-                print_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--all" => prefix = String::new(),
-            "--tuck" => tuck = true,
-            flag @ ("--entry" | "--donor-entry" | "--prefix" | "--marker" | "--skin-uv"
-            | "--target-uv" | "--texture" | "--hide-island" | "--margin" | "--unskin") => {
-                i += 1;
-                let Some(value) = args.get(i) else {
-                    eprintln!("Error: {flag} needs a value");
-                    return ExitCode::from(2);
-                };
-                match flag {
-                    "--prefix" => prefix = value.clone(),
-                    "--marker" => marker = Some(value.clone()),
-                    "--unskin" => unskin_marker = Some(value.clone()),
-                    "--margin" => match value.parse::<f32>() {
-                        Ok(v) => margin = Some(v),
-                        Err(_) => {
-                            eprintln!("Error: {flag} needs a number of metres");
-                            return ExitCode::from(2);
-                        }
-                    },
-                    "--hide-island" => {
-                        let parts: Vec<f32> = value
-                            .split(',')
-                            .filter_map(|p| p.trim().parse().ok())
-                            .collect();
-                        match parts[..] {
-                            [u] => hide_island = Some([u, 0.0]),
-                            [u, v] => hide_island = Some([u, v]),
-                            _ => {
-                                eprintln!("Error: {flag} needs U or U,V");
-                                return ExitCode::from(2);
-                            }
-                        }
-                    }
-                    "--texture" => match value.rsplit_once('=') {
-                        Some((file, name)) => {
-                            texture_files.push((PathBuf::from(file), Some(name.to_string())))
-                        }
-                        None => texture_files.push((PathBuf::from(value), None)),
-                    },
-                    "--skin-uv" | "--target-uv" => {
-                        let Some(box4) = four(value) else {
-                            eprintln!("Error: {flag} needs four numbers");
-                            return ExitCode::from(2);
-                        };
-                        if flag == "--skin-uv" {
-                            skin_uv = Some(box4);
-                        } else {
-                            target_uv = Some(box4);
-                        }
-                    }
-                    _ => match value.parse::<usize>() {
-                        Ok(n) if flag == "--entry" => entry = n,
-                        Ok(n) => donor_entry = n,
-                        Err(_) => {
-                            eprintln!("Error: {flag} needs a number");
-                            return ExitCode::from(2);
-                        }
-                    },
-                }
-            }
-            other if other.starts_with('-') => {
-                eprintln!("Error: unknown option '{other}'");
-                return ExitCode::from(2);
-            }
-            other => positional.push(other),
-        }
-        i += 1;
+    if parsed.has("--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
     }
+    let numbers = (|| {
+        let margin = match parsed.value("--margin") {
+            Some(v) => Some(
+                v.parse::<f32>()
+                    .map_err(|_| "--margin needs a number of metres")?,
+            ),
+            None => None,
+        };
+        Ok::<_, String>((
+            number(&parsed, "--entry", 0usize, "--entry needs a number")?,
+            number(
+                &parsed,
+                "--donor-entry",
+                0usize,
+                "--donor-entry needs a number",
+            )?,
+            margin,
+            island_of(&parsed, "--hide-island")?,
+            four_of(&parsed, "--skin-uv")?,
+            four_of(&parsed, "--target-uv")?,
+        ))
+    })();
+    let (entry, donor_entry, margin, hide_island, skin_uv, target_uv) = match numbers {
+        Ok(numbers) => numbers,
+        Err(e) => return crate::usage_error(&e),
+    };
+    let prefix = match parsed.value("--prefix") {
+        _ if parsed.has("--all") => String::new(),
+        prefix => prefix.unwrap_or("mp_fm_skin").to_string(),
+    };
+    let marker = parsed.value("--marker").map(String::from);
+    let unskin_marker = parsed.value("--unskin").map(String::from);
+    let tuck = parsed.has("--tuck");
+    let texture_files: Vec<(PathBuf, Option<String>)> = (parsed.values("--texture"))
+        .map(|value| match value.rsplit_once('=') {
+            Some((file, name)) => (PathBuf::from(file), Some(name.to_string())),
+            None => (PathBuf::from(value), None),
+        })
+        .collect();
+    let positional: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let [garment, donor, output] = positional[..] else {
         eprintln!("Error: mesh graft needs a garment, a donor and an output path");
         return ExitCode::from(2);
@@ -981,28 +877,20 @@ struct ImportArgs {
 
 /// The arguments of `mesh import` as it reads them, `None` when they ask for its usage; an `Err` is a usage error.
 fn import_args(args: &[String]) -> Result<Option<ImportArgs>, String> {
-    let mut positional: Vec<&str> = Vec::new();
-    let mut entry = 0usize;
-    let mut options = ImportOptions::default();
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-h" | "--help" => return Ok(None),
-            "--fill-missing" => options.fill_missing = true,
-            "--keep-skinning" => options.keep_skinning = true,
-            "--entry" => {
-                i += 1;
-                match args.get(i).map(|v| v.parse::<usize>()) {
-                    Some(Ok(n)) => entry = n,
-                    _ => return Err("--entry needs a number".into()),
-                }
-            }
-            other if other.starts_with('-') => return Err(format!("unknown option '{other}'")),
-            other => positional.push(other),
-        }
-        i += 1;
+    let parsed = crate::args::parse(
+        args,
+        &["--entry"],
+        &["--help|-h", "--fill-missing", "--keep-skinning"],
+    )?;
+    if parsed.has("--help") {
+        return Ok(None);
     }
+    let entry = number(&parsed, "--entry", 0usize, "--entry needs a number")?;
+    let options = ImportOptions {
+        fill_missing: parsed.has("--fill-missing"),
+        keep_skinning: parsed.has("--keep-skinning"),
+    };
+    let positional: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
 
     let [input, mesh, output] = positional[..] else {
         return Err("mesh import needs a drawable, a mesh and an output path".into());
@@ -1501,46 +1389,29 @@ fn length(a: [f32; 3]) -> f32 {
 const DEFAULT_LIMIT: usize = 20_000;
 
 fn census(args: &[String]) -> ExitCode {
-    let mut game: Option<PathBuf> = None;
-    let mut keys: Option<PathBuf> = None;
-    let mut dir: Option<PathBuf> = None;
-    let mut limit = DEFAULT_LIMIT;
-
-    let mut i = 0;
-    while i < args.len() {
-        let key = args[i].as_str();
-        match key {
-            "-h" | "--help" => {
-                print_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--game" | "--keys" | "--dir" | "--limit" => {
-                i += 1;
-                let Some(value) = args.get(i) else {
-                    eprintln!("Error: {key} needs a value");
-                    return ExitCode::from(2);
-                };
-                match key {
-                    "--game" => game = Some(PathBuf::from(value)),
-                    "--keys" => keys = Some(PathBuf::from(value)),
-                    "--dir" => dir = Some(PathBuf::from(value)),
-                    _ => match value.parse::<usize>() {
-                        Ok(0) => limit = usize::MAX,
-                        Ok(n) => limit = n,
-                        Err(_) => {
-                            eprintln!("Error: --limit needs a number");
-                            return ExitCode::from(2);
-                        }
-                    },
-                }
-            }
-            other => {
-                eprintln!("Error: unknown option '{other}'");
-                return ExitCode::from(2);
-            }
-        }
-        i += 1;
+    let parsed = match crate::args::parse(
+        args,
+        &["--game", "--keys", "--dir", "--limit"],
+        &["--help|-h"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return crate::usage_error(&e),
+    };
+    if parsed.has("--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
     }
+    if let Some(other) = parsed.positional.first() {
+        return crate::usage_error(&format!("unknown option '{other}'"));
+    }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let dir = parsed.value("--dir").map(PathBuf::from);
+    let limit = match number(&parsed, "--limit", DEFAULT_LIMIT, "--limit needs a number") {
+        Ok(0) => usize::MAX,
+        Ok(n) => n,
+        Err(e) => return crate::usage_error(&e),
+    };
 
     if let Some(dir) = dir {
         eprintln!(
