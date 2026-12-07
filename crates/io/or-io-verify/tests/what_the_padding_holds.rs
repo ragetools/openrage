@@ -69,7 +69,9 @@ const REASONS: &[Reason] = &[
         ty: "PgBase",
         region: "first_node",
         carried: None,
-        why: "pgBase's list head, a word from the process that wrote the file",
+        why: "pgBase's list head, a word from the process that wrote the file: a save of a format with a \
+              page map leads the root's to it ([`Fate::Rebuilt`]) and writes a nested one null; every \
+              other save writes it null",
     },
     Reason {
         formats: &["ybn", "ydr"],
@@ -365,8 +367,15 @@ fn census_of(ext: &str) -> Vec<String> {
             };
             let after = m.after.get(key).copied().unwrap_or_default();
             let recorded = reason(ext, &key.0, &key.1);
-            let listed = listed(ext, slug, &key.0, &key.1);
-            let fate = recorded.and_then(|r| r.carried).or(listed);
+            // A format that writes a page map leads its root's first_node to it.
+            let page_map = (key.0.as_str(), key.1.as_str()) == ("PgBase", "first_node")
+                && fmt.writes_a_page_map();
+            let listed = listed(ext, slug, &key.0, &key.1).filter(|_| !page_map);
+            let fate = if page_map {
+                Some(Fate::Rebuilt)
+            } else {
+                recorded.and_then(|r| r.carried).or(listed)
+            };
             let shown = match (recorded, fate) {
                 (Some(_), Some(f)) if shipped.non_zero > 0 => format!("{f:?}"),
                 (Some(_), None) if shipped.non_zero > 0 => "!! not on the save-loss list".into(),
@@ -557,7 +566,7 @@ fn a_fate_no_saved_instance_reaches_is_not_held() {
 #[test]
 fn a_written_null_region_takes_its_fate_from_the_save_loss_list() {
     assert_eq!(
-        listed("ytd", "gen8", "PgBase", "first_node"),
+        listed("yed", "gen8", "PgBase", "first_node"),
         Some(Fate::Dropped)
     );
     assert_eq!(

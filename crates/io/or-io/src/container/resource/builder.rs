@@ -94,6 +94,19 @@ impl DatResourceSizes {
         Ok(flags)
     }
 
+    /// How many pages the flags describe: the heads, the base pages and the tails.
+    pub fn page_count(&self) -> usize {
+        usize::from(self.head16_count)
+            + usize::from(self.head8_count)
+            + usize::from(self.head4_count)
+            + usize::from(self.head2_count)
+            + usize::from(self.base_count)
+            + usize::from(self.has_tail2)
+            + usize::from(self.has_tail4)
+            + usize::from(self.has_tail8)
+            + usize::from(self.has_tail16)
+    }
+
     pub fn size(&self, leaf_size: u32) -> u32 {
         let base_chunk_size = (leaf_size as u64) << (self.leaf_shift.min(31) as u64);
 
