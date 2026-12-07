@@ -156,7 +156,7 @@ pub(crate) fn build_meshes_for_active_document_with(
                 entry: None,
                 beside,
             };
-            return crate::render::gta6_drawable::meshes(&request);
+            return crate::render::gta6::drawable::meshes(&request);
         }
         return build_meshes_for_preview_scene(state);
     }

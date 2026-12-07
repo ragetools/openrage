@@ -100,7 +100,7 @@ pub(super) fn parse_look(stated: &str) -> Result<[i32; 3], String> {
     Ok(look)
 }
 
-type WheelTable = std::collections::HashMap<String, Vec<crate::render::gta6_drawable::Wheel>>;
+type WheelTable = std::collections::HashMap<String, Vec<crate::render::gta6::drawable::Wheel>>;
 
 /// Where the build's wheel models are kept.
 const WHEELS_UNDER: &str = "levels/americas/vehicles/vehicles_wheels/";
@@ -128,7 +128,7 @@ fn surfaces_from(file: &Path) -> Result<(SurfaceTable, FinishTable), String> {
     Ok((colours, finishes))
 }
 
-type LayerTable = std::collections::HashMap<String, crate::render::gta6_drawable::Layers>;
+type LayerTable = std::collections::HashMap<String, crate::render::gta6::drawable::Layers>;
 
 /// The table a `--layers` file holds: `{ "<model>": { "colours": [[r, g, b]; 8], "perVertex": bool } }`.
 fn layers_from(file: &Path) -> Result<LayerTable, String> {
@@ -153,7 +153,7 @@ fn layers_from(file: &Path) -> Result<LayerTable, String> {
             ))
         })?;
         let per_vertex = (row.get("perVertex").and_then(|v| v.as_bool())).unwrap_or(true);
-        let layers = crate::render::gta6_drawable::Layers {
+        let layers = crate::render::gta6::drawable::Layers {
             colours,
             per_vertex,
         };
@@ -329,7 +329,7 @@ pub(super) fn photograph(
                             .1,
                         )
                     };
-                    crate::render::gta6_drawable::wheel_parts(&state.gta6.rpf9, doc, wheels, &read)
+                    crate::render::gta6::drawable::wheel_parts(&state.gta6.rpf9, doc, wheels, &read)
                 });
                 bridge.gta6_overrides_mut().set_beside(beside);
                 if ctx.shaded {
@@ -617,8 +617,8 @@ fn photograph_kits(
         }
     };
     println!("the build's ped asset lists are read");
-    let poses = crate::render::gta6_ped_pose::load_human_poses(&state.gta6.rpf9, root);
-    let hair_lib = crate::render::gta6_hair::HairLibrary::load(&state.gta6.rpf9, root);
+    let poses = crate::render::gta6::ped_pose::load_human_poses(&state.gta6.rpf9, root);
+    let hair_lib = crate::render::gta6::hair::HairLibrary::load(&state.gta6.rpf9, root);
     let mut settle = FIRST_SETTLE;
     for (name, kit) in kits {
         let target = options
@@ -857,18 +857,18 @@ pub(super) fn dress(
     // A GTA VI weapon's parts hold no colour map: each vertex takes the colour of its material's
     // layer where the run was given them, else every part the one tone of the weapon's stand-in.
     let layered = ctx.layers.as_ref().and_then(|table| {
-        crate::render::gta6_drawable::layered_parts(state, doc, &|model| table.get(model).cloned())
+        crate::render::gta6::drawable::layered_parts(state, doc, &|model| table.get(model).cloned())
     });
-    let parts = crate::render::gta6_drawable::parts_drawn(state, doc).is_some();
+    let parts = crate::render::gta6::drawable::parts_drawn(state, doc).is_some();
     let surfaced = (ctx.surfaces.as_ref().filter(|_| !parts))
-        .zip(crate::render::gta6_drawable::own_model_name(doc))
+        .zip(crate::render::gta6::drawable::own_model_name(doc))
         .and_then(|(table, model)| table.get(&model))
-        .and_then(|surfaces| crate::render::gta6_drawable::surfaced(state, doc, surfaces));
+        .and_then(|surfaces| crate::render::gta6::drawable::surfaced(state, doc, surfaces));
     if let Some(layered) = layered {
         *uploads = layered;
     } else if let Some(surfaced) = surfaced {
         *uploads = surfaced;
-    } else if let Some(tone) = crate::render::gta6_drawable::own_tone(state, doc).filter(|_| parts)
+    } else if let Some(tone) = crate::render::gta6::drawable::own_tone(state, doc).filter(|_| parts)
     {
         for upload in uploads.iter_mut() {
             upload.texture_name = Some(tone.clone());
@@ -876,7 +876,7 @@ pub(super) fn dress(
         }
     }
     let fitted = (ctx.wheels.as_ref().zip(ctx.wheel_models.as_ref()))
-        .zip(crate::render::gta6_drawable::own_model_name(doc))
+        .zip(crate::render::gta6::drawable::own_model_name(doc))
         .and_then(|((table, models), model)| Some((table.get(&model)?, models)));
     if let Some((wheels, models)) = fitted {
         let read = |name: &str| {
@@ -884,7 +884,7 @@ pub(super) fn dress(
             let file = std::fs::File::open(&model.archive).ok()?;
             Some(crate::state::gta6::drawable::gta6_weapon_parts::read_part(&file, model.offset)?.1)
         };
-        uploads.extend(crate::render::gta6_drawable::wheels(
+        uploads.extend(crate::render::gta6::drawable::wheels(
             state, doc, wheels, &read,
         ));
     }

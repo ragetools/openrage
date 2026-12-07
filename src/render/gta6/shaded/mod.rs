@@ -102,7 +102,7 @@ pub(crate) fn pack_draws(
     }
 }
 
-/// Cached bounding box of the last measured GTA VI drawable, owned by [`super::RenderBridge`].
+/// Cached bounding box of the last measured GTA VI drawable, owned by [`crate::render::RenderBridge`].
 #[derive(Default)]
 pub(crate) struct ShadedCache {
     kept: Option<(Measured, Option<(glam::Vec3, glam::Vec3)>)>,
@@ -154,7 +154,7 @@ type Measured = (
 );
 
 /// The box `positions` fill; `None` where there is none.
-pub(super) fn bounds_of<'a>(
+pub(in crate::render) fn bounds_of<'a>(
     positions: impl Iterator<Item = &'a [f32; 3]>,
 ) -> Option<(glam::Vec3, glam::Vec3)> {
     positions.fold(None, |corners, position| {
@@ -254,7 +254,7 @@ fn material(
                 let Some(key) = key else {
                     continue;
                 };
-                let stored = || super::gta6_meshlets::decoder(state, selection, key);
+                let stored = || super::meshlets::decoder(state, selection, key);
                 match session.decoded(key, stored) {
                     Decoded::Ready(image) => {
                         material.textures.insert(name, Image::clone(&image));
@@ -270,7 +270,7 @@ fn material(
 
 /// The first level of a texture as its pack stores it, copied out of the pack so that a worker
 /// can decode it while the frames go on.
-pub(super) struct StoredLevel {
+pub(in crate::render) struct StoredLevel {
     format: or_io::codec::texture::GrcTextureFormat,
     srgb: bool,
     size: (u32, u32),
@@ -297,13 +297,13 @@ impl or_io::codec::texture::TextureSource for StoredLevel {
 
 impl StoredLevel {
     /// The level decoded, in the colour space it states; `None` where it will not decode.
-    pub(super) fn decode(&self) -> Option<Image> {
+    pub(in crate::render) fn decode(&self) -> Option<Image> {
         first_level(self)
     }
 }
 
 /// The first level of the texture of `key` as stored, found as the app finds it for a mesh.
-pub(super) fn stored_level(
+pub(in crate::render) fn stored_level(
     state: &AppState,
     selection: Option<crate::state::SelectionKey>,
     key: u64,
@@ -447,7 +447,6 @@ pub(crate) fn said_of_own(
 }
 
 #[cfg(test)]
-#[path = "gta6_fallback_tests.rs"]
 mod fallback_tests;
 
 #[cfg(test)]

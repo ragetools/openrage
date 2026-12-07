@@ -2,7 +2,7 @@
 
 use std::ops::{Deref, DerefMut};
 
-use super::RenderBridge;
+use crate::render::RenderBridge;
 
 /// Scoped guard giving mutable access to a [`RenderBridge`] and resetting its [`or_renderer::gta6::overrides::Gta6DrawOverrides`]
 /// on drop (including across loop `continue`, early returns, and panics).

@@ -465,7 +465,7 @@ impl RenderBridge {
                 .is_some_and(|d| d.kind() == crate::state::DocumentKind::Ynv)
             || state
                 .active_document()
-                .is_some_and(|d| crate::render::gta6_cloth::is_cloth(&d.payload));
+                .is_some_and(|d| crate::render::gta6::cloth::is_cloth(&d.payload));
         let Some(doc_id) = state.active_document else {
             self.doc_cache.cached_doc_lines.clear();
             self.doc_cache.doc_lines_key = None;

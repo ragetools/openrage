@@ -86,9 +86,9 @@ pub fn document_lines(state: &AppState, wireframe: bool) -> Vec<LineVertex> {
                 .map(build_bound_lines)
                 .unwrap_or_default(),
         );
-        let meshes = crate::render::gta6_drawable::collision_meshes(state);
+        let meshes = crate::render::gta6::drawable::collision_meshes(state);
         lines.extend(mesh_edges(&meshes, BOUND_GEOMETRY));
-        lines.extend(crate::render::gta6_glass_panes::pane_lines(state));
+        lines.extend(crate::render::gta6::glass_panes::pane_lines(state));
     }
     lines
 }
@@ -214,12 +214,12 @@ pub(crate) mod rows {
     /// The edges of the triangles the model view draws of a scanned GTA VI body, a bound's child
     /// the Outline selects lit.
     pub(crate) fn gta6_drawable(req: &GeometryRequest<'_>) -> Vec<LineVertex> {
-        use crate::render::gta6_drawable::{child_meshes, meshes};
+        use crate::render::gta6::drawable::{child_meshes, meshes};
         use or_io::gta6::headerless::Resource;
         let bound = match &req.doc.payload {
             DocPayload::Gta6Drawable(r) => match &**r {
                 Resource::Bound(b) => Some(b),
-                Resource::Cloth(c) => return crate::render::gta6_cloth::lines(c),
+                Resource::Cloth(c) => return crate::render::gta6::cloth::lines(c),
                 _ => None,
             },
             _ => None,

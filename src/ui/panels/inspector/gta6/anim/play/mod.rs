@@ -110,7 +110,7 @@ fn unjoined_lines(state: &AppState, model: &mut Model) -> Vec<String> {
     );
     if model.unjoined.as_ref().is_none_or(|(k, _)| *k != key) {
         let found =
-            crate::render::gta6_drawable::unjoined(&state.gta6, doc, selection, key.3, skeleton);
+            crate::render::gta6::drawable::unjoined(&state.gta6, doc, selection, key.3, skeleton);
         let lines = found
             .iter()
             .map(|(m, g, why)| {

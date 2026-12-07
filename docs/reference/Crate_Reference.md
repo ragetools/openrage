@@ -2546,7 +2546,7 @@ is skinned by (`ped_pose`). `hair` makes guide strands into ribbons, `frame_ligh
 stand, and `maps` is the pool a map is decoded on. None of it knows a document or
 where an install lies: the app finds what the active document shows, reads a ped's
 skeleton, clip and hair from the install's archives and names the archive whose effect
-container `frame_light` reads its programs from (`src/render/gta6_meshlets.rs` and the
+container `frame_light` reads its programs from (`src/render/gta6/meshlets.rs` and the
 files beside it), and words what a person reads of where a pass stands.
 
 ### An entity drawn as the game draws it, and a world in the frame
@@ -2841,7 +2841,7 @@ values and the canonical writer.
 
 `src/main.rs` runs `app::run()`, or the headless self-check with
 `--self-check`; `src/app/` drives the editor and the settings window over one
-`SharedGpu`, `src/render/` bridges the scene to `or-renderer` (and `src/render/game_scene/mod.rs` makes the open drawable the surfaces Shaded mode draws, and `src/render/dressed.rs` holds what the Wardrobe hands the viewport to draw for a ped that is no document, and `src/render/gta6_meshlets.rs` finds what the active GTA VI document shows for the renderer's `gta6` to make into surfaces),
+`SharedGpu`, `src/render/` bridges the scene to `or-renderer` (and `src/render/game_scene/mod.rs` makes the open drawable the surfaces Shaded mode draws, and `src/render/dressed.rs` holds what the Wardrobe hands the viewport to draw for a ped that is no document, and `src/render/gta6/meshlets.rs` finds what the active GTA VI document shows for the renderer's `gta6` to make into surfaces),
 `src/platform/` holds file dialogs, drag and drop, file associations, the
 Recycle Bin, the clipboard's file list and the probe for the libraries the app
 loads on Linux,

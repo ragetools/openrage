@@ -308,7 +308,7 @@ pub fn levels(state: &AppState) -> Vec<(usize, f32)> {
     }
     let mut out: Vec<(usize, f32)> = Vec::new();
     let documents = reached_documents(state);
-    let gta6 = (documents.iter()).map(|doc| crate::render::gta6_drawable::levels(state, *doc));
+    let gta6 = (documents.iter()).map(|doc| crate::render::gta6::drawable::levels(state, *doc));
     let gta5 =
         (documents.iter().flat_map(|doc| drawn(state, *doc))).map(|(drawable, _)| match drawable {
             Drawn::Gen8(d) => of(d),
@@ -356,7 +356,7 @@ fn nearest_part<T: DrawableTarget>(
 /// The geometry of `doc`'s GTA VI drawable nearest along `ray` of the level the model view draws,
 /// at bind, named as the Outline names it.
 fn gta6_part(state: &AppState, doc: DocumentId, ray: &Ray) -> Option<Hit> {
-    let (lod, parts) = crate::render::gta6_drawable::drawn_geometries(state, doc)?;
+    let (lod, parts) = crate::render::gta6::drawable::drawn_geometries(state, doc)?;
     let named = match state
         .selection
         .selected(doc)

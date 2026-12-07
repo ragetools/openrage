@@ -18,11 +18,11 @@ use or_io::gta6::headerless::{
 use or_renderer::gta6::paint::model_name;
 use or_renderer::MeshVertex;
 
-use super::bound_meshes::{
+use crate::render::bound_meshes::{
     append_polygon_box, append_polygon_capsule, append_polygon_cylinder, append_polygon_sphere,
     append_polygon_triangle, build_bound_meshes,
 };
-use super::meshes::{face_normals, MeshUpload};
+use crate::render::meshes::{face_normals, MeshUpload};
 use crate::state::capabilities::GeometryRequest;
 use crate::state::debug_channel::DebugChannel;
 use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
@@ -89,7 +89,7 @@ pub(crate) fn meshes(req: &GeometryRequest<'_>) -> Vec<MeshUpload> {
             out
         }
         (None, Resource::Bound(bound)) => bound_meshes(bound),
-        (None, Resource::Cloth(cloth)) => super::gta6_cloth::meshes(cloth),
+        (None, Resource::Cloth(cloth)) => super::cloth::meshes(cloth),
         _ => Vec::new(),
     }
 }
@@ -685,13 +685,12 @@ pub(crate) fn bounds(req: &GeometryRequest<'_>) -> Option<(Vec3, f32)> {
             let level = drawn_level(d, req.state.preview_scene.lod);
             let geometries = (level.flat_map(|model| model.geometries.iter())).flatten();
             let read = geometries.filter_map(|geometry| geometry.positions.as_ref().ok());
-            super::gta6_shaded::bounds_of(read.flatten())
-                .map_or((d.box_min, d.box_max), |(min, max)| {
-                    (min.to_array(), max.to_array())
-                })
+            super::shaded::bounds_of(read.flatten()).map_or((d.box_min, d.box_max), |(min, max)| {
+                (min.to_array(), max.to_array())
+            })
         }
         (None, Resource::Bound(b)) => (b.box_min, b.box_max),
-        (None, Resource::Cloth(c)) => return super::gta6_cloth::bounds(c),
+        (None, Resource::Cloth(c)) => return super::cloth::bounds(c),
         _ => return None,
     };
     let (mut min, mut max) = (Vec3::from(min), Vec3::from(max));
@@ -703,7 +702,7 @@ pub(crate) fn bounds(req: &GeometryRequest<'_>) -> Option<(Vec3, f32)> {
         let level = drawn_level(d, req.state.preview_scene.lod);
         let geometries = (level.flat_map(|model| model.geometries.iter())).flatten();
         let read = geometries.filter_map(|geometry| geometry.positions.as_ref().ok());
-        if let Some((lo, hi)) = super::gta6_shaded::bounds_of(read.flatten()) {
+        if let Some((lo, hi)) = super::shaded::bounds_of(read.flatten()) {
             for corner in 0..8 {
                 let pick = |bit: usize, a: f32, b: f32| if corner & bit == 0 { a } else { b };
                 let at = Vec3::new(
@@ -733,7 +732,7 @@ pub(crate) fn geometries_bounds(
     let geometries = drawn_level(drawable, state.preview_scene.lod).flat_map(|m| &m.geometries);
     let chosen = (geometries.enumerate()).filter(|(n, _)| picked.contains(n));
     let read = chosen.filter_map(|(_, g)| g.as_ref().ok()?.positions.as_ref().ok());
-    let (min, max) = super::gta6_shaded::bounds_of(read.flatten())?;
+    let (min, max) = super::shaded::bounds_of(read.flatten())?;
     // A flat surface still needs a camera distance.
     let radius = ((max - min).length() / 2.0).max(0.05);
     radius.is_finite().then(|| ((min + max) / 2.0, radius))

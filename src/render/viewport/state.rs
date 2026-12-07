@@ -116,7 +116,7 @@ pub(crate) struct Gta6MeshletState {
     /// How the active GTA VI drawable's own mesh and pixel programs came out: the surfaces they
     /// draw and the bindings left at nought, or why it draws without them; `None` where they
     /// were not tried.
-    pub(super) own: Option<Result<crate::render::gta6_shaded::Own, String>>,
+    pub(super) own: Option<Result<crate::render::gta6::shaded::Own, String>>,
     /// The passes of GTA VI's own programs built so far, kept across the models opened.
     pub(super) pipelines: or_renderer::game_shaders::meshlets::MeshletPipelines,
     /// The active GTA VI drawable while a worker still builds a pass of its own programs: asked
@@ -143,9 +143,9 @@ pub(crate) struct Gta6MeshletState {
     /// Per-bridge GTA VI deferred lighting and tone-mapping pass state.
     pub(crate) frame_light: or_renderer::gta6::frame_light::FrameLightState,
     /// Per-bridge GTA VI traced sun-mask state.
-    pub(crate) trace: or_renderer::gta6::trace::TraceState<crate::render::gta6_trace::Of>,
+    pub(crate) trace: or_renderer::gta6::trace::TraceState<crate::render::gta6::trace::Of>,
     /// Cached bounding box of the last measured GTA VI drawable.
-    pub(super) shaded_cache: crate::render::gta6_shaded::ShadedCache,
+    pub(super) shaded_cache: crate::render::gta6::shaded::ShadedCache,
     /// Cached 512×512 terrain layer slices keyed by source image address.
     pub(super) terrain_cache: or_renderer::gta6::terrain::TerrainCache,
 }

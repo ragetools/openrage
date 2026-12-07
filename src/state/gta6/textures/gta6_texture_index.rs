@@ -782,7 +782,7 @@ mod tests {
         state.active_document = Some(crate::state::DocumentId(1));
         let base = |state: &AppState| {
             let (_, parts) =
-                crate::render::gta6_drawable::drawn_geometries(state, crate::state::DocumentId(1))
+                crate::render::gta6::drawable::drawn_geometries(state, crate::state::DocumentId(1))
                     .expect("drawn");
             parts[0].2.texture_name.clone()
         };

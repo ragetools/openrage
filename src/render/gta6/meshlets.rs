@@ -14,14 +14,14 @@ use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name};
 use crate::state::gta6::drawable::gta6_shaders::layer_index as gta6_layer_index;
 use crate::state::{gta6::drawable::gta6_shaders, AppState, DocPayload};
 
-/// What decodes the first level of the texture of `key`, found as [`super::gta6_maps::stored`]
+/// What decodes the first level of the texture of `key`, found as [`super::maps::stored`]
 /// finds it.
-pub(super) fn decoder(
+pub(in crate::render) fn decoder(
     state: &AppState,
     selection: Option<crate::state::SelectionKey>,
     key: u64,
 ) -> Option<impl FnOnce() -> Option<Image> + Send + 'static> {
-    super::gta6_maps::stored(state, selection, key).map(|stored| move || stored.decode())
+    super::maps::stored(state, selection, key).map(|stored| move || stored.decode())
 }
 
 /// What a person reads of a geometry of `effect` that is handed no pass of its own.
@@ -93,8 +93,7 @@ pub(crate) type Shown<'a> = dyn FnMut(&Drawable, &[Model], [f32; 12]) + 'a;
 /// each on its point, else the document's own drawable where it stands followed by any `beside`
 /// parts.
 pub(crate) fn each_shown(state: &AppState, beside: Option<&[Part]>, each: &mut Shown<'_>) {
-    let parts =
-        (state.active_document()).and_then(|doc| super::gta6_drawable::parts_drawn(state, doc));
+    let parts = (state.active_document()).and_then(|doc| super::drawable::parts_drawn(state, doc));
     let emit = |parts: &[Part], each: &mut Shown<'_>| {
         for part in parts {
             let shown = drawable_of(&part.resource, None).and_then(|drawable| {

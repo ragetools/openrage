@@ -16,7 +16,7 @@ use or_io::gta6::headerless::{self, Entry, Resource, Skeleton};
 use or_world_gta6::index::{ArchetypeRow, WorldIndex};
 
 use super::{Frame, Played};
-use crate::render::gta6_drawable::{meshes_at, skinned_parts};
+use crate::render::gta6::drawable::{meshes_at, skinned_parts};
 use crate::render::meshes::MeshUpload;
 use crate::state::gta6::bodies::gta6_resource::drawable_of;
 use crate::state::gta6::characters::{assemble_character, read_parts, Loaded};

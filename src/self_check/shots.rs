@@ -371,7 +371,7 @@ impl Shell {
                 let doc = state
                     .active_document
                     .ok_or("no document is open to frame")?;
-                let sphere = crate::render::gta6_drawable::geometries_bounds(state, doc, picked);
+                let sphere = crate::render::gta6::drawable::geometries_bounds(state, doc, picked);
                 let (centre, radius) = sphere
                     .ok_or_else(|| format!("the open model draws no geometry of {picked:?}"))?;
                 state.frame_active_camera(centre, radius);

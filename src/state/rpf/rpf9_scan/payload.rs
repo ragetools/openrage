@@ -110,7 +110,7 @@ pub(super) fn body_payload(
                     }
                 }
             }
-            if let Some(c) = crate::render::gta6_cloth::opened(signature, &resource, &bytes) {
+            if let Some(c) = crate::render::gta6::cloth::opened(signature, &resource, &bytes) {
                 return Ok(c);
             }
             if let Some(mesh) =
