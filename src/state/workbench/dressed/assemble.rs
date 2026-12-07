@@ -180,7 +180,7 @@ impl AppState {
             shaded.push(model.shaded().map(|surfaces| match carried_to {
                 Some((bone, at)) => {
                     let mut placed = surfaces.to_vec();
-                    crate::render::game_scene::carried(&mut placed, at);
+                    or_renderer::game_shaders::drawable::carried(&mut placed, at);
                     super::scene::hold_to_bone(&mut placed, bone);
                     Arc::new(placed)
                 }

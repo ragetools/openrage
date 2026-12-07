@@ -1,9 +1,9 @@
 //! The open drawable as the surfaces and materials the game's own passes draw, with the textures the app resolves for it.
 
-use or_interchange::extract::Extracted;
-use or_interchange::{drawable_scene, ExtractOptions, LodSelection, Scene};
-use or_io::gta5::RmcDrawable;
-use or_renderer::game_shaders::drawable::{self, first_level, surfaces_of, Textures};
+use or_interchange::{ExtractOptions, LodSelection, Scene};
+use or_renderer::game_shaders::drawable::{
+    self, first_level, scene_of_asset_entry, surfaces_of, Textures,
+};
 use or_renderer::game_shaders::mesh::{Image, Material, Surface};
 
 use std::collections::HashMap;
@@ -11,30 +11,6 @@ use std::collections::HashMap;
 use crate::state::selection::lookup::ydd_selected_entry_index;
 use crate::state::textures::resolution;
 use crate::state::{AppState, DocPayload, DocumentId, MeshSource, SelectionKey, Workspace};
-
-/// The most detailed level of `drawable` as a scene; its own textures are left out, since the app finds each texture itself.
-fn scene_of<T: Extracted>(drawable: &RmcDrawable<T>) -> Scene {
-    let options = ExtractOptions {
-        lods: LodSelection::Highest,
-        textures: false,
-    };
-    drawable_scene("drawable", drawable, &options)
-}
-
-/// The scene of the first drawable of `asset`, or of entry `entry` where it is a dictionary; `None` for an asset that shows no drawable there.
-fn scene_of_asset_entry(asset: &or_io::Asset, entry: Option<usize>) -> Option<Scene> {
-    Some(match asset {
-        or_io::Asset::Drawable(d) => scene_of(&d.base),
-        or_io::Asset::DrawableGen9(d) => scene_of(&d.base),
-        or_io::Asset::Fragment(f) => scene_of(&f.common_drawable.as_deref()?.base),
-        or_io::Asset::FragmentGen9(f) => scene_of(&f.common_drawable.as_deref()?.base),
-        or_io::Asset::DrawableDict(dict) => scene_of(&dict.entries.get(entry?)?.as_deref()?.base),
-        or_io::Asset::DrawableDictGen9(dict) => {
-            scene_of(&dict.entries.get(entry?)?.as_deref()?.base)
-        }
-        _ => return None,
-    })
-}
 
 /// The scene of the drawable the active document shows, and the selection that finds its textures; `None` for a document with no drawable.
 fn scene_of_document(state: &AppState) -> Option<(Scene, Option<SelectionKey>)> {
@@ -280,37 +256,6 @@ pub(crate) fn surfaces_shown(
 fn ground() -> Vec<(Surface, Material)> {
     vec![drawable::ground(glam::Vec3::ZERO, 30.0)]
 }
-
-/// Every surface of the first drawable of `asset` with its material, each texture found by `texture`, which is asked with the parameter that binds it and the texture's lower-case name; `None` for an asset that holds no drawable.
-pub(crate) fn surfaces_of_asset(
-    asset: &or_io::Asset,
-    mut texture: impl FnMut(&str, &str) -> Option<or_renderer::game_shaders::mesh::Image>,
-) -> Option<Vec<(Surface, Material)>> {
-    let scene = scene_of_asset_entry(asset, Some(first_entry(asset)))?;
-    let mut found = Textures::new();
-    for binding in scene.materials.iter().flat_map(|m| &m.textures) {
-        let name = binding.texture.to_ascii_lowercase();
-        if name.is_empty() || found.contains_key(&name) {
-            continue;
-        }
-        if let Some(image) = texture(&binding.parameter, &name) {
-            found.insert(name, image);
-        }
-    }
-    Some(surfaces_of(&scene, &found))
-}
-
-/// The index of the first entry of `asset` that holds a drawable, where it is a dictionary; nought for any other.
-fn first_entry(asset: &or_io::Asset) -> usize {
-    match asset {
-        or_io::Asset::DrawableDict(dict) => dict.entries.iter().position(Option::is_some),
-        or_io::Asset::DrawableDictGen9(dict) => dict.entries.iter().position(Option::is_some),
-        _ => None,
-    }
-    .unwrap_or(0)
-}
-
-pub(crate) use or_renderer::game_shaders::drawable::carried;
 
 #[cfg(test)]
 mod tests;

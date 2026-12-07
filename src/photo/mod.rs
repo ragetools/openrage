@@ -445,7 +445,7 @@ fn draw(
     }
     let mut game = crate::render::game_scene::surfaces_of_active_document(state);
     if let Some(surfaces) = game.as_mut() {
-        crate::render::game_scene::carried(surfaces, glam::Mat4::from_quat(rotation));
+        or_renderer::game_shaders::drawable::carried(surfaces, glam::Mat4::from_quat(rotation));
     }
     let large = bridge.photograph(
         state,
@@ -639,7 +639,7 @@ fn photograph_clothes(
                     };
                     if let Some(surfaces) = game.as_mut() {
                         neutral_maps(surfaces);
-                        crate::render::game_scene::carried(
+                        or_renderer::game_shaders::drawable::carried(
                             surfaces,
                             glam::Mat4::from_quat(look.rotation),
                         );

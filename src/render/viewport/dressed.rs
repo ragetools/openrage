@@ -324,7 +324,7 @@ mod tests {
 
     /// `asset` worn with `diffuse` as the Wardrobe makes a part of it, none for a file with no drawable.
     fn scene_with(asset: &or_io::Asset, diffuse: Arc<Diffuse>) -> Option<DressedScene> {
-        let shaded = crate::render::game_scene::surfaces_of_asset(asset, |_, _| None)?;
+        let shaded = or_renderer::game_shaders::drawable::surfaces_of_asset(asset, |_, _| None)?;
         let geometry: Vec<Geometry> = crate::state::meshes::meshes_of_asset_in(asset, 0, None)
             .into_iter()
             .map(|m| Geometry {

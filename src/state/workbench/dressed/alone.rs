@@ -77,16 +77,16 @@ impl AppState {
         };
         // ⚠ A variation's dictionary is the diffuse whatever its texture is named: a pack's names are stale.
         let mut surfaces =
-            crate::render::game_scene::surfaces_of_asset(&asset, |parameter, name| match parameter
-                .eq_ignore_ascii_case("DiffuseSampler")
-            {
-                true => diffuse.clone(),
-                false => beside.get(name).cloned(),
+            or_renderer::game_shaders::drawable::surfaces_of_asset(&asset, |parameter, name| {
+                match parameter.eq_ignore_ascii_case("DiffuseSampler") {
+                    true => diffuse.clone(),
+                    false => beside.get(name).cloned(),
+                }
             })
             .ok_or_else(|| tr!("{model} holds no drawable", model = model))?;
         if let Some(or_wardrobe::Slot::Prop(prop)) = garment.slot {
             let at = self.ped_bone(garment.ped.unwrap_or(Ped::Male), prop.bone())?;
-            crate::render::game_scene::carried(&mut surfaces, at);
+            or_renderer::game_shaders::drawable::carried(&mut surfaces, at);
         }
         if let Some(or_wardrobe::Slot::Component(
             or_wardrobe::Component::Lowr

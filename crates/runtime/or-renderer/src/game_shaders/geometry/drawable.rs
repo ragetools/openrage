@@ -4,10 +4,11 @@ use std::collections::BTreeMap;
 
 use or_interchange::extract::{bones_of, Extracted};
 use or_interchange::{
-    AlphaMode, ExtractOptions, Material as SceneMaterial, Primitive, Scene, SceneBuilder,
+    drawable_scene, AlphaMode, ExtractOptions, LodSelection, Material as SceneMaterial, Primitive,
+    Scene, SceneBuilder,
 };
 use or_io::codec::texture::{decode_level, TextureSource};
-use or_io::gta5::{DrawableTarget, FragDrawable, FragType};
+use or_io::gta5::{DrawableTarget, FragDrawable, FragType, RmcDrawable};
 
 use glam::{Mat4, Quat, Vec3};
 
@@ -392,6 +393,59 @@ pub fn surfaces_of(scene: &Scene, beside: &Textures) -> Vec<(Surface, Material)>
             (surface_of(primitive), material)
         })
         .collect()
+}
+
+/// The most detailed level of `drawable` as a scene; its own textures are left out, since the app finds each texture itself.
+pub fn scene_of<T: Extracted>(drawable: &RmcDrawable<T>) -> Scene {
+    let options = ExtractOptions {
+        lods: LodSelection::Highest,
+        textures: false,
+    };
+    drawable_scene("drawable", drawable, &options)
+}
+
+/// The scene of the first drawable of `asset`, or of entry `entry` where it is a dictionary; `None` for an asset that shows no drawable there.
+pub fn scene_of_asset_entry(asset: &or_io::Asset, entry: Option<usize>) -> Option<Scene> {
+    Some(match asset {
+        or_io::Asset::Drawable(d) => scene_of(&d.base),
+        or_io::Asset::DrawableGen9(d) => scene_of(&d.base),
+        or_io::Asset::Fragment(f) => scene_of(&f.common_drawable.as_deref()?.base),
+        or_io::Asset::FragmentGen9(f) => scene_of(&f.common_drawable.as_deref()?.base),
+        or_io::Asset::DrawableDict(dict) => scene_of(&dict.entries.get(entry?)?.as_deref()?.base),
+        or_io::Asset::DrawableDictGen9(dict) => {
+            scene_of(&dict.entries.get(entry?)?.as_deref()?.base)
+        }
+        _ => return None,
+    })
+}
+
+/// Every surface of the first drawable of `asset` with its material, each texture found by `texture`, which is asked with the parameter that binds it and the texture's lower-case name; `None` for an asset that holds no drawable.
+pub fn surfaces_of_asset(
+    asset: &or_io::Asset,
+    mut texture: impl FnMut(&str, &str) -> Option<Image>,
+) -> Option<Vec<(Surface, Material)>> {
+    let scene = scene_of_asset_entry(asset, Some(first_entry(asset)))?;
+    let mut found = Textures::new();
+    for binding in scene.materials.iter().flat_map(|m| &m.textures) {
+        let name = binding.texture.to_ascii_lowercase();
+        if name.is_empty() || found.contains_key(&name) {
+            continue;
+        }
+        if let Some(image) = texture(&binding.parameter, &name) {
+            found.insert(name, image);
+        }
+    }
+    Some(surfaces_of(&scene, &found))
+}
+
+/// The index of the first entry of `asset` that holds a drawable, where it is a dictionary; nought for any other.
+fn first_entry(asset: &or_io::Asset) -> usize {
+    match asset {
+        or_io::Asset::DrawableDict(dict) => dict.entries.iter().position(Option::is_some),
+        or_io::Asset::DrawableDictGen9(dict) => dict.entries.iter().position(Option::is_some),
+        _ => None,
+    }
+    .unwrap_or(0)
 }
 
 #[cfg(test)]
