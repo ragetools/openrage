@@ -3491,3 +3491,77 @@ fn a_cell_the_calls_leave_untyped_hands_on_the_object_its_own_head_proves() {
     // The cell itself is the hint's to type, after the calls.
     assert!(handed(&project, 0x30).is_empty());
 }
+
+#[test]
+fn the_functions_of_a_line_of_classes_take_one_kind_at_each_cell_their_slots_join_beyond() {
+    let one = |kind: Kind| crate::project::Param { kind, cells: 1 };
+    let mut project = Project::default();
+    project.types.extend([
+        class(0xC1, OBJECT_TYPE, &[(13, 0x10), (14, 0x50)]),
+        class(0xC2, invented(0xC1), &[(13, 0x20), (14, 0x60)]),
+        class(0xC3, invented(0xC1), &[(13, 0x30)]),
+    ]);
+    classes(&mut project, &[(0xA1, None), (0xA2, None)]);
+    let runtime = Kind::Object(super::super::OBJECT.to_owned());
+    let mut held = |at: u32, kinds: Vec<Kind>| {
+        let params = kinds.into_iter().map(one).collect();
+        let signature = Signature {
+            params,
+            returns: 0,
+            result: Kind::Unknown,
+        };
+        project.signatures.insert(key(at), signature);
+    };
+    held(0x10, vec![object(0xC1), Kind::Pointer, Kind::Unknown]);
+    held(0x20, vec![object(0xC2), object(0xA1), Kind::I32]);
+    held(0x30, vec![object(0xC3), runtime.clone(), Kind::Unknown]);
+    // A function of other parameters a slot's calls may run beside them, through an interface
+    // of the runtime.
+    held(0x40, vec![object(0xC1)]);
+    // Slot 14 holds two script types at its cell: no one of them.
+    held(0x50, vec![object(0xC1), object(0xA1)]);
+    held(0x60, vec![object(0xC2), object(0xA2)]);
+    project.arguments.slot_families =
+        BTreeMap::from([(key(0x10), vec![key(0x10), key(0x20), key(0x30), key(0x40)])]);
+    apply_param_hints(&mut project, BTreeMap::new(), BTreeMap::new());
+    for at in [0x10, 0x20, 0x30] {
+        assert_eq!(param(&project, at, 1), object(0xA1), "func_{at:06X}");
+        assert_eq!(param(&project, at, 2), Kind::I32, "func_{at:06X}");
+    }
+    // Each receiver stays its own class's.
+    assert_eq!(param(&project, 0x30, 0), object(0xC3));
+    assert_eq!(param(&project, 0x50, 1), object(0xA1));
+    assert_eq!(param(&project, 0x60, 1), object(0xA2));
+    // Taken back before the calls type the cells again, as every hint is.
+    revert_param_hints(&mut project);
+    assert_eq!(param(&project, 0x30, 1), Kind::Unknown);
+}
+
+#[test]
+fn a_caller_that_holds_a_reference_of_no_type_says_nothing_of_the_likely_type_of_a_cell() {
+    // A caller that passes on a cell the likely reading takes to be the runtime's object says
+    // nothing of the type the others hand, and where it is all that is handed, the cell is one too.
+    let mut functions = vec![
+        takes(0x10, 1),
+        takes(0x20, 1),
+        function(
+            "void",
+            0x130,
+            1,
+            "func_000010(p0); func_000020(p0); return;",
+        ),
+    ];
+    functions.extend(makers(0x10, 0xC1, 0x200, 4));
+    // The callers of `func_000130` hand it objects of two types that share none: it is likely
+    // the runtime's object.
+    functions.extend(makers(0x130, 0xC1, 0x300, 4));
+    functions.extend(makers(0x130, 0xA1, 0x400, 4));
+    let mut project = parts(&functions);
+    classes(&mut project, &[(0xC1, None), (0xA1, None)]);
+    let project = solved(&mut project);
+    let runtime = Kind::Object(super::super::OBJECT.to_owned());
+    assert_eq!(likely(project, 0x130, 0), Some(runtime.clone()));
+    assert_eq!(param(project, 0x10, 0), Kind::Pointer);
+    assert_eq!(likely(project, 0x10, 0), Some(object(0xC1)));
+    assert_eq!(likely(project, 0x20, 0), Some(runtime));
+}

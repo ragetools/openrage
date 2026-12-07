@@ -1463,7 +1463,7 @@ fn strip_singleton_inits(
 }
 
 /// The statement lists nested in `stmt`, a source construct's included.
-fn nested_ref(stmt: &tree::Stmt) -> Vec<&[tree::Stmt]> {
+pub(super) fn nested_ref(stmt: &tree::Stmt) -> Vec<&[tree::Stmt]> {
     match stmt {
         tree::Stmt::If { then, els, .. } => vec![then.as_slice(), els.as_slice()],
         tree::Stmt::While { body, .. }

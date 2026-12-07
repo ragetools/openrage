@@ -125,6 +125,25 @@ pub struct Rows {
     pub managed_refs: BTreeSet<(TypeKey, u32)>,
     /// 8-byte fields whose loaded values are raw-dereferenced (`Load`/`Store`/`ByteOffset`/array/raw-ptr intrinsics) or that interact with `void*` (`Kind::Pointer`), by `(base_type, offset)`.
     pub raw_derefed: BTreeSet<(TypeKey, u32)>,
+    /// What each function's own code puts through the address in each parameter cell it uses, by function and cell; `None` where some use of the cell is none of [`Puts`]'s.
+    pub puts: BTreeMap<(FunctionKey, u32), Option<Puts>>,
+    /// The script type of the object each function leaves through the address in a parameter cell it fills, by function and cell, where [`settle_outs`] proves one.
+    pub outs: BTreeMap<(FunctionKey, u32), TypeKey>,
+    /// Where the one cell each function hands back goes, by the function a call names or the slot it calls through holds at the type called through, as a second reading sees it: the places of the fields of objects of known type it is stored in whole, `None` where it is put to any other use or the function is referred to.
+    pub kept: BTreeMap<FunctionKey, Option<BTreeSet<(TypeKey, u32)>>>,
+    /// The functions every `return` of which hands back zero, as a second reading sees them.
+    pub zeros: BTreeSet<FunctionKey>,
+}
+
+/// What a function's code does through the address in one parameter cell, where it only stores a reference at its first byte, loads through it, or hands it whole to functions of a program.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Puts {
+    /// The script types of the objects stored there.
+    pub types: BTreeSet<TypeKey>,
+    /// The functions whose result is stored there.
+    pub results: BTreeSet<FunctionKey>,
+    /// The parameter cells of the functions the address is handed to.
+    pub handed: BTreeSet<(FunctionKey, u32)>,
 }
 
 /// What code reaches through the parameters a function leaves as they were handed, and what calls hand those parameters.
@@ -2701,6 +2720,10 @@ pub fn of_function(project: &mut Project, f: &cfg::Function) {
     };
     let sets = Sets::of(f, None);
     let bases = sets.bases(receiver);
+    let own = FunctionKey::new(f.head.program, f.head.at);
+    for (cell, puts) in puts_of(f, &bases) {
+        project.rows.puts.insert((own, cell), puts);
+    }
     seen_through(
         project,
         f,
@@ -2712,6 +2735,189 @@ pub fn of_function(project: &mut Project, f: &cfg::Function) {
         None,
         None,
     );
+}
+
+/// What `f` puts through the address in each parameter cell it uses, `None` where a use is none of [`Puts`]'s; `bases` are its variables that hold an object of one known type.
+// ⚠ Every use of the cell's variable is counted against those accounted for: a copy of it, or any
+// other use, may write through it what is not seen here.
+fn puts_of(f: &cfg::Function, bases: &BTreeMap<Var, TypeKey>) -> BTreeMap<u32, Option<Puts>> {
+    let head = &f.head;
+    let cell_of = |e: &Expr| match e {
+        Expr::Var(Var::Param(n)) if *n < head.params => Some(*n),
+        _ => None,
+    };
+    let mut used: BTreeMap<u32, (u32, u32)> = BTreeMap::new();
+    let mut puts: BTreeMap<u32, Option<Puts>> = BTreeMap::new();
+    let mut lost: BTreeSet<u32> = BTreeSet::new();
+    let walk = |top: &Expr,
+                used: &mut BTreeMap<u32, (u32, u32)>,
+                puts: &mut BTreeMap<u32, Option<Puts>>,
+                lost: &mut BTreeSet<u32>| {
+        top.walk(&mut |e| match e {
+            Expr::Var(Var::Param(n)) => used.entry(*n).or_default().0 += 1,
+            Expr::AddrOf {
+                var: Var::Param(n), ..
+            } => {
+                lost.insert(*n);
+            }
+            Expr::Load { addr, .. } | Expr::LoadBytes { addr, .. } => {
+                if let Some(cell) = cell_of(addr) {
+                    used.entry(cell).or_default().1 += 1;
+                }
+            }
+            Expr::Call { callee, args, .. } => {
+                let Some(to) = signatures::key_of(head.program, callee) else {
+                    return;
+                };
+                let mut at = Some(0u32);
+                for arg in args {
+                    if let (Some(cell), Some(on)) = (cell_of(arg), at) {
+                        used.entry(cell).or_default().1 += 1;
+                        let held = puts.entry(cell).or_insert_with(|| Some(Puts::default()));
+                        if let Some(held) = held {
+                            held.handed.insert((to, on));
+                        }
+                    }
+                    at = at
+                        .zip(cells_of(arg, head))
+                        .and_then(|(a, b)| a.checked_add(b));
+                }
+            }
+            _ => {}
+        });
+    };
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            for target in stmt.targets() {
+                if let Var::Param(n) = target {
+                    lost.insert(*n);
+                }
+            }
+            if let Stmt::Store {
+                kind,
+                addr,
+                offset: 0,
+                value,
+            } = stmt
+            {
+                if let (8, Some(cell)) = (kind.bytes(), cell_of(addr)) {
+                    used.entry(cell).or_default().1 += 1;
+                    let held = puts.entry(cell).or_insert_with(|| Some(Puts::default()));
+                    match (put(value, head.program, bases), held.as_mut()) {
+                        (Some(Put::Null), _) | (_, None) => {}
+                        (Some(Put::Typed(ty)), Some(held)) => {
+                            held.types.insert(ty);
+                        }
+                        (Some(Put::Result(key)), Some(held)) => {
+                            held.results.insert(key);
+                        }
+                        (None, Some(_)) => *held = None,
+                    }
+                }
+            }
+            stmt.each_expr(&mut |top| walk(top, &mut used, &mut puts, &mut lost));
+        }
+        if let Some(e) = block.term.expr() {
+            walk(e, &mut used, &mut puts, &mut lost);
+        }
+    }
+    for (cell, (all, accounted)) in used {
+        if lost.contains(&cell) || all != accounted {
+            puts.insert(cell, None);
+        }
+    }
+    puts
+}
+
+/// What one store through a parameter's address puts.
+enum Put {
+    Null,
+    Typed(TypeKey),
+    Result(FunctionKey),
+}
+
+/// What `value` stored as a reference is, where it is null, an object of a known script type or the one cell a call of a function of a program hands back.
+fn put(value: &Expr, program: u32, bases: &BTreeMap<Var, TypeKey>) -> Option<Put> {
+    match value {
+        Expr::Const(c) if c.bits == 0 => Some(Put::Null),
+        Expr::Sugar { e, .. }
+        | Expr::Cast {
+            to: Scalar::I64 | Scalar::U64,
+            e,
+        } => put(e, program, bases),
+        Expr::NewObject(ty) => {
+            let key = TypeKey::of(ty).filter(|key| key.builtin().is_none() && !waits(*key))?;
+            Some(Put::Typed(key))
+        }
+        Expr::Var(var) => bases.get(var).map(|key| Put::Typed(*key)),
+        Expr::Call {
+            callee,
+            returns: None | Some(1),
+            ..
+        } => signatures::key_of(program, callee).map(Put::Result),
+        _ => None,
+    }
+}
+
+/// Settles what each function leaves through the address in a parameter cell it fills on every path: the one script type of every object it stores there, or a function it hands the address to leaves there, null aside.
+// ⚠ Only a cell [`reach`] proves the function writes whole on every path, touches nothing past and
+// keeps the address of no longer than the call: then no other write of the cell is left unseen.
+pub fn settle_outs(project: &mut Project) {
+    let fills = |key: FunctionKey, cell: u32| {
+        let held = project.reach.get(&key).and_then(|cells| cells.get(&cell));
+        held.is_some_and(|held| {
+            held.mode == Some(reach::Mode::Out) && held.bytes == 8 && held.covered == 8 && held.dies
+        })
+    };
+    let mut outs: BTreeMap<(FunctionKey, u32), TypeKey> = BTreeMap::new();
+    for _ in 0..PASSINGS {
+        let mut grew = false;
+        for (at, puts) in &project.rows.puts {
+            let Some(puts) = puts.as_ref().filter(|_| !outs.contains_key(at)) else {
+                continue;
+            };
+            if !fills(at.0, at.1) {
+                continue;
+            }
+            if let Some(ty) = out_type(project, &outs, puts) {
+                outs.insert(*at, ty);
+                grew = true;
+            }
+        }
+        if !grew {
+            break;
+        }
+    }
+    project.rows.outs = outs;
+}
+
+/// The one script type of every object `puts` stores, or hands the address on to have stored, with `outs` settled so far; `None` where they are two, none, or one is not known yet.
+fn out_type(
+    project: &Project,
+    outs: &BTreeMap<(FunctionKey, u32), TypeKey>,
+    puts: &Puts,
+) -> Option<TypeKey> {
+    let mut types = puts.types.clone();
+    for key in &puts.results {
+        let held = (project.signatures.get(key))
+            .filter(|held| signatures::settled(held) && held.returns == 1)?;
+        types.insert(object_of(project, &held.result)?);
+    }
+    for (to, cell) in &puts.handed {
+        match (outs.get(&(*to, *cell)), project.param_mode(*to, *cell)) {
+            (Some(ty), _) => {
+                types.insert(*ty);
+            }
+            // A function that only reads through the address leaves what it found.
+            (None, Some(reach::Mode::In | reach::Mode::Untouched)) => {}
+            _ => return None,
+        }
+    }
+    let mut types = types.into_iter();
+    match (types.next(), types.next()) {
+        (Some(one), None) => Some(one),
+        _ => None,
+    }
 }
 
 /// Adds the fields one function's loads and stores show through what a settled project proves of it: the variables the kinds pass types as an object of a script type, and the receiver of a member, an object or a value.
@@ -2740,7 +2946,7 @@ fn of_typed_function_with(
         .collect();
     let sets = Sets::of(f, Some(project));
     let mut bases = sets.bases(receiver);
-    let (filled, outs) = names.map_or_else(Default::default, |names| filled(f, project, names));
+    let (filled, outs) = filled(f, project, names);
     let typed_frame = typed_frame(f, project, filled);
     let held = (f.head.vars.iter()).filter_map(|(var, info)| match &info.kind {
         Kind::Object(name) => Some((*var, TypeKey::of_name(name)?)),
@@ -2778,6 +2984,7 @@ fn of_typed_function_with(
             values.insert(key);
         }
     }
+    kept_results(part, f, project, &bases);
     seen_through(
         part,
         f,
@@ -2791,12 +2998,14 @@ fn of_typed_function_with(
     );
 }
 
-/// The addresses of `f`'s variables a member of a runtime collection fills through `out`, and each variable only those fill and code assigns nothing but zero, with the one type argument they fill it with; `None` where two differ.
-// ⚠ The collection takes an `out` of the one variable, and writes a value of its type argument.
+/// The addresses of `f`'s variables a member of a runtime collection, or a function [`settle_outs`] proves of, fills, and each variable only those fill and code assigns nothing but zero, with the one type they fill it with; `None` where two differ.
+// ⚠ The collection takes an `out` of the one variable, and writes a value of its type argument; the
+// function writes the one cell of the variable and keeps the address no longer than the call.
+// Collections are told only by `names`.
 fn filled(
     f: &cfg::Function,
     project: &Project,
-    names: &crate::Names,
+    names: Option<&crate::Names>,
 ) -> (BTreeSet<*const Expr>, BTreeMap<Var, Option<TypeKey>>) {
     let mut addresses = BTreeSet::new();
     let mut outs: BTreeMap<Var, Option<TypeKey>> = BTreeMap::new();
@@ -2805,12 +3014,19 @@ fn filled(
             let Expr::Call { callee, args, .. } = e else {
                 return;
             };
+            let to = signatures::key_of(f.head.program, callee);
+            let mut at = Some(0u32);
             for (n, arg) in args.iter().enumerate() {
+                let cell = at;
+                at = (at.zip(cells_of(arg, &f.head))).and_then(|(a, b)| a.checked_add(b));
                 let Expr::AddrOf { var, cell: 0 } = arg else {
                     continue;
                 };
-                let argument =
-                    crate::passes::types::generic::argument(project, names, callee, args.len(), n);
+                let left = (to.zip(cell)).and_then(|held| project.rows.outs.get(&held).copied());
+                let argument = names.and_then(|names| {
+                    crate::passes::types::generic::argument(project, names, callee, args.len(), n)
+                });
+                let argument = argument.or(left.map(|ty| (ty, true)));
                 if let Some((ty, true)) = argument {
                     addresses.insert(std::ptr::from_ref(arg));
                     let held = outs.entry(*var).or_insert(Some(ty));
@@ -2841,6 +3057,94 @@ fn filled(
         }
     }
     (addresses, outs)
+}
+
+/// Notes in `part` where the result of each call `f` makes goes, and whether `f` hands back zero alone; `bases` are its variables that hold an object of one known type.
+fn kept_results(
+    part: &mut Project,
+    f: &cfg::Function,
+    project: &Project,
+    bases: &BTreeMap<Var, TypeKey>,
+) {
+    let program = f.head.program;
+    let callee_of = |callee: &Callee| match callee {
+        Callee::Virtual { ty, slot, .. } => project.slot_target(TypeKey::of_name(ty)?, *slot),
+        _ => signatures::key_of(program, callee),
+    };
+    let mut stored: BTreeMap<*const Expr, (TypeKey, u32)> = BTreeMap::new();
+    let mut dropped: BTreeSet<*const Expr> = BTreeSet::new();
+    let mut zeros = true;
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            match stmt {
+                Stmt::Store {
+                    kind: StoreKind::Ref | StoreKind::U64,
+                    addr: Expr::Var(var),
+                    offset,
+                    value: value @ Expr::Call { .. },
+                } => {
+                    if let Some(ty) = bases.get(var) {
+                        stored.insert(std::ptr::from_ref(value), (*ty, *offset));
+                    }
+                }
+                Stmt::Eval(call @ Expr::Call { .. }) => {
+                    dropped.insert(std::ptr::from_ref(call));
+                }
+                _ => {}
+            }
+        }
+        if let cfg::Terminator::Return(Some(e)) = &block.term {
+            let mut at = e;
+            while let Expr::Sugar { e, .. } | Expr::Cast { e, .. } = at {
+                at = e;
+            }
+            zeros &= is_zero(at);
+        }
+    }
+    if zeros {
+        part.rows.zeros.insert(FunctionKey::new(program, f.head.at));
+    }
+    let kept = &mut part.rows.kept;
+    let mut each = |top: &Expr| {
+        top.walk(&mut |e| {
+            let key = match e {
+                Expr::Call { callee, .. } => callee_of(callee),
+                Expr::FunctionRef { .. } | Expr::VirtualFunctionRef { .. } => referred(project, e),
+                _ => None,
+            };
+            let Some(key) = key else {
+                return;
+            };
+            let held = kept.entry(key).or_insert_with(|| Some(BTreeSet::new()));
+            let at = std::ptr::from_ref(e);
+            match (stored.get(&at), held) {
+                (Some(place), Some(held)) => {
+                    held.insert(*place);
+                }
+                (None, held) if !dropped.contains(&at) => *held = None,
+                _ => {}
+            }
+        });
+    };
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            stmt.each_expr(&mut each);
+        }
+        if let Some(e) = block.term.expr() {
+            each(e);
+        }
+    }
+}
+
+/// The function a reference taken to a function, or to a virtual slot, names.
+fn referred(project: &Project, e: &Expr) -> Option<FunctionKey> {
+    match e {
+        Expr::FunctionRef { program, at } => {
+            Some(FunctionKey::new(*program, *at & crate::ir::FUNCTION_OFFSET))
+        }
+        Expr::VirtualFunctionRef { ty, slot, .. } => project.slot_target(TypeKey::of(ty)?, *slot),
+        _ => None,
+    }
 }
 
 /// What the addresses `f` takes may reach, where one in `filled` reaches its variable alone: for what the kinds pass types, and what a runtime collection fills.
@@ -4015,6 +4319,22 @@ pub fn absorb(into: &mut Project, from: &mut Project) {
     }
     into.rows.managed_refs.append(&mut from.rows.managed_refs);
     into.rows.raw_derefed.append(&mut from.rows.raw_derefed);
+    for (at, puts) in std::mem::take(&mut from.rows.puts) {
+        into.rows.puts.entry(at).or_insert(puts);
+    }
+    for (key, places) in std::mem::take(&mut from.rows.kept) {
+        let held = into
+            .rows
+            .kept
+            .entry(key)
+            .or_insert_with(|| Some(BTreeSet::new()));
+        match (held.as_mut(), places) {
+            (Some(held), Some(places)) => held.extend(places),
+            (_, None) => *held = None,
+            (None, Some(_)) => {}
+        }
+    }
+    into.rows.zeros.append(&mut from.rows.zeros);
 }
 
 /// What a member table's field of another program's type holds, where a settled project knows that type: the value in place, or a reference to an object.
@@ -4249,6 +4569,10 @@ fn settle_core(
             element_arrays: std::mem::take(&mut project.rows.element_arrays),
             managed_refs: std::mem::take(&mut project.rows.managed_refs),
             raw_derefed: std::mem::take(&mut project.rows.raw_derefed),
+            puts: std::mem::take(&mut project.rows.puts),
+            outs: std::mem::take(&mut project.rows.outs),
+            kept: std::mem::take(&mut project.rows.kept),
+            zeros: std::mem::take(&mut project.rows.zeros),
         };
     }
     // The objects stored in each field, under the type that declares it.
@@ -4511,7 +4835,18 @@ pub fn refine(project: &mut Project, parts: Vec<Project>) {
         element_arrays,
         managed_refs,
         raw_derefed,
+        puts,
+        outs,
+        kept,
+        zeros,
     } = std::mem::take(&mut project.rows);
+    project.rows.puts = puts;
+    project.rows.outs = outs;
+    // ⚠ Read again whole by every reading, and kept through a settling with none.
+    if parts.is_empty() {
+        project.rows.kept = kept;
+        project.rows.zeros = zeros;
+    }
     project.rows.unread = unread;
     project.rows.calls = calls;
     project.rows.stated_signs = stated_signs;

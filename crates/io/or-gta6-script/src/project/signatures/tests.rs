@@ -1179,3 +1179,62 @@ fn a_line_one_function_of_which_reads_a_pointer_as_an_object_takes_that_object()
     assert_eq!(param(&project, 0x50, 1), Kind::I32);
     assert_eq!(filled, vec![(key(0x10), 1, false), (key(0x30), 1, false)]);
 }
+
+#[test]
+fn a_result_of_zero_alone_kept_in_one_reference_field_is_of_that_fields_kind() {
+    use crate::class::Role;
+    use crate::project::{FieldFacts, Member};
+    const OWNER: TypeKey = TypeKey(0x0A0A_0000_0000_0031);
+    let key = FunctionKey::new(1, 0x40);
+    let array = Kind::Array(Box::new(Kind::Aggregate(2)));
+    let mut project = Project::default();
+    let owner = TypeFacts {
+        byte_size: 0x30,
+        slots: BTreeMap::from([(30, key)]),
+        ..TypeFacts::default()
+    };
+    project.types.insert(OWNER, owner);
+    let field = FieldFacts {
+        offset: 0x28,
+        bytes: 8,
+        kind: array.clone(),
+    };
+    project.fields.insert(OWNER, vec![field]);
+    let signature = Signature {
+        params: vec![Param {
+            kind: Kind::Object(OWNER.to_string()),
+            cells: 1,
+        }],
+        returns: 1,
+        result: Kind::Unknown,
+    };
+    project.signatures.insert(key, signature);
+    let member = Member {
+        owner: OWNER,
+        role: Role::Method,
+        is_static: false,
+        slot: Some(30),
+    };
+    project.members.insert(key, member);
+    project.outside.closed = vec![1];
+    project.rows.zeros.insert(key);
+    let kept = |project: &Project, places: Option<Vec<(TypeKey, u32)>>| {
+        let mut held = project.clone();
+        let places = places.map(|places| places.into_iter().collect());
+        held.rows.kept.insert(key, places);
+        stored_results(&mut held);
+        (
+            held.signatures[&key].result.clone(),
+            held.slot_results.get(&key).cloned(),
+        )
+    };
+    let field = Some(vec![(OWNER, 0x28)]);
+    assert_eq!(kept(&project, field.clone()), (array.clone(), Some(array)));
+    // ⚠ Not where a call puts it to another use, stores it where no reference field is, or
+    // something outside the programs read may call the function.
+    let none = (Kind::Unknown, None);
+    assert_eq!(kept(&project, None), none);
+    assert_eq!(kept(&project, Some(vec![(OWNER, 0x20)])), none);
+    project.outside.closed.clear();
+    assert_eq!(kept(&project, field), none);
+}

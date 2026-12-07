@@ -2880,6 +2880,7 @@ pub(crate) fn apply_param_hints(
     }
     applied.extend(shared::overridden_refined(project, &slot_families));
     applied.extend(compared_alike(project, &slot_families));
+    applied.extend(declared_alike(project));
 
     for (key, cell, is_stated) in applied {
         project
@@ -2960,6 +2961,71 @@ fn compared_alike(
         }
     }
     project.arguments.compared = compared;
+    filled
+}
+
+/// Gives the functions of each line C# declares alike, down a line of classes and across the implementers of an interface of the script, the parameter kinds the line agrees on; returns what it filled as `overridden_refined` does.
+// ⚠ The lines a slot's calls may run join the implementers of the runtime's interfaces too, so a
+// line of them may hold functions of other parameters and agree on nothing; an override declares
+// its parameters as its base does all the same. Past what `overridden_refined` gives a line, a
+// cell its functions hold as references of no type, the runtime's object or one script type is
+// of that type: the runtime's object says no more of a reference than a pointer does.
+fn declared_alike(project: &mut Project) -> Vec<(FunctionKey, u32, bool)> {
+    let lines = shared::declared_lines(project);
+    let mut filled = shared::overridden_refined(project, &lines);
+    let kind_at = |project: &Project, key: &FunctionKey, cell: u32| -> Option<Kind> {
+        let held = project.signatures.get(key).filter(|held| settled(held))?;
+        let param = held.params.get(param_at(held, cell)?)?;
+        (param.cells == 1).then(|| param.kind.clone())
+    };
+    for members in lines.values().filter(|members| members.len() >= 2) {
+        let Some(cells) = shared::same_cells(project, members) else {
+            continue;
+        };
+        // Cell 0 of a line is its receiver, of each function's own type.
+        for cell in 1..cells.min(SEVERAL) {
+            let mut one: Option<Kind> = None;
+            let mut all_stated = true;
+            let mut alike = true;
+            for member in members {
+                match kind_at(project, member, cell) {
+                    Some(Kind::Unknown | Kind::Pointer) => {}
+                    Some(kind) if runtime_object(&kind) => {}
+                    Some(kind) if object_kind(project, &kind).is_some() => {
+                        if one.as_ref().is_some_and(|held| *held != kind) {
+                            alike = false;
+                            break;
+                        }
+                        one = Some(kind);
+                        let stated = project.stated.cells.get(member);
+                        all_stated &= stated.is_some_and(|cells| cells.contains(&cell));
+                    }
+                    _ => {
+                        alike = false;
+                        break;
+                    }
+                }
+            }
+            let Some(kind) = one.filter(|_| alike) else {
+                continue;
+            };
+            for member in members {
+                let Some(held) = project.signatures.get_mut(member) else {
+                    continue;
+                };
+                let param = param_at(held, cell).and_then(|n| held.params.get_mut(n));
+                let Some(param) = param.filter(|param| param.kind != kind) else {
+                    continue;
+                };
+                param.kind = kind.clone();
+                if all_stated {
+                    let cells = project.stated.cells.entry(*member).or_default();
+                    cells.insert(cell);
+                }
+                filled.push((*member, cell, all_stated));
+            }
+        }
+    }
     filled
 }
 
@@ -3955,6 +4021,8 @@ impl Round<'_> {
             // The arrays handed: an array is no object.
             let mut arrays: Vec<Kind> = Vec::new();
             let (mut objects, mut unknown) = (0usize, held.dark);
+            // The references of no type handed: the runtime's object.
+            let mut untyped = 0usize;
             let mut refuted = false;
             for (caller, source) in held.from.iter().chain(&held.loose) {
                 if let Some(array @ Kind::Array(_)) = self.kind_of(caller, source) {
@@ -3962,6 +4030,11 @@ impl Round<'_> {
                     continue;
                 }
                 match self.value(caller, source) {
+                    Value::Known(found, None)
+                        if found.kind.as_ref().is_some_and(runtime_object) =>
+                    {
+                        untyped += 1;
+                    }
                     // ⚠ A value of a plain kind, or one widened as one, is no reference.
                     Value::Known(found, width) => {
                         let kind = found.kind.as_ref();
@@ -3977,6 +4050,7 @@ impl Round<'_> {
                                     all.join(&Found::of(kind.clone()));
                                 }
                                 Some(array @ Kind::Array(_)) => arrays.push(array.clone()),
+                                Some(kind) if runtime_object(kind) => untyped += 1,
                                 Some(_) => refuted = true,
                                 None => unknown += 1,
                             }
@@ -3989,6 +4063,16 @@ impl Round<'_> {
             if refuted || all.dead || !holds(&Kind::Pointer, &all) {
                 continue;
             }
+            // ⚠ A reference of no type, as a cell a likely reading before took to be the runtime's
+            // object, says no more of the object than a call that says nothing. Where every
+            // reference handed is of no type, the cell is the runtime's object too.
+            if objects == 0 && arrays.is_empty() {
+                if untyped >= 1 && untyped >= unknown * LIKELY_ENOUGH {
+                    read.insert(*place, Kind::Object(super::OBJECT.to_owned()));
+                }
+                continue;
+            }
+            unknown += untyped;
             // ⚠ A call that says nothing may hand a sibling of the type the others agree on: so many
             // more must say than do not.
             let enough = |known: usize| known >= 1 && known >= unknown * LIKELY_ENOUGH;

@@ -433,9 +433,12 @@ pub fn refine(project: &mut Project, mut parts: Vec<Project>) {
     signatures::apply_param_hints(project, proved_hints, stated_hints);
     layouts::settle_again(project);
     layouts::apply_stated_fields(project);
+    // ⚠ After the fields: a result of zero alone takes the kind of the field its calls store it in.
+    signatures::stored_results(project);
     passes::classes::settle_again(project);
     // A field settled again, or a parameter typed, may hold a type another program now reads it as.
     outside::close(project);
+    layouts::settle_outs(project);
 }
 
 /// The part of a project one compiled program gives, read alone: a function that names another program's type or function gives nothing.
@@ -638,6 +641,10 @@ pub fn for_reading(project: &Project) -> std::borrow::Cow<'_, Project> {
         stated: project.stated.clone(),
         slots_typed: project.slots_typed.clone(),
         widened_by_calls: project.widened_by_calls.clone(),
+        rows: layouts::Rows {
+            outs: project.rows.outs.clone(),
+            ..layouts::Rows::default()
+        },
         ..Project::default()
     };
     signatures::switched(&mut reading, &Options::default().without(Pass::NativeTypes));
@@ -756,6 +763,8 @@ pub fn merge(parts: Vec<Project>) -> Project {
     passes::classes::settle_again(&mut project);
     // Last: a parameter typed may hold a type another program now reads it as.
     outside::close(&mut project);
+    // Of the settled reach and results: what a function leaves through an address it fills.
+    layouts::settle_outs(&mut project);
     project
 }
 

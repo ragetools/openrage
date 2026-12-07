@@ -1017,3 +1017,57 @@ fn a_slot_called_as_a_member_of_a_partial_interface_is_a_static_stub_of_its_part
         assert!(!text.contains(&format!("Cell {absent}(")), "{text}");
     }
 }
+
+#[test]
+fn a_native_of_no_stated_result_returns_the_array_every_variable_of_its_result_is_declared() {
+    let listed = native(Some("ENTITY"), "_GET_TAGGED", Vec::new(), None);
+    let counted = native(Some("ENTITY"), "_GET_COUNT", Vec::new(), Some("int"));
+    let names = Names {
+        natives: Some(NativeDb::from_names(
+            "a test's",
+            [
+                (0x1111_2222_3333_4444, listed),
+                (0x5555_6666_7777_8888, counted),
+            ],
+        )),
+        ..Names::default()
+    };
+    let mut used = Used::default();
+    used.read(
+        "Cells2[] local_0 = ENTITY._GET_TAGGED(ped, 1,\n    0);\n\
+         object local_1 = ENTITY._GET_TAGGED(ped, (int)p0, 0);\n\
+         if (ENTITY._GET_TAGGED(ped) != null) {}\n\
+         local_2 = ENTITY._GET_TAGGED(ped);\n\
+         Cells2[] local_3 = ENTITY._GET_COUNT(ped);\n\
+         Cells3[] local_4 = _0x0000000000000001(p0);\n\
+         Cells3[] local_5 = _0x0000000000000002(p0);\n\
+         Cell local_6 = _0x0000000000000002(p1);\n\
+         Cells3[] local_7 = _0x0000000000000003(p0);\n\
+         if (_0x0000000000000003(p1) != 0L) {}\n\
+         Cells3[] local_8 = _0x0000000000000004(p0);\n\
+         Cells2[] local_9 = _0x0000000000000004(p1);\n\
+         Cells3[] local_10 = _0x0000000000000005(p0);\n\
+         int local_11 = (int)_0x0000000000000005(p1);\n\
+         Cells3[] local_12 = _0x0000000000000006(p0);\n\
+         return _0x0000000000000006(p1);\n",
+    );
+    let text = prelude(&names, &used);
+    for line in [
+        "    public static Cells2[] _GET_TAGGED(params object[] args) => default;",
+        "    public static Cells3[] _0x0000000000000001(params object[] args) => default;",
+        // The list's type of the result stands.
+        "    public static int _GET_COUNT(params object[] args) => default;",
+        // ⚠ A variable declared `Cell` takes no array, nor does a number or a second array.
+        "    public static Cell _0x0000000000000002(params object[] args) => default;",
+        "    public static Cell _0x0000000000000003(params object[] args) => default;",
+        "    public static Cell _0x0000000000000004(params object[] args) => default;",
+        "    public static Cell _0x0000000000000005(params object[] args) => default;",
+        // Nor does a function's result the line does not type.
+        "    public static Cell _0x0000000000000006(params object[] args) => default;",
+    ] {
+        assert!(
+            text.lines().any(|l| l == line),
+            "no line `{line}` in:\n{text}"
+        );
+    }
+}

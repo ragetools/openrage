@@ -647,6 +647,34 @@ fn a_variable_of_an_enum_beside_an_integer_is_read_as_the_integer_under_the_enum
     assert_eq!(read, Ok(()), "{text}");
 }
 
+#[test]
+fn a_variable_of_an_enum_of_eight_bytes_beside_an_integer_is_read_once_as_the_integer_under_it() {
+    const WIDE: TypeKey = TypeKey(0x0000_0007_0000_0003);
+    let names = Names::default();
+    let mut project = with_enum(WIDE, &[1, 2]);
+    if let Some(facts) = project.types.get_mut(&WIDE) {
+        facts.byte_size = 8;
+    }
+    let masked = Expr::Binary {
+        op: BinOp::And,
+        at: Kind::I64,
+        l: Box::new(local(1)),
+        r: Box::new(Expr::Const(crate::ir::Const::i32(4))),
+    };
+    let typed = kinds(&[(
+        Var::Local(1),
+        Kind::Value {
+            ty: WIDE.to_string(),
+            cells: 1,
+        },
+    )]);
+    let f = function_of(typed, vec![simple(Stmt::Eval(native("USE", vec![masked])))]);
+    let options = Options::at(crate::Level::Source);
+    // The cast to a 64-bit integer is one `bits` reads through: written again, it would never end.
+    let text = written_in(&f, &Context::new(&names, &project, options));
+    assert!(text.contains("local_1 & 4"), "{text}");
+}
+
 /// [`with_field`] with `owner` a struct of 24 bytes, a function whose `local_1` is one and whose `local_2` is of the enum, and `p0` an `int`.
 fn in_a_struct(owner: TypeKey, key: TypeKey) -> (Project, crate::ir::Head) {
     let mut project = with_field(owner, key, &[1, 2, 4]);

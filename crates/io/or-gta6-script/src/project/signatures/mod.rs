@@ -565,6 +565,52 @@ fn handed_objects(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, sha
     }
 }
 
+/// Gives each function of no kind every `return` of which hands back zero, alone in its line of slots, the kind of the one reference field every call that may reach it, as the last reading saw them, stores its result in, where none puts it to any other use.
+// A result of zero alone is of every kind: what the calls keep it in says which.
+pub fn stored_results(project: &mut Project) {
+    let mut shared_line: BTreeSet<FunctionKey> = BTreeSet::new();
+    for members in shared::all_lines(project).into_values() {
+        if members.len() > 1 {
+            shared_line.extend(members);
+        }
+    }
+    let implemented: BTreeSet<FunctionKey> = (project.implemented.values())
+        .flat_map(|slots| slots.values().flatten().copied())
+        .collect();
+    let mut found = Vec::new();
+    for key in &project.rows.zeros {
+        let open = (project.signatures.get(key))
+            .is_some_and(|held| settled(held) && held.returns == 1 && held.result == Kind::Unknown);
+        let Some(Some(places)) = project.rows.kept.get(key).filter(|_| open) else {
+            continue;
+        };
+        let mut kinds = places.iter().map(|(ty, offset)| {
+            let field = project.field(*ty, *offset).filter(|field| field.bytes == 8);
+            field.map(|field| field.kind.clone())
+        });
+        let Some(Some(kind @ (Kind::Array(_) | Kind::Object(_)))) = kinds.next() else {
+            continue;
+        };
+        if !kinds.all(|other| other.as_ref() == Some(&kind)) {
+            continue;
+        }
+        let outside = project.reached_from_outside(*key);
+        if outside || implemented.contains(key) || shared_line.contains(key) {
+            continue;
+        }
+        found.push((*key, kind));
+    }
+    for (key, kind) in found {
+        let member = project.members.get(&key);
+        if member.is_some_and(|member| member.slot.is_some()) {
+            project.slot_results.insert(key, kind.clone());
+        }
+        if let Some(held) = project.signatures.get_mut(&key) {
+            held.result = kind;
+        }
+    }
+}
+
 /// The generic type of the runtime an interface is an instance of, and its arguments; `None` for any other type.
 fn runtime_generic(project: &Project, key: TypeKey) -> Option<(TypeKey, &[TypeKey])> {
     let (of, args) = project.types.get(&key)?.generic.as_ref()?;

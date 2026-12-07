@@ -37,6 +37,17 @@ enum ArgShape {
     Ref,
 }
 
+/// What the text around a call of a native says of the result.
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum ResultUse {
+    /// It is all a variable declared of this type is initialized with: `Cells2[] local_0 = NATIVE(...);`.
+    Declared(String),
+    /// It is cast to a number, or an operand of an operator other than a test against `null`.
+    Number,
+    /// It is returned, as the type of a function the line does not say.
+    Returned,
+}
+
 /// What the sources of an export name of the words whose number the prelude cannot know alone.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Used {
@@ -54,6 +65,8 @@ pub struct Used {
     hashed_calls: BTreeMap<String, BTreeSet<Vec<ArgShape>>>,
     /// Call-site argument shapes for qualified named native calls (`SPACE.NAME(...)`) that pass at least one pointer or `ref` argument.
     named_calls: BTreeMap<(String, String), BTreeSet<Vec<ArgShape>>>,
+    /// How the sources use the result of each native they call, by its class and name: `Natives` for one called bare by its hash.
+    results: BTreeMap<(String, String), BTreeSet<ResultUse>>,
     /// The types the sources declare, which the prelude leaves to them: a list may name one `Vector3`.
     declared: BTreeSet<String>,
     /// Which coordinate fields (`X`, `Y`, `Z`) a source-declared `struct Vector3` already declares.
@@ -172,6 +185,15 @@ impl Used {
                 && name[3..].bytes().all(|b| b.is_ascii_hexdigit())
             {
                 self.hashed.insert(name.to_owned());
+                if let Some(used) = (at == 0 || bytes[at - 1] != b'.')
+                    .then(|| result_use(line_before(text, at), &text[end..]))
+                    .flatten()
+                {
+                    self.results
+                        .entry(("Natives".to_owned(), name.to_owned()))
+                        .or_default()
+                        .insert(used);
+                }
                 if let Some(shape) = call_shape(&text[end..])
                     .filter(|shape| shape.iter().any(|s| *s != ArgShape::Value))
                 {
@@ -209,6 +231,12 @@ impl Used {
                         .find(|&i| !word(bytes[i]))
                         .unwrap_or(bytes.len());
                     let member = &text[member_start..member_end];
+                    if let Some(used) = result_use(line_before(text, at), &text[member_end..]) {
+                        self.results
+                            .entry((name.to_owned(), member.to_owned()))
+                            .or_default()
+                            .insert(used);
+                    }
                     if let Some(shape) = call_shape(&text[member_end..])
                         .filter(|shape| shape.iter().any(|s| *s != ArgShape::Value))
                     {
@@ -242,6 +270,12 @@ impl Used {
                 .or_default()
                 .extend(shapes.iter().cloned());
         }
+        for (key, uses) in &other.results {
+            self.results
+                .entry(key.clone())
+                .or_default()
+                .extend(uses.iter().cloned());
+        }
         self.declared.extend(other.declared.iter().cloned());
         self.vector3_fields.extend(&other.vector3_fields);
         self.indexed.extend(other.indexed.iter().cloned());
@@ -259,6 +293,61 @@ impl Used {
         self.slot_calls.extend(other.slot_calls.iter().cloned());
         self.open_members.extend(other.open_members.iter().cloned());
     }
+}
+
+impl Used {
+    /// The array type each source that declares a variable of the result of the native `space.name` declares it as, where every use the sources make of the result takes that array.
+    // ⚠ A variable declared `Cell` takes no array: no class is turned into a cell.
+    fn stored_array(&self, space: &str, name: &str) -> Option<&str> {
+        let uses = self.results.get(&(space.to_owned(), name.to_owned()))?;
+        let array = uses.iter().find_map(|used| match used {
+            ResultUse::Declared(ty) if ty.ends_with("[]") => Some(ty.as_str()),
+            _ => None,
+        })?;
+        let takes = |ty: &str| ty == array || matches!(ty, "object" | "System.Array");
+        let agree = (uses.iter()).all(|used| matches!(used, ResultUse::Declared(ty) if takes(ty)));
+        agree.then_some(array)
+    }
+}
+
+/// The text of the line `text` holds before the byte `at`.
+fn line_before(text: &str, at: usize) -> &str {
+    let start = text[..at].rfind('\n').map_or(0, |n| n + 1);
+    &text[start..at]
+}
+
+/// What the text around a call says of its result: `before` is its line up to the callee, `call` the text from its `(`.
+fn result_use(before: &str, call: &str) -> Option<ResultUse> {
+    let after = call[call_end(call)?..].trim_start();
+    let before = before.trim_end();
+    let casts = [
+        "(int)", "(uint)", "(long)", "(ulong)", "(float)", "(double)", "(bool)",
+    ];
+    if casts.iter().any(|cast| before.ends_with(cast)) {
+        return Some(ResultUse::Number);
+    }
+    if after.starts_with(';') && before.trim_start() == "return" {
+        return Some(ResultUse::Returned);
+    }
+    if after.starts_with(';') {
+        return declared(before).map(|ty| ResultUse::Declared(ty.to_owned()));
+    }
+    let compared = after
+        .strip_prefix("==")
+        .or_else(|| after.strip_prefix("!="));
+    let tested = compared.is_some_and(|rest| rest.trim_start().starts_with("null"));
+    let operator = after.starts_with(['=', '!', '<', '>', '+', '-', '*', '/', '%', '&', '|', '^']);
+    (operator && !tested).then_some(ResultUse::Number)
+}
+
+/// The type of the variable a line declares and initializes, from the text of the line up to its `=`: `Cells2[]` of `Cells2[] local_0 =`.
+fn declared(before: &str) -> Option<&str> {
+    let head = before.trim_start().strip_suffix('=')?.strip_suffix(' ')?;
+    let (ty, var) = head.trim_end().rsplit_once(' ')?;
+    let named = !var.is_empty() && var.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    let ty = ty.trim();
+    let typed = !ty.is_empty() && !ty.contains(['(', ')', '=', ';', '{', '}']);
+    (named && typed).then_some(ty)
 }
 
 /// The slot `Method_N` that `after`, the text after the name of a type, calls as a member of it: `.Method_N(`.
@@ -438,19 +527,7 @@ fn call_shape(rest: &str) -> Option<Vec<ArgShape>> {
     while i < bytes.len() {
         match bytes[i] {
             b'"' | b'\'' => {
-                let quote = bytes[i];
-                i += 1;
-                while i < bytes.len() {
-                    if bytes[i] == b'\\' {
-                        i += 2;
-                        continue;
-                    }
-                    if bytes[i] == quote {
-                        i += 1;
-                        break;
-                    }
-                    i += 1;
-                }
+                i = past_quoted(bytes, i);
                 continue;
             }
             b'(' | b'[' | b'{' => depth += 1,
@@ -465,6 +542,50 @@ fn call_shape(rest: &str) -> Option<Vec<ArgShape>> {
             b',' if depth == 0 => {
                 args.push(classify_arg(inner[start..i].trim()));
                 start = i + 1;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    None
+}
+
+/// The byte after the string or the character literal whose opening quote is at `at`.
+fn past_quoted(bytes: &[u8], at: usize) -> usize {
+    let quote = bytes[at];
+    let mut i = at + 1;
+    while i < bytes.len() {
+        if bytes[i] == b'\\' {
+            i += 2;
+            continue;
+        }
+        if bytes[i] == quote {
+            return i + 1;
+        }
+        i += 1;
+    }
+    i
+}
+
+/// The byte after the `)` that closes the call whose `(` `rest` starts with.
+fn call_end(rest: &str) -> Option<usize> {
+    let bytes = rest.as_bytes();
+    if bytes.first() != Some(&b'(') {
+        return None;
+    }
+    let (mut i, mut depth) = (0usize, 0usize);
+    while i < bytes.len() {
+        match bytes[i] {
+            b'"' | b'\'' => {
+                i = past_quoted(bytes, i);
+                continue;
+            }
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => {
+                depth = depth.checked_sub(1)?;
+                if depth == 0 {
+                    return Some(i + 1);
+                }
             }
             _ => {}
         }
@@ -1262,16 +1383,23 @@ struct TypedParam {
     pointer: Option<RefParam>,
 }
 
-/// Generates the full overload set for a native, combining its natives-list signature (if any) with observed pointer/`ref` call-site shapes.
+/// Generates the full overload set for a native, combining its natives-list signature (if any) with observed pointer/`ref` call-site shapes, and the array its callers store a result of no stated type in.
 fn native_overloads(
     name: &str,
     signature: Option<&NativeSignature>,
     scanned: Option<&BTreeSet<Vec<ArgShape>>>,
+    stored: Option<&str>,
     own: &impl Fn(&str) -> bool,
 ) -> String {
-    let result = signature
-        .and_then(|signature| signature.result.as_ref())
-        .map_or_else(|| "Cell".to_owned(), |ty| native_type(ty, false));
+    // ⚠ A list types no array: a native that returns one is a `Cell` of the list, and only
+    // the sources say what its elements are.
+    let stated = (signature.and_then(|signature| signature.result.as_ref()))
+        .map(|ty| native_type(ty, false));
+    let result = match (stated, stored) {
+        (Some(stated), _) if stated != "Cell" => stated,
+        (_, Some(array)) => array.to_owned(),
+        (stated, None) => stated.unwrap_or_else(|| "Cell".to_owned()),
+    };
     let Some(params) = signature.and_then(|signature| signature.params.as_ref()) else {
         let mut overloads: Vec<String> = Vec::new();
         if let Some(shapes) = scanned {
@@ -1644,7 +1772,7 @@ fn runtime_statics(out: &mut String, names: &Names, used: &Used) {
         let Some(space) = spaces.min().filter(|_| !own(ty)) else {
             continue;
         };
-        let lines = native_overloads(member, None, Some(shapes), &own);
+        let lines = native_overloads(member, None, Some(shapes), None, &own);
         classes.entry((space, ty)).or_default().push(lines);
     }
     for ((space, ty), members) in classes {
@@ -1682,7 +1810,8 @@ fn natives(out: &mut String, names: &Names, used: &Used) {
             } else {
                 used.named_calls.get(&(space.clone(), native.name.clone()))
             };
-            let lines = native_overloads(&native.name, signature, scanned, &own);
+            let stored = used.stored_array(&space, &native.name);
+            let lines = native_overloads(&native.name, signature, scanned, stored, &own);
             spaces
                 .entry(space)
                 .or_default()
@@ -1697,7 +1826,8 @@ fn natives(out: &mut String, names: &Names, used: &Used) {
             .and_then(|hex| u64::from_str_radix(hex, 16).ok())
             .and_then(|hash| names.native_signature(hash));
         let scanned = used.hashed_calls.get(name);
-        let lines = native_overloads(name, signature, scanned, &own);
+        let stored = used.stored_array("Natives", name);
+        let lines = native_overloads(name, signature, scanned, stored, &own);
         if scanned.is_some() {
             bare.insert(name.clone(), lines);
         } else {

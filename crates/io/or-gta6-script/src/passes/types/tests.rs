@@ -1947,3 +1947,87 @@ fn a_local_given_an_element_of_a_dictionary_is_of_the_type_of_its_values() {
     run_in(&mut f, &kinded(&names, &project), &mut Stats::default());
     assert_eq!(kind_of(&f, Var::Local(2)), object(&HELD.to_string()));
 }
+
+#[test]
+fn a_local_given_the_item_of_an_enumerator_is_of_the_type_of_its_elements() {
+    use crate::project::TypeFacts;
+    const ENUMERATOR: TypeKey = TypeKey(0x8000_005C);
+    const OVER: TypeKey = TypeKey(0x0000_0007_0000_0004);
+    let (mut names, mut project) = dictionaries();
+    names.types.insert(
+        ENUMERATOR.0,
+        "System.Collections.Generic.IEnumerator_1".to_owned(),
+    );
+    names
+        .methods
+        .insert((ENUMERATOR, 0), "get_Current".to_owned());
+    project.types.insert(
+        OVER,
+        TypeFacts {
+            generic: Some((ENUMERATOR, vec![HELD])),
+            ..TypeFacts::default()
+        },
+    );
+    let callee = Callee::Virtual {
+        class: OVER.to_string(),
+        method: "Method_0".to_owned(),
+        ty: OVER.to_string(),
+        slot: 0,
+    };
+    let call = Expr::Call {
+        callee,
+        args: vec![param(0)],
+        returns: Some(1),
+    };
+    let mut f = function(vec![set(2, call)]);
+    run_in(&mut f, &kinded(&names, &project), &mut Stats::default());
+    assert_eq!(kind_of(&f, Var::Local(2)), object(&HELD.to_string()));
+}
+
+#[test]
+fn a_parameter_whose_address_a_runtime_values_accessor_is_handed_is_a_value_of_that_type() {
+    use crate::project::TypeFacts;
+    // The runtime's `CancellationToken`, a struct of one cell, and `Int32`, one of its numbers.
+    let builtin = |flags: u32| TypeFacts {
+        byte_size: 8,
+        flags,
+        ..TypeFacts::default()
+    };
+    let mut project = Project::default();
+    project
+        .types
+        .insert(TypeKey(0x8000_003B), builtin(0xC_2004));
+    project
+        .types
+        .insert(TypeKey(0x8000_000B), builtin(0xD_2005));
+    let accessor = |path: &str, ty: u32| Expr::Call {
+        callee: Callee::Builtin {
+            path: path.to_owned(),
+            ty,
+            method: 0,
+        },
+        args: vec![Expr::AddrOf {
+            var: Var::Param(1),
+            cell: 0,
+        }],
+        returns: Some(1),
+    };
+    let asked = "System.Threading.CancellationToken.get_IsCancellationRequested";
+    let f = typed_in(vec![set(0, accessor(asked, 0x3B))], &project);
+    let token = Kind::Value {
+        ty: "type_8000003B".to_owned(),
+        cells: 1,
+    };
+    assert_eq!(kind_of(&f, Var::Param(1)), token);
+    // A number of the runtime is no value of a struct, nor is a method that is no accessor proof.
+    let f = typed_in(vec![set(0, accessor("System.Int32.get_X", 0x0B))], &project);
+    assert!(!matches!(kind_of(&f, Var::Param(1)), Kind::Value { .. }));
+    let f = typed_in(
+        vec![set(
+            0,
+            accessor("System.Threading.CancellationToken.Wait", 0x3B),
+        )],
+        &project,
+    );
+    assert!(!matches!(kind_of(&f, Var::Param(1)), Kind::Value { .. }));
+}

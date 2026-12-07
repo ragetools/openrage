@@ -1078,6 +1078,9 @@ struct Writer<'a> {
     tail_exits: HashMap<tree::Label, String>,
     /// What a `return` is written as in the local function of an inlined call that also returns: the call's truth.
     returned: Option<&'static str>,
+    /// Whether the lambda being written hands back truths: each constant 0 or 1 it returns is written `false` or `true`.
+    // ⚠ A lambda bound in place has the one type its returns agree on: `1` beside a comparison has none (CS1662).
+    truths: bool,
     /// The interface this member is written as an explicit interface implementation of.
     explicit_iface: Option<TypeKey>,
     /// The lines of the body of an `async` or iterator method while it is written.
@@ -1120,6 +1123,7 @@ impl<'a> Writer<'a> {
             exits: HashMap::new(),
             tail_exits: HashMap::new(),
             returned: None,
+            truths: false,
             explicit_iface: None,
             held: None,
             pointer: std::cell::Cell::new(false),
@@ -1487,6 +1491,11 @@ impl<'a> Writer<'a> {
 
     /// What a `return` hands back, as it is written after the word.
     fn handed_back(&mut self, value: &Expr) -> String {
+        if self.truths {
+            if let Expr::Const(c) = unread(value) {
+                return (c.bits != 0).to_string();
+            }
+        }
         let yields = self.yields_kind().cloned();
         let signed_i32 = self.sharp && yields == Some(Kind::I32);
         let unsigned_u32 = self.sharp && matches!(yields, Some(Kind::U32 | Kind::Hash));
@@ -3208,6 +3217,12 @@ impl<'a> Writer<'a> {
                         }
                     }
                 }
+                if let Some(text) = narrow
+                    .filter(|_| self.sharp)
+                    .and_then(|to| self.store_own(to, addr, *offset, value))
+                {
+                    return format!("{place} = {text}");
+                }
                 let target = if *kind == StoreKind::I32 {
                     self.store_target_32(addr, *offset)
                 } else {
@@ -4869,9 +4884,16 @@ impl<'a> Writer<'a> {
         if let Some(written) = self.enum_binary(op, at, l, r) {
             return written;
         }
+        // ⚠ Never back through `binary`: a 64-bit cast is one `bits` reads through, so the operands
+        // as read would be values of the enum again.
         if let Some((l, r)) = self.enum_operands(op, l, r) {
-            return self.binary(op, at, &l, &r);
+            return self.binary_read(op, at, &l, &r);
         }
+        self.binary_read(op, at, l, r)
+    }
+
+    /// `l op r` with no value of a script enum left to read as the integer under it.
+    fn binary_read(&mut self, op: BinOp, at: &Kind, l: &Expr, r: &Expr) -> (String, u8) {
         // A test against zero needs no wider reading of a value whose own form holds it narrower.
         let tested = self.sharp && matches!(op, BinOp::Eq | BinOp::Ne) && !at.is_float();
         let l = match tested && is_zero(r) {
@@ -5960,6 +5982,18 @@ impl<'a> Writer<'a> {
             let op = if equal { "==" } else { "!=" };
             let text = format!("{} {op} {}", self.side(l), self.side(r));
             return (text, 7);
+        }
+        // ⚠ `this` is written with a dot only where `place_of` writes its bytes at 0 as `this.f_0`.
+        let own = (self.options.on(Pass::Fields) && self.bound.is_none()).then_some(self.this);
+        if let Some((addr, offset)) = value_receiver(callee, args, own.flatten())
+            .filter(|_| self.sharp && self.options.on(Pass::Receivers))
+        {
+            let receiver = self.place(addr, offset, false).0;
+            let passed = self.arguments(callee, args, 1);
+            return (
+                format!("{receiver}.{}({passed})", self.called(callee)),
+                POSTFIX,
+            );
         }
         let name = self.callee(callee);
         if let Some((handed, of)) = handed_result(callee, args).filter(|_| self.sharp) {
@@ -7197,6 +7231,34 @@ pub(super) fn is_value_builtin(callee: &Callee) -> bool {
             | "System.Char"
             | "System.Guid"
     )
+}
+
+/// The members of the runtime's numbers a value is the receiver of, handed its address.
+const VALUE_MEMBERS: [&str; 4] = ["GetHashCode", "Equals", "ToString", "CompareTo"];
+
+/// The address and the byte a member of one of the runtime's numbers is called on, where that is a field: of the address `addr` past the receiver `this` of a value's own member, or `this` itself, at whose byte 0 the field stands.
+pub(crate) fn value_receiver<'e>(
+    callee: &Callee,
+    args: &'e [Expr],
+    this: Option<Var>,
+) -> Option<(&'e Expr, u32)> {
+    let Callee::Builtin { path, .. } = callee else {
+        return None;
+    };
+    let member = path.rsplit('.').next()?;
+    if !(is_value_builtin(callee) && VALUE_MEMBERS.contains(&member)) {
+        return None;
+    }
+    match bits(args.first()?) {
+        Expr::ByteOffset { addr, offset } => match &**offset {
+            Expr::Const(c) if c.bits > 0 && c.bits <= u64::from(u32::MAX) => {
+                Some((&**addr, c.bits as u32))
+            }
+            _ => None,
+        },
+        receiver @ Expr::Var(var) if this == Some(*var) => Some((receiver, 0)),
+        _ => None,
+    }
 }
 
 /// The likely reading a cast of mode 2 or 3 is read as one to an array by.

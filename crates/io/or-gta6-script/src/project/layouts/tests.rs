@@ -3071,3 +3071,160 @@ fn a_field_compared_with_or_stored_a_value_of_one_script_enum_is_of_that_enum() 
     of_typed_function_with(&mut part, &typed_before, &project, None);
     assert!(!part.fields.contains_key(&MADE));
 }
+
+#[test]
+fn a_local_a_function_fills_through_an_address_it_writes_on_every_path_holds_what_it_stores_there()
+{
+    use crate::project::reach::{Mode, Reach};
+    let facts = TypeFacts {
+        byte_size: 32,
+        ..TypeFacts::default()
+    };
+    let mut project = Project::default();
+    project.types.insert(MADE, facts.clone());
+    project.types.insert(LOWER, facts);
+    let call = |at: u32, arg: Expr| Expr::Call {
+        callee: Callee::Local {
+            at,
+            name: format!("func_{at:06X}"),
+        },
+        args: vec![arg],
+        returns: Some(0),
+    };
+    let address = |n: u32| Expr::AddrOf {
+        var: Var::Local(n),
+        cell: 0,
+    };
+    // `*(Cell*)p0 = new MADE();`, then a read of what it stored.
+    let fills = vec![
+        store(StoreKind::Ref, param(0), 0, made()),
+        set(Var::Local(0), load(Scalar::U64, param(0), 0)),
+    ];
+    // Hands its own address on to the function at 0x80.
+    let hands = vec![Stmt::Eval(call(0x80, param(0)))];
+    let reach = |mode: Mode, bytes: u32, covered: u32| Reach {
+        bytes,
+        mode: Some(mode),
+        covered,
+        dies: true,
+        ..Reach::default()
+    };
+    let outs = |bodies: &[(u32, Vec<Stmt>, Reach)]| {
+        let mut whole = project.clone();
+        for (at, body, held) in bodies {
+            let mut part = Project::default();
+            of_function(&mut part, &function(*at, body.clone()));
+            absorb(&mut whole, &mut part);
+            let key = FunctionKey::new(PROGRAM, *at);
+            whole.reach.insert(key, BTreeMap::from([(0, held.clone())]));
+        }
+        settle_outs(&mut whole);
+        whole
+    };
+    let out = reach(Mode::Out, 8, 8);
+    let filler = FunctionKey::new(PROGRAM, 0x80);
+    let hander = FunctionKey::new(PROGRAM, 0x90);
+    let both = outs(&[
+        (0x80, fills.clone(), out.clone()),
+        (0x90, hands, out.clone()),
+    ]);
+    let expected = BTreeMap::from([((filler, 0), MADE), ((hander, 0), MADE)]);
+    assert_eq!(both.rows.outs, expected);
+    // ⚠ Not where the function may leave the cell as it was, touches more, or reads it first.
+    for held in [
+        reach(Mode::Out, 8, 4),
+        reach(Mode::Out, 16, 8),
+        reach(Mode::Ref, 8, 0),
+    ] {
+        assert!(outs(&[(0x80, fills.clone(), held)]).rows.outs.is_empty());
+    }
+    // Nor where it stores objects of two types, what it proves nothing of, or writes through a copy.
+    let mut two = fills.clone();
+    two.push(store(StoreKind::Ref, param(0), 0, object(LOWER)));
+    let mut vague = fills.clone();
+    vague.push(store(StoreKind::Ref, param(0), 0, param(1)));
+    let copied = vec![
+        set(Var::Local(1), param(0)),
+        store(StoreKind::Ref, local(1), 0, made()),
+    ];
+    for body in [two, vague, copied] {
+        assert!(outs(&[(0x80, body, out.clone())]).rows.outs.is_empty());
+    }
+    // Null on some path is still what the one type's variable holds.
+    let mut null = fills.clone();
+    null.push(store(StoreKind::Ref, param(0), 0, int(0)));
+    assert_eq!(outs(&[(0x80, null, out.clone())]).rows.outs.len(), 1);
+
+    // A caller's local the function fills is a base of `MADE`, so a read through it is a field.
+    let caller = function(
+        0x20,
+        vec![
+            set(Var::Local(1), int(0)),
+            Stmt::Eval(call(0x80, address(1))),
+            set(Var::Local(2), load(Scalar::F32, local(1), 0x10)),
+        ],
+    );
+    let read = |project: &Project| {
+        let mut part = Project::default();
+        of_typed_function(&mut part, &caller, project);
+        part.fields.get(&MADE).cloned()
+    };
+    assert_eq!(read(&both), Some(vec![field(0x10, 4, Kind::F32)]));
+    assert_eq!(read(&outs(&[(0x80, fills, reach(Mode::Ref, 8, 0))])), None);
+}
+
+#[test]
+fn a_second_reading_notes_where_each_result_goes_and_which_functions_hand_back_zero_alone() {
+    let call = |at: u32| Expr::Call {
+        callee: Callee::Local {
+            at,
+            name: format!("func_{at:06X}"),
+        },
+        args: vec![],
+        returns: Some(1),
+    };
+    let mut f = function(
+        0x20,
+        vec![
+            set(Var::Local(0), made()),
+            store(StoreKind::Ref, local(0), 0x28, call(0x80)),
+            Stmt::Eval(call(0x80)),
+            set(Var::Local(1), call(0x90)),
+        ],
+    );
+    let mut project = Project::default();
+    let facts = TypeFacts {
+        byte_size: 48,
+        ..TypeFacts::default()
+    };
+    project.types.insert(MADE, facts);
+    let key = |at: u32| FunctionKey::new(PROGRAM, at);
+    let read = |f: &Function| {
+        let mut part = Project::default();
+        of_typed_function(&mut part, f, &project);
+        part.rows
+    };
+    let kept = BTreeMap::from([
+        (key(0x80), Some(BTreeSet::from([(MADE, 0x28)]))),
+        (key(0x90), None),
+    ]);
+    assert_eq!(read(&f).kept, kept);
+    assert_eq!(read(&f).zeros, BTreeSet::from([key(0x20)]));
+    // Settled again with no reading, what the last one saw holds; a new reading replaces it.
+    let mut settled = Project {
+        types: project.types.clone(),
+        ..Project::default()
+    };
+    let mut part = Project::default();
+    of_typed_function(&mut part, &f, &project);
+    refine(&mut settled, vec![part]);
+    settle_again(&mut settled);
+    assert_eq!(settled.rows.kept, kept);
+    assert_eq!(settled.rows.zeros, BTreeSet::from([key(0x20)]));
+    refine(&mut settled, vec![Project::default()]);
+    assert!(settled.rows.kept.is_empty() && settled.rows.zeros.is_empty());
+    f.cfg.blocks[0].term = Terminator::Return(Some(int(0)));
+    assert_eq!(read(&f).zeros, BTreeSet::from([key(0x20)]));
+    f.cfg.blocks[0].term = Terminator::Return(Some(int(1)));
+    assert!(read(&f).zeros.is_empty());
+}

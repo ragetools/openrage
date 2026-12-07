@@ -732,6 +732,22 @@ impl Writer<'_> {
         self.implied(target, value, true)
     }
 
+    /// `value` as a store of a byte or two takes it into a field the text names of the integer of the other sign as wide: under that integer's cast, the one C# assigns the field.
+    pub(super) fn store_own(
+        &mut self,
+        to: Scalar,
+        addr: &Expr,
+        offset: u32,
+        value: &Expr,
+    ) -> Option<String> {
+        if !matches!(to, Scalar::U8 | Scalar::U16) {
+            return None;
+        }
+        let field = self.named_field(addr, offset, to.bytes())?;
+        let own = integer(&field.kind).filter(|own| own.bytes() == to.bytes() && *own != to)?;
+        Some(self.stored_for(own, value, false))
+    }
+
     /// The value a store of `owner`'s field read as one takes, where the field is of an integer or of no kind and as wide as the store: what [`Writer::implied`] writes.
     pub(super) fn field_implied(&mut self, owner: TypeKey, store: &Stmt) -> Option<String> {
         let Stmt::Store {
