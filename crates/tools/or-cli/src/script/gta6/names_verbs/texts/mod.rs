@@ -530,5 +530,4 @@ pub fn count_folder(folder: &Path, threads: usize) -> Result<(Constants, usize),
 }
 
 #[cfg(test)]
-#[path = "texts_tests.rs"]
 mod tests;

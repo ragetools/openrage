@@ -1266,5 +1266,4 @@ fn with_textures(
 use crate::rpf9_fixture as fixture;
 
 #[cfg(test)]
-#[path = "import_tests.rs"]
 mod tests;

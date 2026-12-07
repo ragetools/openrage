@@ -380,5 +380,4 @@ pub(crate) fn cmd_ground(args: &[String]) -> ExitCode {
 }
 
 #[cfg(test)]
-#[path = "ground_tests.rs"]
 mod tests;

@@ -311,5 +311,4 @@ fn line_of(
 }
 
 #[cfg(test)]
-#[path = "gta6_tests.rs"]
 mod tests;

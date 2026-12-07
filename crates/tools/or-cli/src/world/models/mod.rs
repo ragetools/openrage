@@ -734,5 +734,4 @@ pub(crate) fn cmd_vehicles(args: &[String]) -> ExitCode {
 }
 
 #[cfg(test)]
-#[path = "models_tests.rs"]
 mod tests;

@@ -86,7 +86,7 @@ const ALLOWED: &[(&str, &str)] = &[
         "default output folder of `cargo xtask game-pack`, run by a person and never by a test",
     ),
     (
-        "crates/tools/or-cli/src/rpf/rpf9/import.rs",
+        "crates/tools/or-cli/src/rpf/rpf9/import/mod.rs",
         "the scratch of one import a person runs, which its drop removes however the command ends and no test makes",
     ),
     (

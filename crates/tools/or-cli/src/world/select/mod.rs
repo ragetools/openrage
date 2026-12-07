@@ -481,5 +481,4 @@ pub(crate) fn cmd_select(args: &[String]) -> ExitCode {
 }
 
 #[cfg(test)]
-#[path = "select_tests.rs"]
 mod tests;

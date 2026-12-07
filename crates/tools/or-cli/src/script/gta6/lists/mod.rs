@@ -343,5 +343,4 @@ pub fn labelled(supplied: &mut Supplied, paths: &[PathBuf]) -> Result<(), String
 }
 
 #[cfg(test)]
-#[path = "lists_tests.rs"]
 mod tests;

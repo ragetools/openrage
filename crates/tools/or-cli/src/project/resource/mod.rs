@@ -115,5 +115,4 @@ pub fn check_resource(args: &[String]) -> Result<ExitCode, Failure> {
 }
 
 #[cfg(test)]
-#[path = "resource_tests.rs"]
 mod tests;

@@ -428,5 +428,4 @@ pub fn count_code(program: &Program, project: &Project, names: &Names, lines: &L
 }
 
 #[cfg(test)]
-#[path = "rank_tests.rs"]
 mod tests;

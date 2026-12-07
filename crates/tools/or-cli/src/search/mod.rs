@@ -1213,5 +1213,4 @@ mod tests {
 }
 
 #[cfg(test)]
-#[path = "dlc_list_tests.rs"]
 mod dlc_list_tests;

@@ -172,5 +172,4 @@ pub(crate) fn render(install: &Path, found: &Changes, only: Option<&str>, rows: 
 }
 
 #[cfg(test)]
-#[path = "installed_tests.rs"]
 mod tests;

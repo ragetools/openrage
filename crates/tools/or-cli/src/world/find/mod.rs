@@ -621,5 +621,4 @@ pub(crate) fn cmd_find(args: &[String]) -> ExitCode {
 }
 
 #[cfg(test)]
-#[path = "find_tests.rs"]
 mod tests;

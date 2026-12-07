@@ -568,5 +568,4 @@ fn row_shape(
 }
 
 #[cfg(test)]
-#[path = "install_tests.rs"]
 mod tests;

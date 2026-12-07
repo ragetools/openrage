@@ -408,5 +408,4 @@ pub(crate) fn cmd_at(args: &[String]) -> ExitCode {
 }
 
 #[cfg(test)]
-#[path = "index_tests.rs"]
 mod tests;

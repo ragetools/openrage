@@ -84,7 +84,7 @@ Each `rpf9-` tool runs the `openrage-cli rpf9` verb of the same name in a
 process of its own and answers as `cli` does;
 `rpf9-read` is `rpf9 extract --decrypt`, and `rpf9-list` answers JSON. A parameter is the verb's option of
 the same name, and `archive`, `folder`, `outDir` and `inner` are its
-positional words. They are declared in `crates/tools/or-cli/src/mcp/gta6.rs`.
+positional words. They are declared in `crates/tools/or-cli/src/mcp/gta6/mod.rs`.
 
 - `keys` names a key snapshot; without it the verb finds one as
   `openrage-cli rpf9` does, and `exe` opens a masked one.

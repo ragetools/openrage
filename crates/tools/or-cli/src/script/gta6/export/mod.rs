@@ -1232,5 +1232,4 @@ fn counts(s: &Stats) -> String {
 }
 
 #[cfg(test)]
-#[path = "export_tests.rs"]
 mod tests;

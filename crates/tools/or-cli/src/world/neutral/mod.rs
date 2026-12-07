@@ -791,5 +791,4 @@ pub(crate) fn cmd(verb: &str, args: &[String]) -> ExitCode {
 }
 
 #[cfg(test)]
-#[path = "neutral_tests.rs"]
 mod tests;
