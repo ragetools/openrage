@@ -301,6 +301,9 @@ const OBJECT_EQUALS: &str = "System.Object.Equals";
 /// The runtime's conversion of an object to an `int`, which throws where the value is past an `int`'s range.
 const CONVERT_TO_INT32: &str = "System.Convert.ToInt32";
 
+/// The runtime's box of a number as a value of the enum a `Type` names.
+const ENUM_TO_OBJECT: &str = "System.Enum.ToObject";
+
 /// The runtime's task that is done with a value.
 const TASK_FROM_RESULT: &str = "System.Threading.Tasks.Task.FromResult";
 
@@ -3172,6 +3175,17 @@ impl<'a> Writer<'a> {
                         kind.bytes()
                     );
                 }
+                // A field of a script enum takes a value of it.
+                let owner = match self.options.on(Pass::Fields) {
+                    true => self.field_owner_of(addr, *offset),
+                    false => None,
+                };
+                let bytes = kind.bytes();
+                if let Some(text) =
+                    owner.and_then(|owner| self.enum_stored(owner, bytes, *offset, value))
+                {
+                    return format!("{place} = {text}");
+                }
                 // A field the text names says the reading a cast would.
                 if let Some(text) = narrow
                     .and_then(|to| self.store_implied(to, addr, *offset, value))
@@ -3439,8 +3453,10 @@ impl<'a> Writer<'a> {
         if !(self.sharp && self.options.on(Pass::Kinds)) {
             return None;
         }
-        let Kind::Value { ty, cells: 1 } = self.kind_of(bits(e)) else {
-            return None;
+        let ty = match self.kind_of(bits(e)) {
+            Kind::Value { ty, cells: 1 } => ty,
+            // A field of the enum is one, whatever the reading of its bytes.
+            _ => self.enum_field_read(e)?.to_string(),
         };
         let of = crate::project::types::enumeration(self.project, TypeKey::of_name(&ty)?)?;
         let under = match of.underlying {
@@ -3464,7 +3480,8 @@ impl<'a> Writer<'a> {
             return None;
         }
         let (left, right) = (self.enum_side(l), self.enum_side(r));
-        let same = matches!((&left, &right), (Some((a, _)), Some((b, _))) if a == b);
+        let same = matches!((&left, &right), (Some((a, _)), Some((b, _)))
+            if TypeKey::of_name(a) == TypeKey::of_name(b));
         let zero = |e: &Expr| matches!(op, BinOp::Eq | BinOp::Ne) && is_zero(e);
         if same || (left.is_none() && right.is_none()) || zero(l) || zero(r) {
             return None;
@@ -4486,6 +4503,9 @@ impl<'a> Writer<'a> {
             }
             Expr::Call { callee, args, .. } => return self.readable_call(callee, args),
             Expr::Load { ty, addr, offset } => {
+                if let Some(unboxed) = self.unboxed_enum(addr, *offset, ty.bytes()) {
+                    return unboxed;
+                }
                 let (place, binds) = self.place_of(addr, *offset, false, Some(ty.bytes()));
                 if self.needs_bytes_helper(addr, &place, false) {
                     let loaded = format!(
@@ -4507,6 +4527,9 @@ impl<'a> Writer<'a> {
                 offset,
                 bytes,
             } if bytes.is_multiple_of(8) => {
+                if let Some(unboxed) = self.unboxed_enum(addr, *offset, *bytes) {
+                    return unboxed;
+                }
                 let (place, binds) = self.place_of(addr, *offset, false, Some(*bytes));
                 let (place, binds) = if self.needs_bytes_helper(addr, &place, false) {
                     (
@@ -4648,6 +4671,38 @@ impl<'a> Writer<'a> {
         }
         if let Expr::Const(c) = inner {
             return self.constant(&reread(to, c));
+        }
+        // An enum's box unboxed as an integer is unboxed as that integer, not once more cast to it.
+        if let Some(boxed) = self.unboxed_box(inner).filter(|_| to.kind().is_integer()) {
+            return (
+                format!("({}){}", to.keyword(), self.expr(boxed, UNARY)),
+                UNARY,
+            );
+        }
+        // ⚠ `(uint)~4` casts an int below zero to no sign, which C# refuses of a constant: `~4U`
+        // is the same bits.
+        let suffix = match to {
+            Scalar::U32 => Some("U"),
+            Scalar::U64 => Some("UL"),
+            _ => None,
+        };
+        if let (Some(suffix), true) = (
+            suffix,
+            self.sharp && self.options.on(Pass::UnsignedComplement),
+        ) {
+            if let Expr::Unary {
+                op: UnOp::BitNot,
+                e: under,
+            } = inner
+            {
+                let literal = match &**under {
+                    Expr::Const(c) if c.kind.is_integer() => unsigned_complement_literal(c, suffix),
+                    _ => None,
+                };
+                if let Some(literal) = literal {
+                    return (literal, UNARY);
+                }
+            }
         }
         if to == Scalar::F32 {
             if let Some(component) = self.vector_component(inner) {
@@ -5965,6 +6020,50 @@ impl<'a> Writer<'a> {
         (on && whole(l) && whole(r)).then_some((*l, *r))
     }
 
+    /// The cell `bytes` wide read `offset` bytes into `addr` as the value it unboxes, where `addr` is `Enum.ToObject(typeof(E), v)` and the cell is its value: `(uint)Enum.ToObject(typeof(E), v)`, unboxed as the integer `E` is of.
+    pub(super) fn unboxed_enum(
+        &mut self,
+        addr: &Expr,
+        offset: u32,
+        bytes: u32,
+    ) -> Option<(String, u8)> {
+        let of = self.boxed_enum(addr, offset, bytes)?;
+        let keyword = enum_underlying_keyword(&of.underlying);
+        Some((format!("({keyword}){}", self.expr(addr, UNARY)), UNARY))
+    }
+
+    /// The box `e` reads a whole cell of past its header, where [`Writer::unboxed_enum`] writes it unboxed.
+    fn unboxed_box<'e>(&self, e: &'e Expr) -> Option<&'e Expr> {
+        match e {
+            Expr::Load { ty, addr, offset } => {
+                self.boxed_enum(addr, *offset, ty.bytes())?;
+                Some(&**addr)
+            }
+            Expr::LoadBytes {
+                addr,
+                offset,
+                bytes,
+            } => {
+                self.boxed_enum(addr, *offset, *bytes)?;
+                Some(&**addr)
+            }
+            _ => None,
+        }
+    }
+
+    /// The enum `addr` boxes a value as, where a whole cell is read `offset` bytes into it past its header: what true C# unboxes.
+    fn boxed_enum(
+        &self,
+        addr: &Expr,
+        offset: u32,
+        bytes: u32,
+    ) -> Option<crate::project::types::Enumeration<'_>> {
+        if !(self.sharp && self.options.on(Pass::Boxing) && offset == 8 && bytes == 8) {
+            return None;
+        }
+        crate::project::types::enumeration(self.project, TypeKey::of(enum_boxed(addr)?)?)
+    }
+
     /// The value `e` boxes and the type it boxes it as, where `e` is a `box<T>` of one value.
     fn boxed<'e>(&self, e: &'e Expr) -> Option<(&'e str, &'e Expr)> {
         let Expr::Call {
@@ -6242,6 +6341,36 @@ impl<'a> Writer<'a> {
             }
             [array] if name == "array_length" => {
                 Some((format!("{}.Length", self.expr(array, POSTFIX)), POSTFIX))
+            }
+            [value] if self.sharp && array_cast(name, self.options).is_some() => {
+                let (ty, holds) = array_cast(name, self.options)?;
+                let to = format!("{}[]", self.type_name(ty));
+                // ⚠ A method of the runtime yields what C# declares of it, never a cell.
+                let runtime = matches!(
+                    bits(value),
+                    Expr::Call {
+                        callee: Callee::Builtin { .. },
+                        ..
+                    }
+                );
+                // ⚠ C# converts an object of a class to an array only through `object`.
+                let class = match self.kind_of(bits(value)) {
+                    Kind::Object(name) => !matches!(
+                        self.names.listed_type(&name).unwrap_or(name.as_str()),
+                        "System.Object" | "System.Array"
+                    ),
+                    _ => false,
+                };
+                let min = if holds { UNARY } else { 9 };
+                let operand = match (runtime, class) {
+                    (true, _) => self.expr(value, min),
+                    (false, true) => format!("((object){})", self.expr(value, UNARY)),
+                    (false, false) => self.tested_object(value, min),
+                };
+                Some(match holds {
+                    true => (format!("({to}){operand}"), UNARY),
+                    false => (format!("{operand} as {to}"), 6),
+                })
             }
             // A cast that must hold; ⚠ never the `as` below, which yields null where this faults.
             [value] if name.starts_with("cast<") => {
@@ -6570,6 +6699,40 @@ impl<'a> Writer<'a> {
             });
         }
         format!("{path}({passed})")
+    }
+}
+
+/// The enum `e` boxes a value as, where `e` is `Enum.ToObject(typeof(E), v)`: what is read past the box's header is that value.
+pub(crate) fn enum_boxed(e: &Expr) -> Option<&VmType> {
+    let Expr::Call {
+        callee: Callee::Builtin { path, .. },
+        args,
+        ..
+    } = bits(e)
+    else {
+        return None;
+    };
+    let ([of, _], true) = (args.as_slice(), path == ENUM_TO_OBJECT) else {
+        return None;
+    };
+    let mut of = bits(of);
+    while let Expr::Sugar { e: inner, .. } = of {
+        of = bits(inner);
+    }
+    let Expr::Call {
+        callee: Callee::Builtin { path, .. },
+        args,
+        ..
+    } = of
+    else {
+        return None;
+    };
+    match (args.as_slice(), path == TYPE_OF) {
+        ([token], true) => match bits(token) {
+            Expr::Call { callee, args, .. } => type_token(callee, args),
+            _ => None,
+        },
+        _ => None,
     }
 }
 
@@ -7034,6 +7197,24 @@ pub(super) fn is_value_builtin(callee: &Callee) -> bool {
             | "System.Char"
             | "System.Guid"
     )
+}
+
+/// The likely reading a cast of mode 2 or 3 is read as one to an array by.
+const ARRAY_CASTS: Pass = Pass::LikelyParams;
+
+/// The element type a cast to an array of it names, and whether the cast must hold (`(T[])x`) rather than yield null (`x as T[]`), where `options` take the likely reading of the cast's mode.
+// ⚠ Modes 2 and 3 are likely modes 0 and 1 to an array of the type named: `Enum.GetValues(typeof(E))`
+// is cast by mode 3, and what mode 2 yields is read for its `Length` and copied from. No program
+// states it, so `exact` keeps the cast's mode in its name.
+pub(crate) fn array_cast(name: &str, options: Options) -> Option<(&str, bool)> {
+    if !options.on(ARRAY_CASTS) {
+        return None;
+    }
+    let (holds, ty) = match name.strip_prefix("cast_mode_2<") {
+        Some(ty) => (false, ty),
+        None => (true, name.strip_prefix("cast_mode_3<")?),
+    };
+    Some((ty.strip_suffix('>')?, holds))
 }
 
 /// Formats `~c` with unsigned suffix `U` or `UL`, using hex for large values and respecting 32-bit bounds for `U`.

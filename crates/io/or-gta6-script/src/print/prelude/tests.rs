@@ -572,6 +572,26 @@ fn cell_is_an_enumerator_and_any_enumerator_yields_object() {
 }
 
 #[test]
+fn a_cell_is_indexed_and_its_indexer_accessors_are_called_by_name() {
+    let text = prelude(&Names::default(), &Used::default());
+    let cell_header = "public unsafe struct Cell\n{\n";
+    let start = text.find(cell_header).expect("Cell struct");
+    let rest = &text[start + cell_header.len()..];
+    let cell_body = &rest[..rest.find("\n}\n").unwrap_or(rest.len())];
+    // `x.get_Item(i)` binds only where the indexer's own accessors go by another name.
+    let renamed = "[System.Runtime.CompilerServices.IndexerName(\"At\")]\n    \
+                   public Cell this[Cell i] { get => default; set { } }";
+    assert!(cell_body.contains(renamed), "{cell_body}");
+    for member in [
+        "public Cell get_Item(Cell i) => default;",
+        "public void set_Item(Cell i, Cell v) { }",
+        "public void set_Item(Cell i, object v) { }",
+    ] {
+        assert!(cell_body.contains(member), "{member}\n{cell_body}");
+    }
+}
+
+#[test]
 fn vector3_omits_source_declared_xyz_fields_and_supports_indexing() {
     // Without any source-declared `struct Vector3`, prelude declares all three fields and assigns them.
     let plain = prelude(&Names::default(), &Used::default());

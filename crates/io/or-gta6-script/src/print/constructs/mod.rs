@@ -1356,7 +1356,8 @@ impl Writer<'_> {
                     false => None,
                 };
                 let rhs = match (
-                    self.constant_for(Some(owner), store),
+                    (self.constant_for(Some(owner), store))
+                        .or_else(|| self.enum_stored(owner, kind.bytes(), offset, value)),
                     implied,
                     self.left_whole(owner, store),
                 ) {

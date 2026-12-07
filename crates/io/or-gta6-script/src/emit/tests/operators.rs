@@ -95,6 +95,13 @@ fn four_byte_non_enum_structs_emit_conversion_operators_and_reparse() {
         );
     }
     assert!(!text.contains("operator WideStruct(int"), "{text}");
+    // A value of more cells than one is indexed by cell, as `CellsN` is; one of a cell is not.
+    let indexer = "    public Cell this[Cell i]\n    {\n        get => throw null;\n        \
+                   set => throw null;\n    }\n";
+    assert_eq!(text.matches(indexer).count(), 1, "{text}");
+    let wide = &text[text.find("struct WideStruct").expect("WideStruct")..];
+    let end = wide.find("\n}\n").map_or(wide.len(), |at| at + 1);
+    assert!(wide[..end].contains(indexer), "{text}");
     assert!(!text.contains("operator WideStruct(Cell "), "{text}");
     assert!(!text.contains("operator FourByteEnum("), "{text}");
     assert!(!text.contains("operator ==(FourByteEnum"), "{text}");

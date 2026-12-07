@@ -456,6 +456,8 @@ pub(crate) struct Reached {
     spans: Vec<(Var, u32, u32)>,
     /// Whether an address handed whole to a native reaches nothing: so where only what holds a reference is asked of, since a native writes the engine's values and never a script's reference.
     natives: bool,
+    /// The addresses of variables a member of a runtime collection fills through `out`, which reach those variables alone: so where only what the collection fills them with is asked of.
+    filled: BTreeSet<*const Expr>,
 }
 
 impl Reached {
@@ -478,6 +480,7 @@ impl Reached {
             taken,
             spans,
             natives,
+            filled,
         } = self;
         let mut handed: BTreeMap<*const Expr, u32> = BTreeMap::new();
         let mut native: BTreeSet<*const Expr> = BTreeSet::new();
@@ -493,7 +496,9 @@ impl Reached {
             Expr::AddrOf { var, cell } => {
                 let held = taken.entry(*var).or_default();
                 held.0 += 1;
-                if native.contains(&std::ptr::from_ref(e)) {
+                if native.contains(&std::ptr::from_ref(e))
+                    || filled.contains(&std::ptr::from_ref(e))
+                {
                     held.1 += 1;
                 } else if let Some(bytes) = handed.get(&std::ptr::from_ref(e)) {
                     held.1 += 1;
@@ -1826,7 +1831,7 @@ impl Seen<'_> {
         script.filter(|key| key.builtin().is_none() && !waits(*key))
     }
 
-    /// The sign a value stored in four bytes says the field's are: that of an integer variable the kinds pass gives one.
+    /// The sign a value stored in four bytes says the field's are: that of an integer variable the kinds pass gives one, or the script enum of four bytes it gives one, in a second reading.
     // ⚠ Never that of an expression: a cast to the other sign stores the same bits, and the stored
     // value's outer cast may be gone. A variable's own kind is what it is read as everywhere.
     fn sign(&self, value: &Expr) -> Kind {
@@ -1837,7 +1842,65 @@ impl Seen<'_> {
             Some(Kind::I32) => Kind::I32,
             Some(Kind::U32) => Kind::U32,
             Some(Kind::Hash) => Kind::Hash,
-            _ => Kind::Unknown,
+            _ => match self.enum_value(value) {
+                Some((kind, 4)) => kind,
+                _ => Kind::Unknown,
+            },
+        }
+    }
+
+    /// The script enum `e` is a value of and the bytes one takes, as the kinds pass types it: a variable of the enum, or an element read of an array of its values, in a second reading.
+    fn enum_value(&self, e: &Expr) -> Option<(Kind, u32)> {
+        let project = self.project?;
+        let kind_of = |var: &Var| self.head.vars.get(var).map(|info| &info.kind);
+        let kind = match e {
+            Expr::Var(var) => kind_of(var)?,
+            Expr::Call {
+                callee: Callee::Intrinsic { name, .. },
+                args,
+                ..
+            } if name.starts_with("array_get_") => match args.as_slice() {
+                [Expr::Var(array), _] => match kind_of(array)? {
+                    Kind::Array(of) => &**of,
+                    _ => return None,
+                },
+                _ => return None,
+            },
+            _ => return None,
+        };
+        let Kind::Value { ty, cells: 1 } = kind else {
+            return None;
+        };
+        let of = super::types::enumeration(project, TypeKey::of_name(ty)?)?;
+        Some((kind.clone(), of.bytes))
+    }
+
+    /// Notes that the field `read` loads whole is of the script enum `value` is compared with for being equal, where it loads one as wide as a value of the enum; whether it did.
+    // ⚠ C# compares an enum with no integer but a constant zero: a field compared with a value of
+    // an enum is of that enum, as far as the comparison says. The sign of the equality is the
+    // enum's, so the comparison lists none of its own.
+    fn compared_enum(&mut self, value: &Expr, read: &Expr) -> bool {
+        let mut read = read;
+        let mut narrowest = u32::MAX;
+        while let Expr::Cast { to, e } = read {
+            if !to.kind().is_integer() {
+                return false;
+            }
+            narrowest = narrowest.min(to.bytes());
+            read = &**e;
+        }
+        let Expr::Load { ty, addr, offset } = read else {
+            return false;
+        };
+        if narrowest < ty.bytes() {
+            return false;
+        }
+        match self.enum_value(uncast(value)) {
+            Some((kind, bytes)) if ty.bytes() == bytes && ty.kind().is_integer() => {
+                self.row(addr, *offset, bytes, kind);
+                true
+            }
+            _ => false,
         }
     }
 
@@ -2426,9 +2489,12 @@ impl Seen<'_> {
             } => self.non_bool_load(e),
             Expr::Binary { op, at, l, r } => {
                 let equality = matches!(op, BinOp::Eq | BinOp::Ne);
-                self.operand(at, l, equality && is_zero(r));
+                if !(equality && self.compared_enum(r, l)) {
+                    self.operand(at, l, equality && is_zero(r));
+                }
                 // What a shift moves by is a count, read as its own instruction reads it.
-                if !matches!(op, BinOp::Shl | BinOp::Shr) {
+                if !matches!(op, BinOp::Shl | BinOp::Shr) && !(equality && self.compared_enum(l, r))
+                {
                     self.operand(at, r, equality && is_zero(l));
                 }
                 match op {
@@ -2674,13 +2740,16 @@ fn of_typed_function_with(
         .collect();
     let sets = Sets::of(f, Some(project));
     let mut bases = sets.bases(receiver);
-    for (var, info) in &f.head.vars {
-        let Kind::Object(name) = &info.kind else {
-            continue;
-        };
-        let typed = TypeKey::of_name(name).filter(|key| key.builtin().is_none() && object(*key));
-        if let (Some(key), false) = (typed, sets.frame.reaches(*var)) {
-            bases.entry(*var).or_insert(key);
+    let (filled, outs) = names.map_or_else(Default::default, |names| filled(f, project, names));
+    let typed_frame = typed_frame(f, project, filled);
+    let held = (f.head.vars.iter()).filter_map(|(var, info)| match &info.kind {
+        Kind::Object(name) => Some((*var, TypeKey::of_name(name)?)),
+        _ => None,
+    });
+    let outs = outs.into_iter().filter_map(|(var, ty)| Some((var, ty?)));
+    for (var, key) in held.chain(outs) {
+        if key.builtin().is_none() && object(key) && !typed_frame.reaches(var) {
+            bases.entry(var).or_insert(key);
         }
     }
     // Stack locals (and value parameters) the kinds pass types as a script value type in place:
@@ -2720,6 +2789,76 @@ fn of_typed_function_with(
         Some(project),
         names,
     );
+}
+
+/// The addresses of `f`'s variables a member of a runtime collection fills through `out`, and each variable only those fill and code assigns nothing but zero, with the one type argument they fill it with; `None` where two differ.
+// ⚠ The collection takes an `out` of the one variable, and writes a value of its type argument.
+fn filled(
+    f: &cfg::Function,
+    project: &Project,
+    names: &crate::Names,
+) -> (BTreeSet<*const Expr>, BTreeMap<Var, Option<TypeKey>>) {
+    let mut addresses = BTreeSet::new();
+    let mut outs: BTreeMap<Var, Option<TypeKey>> = BTreeMap::new();
+    let mut each = |top: &Expr| {
+        top.walk(&mut |e| {
+            let Expr::Call { callee, args, .. } = e else {
+                return;
+            };
+            for (n, arg) in args.iter().enumerate() {
+                let Expr::AddrOf { var, cell: 0 } = arg else {
+                    continue;
+                };
+                let argument =
+                    crate::passes::types::generic::argument(project, names, callee, args.len(), n);
+                if let Some((ty, true)) = argument {
+                    addresses.insert(std::ptr::from_ref(arg));
+                    let held = outs.entry(*var).or_insert(Some(ty));
+                    if *held != Some(ty) {
+                        *held = None;
+                    }
+                }
+            }
+        });
+    };
+    let mut named = BTreeSet::new();
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            match stmt {
+                Stmt::Assign { value, .. } if is_zero(value) => {}
+                other => named.extend(other.targets().iter().copied()),
+            }
+            named.extend(own_cell_store(stmt));
+            stmt.each_expr(&mut each);
+        }
+        if let Some(e) = block.term.expr() {
+            each(e);
+        }
+    }
+    for var in named {
+        if let Some(held) = outs.get_mut(&var) {
+            *held = None;
+        }
+    }
+    (addresses, outs)
+}
+
+/// What the addresses `f` takes may reach, where one in `filled` reaches its variable alone: for what the kinds pass types, and what a runtime collection fills.
+// ⚠ Never for what is assigned by name: the collection's write through the address is no assignment.
+fn typed_frame(f: &cfg::Function, project: &Project, filled: BTreeSet<*const Expr>) -> Frame {
+    let mut reached = Reached {
+        filled,
+        ..Reached::default()
+    };
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            reached.stmt(stmt, &f.head, Some(project));
+        }
+        if let Some(e) = block.term.expr() {
+            reached.expr(e, &f.head, Some(project));
+        }
+    }
+    reached.finish()
 }
 
 /// [`of_typed_function`], also recording stated-grade stores into fields from `full` and `names` in `part.rows.stated_signs`.
@@ -3970,6 +4109,15 @@ fn narrowest(
     called.iter().copied().find(|ty| fits(*ty))
 }
 
+/// Whether `kind` is a value of a script enum of `bytes` bytes.
+fn enum_of(project: &Project, kind: &Kind, bytes: u32) -> bool {
+    let Kind::Value { ty, cells: 1 } = kind else {
+        return false;
+    };
+    let of = TypeKey::of_name(ty).and_then(|key| super::types::enumeration(project, key));
+    of.is_some_and(|of| of.bytes == bytes)
+}
+
 /// The one field the rows seen at an offset make: none where two widths were seen, and of no kind where two kinds were.
 // A reference is of the most derived type the calls on it are made as, where every object stored
 // in it is one; where there is none it is a reference and no more.
@@ -3980,6 +4128,11 @@ fn agreed(project: &Project, rows: &[FieldFacts], made: &BTreeSet<TypeKey>) -> O
     }
     let mut called: BTreeSet<TypeKey> = BTreeSet::new();
     let mut kind = Some(Kind::Unknown);
+    // ⚠ An operator is listed at one sign whatever its operands hold: a sign says nothing against
+    // a script enum of the field's width, which C# works on as its integer.
+    let enumerated = rows
+        .iter()
+        .any(|row| enum_of(project, &row.kind, first.bytes));
     for row in rows {
         let script = match &row.kind {
             Kind::Object(name) => TypeKey::of_name(name),
@@ -3988,9 +4141,10 @@ fn agreed(project: &Project, rows: &[FieldFacts], made: &BTreeSet<TypeKey>) -> O
         if let Some(key) = script {
             called.insert(key);
         }
-        kind = kind.and_then(|known| match script {
-            Some(_) => both(known, &Kind::Pointer),
-            None => both(known, &row.kind),
+        kind = kind.and_then(|known| match (script, &row.kind) {
+            (Some(_), _) => both(known, &Kind::Pointer),
+            (None, Kind::I32 | Kind::U32) if enumerated => Some(known),
+            (None, seen) => both(known, seen),
         });
     }
     // ⚠ Only a reference of eight bytes is stored an object.

@@ -27,6 +27,34 @@ impl MemberSig {
     }
 }
 
+/// Whether `sig` is a method of the name and the parameters of one in `seen` but for a `void*` where the other takes an `object`: a cell, which C# turns into both, makes a call of the two ambiguous (`CS0121`).
+pub(super) fn ties_a_seen(sig: &MemberSig, seen: &BTreeSet<MemberSig>) -> bool {
+    let MemberSig::Method { name, params } = sig else {
+        return false;
+    };
+    let tie = |a: &String, b: &String| {
+        matches!(
+            (a.as_str(), b.as_str()),
+            ("void*", "object") | ("object", "void*")
+        )
+    };
+    seen.iter().any(|other| match other {
+        MemberSig::Method {
+            name: other_name,
+            params: other_params,
+        } => {
+            other_name == name
+                && other_params.len() == params.len()
+                && params.iter().zip(other_params).any(|(a, b)| tie(a, b))
+                && params
+                    .iter()
+                    .zip(other_params)
+                    .all(|(a, b)| a == b || tie(a, b))
+        }
+        MemberSig::Property { .. } => false,
+    })
+}
+
 /// Picks a validated interface from `project.interface_slots` to explicitly qualify a duplicate
 /// member `sig` when it has not already been used for `sig`. Never guesses from `class.interfaces`,
 /// never qualifies `get_*`/`set_*` methods, and rejects BCL interfaces whose C# signature differs

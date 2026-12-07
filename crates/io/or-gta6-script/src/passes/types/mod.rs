@@ -15,7 +15,7 @@ use crate::ir::{
 };
 use crate::names::Names;
 use crate::project::{signatures, Param, Signature};
-use crate::{Context, Pass, Project, Stats};
+use crate::{Context, Options, Pass, Project, Stats};
 
 pub(crate) mod generic;
 mod kinds;
@@ -124,6 +124,8 @@ struct Around<'a> {
     natives: bool,
     /// `widened-ints` and `interproc` are on: a parameter every call hands an `int` widened by its sign, which nothing in the function reads as another kind, is the `int` it most likely is.
     widened_ints: bool,
+    /// The options, which say whether a cast of mode 2 or 3 is read as one to an array.
+    options: Options,
 }
 
 impl<'a> Around<'a> {
@@ -143,6 +145,7 @@ impl<'a> Around<'a> {
             stated: None,
             natives: cx.options.on(Pass::NativeTypes),
             widened_ints: cx.options.on(Pass::WidenedInts) && cx.options.on(Pass::Interproc),
+            options: cx.options,
         };
         if around.interproc {
             let own = FunctionKey::new(head.program, head.at);
@@ -554,7 +557,7 @@ struct Facts {
     managed: HashSet<Var>,
     /// Variables used as a memory access base (`Load`/`Store`/`ByteOffset`).
     raw_base: HashSet<Var>,
-    /// Variables with definite raw pointer uses (`bytes_equal_*`, `cast_mode_*`, native pointer params).
+    /// Variables with definite raw pointer uses (`bytes_equal_*`, a cast of an unread mode, native pointer params).
     hard_raw: HashSet<Var>,
     /// Variables with `IEnumerator` calls (`MoveNext`, `get_Current`, or `System.Collections.IEnumerator` slots).
     enumerators: HashSet<Var>,
@@ -1753,13 +1756,16 @@ impl Scan<'_> {
                     } else if name == "array_element_address" {
                         self.facts.array_indexed.insert(*var);
                     }
-                    if name.starts_with("cast_mode_") || name.starts_with("bytes_equal_") {
+                    let other_cast = name.starts_with("cast_mode_")
+                        && crate::print::array_cast(name, self.around.options).is_none();
+                    if other_cast || name.starts_with("bytes_equal_") {
                         self.facts.hard_raw.insert(*var);
                     }
                 }
             }
             if name.starts_with("try_cast<")
                 || name.starts_with("cast<")
+                || crate::print::array_cast(name, self.around.options).is_some()
                 || name == "is_instance"
                 || name.starts_with("is_instance<")
                 || name == "invoke_delegate"
@@ -2816,7 +2822,7 @@ impl Typing<'_> {
                 None => match self.around.yields(callee, *returns).0 {
                     Lat::None
                         if self.around.kinds
-                            && (kinds::managed_yield(callee, *returns)
+                            && (kinds::managed_yield(callee, *returns, self.around.options)
                                 || kinds::raw_ptr_yield(callee)
                                 || self.around.delegate_yield(callee, *returns)) =>
                     {
@@ -3620,7 +3626,7 @@ impl Typing<'_> {
             managed.insert(var);
             alloc_managed.insert(var);
         }
-        // True raw pointer sources (`AddrOf`, `ByteOffset`, `raw_ptr_yield`, `cast_mode_*`,
+        // True raw pointer sources (`AddrOf`, `ByteOffset`, `raw_ptr_yield`, a cast of an unread mode,
         // `bytes_equal_*`, native pointer params).
         let mut true_raw: HashSet<Var> = self.facts.hard_raw.clone();
         // Soft `Kind::Pointer` boundaries (fields, globals, call returns, function return).
@@ -3697,7 +3703,7 @@ impl Typing<'_> {
                             alloc_managed.insert(target);
                         } else if self.around.yields(callee, *returns).0 == Lat::Is(Kind::Pointer) {
                             boundary_raw.insert(target);
-                        } else if kinds::managed_yield(callee, *returns) {
+                        } else if kinds::managed_yield(callee, *returns, self.around.options) {
                             managed.insert(target);
                         }
                     }
@@ -3925,9 +3931,19 @@ fn small_value_struct(project: &Project, ty: &str) -> bool {
         && (1..=8).contains(&facts.byte_size)
 }
 
-/// Each local every address of which a member of a runtime collection fills through `out`, each with a value of the one script type, and that no assignment writes: a variable of that type.
+/// Whether `e` is nought in every cell it makes, under any reading of it.
+fn nothing(e: &Expr) -> bool {
+    let mut e = e;
+    while let Expr::Cast { e: inner, .. } = e {
+        e = &**inner;
+    }
+    matches!(e, Expr::Const(c) if c.bits == 0) || matches!(e, Expr::ZeroSlots(_))
+}
+
+/// Each local every address of which a member of a runtime collection fills through `out`, each with a value of the one type, and that no assignment writes but of nought: a variable of that type.
 // ⚠ The member writes a whole value of its type argument there; an address handed anywhere else,
-// or an assignment, may give the slot another value, and such a local is left as it was.
+// or an assignment of anything but nought, may give the slot another value, and such a local is
+// left as it was.
 fn filled_out(
     cfg: &cfg::Cfg,
     project: &Project,
@@ -3966,7 +3982,14 @@ fn filled_out(
     };
     for block in &cfg.blocks {
         for stmt in &block.stmts {
-            assigned.extend(stmt.targets().iter().copied());
+            // Nought is a value of every type: `null`, or a value type's `default`.
+            let nought = match stmt {
+                Stmt::Assign { value, .. } => nothing(value),
+                _ => false,
+            };
+            if !nought {
+                assigned.extend(stmt.targets().iter().copied());
+            }
             stmt.each_expr(&mut note);
         }
         match &block.term {
@@ -3983,7 +4006,8 @@ fn filled_out(
         };
         let local = matches!(var, Var::Local(_) | Var::Value { .. } | Var::Stack { .. });
         let only = addresses.get(&var) == fills.get(&var) && !assigned.contains(&var);
-        let Some(kind) = generic::held(project, key) else {
+        let Some(kind) = generic::held(project, key).or_else(|| objects::builtin_object(key))
+        else {
             continue;
         };
         // A value of several cells fills a variable of as many, and any other one cell.

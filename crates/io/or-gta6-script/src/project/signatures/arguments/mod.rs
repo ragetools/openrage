@@ -359,6 +359,8 @@ pub(super) struct Calls {
     pub(super) stores: Vec<(Global, Option<BTreeSet<Source>>)>,
     /// The bytes the function's own code reads or writes through each parameter cell it leaves as it came: the cell, the offset and the width.
     pub(super) through: BTreeSet<(u32, u32, u32)>,
+    /// The pairs of its own parameter cells the function compares whole with each other, the lesser first.
+    pub(super) compared: BTreeSet<(u32, u32)>,
 }
 
 /// A program's global by its byte offset, as code names it.
@@ -464,6 +466,8 @@ pub struct Arguments {
     global_priors: BTreeMap<Global, Option<Kind>>,
     /// Once they have: the bytes each function's own code reads or writes through each parameter cell it leaves as it came, by offset and width.
     through: BTreeMap<(FunctionKey, u32), BTreeSet<(u32, u32)>>,
+    /// Once they have: the pairs of its own parameter cells each function compares whole with each other.
+    compared: BTreeMap<FunctionKey, BTreeSet<(u32, u32)>>,
     /// How many functions each way no call shows reaches, for [`census`].
     #[cfg(test)]
     ways: BTreeMap<&'static str, usize>,
@@ -504,6 +508,7 @@ pub(super) fn of_function(
     calls.returned = reading.returned(f);
     calls.stores = reading.stores(f);
     calls.through = through_params(f, &reading.changed);
+    calls.compared = compared_params(f);
     calls.changed = reading.changed.clone();
     calls.direct_changed = sites::changed(f);
     calls.body_cells = body
@@ -1564,6 +1569,7 @@ impl<'f> Reading<'f> {
             direct_changed: BTreeSet::new(),
             body_cells: Vec::new(),
             stores: Vec::new(),
+            compared: BTreeSet::new(),
         }
     }
 
@@ -1796,6 +1802,54 @@ fn through_params(f: &cfg::Function, changed: &BTreeSet<u32>) -> BTreeSet<(u32, 
         }
     }
     through
+}
+
+/// The pairs of its own parameter cells `f` compares whole with each other by `==` or `!=`, the lesser first.
+fn compared_params(f: &cfg::Function) -> BTreeSet<(u32, u32)> {
+    let mut pairs = BTreeSet::new();
+    let mut note = |e: &Expr| {
+        let Expr::Binary {
+            op: BinOp::Eq | BinOp::Ne,
+            at,
+            l,
+            r,
+        } = e
+        else {
+            return;
+        };
+        // A comparison of 32 bits, or of a float, is of numbers.
+        if Plain::of(at).is_some() {
+            return;
+        }
+        if let (Expr::Var(Var::Param(a)), Expr::Var(Var::Param(b))) = (unsugared(l), unsugared(r)) {
+            if a != b {
+                pairs.insert((*a.min(b), *a.max(b)));
+            }
+        }
+    };
+    for block in &f.cfg.blocks {
+        for stmt in &block.stmts {
+            stmt.each_expr(&mut |top| top.walk(&mut note));
+        }
+        if let Some(top) = block.term.expr() {
+            top.walk(&mut note);
+        }
+    }
+    pairs
+}
+
+/// `e` under the source constructs it reads as and the readings of its whole cell.
+fn unsugared(mut e: &Expr) -> &Expr {
+    loop {
+        match e {
+            Expr::Sugar { e: inner, .. }
+            | Expr::Cast {
+                to: Scalar::I64 | Scalar::U64,
+                e: inner,
+            } => e = inner,
+            _ => return e,
+        }
+    }
 }
 
 /// The global `var` names, where it is a program's global and no static.
@@ -2127,6 +2181,10 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
         let all = (line.functions.iter()).all(|function| priors.contains_key(&(*function, cell)));
         (open && all).then(|| priors.get(&(*root, cell)).cloned())?
     };
+    let compared: BTreeMap<FunctionKey, BTreeSet<(u32, u32)>> = (read.iter())
+        .filter(|(_, calls)| !calls.compared.is_empty())
+        .map(|(key, calls)| (*key, calls.compared.clone()))
+        .collect();
     let mut through: BTreeMap<(FunctionKey, u32), BTreeSet<(u32, u32)>> = BTreeMap::new();
     for (key, calls) in &read {
         for (cell, offset, bytes) in &calls.through {
@@ -2261,6 +2319,7 @@ pub(super) fn settle(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, 
         globals,
         global_priors: BTreeMap::new(),
         through,
+        compared,
         #[cfg(test)]
         ways,
     };
@@ -2820,6 +2879,7 @@ pub(crate) fn apply_param_hints(
         }
     }
     applied.extend(shared::overridden_refined(project, &slot_families));
+    applied.extend(compared_alike(project, &slot_families));
 
     for (key, cell, is_stated) in applied {
         project
@@ -2828,6 +2888,86 @@ pub(crate) fn apply_param_hints(
             .insert((key, cell), is_stated);
     }
     shared::refresh_slot_params(project, &slot_families, &unread_params);
+}
+
+/// Gives each parameter cell a function compares whole with another of its cells that is an object, where it is a reference of no type or of no kind, the runtime's object, with that cell of every function of its line; returns what it filled as `overridden_refined` does.
+// ⚠ What a comparison proves: a cell compared with a reference is one, of no type it says more
+// of. C# declares a line's functions alike, so a line any function of which holds the cell as
+// another kind is left as it is.
+fn compared_alike(
+    project: &mut Project,
+    slot_families: &BTreeMap<FunctionKey, Vec<FunctionKey>>,
+) -> Vec<(FunctionKey, u32, bool)> {
+    let object = Kind::Object(super::OBJECT.to_owned());
+    let mut line_of: BTreeMap<FunctionKey, Vec<FunctionKey>> = BTreeMap::new();
+    for (root, members) in slot_families {
+        let mut line: Vec<FunctionKey> = std::iter::once(*root)
+            .chain(members.iter().copied())
+            .collect();
+        line.sort_unstable();
+        line.dedup();
+        for member in &line {
+            line_of.insert(*member, line.clone());
+        }
+    }
+    let kind_at = |project: &Project, key: &FunctionKey, cell: u32| -> Option<Kind> {
+        let held = project.signatures.get(key).filter(|held| settled(held))?;
+        let param = held.params.get(param_at(held, cell)?)?;
+        (param.cells == 1).then(|| param.kind.clone())
+    };
+    let open = |kind: &Option<Kind>| matches!(kind, Some(Kind::Unknown | Kind::Pointer));
+    let mut filled = Vec::new();
+    let compared = std::mem::take(&mut project.arguments.compared);
+    for (key, pairs) in &compared {
+        for (a, b) in pairs {
+            let (ka, kb) = (kind_at(project, key, *a), kind_at(project, key, *b));
+            let (cell, other) = match (&ka, &kb) {
+                (_, Some(Kind::Object(_))) if open(&ka) => (*a, *b),
+                (Some(Kind::Object(_)), _) if open(&kb) => (*b, *a),
+                _ => continue,
+            };
+            let line = line_of.get(key).cloned().unwrap_or_else(|| vec![*key]);
+            let alike = (line.iter()).all(|member| {
+                let held = kind_at(project, member, cell);
+                open(&held) || held.as_ref().is_some_and(runtime_object)
+            });
+            if !alike {
+                continue;
+            }
+            let is_stated =
+                (project.stated.cells.get(key)).is_some_and(|cells| cells.contains(&other));
+            for member in &line {
+                let Some(held) = project.signatures.get_mut(member) else {
+                    continue;
+                };
+                let param = param_at(held, cell).and_then(|n| held.params.get_mut(n));
+                let Some(param) = param.filter(|param| {
+                    param.cells == 1 && matches!(param.kind, Kind::Unknown | Kind::Pointer)
+                }) else {
+                    continue;
+                };
+                param.kind = object.clone();
+                if is_stated {
+                    project
+                        .stated
+                        .cells
+                        .entry(*member)
+                        .or_default()
+                        .insert(cell);
+                }
+                filled.push((*member, cell, is_stated));
+            }
+        }
+    }
+    project.arguments.compared = compared;
+    filled
+}
+
+/// Whether `kind` is the runtime's object, by its name or by its id's.
+// ⚠ Both names are in a project, as a delegate's are.
+fn runtime_object(kind: &Kind) -> bool {
+    matches!(kind, Kind::Object(name)
+        if name == super::OBJECT || TypeKey::of_name(name) == Some(OBJECT))
 }
 
 /// Records the parameters of several cells `key`'s typed head holds, read by a part.
@@ -3410,6 +3550,25 @@ impl Round<'_> {
         open.then_some((*key, cell))
     }
 
+    /// The object, or array of objects, a typing of `key`'s own code proved its parameter `cell` is, alike in every function of its line where a kept line holds it: what its head declares, and so what it hands on.
+    // ⚠ Taken back from the signatures before a typing and written again after it, where the
+    // calls type the cell no other way: what it hands a callee is then what it declares.
+    fn hinted(&self, key: &FunctionKey, cell: u32) -> Option<Kind> {
+        let one = |key: &FunctionKey| {
+            let kind = self.arguments.proved_param_hints.get(&(*key, cell))?;
+            referred(self.project, kind)
+        };
+        let Some(root) = self.arguments.lines.get(key) else {
+            return one(key);
+        };
+        let line = self.arguments.members.get(root)?;
+        let mut kinds = line.functions.iter().map(one);
+        let first = kinds.next()??;
+        kinds
+            .all(|kind| kind.as_ref() == Some(&first))
+            .then_some(first)
+    }
+
     /// Whether the gathered cell `cell` is one a round types: not one of a line some program of which was not read whole.
     fn counts(&self, cell: &(FunctionKey, u32)) -> bool {
         !self.arguments.members.contains_key(&cell.0) || self.live.contains(&cell.0)
@@ -3459,6 +3618,7 @@ impl Round<'_> {
         let widened = (self.project.widened.get(key)).is_some_and(|cells| cells.contains(&cell));
         match &param.kind {
             Kind::I32 if widened => Some(Kind::I32),
+            Kind::Unknown | Kind::Pointer => self.hinted(key, cell),
             kind => referred(self.project, kind),
         }
     }
@@ -3501,7 +3661,8 @@ impl Round<'_> {
             }
             Source::Param(n) => match (self.receiver(caller, *n), self.at(caller, *n)) {
                 (Some(owner), _) => object(owner),
-                (None, Some(cell)) => self.typed.get(&Node::Cell(cell.0, cell.1)).cloned(),
+                (None, Some(cell)) => (self.typed.get(&Node::Cell(cell.0, cell.1)).cloned())
+                    .or_else(|| self.hinted(caller, *n)),
                 // ⚠ Only a likely reading types a cell no round may: the rounds hold none here.
                 (None, None) => (self.stated(caller, *n))
                     .or_else(|| self.typed.get(&Node::Cell(*caller, *n)).cloned()),
@@ -3532,10 +3693,15 @@ impl Round<'_> {
                 }
             }
             Source::Field { .. } | Source::Element(_) if !self.fields => None,
+            // ⚠ An array a field holds is carried only by the likely reading, as a global's is.
             Source::Field { of, offset } => {
                 let ty = object_kind(project, &self.kind_of(caller, of)?)?;
                 let field = project.field(ty, *offset)?;
-                (field.bytes == 8).then(|| referred(project, &field.kind))?
+                match &field.kind {
+                    _ if field.bytes != 8 => None,
+                    array if stated_array(array) => Some(array.clone()),
+                    held => referred(project, held),
+                }
             }
             Source::Element(of) => match self.kind_of(caller, of)? {
                 Kind::Array(held) => referred(project, &held),
@@ -3565,7 +3731,14 @@ impl Round<'_> {
         match source {
             Source::Param(n) => {
                 if let (None, Some(cell)) = (self.receiver(caller, *n), self.at(caller, *n)) {
-                    return Value::Nodes(vec![Node::Cell(cell.0, cell.1)]);
+                    let node = Node::Cell(cell.0, cell.1);
+                    // A cell the round before left untyped hands on the object its head declares.
+                    let declared = self
+                        .hinted(caller, *n)
+                        .filter(|kind| matches!(kind, Kind::Object(_)));
+                    if self.typed.contains_key(&node) || declared.is_none() {
+                        return Value::Nodes(vec![node]);
+                    }
                 }
             }
             Source::Result(key) if self.arguments.results.contains_key(key) => {
@@ -3779,7 +3952,7 @@ impl Round<'_> {
                 continue;
             }
             let mut all = Found::default();
-            // The arrays handed: two kinds of array are no kind, and an array is no object.
+            // The arrays handed: an array is no object.
             let mut arrays: Vec<Kind> = Vec::new();
             let (mut objects, mut unknown) = (0usize, held.dark);
             let mut refuted = false;
@@ -3816,13 +3989,12 @@ impl Round<'_> {
             if refuted || all.dead || !holds(&Kind::Pointer, &all) {
                 continue;
             }
-            let alike = arrays.windows(2).all(|pair| pair[0] == pair[1]);
             // ⚠ A call that says nothing may hand a sibling of the type the others agree on: so many
             // more must say than do not.
             let enough = |known: usize| known >= 1 && known >= unknown * LIKELY_ENOUGH;
             let one = || resolved(project, &all).and_then(|kind| object_kind(project, &kind));
             let kind = match (objects, arrays.len()) {
-                (0, known) if enough(known) && alike => arrays.pop(),
+                (0, 1..) => most_handed(&arrays, unknown),
                 // Objects of types that share none are objects, and of no one type of the script.
                 (known, 0) if enough(known) => Some(one().map_or_else(
                     || Kind::Object(super::OBJECT.to_owned()),
@@ -4493,6 +4665,22 @@ pub(super) fn switch_likely(project: &mut Project, on: bool) -> bool {
         }
     }
     changed
+}
+
+/// The one array most of `arrays` are, where [`LIKELY_ENOUGH`] times as many are it as are another or as `unknown` counts calls that say nothing.
+// ⚠ A function that takes an array of any element is called with each: another kind of array is
+// a call that says nothing of the one most calls hand.
+fn most_handed(arrays: &[Kind], unknown: usize) -> Option<Kind> {
+    let mut counts: Vec<(&Kind, usize)> = Vec::new();
+    for array in arrays {
+        match counts.iter_mut().find(|(held, _)| *held == array) {
+            Some((_, count)) => *count += 1,
+            None => counts.push((array, 1)),
+        }
+    }
+    let (most, count) = counts.into_iter().max_by_key(|(_, count)| *count)?;
+    let rest = arrays.len() - count + unknown;
+    (count >= rest * LIKELY_ENOUGH).then(|| most.clone())
 }
 
 /// Whether a constant cell is the bits of a float a script states, widened as an `int` of them: a round one, or one a few decimal digits write, as the printer reads a constant of no kind.

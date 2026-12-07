@@ -1030,6 +1030,19 @@ pub(super) fn built(
         if options.on(or_gta6_script::Pass::NativeTypes) {
             or_gta6_script::project::signatures::state_natives(&mut project, names);
         }
+        // The typed readings tell a collection's out slot by its name, so the slots are named before them too.
+        let early = or_gta6_script::names::slots::derive(
+            names,
+            parsed
+                .iter()
+                .filter_map(|one| one.as_ref().ok())
+                .map(|k| &k.program),
+            &project,
+            options,
+        );
+        if early.named > 0 {
+            said(format!("slots before the typed readings: {early}"));
+        }
         // What the code shows through the variables and receivers the whole project types.
         if options.on(or_gta6_script::Pass::FieldLayouts) {
             for pass in READINGS {

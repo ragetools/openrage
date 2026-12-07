@@ -21,6 +21,7 @@ pub(super) fn emit_synthetic_operators(
     written: &mut bool,
 ) {
     let mut ops: Vec<String> = Vec::new();
+    let mut indexed = false;
     match class.kind {
         ClassKind::Struct => {
             if matches!(
@@ -84,6 +85,13 @@ pub(super) fn emit_synthetic_operators(
                     if name != cells_ty {
                         add_conv("implicit", name, &cells_ty);
                         add_conv("implicit", &cells_ty, name);
+                        // A cell of the value is reached by index, `x[1]`, as one of `CellsN` is:
+                        // C# turns no value into another to index it.
+                        // ⚠ Not beside an indexer of the struct's own: an index both take by a
+                        // conversion of its own would make `x[1]` ambiguous (`CS0121`).
+                        if !existing.contains(" this[") {
+                            indexed = true;
+                        }
                     }
                     // ⚠ A struct of one handle's cells is made of a handle, which C# converts to it
                     // in one step only: a handle to `Cells2` and on is two conversions of its own.
@@ -109,7 +117,7 @@ pub(super) fn emit_synthetic_operators(
         }
         _ => {}
     }
-    if ops.is_empty() {
+    if ops.is_empty() && !indexed {
         return;
     }
     if std::mem::replace(written, true) {
@@ -119,5 +127,20 @@ pub(super) fn emit_synthetic_operators(
         indent(out, depth);
         out.push_str(&print::laid(&line, depth));
         out.push('\n');
+    }
+    // ⚠ An indexer's accessors stand on lines of their own: a member of one line ends with `;`
+    // wherever the file's text is read by its lines.
+    if indexed {
+        for (deeper, line) in [
+            (0, "public Cell this[Cell i]"),
+            (0, "{"),
+            (1, "get => throw null;"),
+            (1, "set => throw null;"),
+            (0, "}"),
+        ] {
+            indent(out, depth + deeper);
+            out.push_str(line);
+            out.push('\n');
+        }
     }
 }

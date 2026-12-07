@@ -646,3 +646,87 @@ fn a_variable_of_an_enum_beside_an_integer_is_read_as_the_integer_under_the_enum
     let read = reparse::agrees_source_named(&f, &text, options, &project, &names);
     assert_eq!(read, Ok(()), "{text}");
 }
+
+/// [`with_field`] with `owner` a struct of 24 bytes, a function whose `local_1` is one and whose `local_2` is of the enum, and `p0` an `int`.
+fn in_a_struct(owner: TypeKey, key: TypeKey) -> (Project, crate::ir::Head) {
+    let mut project = with_field(owner, key, &[1, 2, 4]);
+    let facts = TypeFacts {
+        byte_size: 24,
+        flags: 0x04,
+        ..TypeFacts::default()
+    };
+    project.types.insert(owner, facts);
+    let held = Kind::Value {
+        ty: owner.to_string(),
+        cells: 3,
+    };
+    let item = Kind::Value {
+        ty: key.to_string(),
+        cells: 1,
+    };
+    let mut head = kinds(&[
+        (Var::Local(1), held),
+        (Var::Local(2), item),
+        (Var::Param(0), Kind::I32),
+    ]);
+    if let Some(info) = head.vars.get_mut(&Var::Local(1)) {
+        info.width = crate::ir::Width::Cells;
+    }
+    head.locals = 3;
+    (project, head)
+}
+
+#[test]
+fn a_store_of_an_integer_to_a_field_of_an_enum_in_a_struct_is_converted_to_the_enum_and_reads_back()
+{
+    let (owner, mode) = (TypeKey(0xAB), TypeKey(0xE1));
+    let (project, head) = in_a_struct(owner, mode);
+    let names = Names::default();
+    let store = |value: Expr| {
+        simple(Stmt::Store {
+            kind: crate::ir::StoreKind::I32,
+            addr: address(Var::Local(1), 0),
+            offset: 0x10,
+            value,
+        })
+    };
+    let f = function_of(
+        head,
+        vec![store(constant_of(4, Kind::I32)), store(param(0))],
+    );
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(
+        has(&text, "    local_1.f_10 = (type_00000000000000E1)4;"),
+        "{text}"
+    );
+    assert!(
+        has(&text, "    local_1.f_10 = (type_00000000000000E1)p0;"),
+        "{text}"
+    );
+    reads_back(&f, &text, cx.options, &project, &names);
+    let stored = ("= (type_00000000000000E1)4;", "= (type_00000000000000E1)2;");
+    edited_differs(&f, &text, stored, &cx);
+}
+
+#[test]
+fn a_field_of_an_enum_compared_with_a_variable_of_the_enum_is_compared_bare_and_reads_back() {
+    let (owner, mode) = (TypeKey(0xAB), TypeKey(0xE1));
+    let (project, head) = in_a_struct(owner, mode);
+    let names = Names::default();
+    let field = load(Scalar::I32, address(Var::Local(1), 0), 0x10);
+    let test = |l: Expr| Expr::Binary {
+        op: BinOp::Eq,
+        at: Kind::I32,
+        l: Box::new(l),
+        r: Box::new(field.clone()),
+    };
+    let used = |e: Expr| simple(Stmt::Eval(native("USE", vec![e])));
+    let f = function_of(head, vec![used(test(local(2))), used(test(param(0)))]);
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(text.contains("USE(local_2 == local_1.f_10);"), "{text}");
+    // Beside an integer it is the integer under it.
+    assert!(text.contains("USE(p0 == (int)local_1.f_10);"), "{text}");
+    reads_back(&f, &text, cx.options, &project, &names);
+}

@@ -457,7 +457,50 @@ impl Writer<'_> {
         r: &Expr,
     ) -> Option<(String, u8)> {
         let compared = self.enum_compared(op, at, l, r);
+        let compared = compared.or_else(|| self.enum_same(op, l, r));
         compared.or_else(|| self.masked(op, at, l, r))
+    }
+
+    /// `a == b` or `a != b` of two values of one script enum, one of them a field of it, each written as the value it is: the field as its place, under no reading of its bytes.
+    // ⚠ C# compares two values of one enum as they stand: a reading of either as its integer is
+    // CS0019.
+    fn enum_same(&mut self, op: BinOp, l: &Expr, r: &Expr) -> Option<(String, u8)> {
+        if !matches!(op, BinOp::Eq | BinOp::Ne) {
+            return None;
+        }
+        let (Some((a, _)), Some((b, _))) = (self.enum_side(l), self.enum_side(r)) else {
+            return None;
+        };
+        let field = self.enum_field_read(l).or_else(|| self.enum_field_read(r));
+        if TypeKey::of_name(&a) != TypeKey::of_name(&b) || field.is_none() {
+            return None;
+        }
+        let binds = op.precedence();
+        let (l, r) = (self.enum_operand(l, binds), self.enum_operand(r, binds + 1));
+        Some((format!("{l} {} {r}", op.symbol()), binds))
+    }
+
+    /// A value of a script enum as [`Writer::enum_same`] writes it: a field of it as its place, anything else as it is.
+    fn enum_operand(&mut self, e: &Expr, min: u8) -> String {
+        if self.enum_field_read(e).is_some() {
+            let (owner, load) = match bits(e) {
+                Expr::Sugar {
+                    kind: ExprSugar::Field { owner },
+                    e: inner,
+                } => (Some(*owner), &**inner),
+                other => (None, other),
+            };
+            if let Expr::Load { ty, addr, offset } = load {
+                return match owner {
+                    Some(owner) => {
+                        let base = self.field_base(addr);
+                        format!("{base}{}", self.field_name(Some(owner), *offset))
+                    }
+                    None => self.place_of(addr, *offset, false, Some(ty.bytes())).0,
+                };
+            }
+        }
+        self.expr(bits(e), min)
     }
 
     /// A bitwise operation on the largest `int` or `uint`, written with the constant's digits: there it is a mask, and no largest value.
@@ -484,6 +527,71 @@ impl Writer<'_> {
         let place = self.enum_subject(l, Labels::Members(key));
         let text = format!("{place} {} {constant}", op.symbol());
         Some((text, op.precedence()))
+    }
+
+    /// The script enum the field a read of `e` reads whole is declared of, where the text names the field.
+    pub(super) fn enum_field_read(&self, e: &Expr) -> Option<TypeKey> {
+        if !(self.sharp && self.options.on(Pass::Kinds) && self.options.on(Pass::Fields)) {
+            return None;
+        }
+        let (owner, load) = match bits(e) {
+            Expr::Sugar {
+                kind: ExprSugar::Field { owner },
+                e: inner,
+            } => (Some(*owner), &**inner),
+            other => (None, other),
+        };
+        let Expr::Load { ty, addr, offset } = load else {
+            return None;
+        };
+        let owner = owner.or_else(|| self.field_owner_of(addr, *offset))?;
+        let field = self.project.field(owner, *offset)?;
+        let Kind::Value { ty: held, .. } = &field.kind else {
+            return None;
+        };
+        let key = TypeKey::of_name(held)?;
+        let whole = field.bytes == ty.bytes() && ty.kind().is_integer();
+        (whole && types::enumeration(self.project, key).is_some()).then_some(key)
+    }
+
+    /// The value a store of `bytes` gives the field at `offset` of `owner` declared of a script enum: a constant as the enum's value, a value of the enum bare, any other converted to the enum.
+    // ⚠ C# turns no integer but a constant zero into an enum unasked (CS0266).
+    pub(super) fn enum_stored(
+        &mut self,
+        owner: TypeKey,
+        bytes: u32,
+        offset: u32,
+        value: &Expr,
+    ) -> Option<String> {
+        if !(self.sharp && self.options.on(Pass::Kinds)) {
+            return None;
+        }
+        let field = self.project.field(owner, offset)?;
+        let Kind::Value { ty, .. } = &field.kind else {
+            return None;
+        };
+        let key = TypeKey::of_name(ty).filter(|_| field.bytes == bytes)?;
+        let of = types::enumeration(self.project, key)?;
+        if let Some(c) = super::spell::folded(bits(value)) {
+            return match self.options.on(Pass::Enums) {
+                true => self.enum_value(key, c.bits),
+                false => self.enum_member(key, c.bits),
+            };
+        }
+        let inner = bits(value);
+        let held = |kind: Kind| matches!(kind, Kind::Value { ty, .. } if TypeKey::of_name(&ty) == Some(key));
+        if held(self.kind_of(inner)) || self.enum_field_read(inner) == Some(key) {
+            return Some(self.expr(inner, 0));
+        }
+        let name = types::display(self.project, self.names, key);
+        let (text, binds) = self.spelled(inner);
+        Some(match self.prints_non_primitive_switch(inner) {
+            true => {
+                let via = super::enum_underlying_keyword(&of.underlying);
+                format!("({name})({via}){}", super::cast_wrap(via, text, binds))
+            }
+            false => format!("({name}){}", super::cast_wrap(&name, text, binds)),
+        })
     }
 
     /// A constant of the enum `key`: its member, else the cast of its number; `None` where the enum holds no such value.
