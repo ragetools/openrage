@@ -1,25 +1,62 @@
-//! A public function of a library crate that declares a `thiserror` error returns a typed error,
-//! never a `String`: a caller can match the one and only print the other.
+//! A public function of a library crate returns a typed error, never a `String`: a caller can
+//! match the one and only print the other.
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use or_test_support::rust_files;
 
-/// The library crates held to it; each declares its own error enum.
-const ROOTS: &[&str] = &[
-    "crates/io/or-io/src",
-    "crates/io/or-gta6-shaders/src",
-    "crates/title/or-title/src",
-    "crates/domain/or-content/src",
-    "crates/domain/or-interchange/src",
-    "crates/domain/or-maps/src",
-    "crates/domain/or-project/src",
-    "crates/domain/or-wardrobe/src",
-    "crates/domain/or-world-gta6/src",
-    "crates/runtime/or-gta6-interchange/src",
-    "crates/runtime/or-renderer/src",
+/// The crates under `crates/` that are not held to it, each with why; every other crate is.
+const EXEMPT: &[(&str, &str)] = &[
+    (
+        "crates/tools/or-cli",
+        "a command line, whose errors are the sentences it prints",
+    ),
+    (
+        "crates/tools/or-shader-tool",
+        "a developer tool, whose errors are the lines it prints",
+    ),
+    (
+        "crates/tools/or-loader",
+        "the loader injected into the game, whose errors are the lines its log writes",
+    ),
+    (
+        "crates/tools/xtask",
+        "the repository's own tasks, which print what failed",
+    ),
+    (
+        "crates/foundation/or-test-support",
+        "test support, whose errors are the messages a failing test prints",
+    ),
+    (
+        "crates/io/or-gta6-script",
+        "another session is changing it; it joins once that work lands",
+    ),
 ];
+
+/// The `src` of every crate under `crates/` that `EXEMPT` does not name.
+fn roots() -> Vec<PathBuf> {
+    let dirs = |dir: &Path| -> Vec<PathBuf> {
+        let mut found: Vec<PathBuf> = (std::fs::read_dir(dir).into_iter().flatten().flatten())
+            .map(|e| e.path())
+            .filter(|p| p.is_dir())
+            .collect();
+        found.sort();
+        found
+    };
+    let mut roots = Vec::new();
+    for layer in dirs(&repo_root().join("crates")) {
+        for krate in dirs(&layer) {
+            let rel = (krate.strip_prefix(repo_root()).unwrap_or(&krate))
+                .to_string_lossy()
+                .replace('\\', "/");
+            if krate.join("Cargo.toml").is_file() && !EXEMPT.iter().any(|(e, _)| *e == rel) {
+                roots.push(krate.join("src"));
+            }
+        }
+    }
+    roots
+}
 
 /// The functions that still return a `String` error, by file and name, each with why.
 const ALLOWED: &[(&str, &str, &str)] = &[
@@ -37,6 +74,11 @@ const ALLOWED: &[(&str, &str, &str)] = &[
         "crates/io/or-io/src/gta5/script/printed.rs",
         "source",
         "builds the text `script decompile` prints",
+    ),
+    (
+        "crates/domain/or-world/src/kit.rs",
+        "check",
+        "a conformance kit's verdict: the `Err` is why a rule does not hold, which a test prints",
     ),
 ];
 
@@ -88,8 +130,8 @@ fn string_error_fns(text: &str) -> Vec<String> {
 fn no_library_function_returns_a_string_error() {
     let mut seen = BTreeSet::new();
     let mut offenders = Vec::new();
-    for root in ROOTS {
-        for path in rust_files(&repo_root().join(root)) {
+    for root in roots() {
+        for path in rust_files(&root) {
             let rel = (path.strip_prefix(repo_root()).unwrap_or(&path))
                 .to_string_lossy()
                 .replace('\\', "/");
@@ -133,4 +175,28 @@ fn the_scan_finds_a_string_error_across_lines() {
                 pub fn typed() -> Result<String, Error> {}\n\
                 pub(crate) fn private() -> Result<(), String> {}\n";
     assert_eq!(string_error_fns(text), ["one", "two", "three"]);
+}
+
+#[test]
+fn every_crate_but_the_exempt_is_held() {
+    let held: Vec<String> = (roots().iter())
+        .map(|r| r.to_string_lossy().replace('\\', "/"))
+        .collect();
+    for krate in [
+        "crates/io/or-io/src",
+        "crates/io/or-kraken/src",
+        "crates/domain/or-world/src",
+    ] {
+        assert!(
+            held.iter().any(|r| r.ends_with(krate)),
+            "{krate} is not held"
+        );
+    }
+    for (krate, _) in EXEMPT {
+        assert!(
+            repo_root().join(krate).join("Cargo.toml").is_file(),
+            "{krate} is exempt and is no crate; take it off `EXEMPT`"
+        );
+        assert!(!held.iter().any(|r| r.ends_with(&format!("{krate}/src"))));
+    }
 }
