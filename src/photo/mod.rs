@@ -948,44 +948,6 @@ fn files_under(folder: &Path, files: &mut Vec<PathBuf>) -> std::io::Result<()> {
     Ok(())
 }
 
-/// The skin a body component's empty picture is filled with: the mean of the stock legs' skin (a pale freemode skin).
-const SKIN: [u8; 3] = [158, 125, 104];
-
-/// The wearer's skin where the picture of a body component (legs, arms, hands) is empty.
-///
-/// ⚠ A pack leaves the skin part of such a picture transparent (alpha 0), for the game to fill with the
-/// wearer's skin tone, which nothing here is given: the legs of the drawable drew black. A texel that is
-/// not opaque is mixed with the skin by its alpha, and made opaque. A material that cuts or blends
-/// by that alpha (lace, hair, decals) keeps its alpha.
-pub(crate) fn under_skin(material: &mut GameMaterial) {
-    // ⚠ A material in the cutout (or blend) bucket draws only where its texture's alpha keeps it, in the game as here: the transparent texels of a torn hem show what is behind (the legs), they are
-    // not filled with skin (a flat skin-coloured skirt)
-    if material.coverage != or_renderer::game_shaders::mesh::Coverage::Opaque {
-        return;
-    }
-    let effect = material.effect.to_ascii_lowercase();
-    if ["alpha", "decal", "hair", "fur", "cutout"]
-        .iter()
-        .any(|word| effect.contains(word))
-    {
-        return;
-    }
-    let Some(diffuse) = material.textures.get_mut("DiffuseSampler") else {
-        return;
-    };
-    for texel in diffuse.rgba.as_chunks_mut::<4>().0 {
-        let alpha = u32::from(texel[3]);
-        if alpha == 255 {
-            continue;
-        }
-        for (channel, skin) in texel[..3].iter_mut().zip(SKIN) {
-            *channel =
-                ((u32::from(*channel) * alpha + u32::from(skin) * (255 - alpha)) / 255) as u8;
-        }
-        texel[3] = 255;
-    }
-}
-
 mod gta6;
 mod gta6_shaded;
 pub mod serve;
