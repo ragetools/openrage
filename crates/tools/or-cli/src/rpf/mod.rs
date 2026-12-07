@@ -580,20 +580,6 @@ pub(crate) fn offset_of(parsed: &Parsed, flag: &str) -> Result<Option<u64>, Stri
     parsed.value(flag).map(parse_offset).transpose()
 }
 
-/// The `flag <offset>` an arguments list may hold, and its other words.
-pub(crate) fn split_offset_flag(
-    args: &[String],
-    flag: &str,
-) -> Result<(Option<u64>, Vec<String>), String> {
-    let Some(i) = args.iter().position(|a| a == flag) else {
-        return Ok((None, args.to_vec()));
-    };
-    let word = args.get(i + 1).ok_or(format!("{flag} needs an offset"))?;
-    let mut rest = args.to_vec();
-    rest.drain(i..i + 2);
-    Ok((Some(parse_offset(word)?), rest))
-}
-
 /// Every body of the archive at `path` that starts in `range`, then the tallies of what was found.
 fn list_scan(path: &str, range: std::ops::Range<u64>) -> Result<(), String> {
     use std::collections::BTreeMap;
@@ -778,22 +764,6 @@ pub(crate) fn effects_of(parsed: &Parsed) -> Result<Option<AtOffset>, String> {
     (parsed.pairs("--effects").last())
         .map(|(path, word)| Ok((path.to_string(), parse_offset(word)?)))
         .transpose()
-}
-
-/// The archive and offset `--effects` names, and the other words.
-pub(super) fn split_effects(args: &[String]) -> Result<(Option<AtOffset>, Vec<String>), String> {
-    match args.iter().position(|a| a == "--effects") {
-        Some(i) => {
-            let (Some(path), Some(word)) = (args.get(i + 1), args.get(i + 2)) else {
-                return Err("--effects needs an archive and an offset".to_string());
-            };
-            let effects = (path.clone(), parse_offset(word)?);
-            let mut rest = args.to_vec();
-            rest.drain(i..i + 3);
-            Ok((Some(effects), rest))
-        }
-        None => Ok((None, args.to_vec())),
-    }
 }
 
 /// The effects of the `SGD5` container at `at` of the archive at `path`, which name a drawable's shaders.

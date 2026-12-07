@@ -61,30 +61,30 @@ fn named(word: &str) -> Result<Named, String> {
 }
 
 pub(super) fn options(args: &[String]) -> Result<Options, String> {
-    let (fill_missing, args) = crate::rpf::split_flag(args, "--fill-missing");
-    let (limit, args) = crate::rpf::split_limit(&args)?;
-    let (entry, args) = crate::rpf::split_value(&args, "--entry")?;
-    let (geometry, args) = crate::rpf::split_value(&args, "--geometry")?;
-    let (mesh, args) = crate::rpf::split_value(&args, "--from")?;
-    let (primitive, args) = crate::rpf::split_value(&args, "--primitive")?;
-    let (out, args) = crate::rpf::split_value(&args, "--out")?;
-    let [resource] = args.as_slice() else {
+    let parsed = crate::args::parse(
+        args,
+        &[
+            "--limit",
+            "--entry",
+            "--geometry",
+            "--from",
+            "--primitive",
+            "--out",
+        ],
+        &["--fill-missing"],
+    )?;
+    let fill_missing = parsed.has("--fill-missing");
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let (mesh, primitive) = (parsed.value("--from"), parsed.value("--primitive"));
+    let out = parsed.value("--out");
+    let [resource] = parsed.positional.as_slice() else {
         return Err("name one resource; the glTF follows --from".into());
     };
-    if resource.starts_with("--") {
-        return Err(format!(
-            "{resource} is no option of model replace --geometry"
-        ));
-    }
-    let named = named(&geometry.ok_or("--geometry names the geometry replaced")?)?;
+    let geometry = parsed.value("--geometry");
+    let named = named(geometry.ok_or("--geometry names the geometry replaced")?)?;
     let mesh = mesh.ok_or("--from names the glTF whose primitive replaces it")?;
     let out = out.ok_or("--out names the new file the resource is written to")?;
-    let entry = entry
-        .map(|word| {
-            let code = crate::rpf::parse_offset(&word)?;
-            u32::try_from(code).map_err(|_| format!("{word} is not a 32-bit entry code"))
-        })
-        .transpose()?;
+    let entry = crate::rpf::entry_of(&parsed)?;
     let primitive = (primitive.map(|word| word.parse::<usize>()).transpose())
         .map_err(|_| "--primitive takes the number of a primitive of the glTF".to_string())?;
     Ok(Options {

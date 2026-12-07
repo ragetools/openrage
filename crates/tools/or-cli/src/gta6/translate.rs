@@ -39,8 +39,9 @@ fn census(file: &Sgd5File, bytes: &[u8]) -> Census {
 /// `rpf scan-shaders`: every program of the `SGD5` container at an offset through the DXIL front
 /// end, printed as counts by outcome and by refusal and never as program text or bytes.
 pub(crate) fn cmd_scan_shaders(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let [path, offset] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit"], &[])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err("usage: rpf scan-shaders <archive.rpf> <offset> [--limit <bytes>]".to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;

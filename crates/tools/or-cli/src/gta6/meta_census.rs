@@ -34,15 +34,19 @@ struct Tally {
 }
 
 pub(crate) fn cmd_scan_census(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (from, args) = crate::rpf::split_offset_flag(&args, "--from")?;
-    let (to, args) = crate::rpf::split_offset_flag(&args, "--to")?;
-    let (every, args) = crate::rpf::split_offset_flag(&args, "--every")?;
-    let (sample, args) = crate::rpf::split_offset_flag(&args, "--sample")?;
-    let (jobs, args) = crate::rpf::split_offset_flag(&args, "--jobs")?;
-    let (kind, args) = crate::rpf::split_value(&args, "--kind")?;
-    let (not, args) = crate::rpf::split_value(&args, "--not")?;
-    let [path] = args.as_slice() else {
+    let parsed = crate::args::parse(
+        args,
+        &[
+            "--limit", "--from", "--to", "--every", "--sample", "--jobs", "--kind", "--not",
+        ],
+        &[],
+    )?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let offset = |flag| crate::rpf::offset_of(&parsed, flag);
+    let (from, to, every) = (offset("--from")?, offset("--to")?, offset("--every")?);
+    let (sample, jobs) = (offset("--sample")?, offset("--jobs")?);
+    let (kind, not) = (parsed.value("--kind"), parsed.value("--not"));
+    let [path] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let every = every.unwrap_or(1).max(1);
@@ -59,7 +63,7 @@ pub(crate) fn cmd_scan_census(args: &[String]) -> Result<(), String> {
         }
         let find = find.map_err(|e| e.to_string())?;
         let row = crate::rpf::scan_row(&find);
-        if !admits(kind.as_deref(), not.as_deref(), &find, &row) {
+        if !admits(kind, not, &find, &row) {
             continue;
         }
         seen += 1;

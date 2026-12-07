@@ -14,36 +14,20 @@ use or_io::gta5::shaders::sgd5::{Sgd5File, Sgd5Program};
 pub(crate) fn cmd_scan_frame_pass(args: &[String]) -> Result<(), String> {
     use or_io::container::rpf::read_rpf9_body;
 
-    let (limit, mut args) = crate::rpf::split_limit(args)?;
-    let mut folder = None;
-    if let Some(at) = args.iter().position(|a| a == "--wgsl") {
-        if at + 1 < args.len() {
-            folder = Some(std::path::PathBuf::from(args.remove(at + 1)));
-        }
-        args.remove(at);
-    }
-    let mut kind = 0;
-    if let Some(at) = args.iter().position(|a| a == "--kind") {
-        if at + 1 < args.len() {
-            kind = (args.remove(at + 1).parse()).map_err(|_| "--kind takes a number")?;
-        }
-        args.remove(at);
-    }
-    let mut step = None;
-    if let Some(at) = args.iter().position(|a| a == "--program") {
-        if at + 1 < args.len() {
-            step = Some(args.remove(at + 1));
-        }
-        args.remove(at);
-    }
-    let mut post = None;
-    if let Some(at) = args.iter().position(|a| a == "--pass") {
-        if at + 1 < args.len() {
-            post = Some(args.remove(at + 1));
-        }
-        args.remove(at);
-    }
-    let [path, offset] = args.as_slice() else {
+    let parsed = crate::args::parse(
+        args,
+        &["--limit", "--wgsl", "--kind", "--program", "--pass"],
+        &[],
+    )?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let folder = parsed.value("--wgsl").map(std::path::PathBuf::from);
+    let kind = match parsed.value("--kind") {
+        Some(word) => word.parse().map_err(|_| "--kind takes a number")?,
+        None => 0,
+    };
+    let step = parsed.value("--program").map(str::to_string);
+    let post = parsed.value("--pass").map(str::to_string);
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(
             "usage: rpf scan-frame-pass <archive.rpf> <offset> [--kind <n> | --program <name> | --pass <name>] [--wgsl <folder>] [--limit <bytes>]"
                 .to_string(),

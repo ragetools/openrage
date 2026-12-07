@@ -127,18 +127,6 @@ fn read(program: &Sgd5Program, bytes: &[u8]) -> Option<Native> {
 const TOP_REASONS: usize = 16;
 
 /// The `--technique <name>` a census takes, and its other words.
-fn split_technique(args: &[String]) -> Result<(Option<String>, Vec<String>), String> {
-    match args.iter().position(|a| a == "--technique") {
-        Some(i) => {
-            let name = args.get(i + 1).ok_or("--technique needs a name")?.clone();
-            let mut rest = args.to_vec();
-            rest.drain(i..i + 2);
-            Ok((Some(name), rest))
-        }
-        None => Ok((None, args.to_vec())),
-    }
-}
-
 /// Whether a source is of a kind a census counts under one word.
 type Kind = fn(&Source) -> bool;
 
@@ -326,9 +314,10 @@ fn shading(container: &Sgd5File, bytes: &[u8], technique: &str) {
 /// `rpf scan-rdna-bind`: per effect of the `SGD5` container at an offset, its vertex and pixel
 /// passes, how many translate in both stages, join every resource and bind, printed as counts.
 pub(crate) fn cmd_scan_rdna_bind(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (technique, args) = split_technique(&args)?;
-    let [path, offset] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit", "--technique"], &[])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let technique = parsed.value("--technique").map(str::to_string);
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(
             "usage: rpf scan-rdna-bind <archive.rpf> <offset> [--technique <name>] [--limit <bytes>]"
                 .to_string(),

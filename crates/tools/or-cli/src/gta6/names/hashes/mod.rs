@@ -264,16 +264,11 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
 }
 
 fn census_command(args: &[String]) -> Result<(), String> {
-    let (every, args) = crate::rpf::split_offset_flag(args, "--every")?;
-    let (limit, args) = crate::rpf::split_offset_flag(&args, "--limit")?;
-    let mut options = Options {
-        every: every.unwrap_or(1).max(1),
-        limit: limit.unwrap_or(DEFAULT_LIMIT),
-        ..Options::default()
-    };
     let parsed = crate::args::parse(
-        &args,
+        args,
         &[
+            "--every",
+            "--limit",
             "--out",
             "--names",
             "--keys",
@@ -284,6 +279,13 @@ fn census_command(args: &[String]) -> Result<(), String> {
         &["--top-only"],
     )
     .map_err(|e| format!("{e}\n{USAGE}"))?;
+    let every = crate::rpf::offset_of(&parsed, "--every")?;
+    let limit = crate::rpf::offset_of(&parsed, "--limit")?;
+    let mut options = Options {
+        every: every.unwrap_or(1).max(1),
+        limit: limit.unwrap_or(DEFAULT_LIMIT),
+        ..Options::default()
+    };
     options.top_only = parsed.has("--top-only");
     if let Some(v) = parsed.value(BODIES_FLAG) {
         options.bodies = options.bodies.parse(BODIES_FLAG, v)?;

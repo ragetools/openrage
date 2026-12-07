@@ -14,8 +14,9 @@ const USAGE: &str = "usage: rpf scan-from-xml <archive.rpf|file> <offset> <edite
                      [--limit <bytes>]";
 
 pub(crate) fn cmd_scan_from_xml(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let [path, offset, xml, out] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit"], &[])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let [path, offset, xml, out] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;

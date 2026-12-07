@@ -27,11 +27,11 @@ enum Request {
 }
 
 pub(crate) fn cmd_map_entity(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (orphan, args) = crate::rpf::split_flag(&args, "--orphan");
-    let (shift, args) = crate::rpf::split_value(&args, "--offset")?;
-    let (from, args) = crate::rpf::split_value(&args, "--from")?;
-    let [verb, path, offset, what, rest @ ..] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit", "--offset", "--from"], &["--orphan"])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let orphan = parsed.has("--orphan");
+    let (shift, from) = (parsed.value("--offset"), parsed.value("--from"));
+    let [verb, path, offset, what, rest @ ..] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let request = match (verb.as_str(), rest) {
@@ -39,7 +39,7 @@ pub(crate) fn cmd_map_entity(args: &[String]) -> Result<(), String> {
             if from.is_some() {
                 return Err("--from names the record a new entity starts from; add copies the entities it is given".to_string());
             }
-            let shift = (shift.as_deref().map(point)).transpose()?;
+            let shift = (shift.map(point)).transpose()?;
             let entities = (what.split(',').map(entity_number)).collect::<Result<Vec<_>, _>>()?;
             Request::Copies(entities, orphan, shift.unwrap_or([0.0; 3]))
         }
@@ -52,7 +52,7 @@ pub(crate) fn cmd_map_entity(args: &[String]) -> Result<(), String> {
                     "--offset moves copies; new takes the position it stands at".to_string()
                 );
             }
-            let from = (from.as_deref().map(entity_number)).transpose()?;
+            let from = (from.map(entity_number)).transpose()?;
             Request::New(what.clone(), point(at)?, from)
         }
         ("remove", [_]) => {

@@ -23,8 +23,9 @@ pub(crate) enum Outcome {
 
 /// The body the `<archive.rpf> <offset> [--limit <bytes>]` of `args` name, as a scan reads it.
 pub(crate) fn scanned(args: &[String], usage: &str) -> Result<(Rpf9ScanFind, Vec<u8>), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let [path, offset] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit"], &[])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(usage.to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;

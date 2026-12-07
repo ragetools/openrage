@@ -79,23 +79,12 @@ pub(crate) fn cmd_scan_shading(args: &[String]) -> Result<(), String> {
     use or_io::gta5::shaders::sgd5::Sgd5File;
     use or_io::gta6::hash::name_hash32;
 
-    let (limit, mut args) = crate::rpf::split_limit(args)?;
-    let wgsl = match args.iter().position(|a| a == "--wgsl") {
-        Some(at) if at + 1 < args.len() => {
-            let folder = args.remove(at + 1);
-            args.remove(at);
-            Some(std::path::PathBuf::from(folder))
-        }
-        _ => None,
-    };
+    let parsed = crate::args::parse(args, &["--limit", "--wgsl"], &["--hardware"])?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let wgsl = parsed.value("--wgsl").map(std::path::PathBuf::from);
     // As the app binds for a hardware adapter: no stage is refused for its size.
-    let hardware = if let Some(at) = args.iter().position(|a| a == "--hardware") {
-        args.remove(at);
-        true
-    } else {
-        false
-    };
-    let [path, offset, wanted] = args.as_slice() else {
+    let hardware = parsed.has("--hardware");
+    let [path, offset, wanted] = parsed.positional.as_slice() else {
         return Err(
             "usage: rpf scan-shading <archive.rpf> <offset> <effect or 0xhash> [--wgsl <folder>] [--hardware] [--limit <bytes>]"
                 .to_string(),
@@ -583,19 +572,16 @@ pub(crate) fn cmd_scan_effect_use(args: &[String]) -> Result<(), String> {
     use or_io::gta6::hash::name_hash32;
     use std::collections::BTreeMap;
 
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (from, args) = crate::rpf::split_offset_flag(&args, "--from")?;
-    let (to, args) = crate::rpf::split_offset_flag(&args, "--to")?;
-    let (every, mut args) = crate::rpf::split_offset_flag(&args, "--every")?;
-    let kept = match args.iter().position(|a| a == "--drawables") {
-        Some(at) if at + 1 < args.len() => {
-            let file = args.remove(at + 1);
-            args.remove(at);
-            Some(file)
-        }
-        _ => None,
-    };
-    let [path, effects, offset] = args.as_slice() else {
+    let parsed = crate::args::parse(
+        args,
+        &["--limit", "--from", "--to", "--every", "--drawables"],
+        &[],
+    )?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let offset = |flag| crate::rpf::offset_of(&parsed, flag);
+    let (from, to, every) = (offset("--from")?, offset("--to")?, offset("--every")?);
+    let kept = parsed.value("--drawables").map(str::to_string);
+    let [path, effects, offset] = parsed.positional.as_slice() else {
         return Err(
             "usage: rpf scan-effect-use <archive.rpf> <shaders.rpf> <offset> [--from <offset>] [--to <offset>] [--every <n>] [--drawables <file>] [--limit <bytes>]"
                 .to_string(),

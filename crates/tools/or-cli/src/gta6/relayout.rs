@@ -30,12 +30,16 @@ struct Tally {
 }
 
 pub(crate) fn cmd_scan_relayout(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (from, args) = crate::rpf::split_offset_flag(&args, "--from")?;
-    let (to, args) = crate::rpf::split_offset_flag(&args, "--to")?;
-    let (every, args) = crate::rpf::split_offset_flag(&args, "--every")?;
-    let (count, args) = crate::rpf::split_offset_flag(&args, "--count")?;
-    let [path] = args.as_slice() else {
+    let parsed = crate::args::parse(
+        args,
+        &["--limit", "--from", "--to", "--every", "--count"],
+        &[],
+    )?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let offset = |flag| crate::rpf::offset_of(&parsed, flag);
+    let (from, to) = (offset("--from")?, offset("--to")?);
+    let (every, count) = (offset("--every")?, offset("--count")?);
+    let [path] = parsed.positional.as_slice() else {
         return Err(USAGE.to_string());
     };
     let (every, count) = (every.unwrap_or(1).max(1), count.unwrap_or(u64::MAX));

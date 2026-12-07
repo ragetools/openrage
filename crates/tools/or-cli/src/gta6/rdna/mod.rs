@@ -480,10 +480,10 @@ const USAGE: &str = "usage: rpf scan-rdna <archive.rpf> <offset> [--program <n>]
 /// `rpf scan-rdna`: the programs of the `SGD5` container at an offset translated by workers, a
 /// range each, and reported; `--program` takes one program and prints it.
 pub(crate) fn cmd_scan_rdna(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
     let parsed = crate::args::parse(
-        &args,
+        args,
         &[
+            "--limit",
             "--program",
             "--json",
             "--stage",
@@ -497,6 +497,7 @@ pub(crate) fn cmd_scan_rdna(args: &[String]) -> Result<(), String> {
         ],
         &["--backends", "--optimise", "--cache", "--fresh", "--arena"],
     )?;
+    let limit = crate::rpf::limit_of(&parsed)?;
     let program = number_of(&parsed, "--program")?;
     let value = |flag: &str| parsed.value(flag).map(String::from);
     let (json, stage, reason) = (value("--json"), value("--stage"), value("--reason"));
