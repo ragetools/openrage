@@ -18,15 +18,10 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "the inspector's declared rows and summary",
     ),
     ("front_door/cards.rs", "the task screens"),
-    ("front_door/mod.rs", "the status bar's elide_middle"),
     ("front_door/template.rs", "the task screens"),
     (
         "gta6/drawable/summaries.rs",
         "a hierarchy panel's filter summary",
-    ),
-    (
-        "gta6/world/view/worldview/mod.rs",
-        "the log panel's grouping",
     ),
     ("mod.rs", "WorkspaceDocks"),
     (

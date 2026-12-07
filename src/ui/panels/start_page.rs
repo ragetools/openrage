@@ -9,9 +9,9 @@ use egui_phosphor::regular as icon;
 
 use crate::platform::file_dialogs;
 use crate::state::front_door::{Card, Step, Template};
+use crate::state::shown_text::elide_middle;
 use crate::state::AppState;
 use crate::ui::commands::{self, Action};
-use crate::ui::panels::status_bar::elide_middle;
 use crate::ui::theme;
 
 /// How many recent projects the page shows as cards.

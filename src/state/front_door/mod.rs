@@ -160,10 +160,7 @@ impl AppState {
             self.toasts.push(
                 crate::state::toasts::Toast::warning(tr!(
                     "That project is no longer at {path}. It was moved or deleted.",
-                    path = crate::ui::panels::status_bar::elide_middle(
-                        &path.display().to_string(),
-                        60
-                    )
+                    path = crate::state::shown_text::elide_middle(&path.display().to_string(), 60)
                 ))
                 .with_action(crate::state::toasts::ToastAction::OpenProject),
             );

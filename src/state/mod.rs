@@ -76,6 +76,7 @@ mod scaleform;
 pub mod search;
 pub mod selection;
 mod shader_defs;
+pub mod shown_text;
 pub mod sim;
 pub mod sinks;
 mod tabs;

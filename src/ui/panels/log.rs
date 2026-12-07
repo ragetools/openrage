@@ -10,6 +10,7 @@ use crate::diagnostics::crash;
 use crate::diagnostics::log_buffer::{self, LogBuffer, LogRecord, Snapshot};
 use crate::state::panel_ids as ids;
 use crate::state::panel_state::PanelState;
+use crate::state::shown_text::grouped;
 use crate::state::AppState;
 use crate::ui::theme;
 
@@ -129,18 +130,6 @@ impl LogView {
         }
         note
     }
-}
-
-pub(crate) fn grouped(n: u64) -> String {
-    let digits = n.to_string();
-    let mut out = String::new();
-    for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
 }
 
 fn level_colour(level: Level) -> egui::Color32 {

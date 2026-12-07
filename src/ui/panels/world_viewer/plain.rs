@@ -10,13 +10,13 @@ use or_world::gizmo::{Mode, View};
 use or_world::pick::Picked;
 use or_world::slots::{Choices, OptionId, OptionKind, OptionValue};
 
-use super::super::log::grouped;
 use super::change::{change, Typed};
 use super::keys as view_keys;
 pub use super::selection::{position_text, selection_lines};
 use super::{whole_window, Capture, Pose, CLEAN, VIEW_MIN};
 use crate::render::RenderBridge;
 use crate::state::prefs::Game;
+use crate::state::shown_text::grouped;
 use crate::state::workbench::NoWorldEdit;
 use crate::state::world_session::{ray_through, Kind, Picking, Standing, Undrawn, Unread, Waiting};
 use crate::state::AppState;
