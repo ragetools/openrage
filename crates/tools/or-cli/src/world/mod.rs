@@ -53,7 +53,21 @@ pub fn run(args: &[String]) -> ExitCode {
             &[],
         ),
         "create" => parsed(cmd_create, &["--game", "--like", "--name", "--parent"], &[]),
-        "new-map" => crate::world::new::cmd_new_map(rest),
+        "new-map" => parsed(
+            crate::world::new::cmd_new_map,
+            &[
+                "--name",
+                "--entity",
+                "--at",
+                "--lod-dist",
+                "--turn",
+                "--scale",
+                "--flags",
+                "--types",
+                "--as",
+            ],
+            &[],
+        ),
         "states" => parsed(
             crate::world::edit::cmd_states,
             &["--game", "--hour", "--weather", "--request", "--toggle"],
@@ -72,7 +86,11 @@ pub fn run(args: &[String]) -> ExitCode {
         "prefab" => crate::world::edit::cmd_prefab(rest),
         "to-xml" => parsed(cmd_to_xml, &[], &["--anyway"]),
         "from-xml" => parsed(cmd_from_xml, &["--like", "--as"], &[]),
-        "archetypes" => crate::world::archetypes::run(rest),
+        "archetypes" => parsed(
+            crate::world::archetypes::run,
+            &["--name", "--like", "--lod-dist", "--txd", "--as"],
+            &[],
+        ),
         "index" | "at" | "ground" | "find" | "select" if rest.iter().any(|a| a == "--neutral") => {
             crate::world::neutral::cmd(sub, rest)
         }
@@ -1188,19 +1206,6 @@ pub(crate) fn bucket(delta: f32) -> &'static str {
 /// `--limit N`, for a caller who wants to state how much they ran.
 fn limit_of(parsed: &Parsed) -> Option<usize> {
     parsed.value("--limit")?.parse().ok()
-}
-
-pub(crate) fn flag_value<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        if arg == flag {
-            return it.next().map(String::as_str);
-        }
-        if let Some(rest) = arg.strip_prefix(&format!("{flag}=")) {
-            return Some(rest);
-        }
-    }
-    None
 }
 
 pub(crate) fn read(path: &Path, mode: ErrorMode) -> Result<MetaInstance, String> {

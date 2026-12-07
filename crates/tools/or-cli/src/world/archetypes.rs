@@ -15,6 +15,8 @@ use or_world_gta5::authoring::generate::{
     self, Agreement, AssetKind, Authoring, Closeness, DrawableFacts,
 };
 
+use crate::args::Parsed;
+
 macro_rules! facts_of {
     ($lod:expr, $name:expr, $kind:expr, $dict:expr) => {{
         let g = &$lod;
@@ -105,7 +107,7 @@ fn read(path: &Path) -> Result<Vec<DrawableFacts>, String> {
     })
 }
 
-fn gather(inputs: &[&String]) -> Vec<PathBuf> {
+fn gather(inputs: &[String]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     for input in inputs {
         let path = PathBuf::from(input);
@@ -127,25 +129,10 @@ fn gather(inputs: &[&String]) -> Vec<PathBuf> {
     out
 }
 
-pub fn run(args: &[String]) -> ExitCode {
-    let value = |flag| crate::world::flag_value(args, flag);
-    let positional: Vec<&String> = {
-        let mut skip = false;
-        args.iter()
-            .filter(|a| {
-                if skip {
-                    skip = false;
-                    return false;
-                }
-                if a.starts_with("--") {
-                    skip = !a.contains('=');
-                    return false;
-                }
-                true
-            })
-            .collect()
-    };
-    let (Some(name), Some((out, inputs))) = (value("--name"), positional.split_last()) else {
+pub fn run(parsed: &Parsed) -> ExitCode {
+    let value = |flag| parsed.value(flag);
+    let (Some(name), Some((out, inputs))) = (value("--name"), parsed.positional.split_last())
+    else {
         eprintln!(
             "Error: world archetypes [--like <donor.ytyp>] --name <types-name> \
              <drawable-or-dir>... <out.ytyp>"
@@ -176,7 +163,7 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 
     let Some(donor) = donor else {
-        return from_nothing(args, name, out, &facts, &authoring);
+        return from_nothing(parsed, name, out, &facts, &authoring);
     };
     let bytes = match std::fs::read(donor) {
         Ok(b) => b,
@@ -223,13 +210,13 @@ pub fn run(args: &[String]) -> ExitCode {
 
 /// The type file `name` made from nothing, declaring one archetype for each of `facts`.
 fn from_nothing(
-    args: &[String],
+    parsed: &Parsed,
     name: &str,
     out: &str,
     facts: &[DrawableFacts],
     authoring: &Authoring,
 ) -> ExitCode {
-    let format = match crate::world::new::container(args) {
+    let format = match crate::world::new::container(parsed) {
         Ok(format) => format,
         Err(e) => {
             eprintln!("Error: {e}");
