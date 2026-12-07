@@ -1,4 +1,3 @@
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
 use or_io::container::rpf::crypto::{NoOpCryptoProvider, RpfCryptoProvider};
@@ -6,6 +5,7 @@ use or_io::container::RpfBuilder;
 use or_io::gta5::text::Gxt2;
 use or_io::gta5::File as _;
 use or_io::hash::string_hash;
+use or_job::Cancel;
 
 use super::*;
 
@@ -30,7 +30,7 @@ fn install() -> tempfile::TempDir {
 fn built(root: &Path, out: &Path, previous: Option<&SearchIndex>) -> Summary {
     let provider: Arc<dyn RpfCryptoProvider> = Arc::new(NoOpCryptoProvider::new());
     let progress = BuildProgress::default();
-    let stop = AtomicBool::new(false);
+    let stop = Cancel::new();
     let options = BuildOptions::default();
     build(root, out, provider, options, previous, &progress, &stop).expect("it builds")
 }

@@ -7,7 +7,7 @@
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 
 use or_interchange::Bone;
-use or_wardrobe::ops::edit::Watch;
+use or_job::Watch;
 use or_wardrobe::ops::mesh::{self, Examination, Op};
 use or_wardrobe::Ped;
 

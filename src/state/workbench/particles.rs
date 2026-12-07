@@ -6,9 +6,10 @@
 
 use std::path::{Path, PathBuf};
 
+use or_job::Watch;
 use or_particles::{Asset, Depth, Facts, Finding, Particles};
 use or_project::{Container, Module, ModuleKind};
-use or_source::game_import::{Created, Report, Verdict, Watch};
+use or_source::game_import::{Created, Report, Verdict};
 
 use super::pack_import::{each_file, made, refused, PackJob};
 use super::Workbench;
@@ -365,7 +366,7 @@ impl AppState {
 /// The work of the import job for particles: each of `files` becomes a source of the pack in `folder`, one at a time, so that the job names the file in hand and a stop keeps what is made.
 ///
 /// ⚠ A file the source form cannot hold, or that cannot be read, is refused in the report with its sentence and the others still come in.
-pub(super) fn add_to_pack(folder: &Path, files: &[PathBuf], watch: &Watch<'_>) -> Report {
+pub(super) fn add_to_pack(folder: &Path, files: &[PathBuf], watch: &Watch) -> Report {
     each_file(files, watch, |path, name, report| {
         let added = std::fs::read(path)
             .map_err(|e| format!("cannot be read: {e}"))

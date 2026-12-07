@@ -4,13 +4,13 @@
 //! hundreds of megabytes, and doing it inline is a frozen window.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_io::needle::Needle;
+use or_job::Cancel;
 use or_title::install::content::{search_contents, ContentHit, Progress, Query, Scope};
 use or_title::install::LOOSE;
 
@@ -126,7 +126,7 @@ pub struct SearchSession {
     asked: String,
     rx: Option<Receiver<Message>>,
     handle: Option<JoinHandle<()>>,
-    cancel: Option<Arc<AtomicBool>>,
+    cancel: Option<Cancel>,
 }
 
 /// How many hits the panel keeps. A whole-install text search for `a` finds
@@ -161,9 +161,9 @@ impl SearchSession {
         self.asked = request.pattern.clone();
 
         let (tx, rx): (Sender<Message>, Receiver<Message>) = channel();
-        let cancel = Arc::new(AtomicBool::new(false));
+        let cancel = Cancel::new();
         self.rx = Some(rx);
-        self.cancel = Some(Arc::clone(&cancel));
+        self.cancel = Some(cancel.clone());
         self.handle = Some(std::thread::spawn(move || {
             run(request, needle, install_root, provider, tx, cancel);
         }));
@@ -179,7 +179,7 @@ impl SearchSession {
 
     fn stop_search(&mut self) {
         if let Some(cancel) = self.cancel.take() {
-            cancel.store(true, Ordering::Relaxed);
+            cancel.set();
         }
         let _ = self.handle.take();
         self.rx = None;
@@ -309,7 +309,7 @@ fn run(
     install_root: PathBuf,
     provider: Arc<dyn RpfCryptoProvider>,
     tx: Sender<Message>,
-    cancel: Arc<AtomicBool>,
+    cancel: Cancel,
 ) {
     let scope = request.scope();
     let query = Query {

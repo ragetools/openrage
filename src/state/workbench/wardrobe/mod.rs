@@ -19,9 +19,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::{Instant, SystemTime};
 
+use or_job::Watch;
 use or_project::{Container, Contribution, Module, ModuleKind};
 use or_wardrobe::model::rules::name_of;
-use or_wardrobe::ops::edit::{self, Added, Linked, Removed, Revision, Watch};
+use or_wardrobe::ops::edit::{self, Added, Linked, Removed, Revision};
 use or_wardrobe::ops::lock::PackLock;
 use or_wardrobe::{Allocation, Depth, Finding, Planned, Redo, Wardrobe};
 

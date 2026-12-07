@@ -23,6 +23,9 @@ pub enum MetaError {
     #[error("snapshot decode error: {0}")]
     Snapshot(String),
 
+    #[error("snapshot decode error: {0}")]
+    SnapshotBytes(#[source] bincode::Error),
+
     /// A field shape the writer recognises but has no encoder for, countable
     /// by [`UnsupportedShape`] rather than by message.
     ///

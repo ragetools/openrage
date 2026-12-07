@@ -262,7 +262,7 @@ impl Source for OpusChannels {
     fn audio(&self, decoders: &Decoders) -> Result<Box<dyn AudioStream>, MediaError> {
         let audio = self.info.audio.ok_or(MediaError::NoAudio)?;
         decoders.audio_decoder(Codec::Opus)?;
-        let samples = opus_pcm(&self.groups, &|_, _| true)?;
+        let samples = opus_pcm(&self.groups, &or_job::Watch::default())?;
         Ok(Box::new(Pcm::new(Samples::I16(samples), audio.channels)))
     }
 }
@@ -289,7 +289,7 @@ pub fn opus_groups(file: &AwcFile, stream: usize) -> Result<Vec<OpusStream>, Med
 }
 
 /// `groups` decoded and interleaved, each channel as long as the first; `watch` hears each packet.
-pub fn opus_pcm(groups: &[OpusStream], watch: opus::KeepGoing<'_>) -> Result<Vec<i16>, MediaError> {
+pub fn opus_pcm(groups: &[OpusStream], watch: &or_job::Watch) -> Result<Vec<i16>, MediaError> {
     let tick = opus::ticks(watch, groups.iter().map(|g| g.packets.len() as u64).sum());
     // A stereo channel is two of the output; the first group's decode bounds what it states.
     let frames = groups.first().map_or(0, |g| g.samples as usize);

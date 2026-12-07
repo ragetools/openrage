@@ -3321,6 +3321,7 @@ name = "or-media"
 version = "0.2.0"
 dependencies = [
  "or-io",
+ "or-job",
  "or-test-support",
  "ropus",
  "tempfile",
@@ -3477,6 +3478,7 @@ dependencies = [
  "image",
  "or-interchange",
  "or-io",
+ "or-job",
  "or-particle-model",
  "or-test-support",
  "schemars",
@@ -3500,6 +3502,7 @@ dependencies = [
  "dirs",
  "flate2",
  "or-io",
+ "or-job",
  "or-media",
  "or-test-support",
  "quick-xml",

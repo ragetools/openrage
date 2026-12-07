@@ -12,12 +12,11 @@ use std::sync::Arc;
 use std::time::SystemTime;
 
 use or_io::gta5::shaders::shader_defs::ParamRemap;
-use or_job::Snapshot;
+use or_job::{Snapshot, Watch};
 use or_project::acceptance::{kinds_in, Sheet};
 use or_project::{
     build_all, check_reproducible, BatchBuilt, BuildError, BuildOptions, BuildStep, Container,
     Cooked, Diff, Loss, Memory, MetadataCount, ModuleKind, NameCheck, Plan, Reproducible, Target,
-    Watch,
 };
 use or_wardrobe::build::sizes::Sizes;
 use or_wardrobe::build::verify::Check;

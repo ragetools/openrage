@@ -15,8 +15,9 @@ use or_io::gta5::shaders::shader_defs::{
     self, ShaderDef, ShaderDefinitions, ShaderParamDef, ShaderParamKind, ShaderParamValue,
 };
 use or_io::gta5::{GtaDrawable, PgDictionary};
+use or_job::Watch;
 use or_test_support::{Corpus, TARGET_GEN8};
-use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::edit::undo_revision;
 use or_wardrobe::ops::mesh::{run_many, Op};
 use or_wardrobe::{allocate, check, inspect, Depth, Ped, Wardrobe};
 

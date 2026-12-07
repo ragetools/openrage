@@ -11,8 +11,9 @@ use or_io::awc::replace::NotInExtent;
 pub use or_io::awc::replace::XmaMarkers;
 use or_io::awc::wav::read_wav_samples;
 use or_io::awc::{AwcChunkKind, AwcFile, AwcKey};
+use or_job::Watch;
 
-use crate::opus::{self, KeepGoing};
+use crate::opus;
 use crate::resample::{deinterleave, interleave, mix, resample, resampled_len};
 use crate::{awc, spectra, Codec, MediaError};
 
@@ -151,7 +152,7 @@ pub fn replaced(
     wav: &[u8],
     key: AwcKey,
     length: Length,
-    watch: KeepGoing<'_>,
+    watch: &Watch,
 ) -> Result<Replaced, MediaError> {
     replaced_with_markers(file, stream, wav, key, length, XmaMarkers::Keep, watch)
 }
@@ -164,7 +165,7 @@ pub fn replaced_with_markers(
     key: AwcKey,
     length: Length,
     markers: XmaMarkers,
-    watch: KeepGoing<'_>,
+    watch: &Watch,
 ) -> Result<Replaced, MediaError> {
     let target = target(file, stream)?;
     let (samples, rate, channels) =
@@ -242,7 +243,7 @@ fn fit(
     channels: u16,
     target: &Target,
     length: Length,
-    watch: KeepGoing<'_>,
+    watch: &Watch,
 ) -> Result<(Vec<i16>, Vec<Fitted>), MediaError> {
     let mut fitted = Vec::new();
     let planar = deinterleave(samples, usize::from(channels));
@@ -265,7 +266,7 @@ fn fit(
         let total = each * to as u64;
         let mut done = Vec::with_capacity(to);
         for (c, channel) in planar.iter().enumerate() {
-            let going = |made: u64| watch(c as u64 * each + made, total);
+            let going = |made: u64| opus::going(watch, c as u64 * each + made, total);
             let Some(new) = resample(channel, rate, target.rate, &going) else {
                 return Err(opus::stopped());
             };
@@ -419,8 +420,8 @@ mod tests {
         wav_from_pcm16(&pcm16(&frames), rate, channels)
     }
 
-    fn going(_: u64, _: u64) -> bool {
-        true
+    fn going() -> Watch {
+        Watch::default()
     }
 
     /// The bytes `file`'s stream `stream`'s chunks span in `bytes`.
@@ -464,7 +465,7 @@ mod tests {
             &wav(&x, 48_000, 1),
             AwcKey::default(),
             Length::Own,
-            &going,
+            &going(),
         )
         .expect("replaced");
         assert_eq!(r.fitted, [Fitted::Padded { samples: 1_000 }]);
@@ -533,7 +534,7 @@ mod tests {
             &wav(&x, 48_000, 1),
             AwcKey::default(),
             Length::Own,
-            &going,
+            &going(),
         )
         .expect("replaced");
         let recoded = Fitted::Recoded {
@@ -598,7 +599,7 @@ mod tests {
         let x = wav(&tone(1_000.0, 48_000, 48_000, 9_000.0), 48_000, 1);
         let with = |markers| {
             let key = AwcKey::default();
-            replaced_with_markers(&file, 0, &x, key, Length::Own, markers, &going)
+            replaced_with_markers(&file, 0, &x, key, Length::Own, markers, &going())
                 .expect("replaced")
         };
         let moved = with(XmaMarkers::Rescale);
@@ -634,7 +635,7 @@ mod tests {
             &wav(&x, 32_000, 1),
             AwcKey::default(),
             Length::Own,
-            &going,
+            &going(),
         )
         .expect_err("refused");
         assert_eq!(why, MediaError::Encode(XMA_LEFT.to_string()));
@@ -651,7 +652,7 @@ mod tests {
             b"not a wav",
             AwcKey::default(),
             Length::Own,
-            &going,
+            &going(),
         )
         .expect_err("refused");
         assert!(why.to_string().contains("RIFF WAVE"), "{why}");
@@ -661,17 +662,19 @@ mod tests {
             &wav(&x, 8_000, 1),
             AwcKey::default(),
             Length::Own,
-            &going,
+            &going(),
         )
         .expect_err("refused");
         assert!(why.to_string().contains("no stream 3"), "{why}");
+        let stopped_watch = going();
+        stopped_watch.cancel.set();
         let stopped = replaced(
             &file,
             0,
             &wav(&x, 32_000, 1),
             AwcKey::default(),
             Length::Own,
-            &|_, _| false,
+            &stopped_watch,
         );
         assert!(stopped
             .expect_err("stopped")

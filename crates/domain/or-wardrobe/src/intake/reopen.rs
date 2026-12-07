@@ -22,7 +22,8 @@ use crate::intake::{self, Scratch};
 use crate::model::names::{self, Ped};
 use crate::model::rules::{check, name_of, Severity};
 use crate::model::Wardrobe;
-use crate::ops::edit::{Copying, Error as EditError, Source, Watch};
+use crate::ops::edit::{Copying, Error as EditError, Source};
+use or_job::Watch;
 
 /// The folder of the project that holds the clothing content.
 pub const CLOTHING: &str = "clothing";
@@ -50,6 +51,12 @@ pub enum Error {
     /// The pack, or a file in it, does not read.
     #[error("{0}")]
     Built(#[from] BuiltError),
+}
+
+impl From<or_job::Stopped> for Error {
+    fn from(stopped: or_job::Stopped) -> Self {
+        Self::Edit(stopped.into())
+    }
 }
 
 #[derive(Debug, Clone, Default)]

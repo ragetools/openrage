@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
-use or_job::{Cancel, Progress};
+use or_job::Watch;
 
 use sha2::{Digest, Sha256};
 
@@ -40,6 +40,8 @@ pub enum Error {
     Query(#[from] crate::shop::query::QueryError),
     #[error("{0}")]
     Json(#[from] serde_json::Error),
+    #[error("{0}")]
+    Reference(#[from] or_project::reference::ReferenceError),
     #[error("stopped before it was done, so nothing was changed")]
     Stopped,
     #[error("{refused}; and {left} could not be put back as it was")]
@@ -48,6 +50,12 @@ pub enum Error {
         refused: Box<Error>,
         left: String,
     },
+}
+
+impl From<or_job::Stopped> for Error {
+    fn from(_: or_job::Stopped) -> Self {
+        Self::Stopped
+    }
 }
 
 /// Read the pack in `folder`, change it and write it back; nothing is written when the change fails.
@@ -777,23 +785,6 @@ fn left(source: &Source, why: impl Into<String>) -> LeftOut {
     }
 }
 
-/// What a drop is watched by: how far it has got, and the flag that stops it.
-#[derive(Clone, Default)]
-pub struct Watch {
-    pub progress: Progress,
-    pub cancel: Cancel,
-}
-
-impl Watch {
-    /// Why the work stops, once somebody asked it to.
-    pub(crate) fn stop_if_asked(&self) -> Result<(), Error> {
-        match self.cancel.is_set() {
-            true => Err(Error::Stopped),
-            false => Ok(()),
-        }
-    }
-}
-
 /// How many files go by between one look at the flag that stops a drop and the next.
 const LOOK_EVERY: usize = 256;
 
@@ -1176,9 +1167,8 @@ pub fn add_clothes_watched(
             return Err(e);
         }
     }
-    if let Err(e) = watch
-        .stop_if_asked()
-        .and_then(|()| Ok(wardrobe.write(folder)?))
+    if let Err(e) =
+        (watch.stop_if_asked().map_err(Error::from)).and_then(|()| Ok(wardrobe.write(folder)?))
     {
         copying.undo();
         return Err(e);

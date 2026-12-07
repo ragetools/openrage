@@ -289,6 +289,8 @@ pub enum Error {
     Invalid(String),
     #[error("{0}")]
     Source(String),
+    #[error("{0}")]
+    Problem(#[from] or_source::Problem),
     #[error("the merged file was not written to the source: {0}")]
     Write(String),
 }

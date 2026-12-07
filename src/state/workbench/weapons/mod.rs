@@ -9,8 +9,9 @@ pub(super) mod scene;
 use std::path::{Path, PathBuf};
 
 use or_io::meta::typed::weapon::CWeaponInfo;
+use or_job::Watch;
 use or_project::{Container, Module, ModuleKind};
-use or_source::game_import::{Created, Report, Verdict, Watch};
+use or_source::game_import::{Created, Report, Verdict};
 use or_weapons::assemble::Choice;
 use or_weapons::{Depth, Facts, Finding, Weapon, Weapons};
 
@@ -703,7 +704,7 @@ impl AppState {
 /// The work of the import job for weapons: each of `files` becomes a source of the pack in `folder`, one at a time, so that the job names the file in hand and a stop keeps what is made; then the pack learns of the sources.
 ///
 /// ⚠ A file with no source form, or that cannot be read, is refused in the report with its sentence and the others still come in.
-pub(super) fn add_to_pack(folder: &Path, files: &[PathBuf], watch: &Watch<'_>) -> Report {
+pub(super) fn add_to_pack(folder: &Path, files: &[PathBuf], watch: &Watch) -> Report {
     let mut sources: Vec<PathBuf> = Vec::new();
     let mut report = each_file(files, watch, |path, name, report| {
         let bytes = match std::fs::read(path) {

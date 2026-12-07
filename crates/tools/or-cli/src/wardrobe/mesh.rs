@@ -5,7 +5,7 @@
 
 use std::process::ExitCode;
 
-use or_wardrobe::ops::edit::Watch;
+use or_job::Watch;
 use or_wardrobe::ops::mesh::{self, Op};
 use serde_json::json;
 

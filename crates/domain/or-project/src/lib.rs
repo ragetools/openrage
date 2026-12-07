@@ -40,7 +40,6 @@ pub mod sizes;
 pub mod snapshot;
 pub mod split;
 pub mod template;
-pub mod watch;
 
 pub use build::{
     build, build_all, built_resources, check_reproducible, clean, verify, BatchBuilt, BuildError,
@@ -66,4 +65,3 @@ pub use plan::{
 };
 pub use project::{replace_file, Member, Project, ProjectError, ProjectFinding, SCHEMA};
 pub use split::{plans, plans_with};
-pub use watch::{Cancel, Progress, Watch};

@@ -9,13 +9,14 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::str::FromStr;
 
+use or_job::Watch;
 use or_project::{ModuleKind, Plan, Project};
 use or_wardrobe::intake::reopen::Options;
 use or_wardrobe::model::audio::AudioIdSlot;
 use or_wardrobe::model::behaviour::Behaviour;
 use or_wardrobe::model::flags::Flag;
 use or_wardrobe::model::mask::RenderFlag;
-use or_wardrobe::ops::edit::{self, Edit, Watch};
+use or_wardrobe::ops::edit::{self, Edit};
 use or_wardrobe::ops::lock::PackLock;
 use or_wardrobe::{Depth, Ped, Skin, Slot};
 use serde_json::{json, Map, Value};

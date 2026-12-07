@@ -6,7 +6,8 @@ mod common;
 use std::path::Path;
 
 use common::{declare, planned, snapshot};
-use or_project::{build, BuildError, BuildOptions, BuildStep, Plan, Watch};
+use or_job::Watch;
+use or_project::{build, BuildError, BuildOptions, BuildStep, Plan};
 use serde_json::{json, Value};
 
 fn files(tag: &str) -> Vec<(String, Vec<u8>)> {

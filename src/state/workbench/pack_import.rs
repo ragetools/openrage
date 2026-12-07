@@ -8,8 +8,9 @@
 
 use std::path::{Path, PathBuf};
 
+use or_job::Watch;
 use or_project::ModuleKind;
-use or_source::game_import::{tree_digest, Created, FileReport, LeftOut, Report, Verdict, Watch};
+use or_source::game_import::{tree_digest, Created, FileReport, LeftOut, Report, Verdict};
 
 use crate::state::AppState;
 
@@ -28,7 +29,7 @@ pub(super) enum PackJob {
 }
 
 /// Run `job` on the pack of the `kind` of content in `folder`.
-pub(super) fn run(kind: &ModuleKind, folder: &Path, job: PackJob, watch: &Watch<'_>) -> Report {
+pub(super) fn run(kind: &ModuleKind, folder: &Path, job: PackJob, watch: &Watch) -> Report {
     match (kind, job) {
         (ModuleKind::Particles, PackJob::Add { files, .. }) => {
             super::particles::add_to_pack(folder, &files, watch)
@@ -54,12 +55,12 @@ pub(super) fn run(kind: &ModuleKind, folder: &Path, job: PackJob, watch: &Watch<
 /// Run `one` for each of `files` with its name, stopping between files when the watch says so; what was made stays and the rest is listed.
 pub(super) fn each_file(
     files: &[PathBuf],
-    watch: &Watch<'_>,
+    watch: &Watch,
     mut one: impl FnMut(&Path, &str, &mut Report),
 ) -> Report {
     let mut report = Report::default();
     for (done, path) in files.iter().enumerate() {
-        if watch.cancelled.is_some_and(|stop| stop()) {
+        if watch.cancel.is_set() {
             let rest = &files[done..];
             report.cancelled = true;
             report.notes.push(format!(
@@ -78,9 +79,7 @@ pub(super) fn each_file(
         }
         let name =
             (path.file_name()).map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-        if let Some(say) = watch.progress {
-            say(done, files.len(), &name);
-        }
+        watch.report(&name, done as u64, files.len() as u64);
         one(path, &name, &mut report);
     }
     report

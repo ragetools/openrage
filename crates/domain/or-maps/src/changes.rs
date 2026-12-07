@@ -1186,6 +1186,8 @@ pub fn types_changes(base: &CMapTypes, now: &CMapTypes) -> TypesChanges {
 pub enum Error {
     #[error("{0}")]
     Source(String),
+    #[error("{0}")]
+    Problem(#[from] or_source::Problem),
     #[error("{0} is neither a map file nor a type file")]
     Kind(String),
     #[error("the source does not cook: {0}")]
@@ -1247,9 +1249,8 @@ fn roots_of(dir: &Path) -> Result<Roots, Error> {
 
 /// [`roots_of`], with the hash the map or the type file is known by: that of its file's name (`crate::facts::map_name`).
 fn named_roots_of(dir: &Path) -> Result<(u32, Roots), Error> {
-    let source = or_source::asset::Source::open(dir).map_err(|p| Error::Source(p.to_string()))?;
-    let file = or_source::metadata::cooked_name(&source.manifest)
-        .map_err(|p| Error::Source(p.to_string()))?;
+    let source = or_source::asset::Source::open(dir)?;
+    let file = or_source::metadata::cooked_name(&source.manifest)?;
     let extension = file.rsplit_once('.').map_or("", |(_, e)| e);
     if !matches!(extension, "ymap" | "ytyp") {
         return Err(Error::Kind(file));

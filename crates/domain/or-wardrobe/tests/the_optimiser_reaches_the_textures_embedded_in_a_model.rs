@@ -11,11 +11,12 @@ use common::{garment, snapshot, JBIB};
 use or_interchange::{drawable_scene, ExtractOptions, LodSelection, LodSlot};
 use or_io::decl::{File, Gen8};
 use or_io::gta5::{GtaDrawable, PgDictionary};
+use or_job::Watch;
 use or_source::asset::Source;
 use or_source::models::{self, Extraction};
 use or_source::optimise::Scale;
 use or_test_support::{Corpus, TARGET_GEN8};
-use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::edit::undo_revision;
 use or_wardrobe::ops::textures::{optimise, safe_options};
 use or_wardrobe::{Ped, Wardrobe};
 

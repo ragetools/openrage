@@ -13,8 +13,9 @@ use or_source::budget::{self, Change, Ladder, Measured, Options};
 use serde::Serialize;
 
 use crate::model::Wardrobe;
-use crate::ops::edit::{write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::edit::{write_with_revision, Copying, Error, Revision};
 use crate::ops::textures::{garments_naming_texture, join, over_sources, Left};
+use or_job::Watch;
 
 /// One texture a plan changes: its ladder cut to what it is and what it would be.
 #[derive(Debug, Clone, PartialEq, Serialize)]

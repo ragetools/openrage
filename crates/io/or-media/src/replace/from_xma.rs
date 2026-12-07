@@ -4,9 +4,10 @@
 
 use or_io::awc::replace::{NotInExtent, XmaMarkers, XMA_POSITIONED};
 use or_io::awc::{AwcChunkKind, AwcFile, AwcStream};
+use or_job::Watch;
 
 use super::{refuse, Fitted, Length, Replaced, Target, OPUS_SCALES, XMA_LEFT};
-use crate::opus::{self, KeepGoing, Settings};
+use crate::opus::{self, Settings};
 use crate::{Codec, MediaError};
 
 /// The rate an Opus stream decodes and encodes at.
@@ -48,7 +49,7 @@ pub(super) fn replaced(
     target: Target,
     (length, markers): (Length, XmaMarkers),
     mut fitted: Vec<Fitted>,
-    watch: KeepGoing<'_>,
+    watch: &Watch,
 ) -> Result<Replaced, MediaError> {
     let Some(s) = file.streams.get(stream) else {
         return refuse(format!("there is no stream {stream}"));

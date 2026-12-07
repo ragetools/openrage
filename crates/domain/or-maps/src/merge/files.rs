@@ -72,9 +72,8 @@ pub fn merge_source(
         let said: Vec<String> = problems.iter().map(ToString::to_string).collect();
         said.join("; ")
     };
-    let source = or_source::asset::Source::open(dir).map_err(|p| Error::Source(p.to_string()))?;
-    let file = or_source::metadata::cooked_name(&source.manifest)
-        .map_err(|p| Error::Source(p.to_string()))?;
+    let source = or_source::asset::Source::open(dir)?;
+    let file = or_source::metadata::cooked_name(&source.manifest)?;
     let extension = file.rsplit_once('.').map_or("", |(_, e)| e);
     if !matches!(extension, CMapData::EXTENSION | CMapTypes::EXTENSION) {
         return Err(Error::Kind(extension.to_string()));

@@ -12,8 +12,9 @@ use or_source::maps::{self, Generated, Options};
 use serde::Serialize;
 
 use crate::model::Wardrobe;
-use crate::ops::edit::{write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::edit::{write_with_revision, Copying, Error, Revision};
 use crate::ops::textures::{garments_naming_texture, join, over_sources, Left};
+use or_job::Watch;
 
 /// A source that was copied and given maps, and the garments that name the copy now.
 #[derive(Debug, Clone, PartialEq, Serialize)]

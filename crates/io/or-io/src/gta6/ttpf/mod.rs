@@ -43,7 +43,7 @@ pub enum TtpfError {
     #[error("not a GTA VI texture pack: the file starts {0:02X?}, with neither RDS5 nor ETPF")]
     NotATexturePack([u8; 4]),
     #[error("the texture pack's directory states no platform a GTA VI pack is read of: {0}")]
-    Platform(String),
+    Platform(#[source] crate::Error),
     #[error("the {platform} texel order is not implemented, so no texture of the pack reads")]
     TexelOrder { platform: &'static str },
     #[error(
@@ -626,8 +626,7 @@ impl TexturePack {
             }
         };
         let (letter, stated, entries) = read_directory(&mut file, &path, directory, directory_len)?;
-        let facts =
-            PlatformFacts::of_letter(letter).map_err(|e| TtpfError::Platform(e.to_string()))?;
+        let facts = PlatformFacts::of_letter(letter).map_err(TtpfError::Platform)?;
 
         let mut first_rows: Vec<Option<usize>> = Vec::with_capacity(entries.len());
         match envelope {

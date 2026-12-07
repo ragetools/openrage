@@ -501,7 +501,7 @@ fn replace(args: &[String]) -> ExitCode {
         Some("wav") => Length::Wav,
         Some(other) => return usage_error(&format!("--length is own or wav, not {other}")),
     };
-    let watch = |_: u64, _: u64| true;
+    let watch = or_job::Watch::default();
     let replaced =
         or_media::replace::replaced_with_markers(&awc, at, &wave, key, length, markers, &watch);
     let replaced = match replaced {

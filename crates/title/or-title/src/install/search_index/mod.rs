@@ -29,6 +29,8 @@ pub enum IndexError {
     Io(#[from] std::io::Error),
     #[error("the index file is damaged: {0}")]
     Damaged(String),
+    #[error("the index file is damaged: a kept text does not inflate: {0}")]
+    Uninflated(#[source] std::io::Error),
     #[error("the build was stopped")]
     Stopped,
 }
@@ -619,7 +621,7 @@ fn inflate(raw: &[u8]) -> Result<String, IndexError> {
     let mut text = String::new();
     flate2::read::DeflateDecoder::new(raw)
         .read_to_string(&mut text)
-        .map_err(|e| IndexError::Damaged(format!("a kept text does not inflate: {e}")))?;
+        .map_err(IndexError::Uninflated)?;
     Ok(text)
 }
 

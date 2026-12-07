@@ -70,6 +70,10 @@ counted and never propagated, and an interrupt is checked between items.
 Progress is counters a second thread reads rather than a channel, because a
 frame needs only the current numbers; a job that is no loop, such as the
 editor's defragment or overlay copy, publishes its own with `Progress::reached`.
+`Cancel` is what a long job of or-title, or-media, or-source, or-project and
+or-wardrobe is stopped by, and `Watch`, a `Progress` and a `Cancel` together, is
+what one that reports how far it has got is handed; its `Stopped` turns into each
+crate's own stopped error.
 `or_job::memory` is the memory a job's workers may take: the ceiling a worker puts on itself, the most it has
 held, the machine's physical memory, and how many workers that allows side by side.
 Work that runs side by side is bounded here too: `or_job::workers` is the
@@ -3381,7 +3385,7 @@ the format-agnostic timeline both previews use.
   Project (a row's menu in Files), a drop on the Project workspace (`DropTarget::Project`, planned in
   `src/state/os_drop.rs`; the dock notes the workspace's area and `src/ui/os_drop.rs` reads it) and Add
   images as a textures source… start `src/state/workbench/imports.rs`,
-  a job in the status bar with a count of files, a bar and a Cancel (`or_source::game_import::Watch`) whose report is the window
+  a job in the status bar with a count of files, a bar and a Cancel (`or_job::Watch`) whose report is the window
   `src/ui/panels/import_report.rs`, drawn with the
   other questions; Undo import removes the folders that import made while none was changed. Import built pack… and a drop of a built pack ask `Question::Reopen` (`src/ui/panels/project/reopen_question.rs`) and run `src/state/workbench/reopen.rs`, a job of the same list with a Stop (`JobKind::ProjectReopen`) that ends in the window `src/ui/panels/reopen_report.rs`; it writes a new folder and never the pack, so it has no Undo. ⚠ A project's
   `shown_workspaces` key holds the buttons it pinned, and a build of the editor that does not read it

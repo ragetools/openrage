@@ -7,8 +7,9 @@ mod common;
 use std::path::{Path, PathBuf};
 
 use common::{garment, put_bytes, snapshot, FEET, JBIB, LOWR};
+use or_job::Watch;
 use or_source::sample;
-use or_wardrobe::ops::edit::{remedy, undo_revision, Watch};
+use or_wardrobe::ops::edit::{remedy, undo_revision};
 use or_wardrobe::ops::fix::{all_safe, Step};
 use or_wardrobe::{allocate, check, inspect, Depth, Finding, Ped, Skin, Wardrobe};
 

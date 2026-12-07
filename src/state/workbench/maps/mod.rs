@@ -10,11 +10,12 @@ pub(super) mod session;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use or_job::Watch;
 use or_maps::operation::Operation;
 use or_maps::{Depth, Facts, Finding, MapSet, Maps, Placed, Scene};
 use or_project::{Container, Module, ModuleKind};
 use or_renderer::{LineVertex, OrbitCamera};
-use or_source::game_import::{Created, Report, Verdict, Watch};
+use or_source::game_import::{Created, Report, Verdict};
 use or_world::gizmo::{Handle, Mode};
 use or_world::transform::Pose;
 
@@ -524,7 +525,7 @@ pub(super) fn add_to_pack(
     folder: &Path,
     files: &[PathBuf],
     into: Option<&str>,
-    watch: &Watch<'_>,
+    watch: &Watch,
 ) -> Report {
     let mut sources: Vec<PathBuf> = Vec::new();
     let mut report = each_file(files, watch, |path, name, report| {

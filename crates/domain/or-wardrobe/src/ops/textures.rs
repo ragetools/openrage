@@ -17,7 +17,8 @@ use crate::intake::facts::{source_kind, stays_inside};
 use crate::model::rules::{name_of, rule_of, waived_for};
 use crate::model::settings::Target;
 use crate::model::{Garment, Wardrobe};
-use crate::ops::edit::{write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::edit::{write_with_revision, Copying, Error, Revision};
+use or_job::Watch;
 
 /// What an optimisation of a pack did.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]

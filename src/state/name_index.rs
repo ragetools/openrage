@@ -12,13 +12,13 @@
 
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 
 use or_io::container::RpfCryptoProvider;
 use or_io::names::{Collision, HashFlavour, NameIndex as HashNames};
+use or_job::Cancel;
 use or_title::vfs::{build_mounted_game_with, DlcCutoff};
 use or_title::{scan_install_names, GtaInstall, InstalledNameKind};
 
@@ -178,7 +178,7 @@ pub struct NameIndex {
     cached_snapshot: Option<NameIndexSnapshot>,
     bg_rx: Option<Receiver<NameBatch>>,
     bg_handle: Option<JoinHandle<()>>,
-    bg_cancel: Option<Arc<AtomicBool>>,
+    bg_cancel: Option<Cancel>,
     scanned_root: Option<PathBuf>,
     /// Names the scan in flight has sent.
     scan_found: usize,
@@ -289,10 +289,10 @@ impl NameIndex {
         }
         self.stop_bg_scan();
 
-        let cancel = Arc::new(AtomicBool::new(false));
+        let cancel = Cancel::new();
         let (tx, rx): (Sender<NameBatch>, Receiver<NameBatch>) = channel();
         self.bg_rx = Some(rx);
-        self.bg_cancel = Some(Arc::clone(&cancel));
+        self.bg_cancel = Some(cancel.clone());
         self.scanned_root = Some(install_root.clone());
         self.scan_found = 0;
 
@@ -425,7 +425,7 @@ impl NameIndex {
 
     pub fn stop_bg_scan(&mut self) {
         if let Some(c) = self.bg_cancel.take() {
-            c.store(true, std::sync::atomic::Ordering::Relaxed);
+            c.set();
         }
         let _ = self.bg_handle.take();
         self.bg_rx = None;

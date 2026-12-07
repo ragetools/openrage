@@ -64,8 +64,9 @@ pub enum Error {
     ContainerLods(String),
     #[error("{} each hold entities of one map, so an index into it does not say which file", .0.join(" and "))]
     SplitMap(Vec<String>),
+    /// A map file of the install the chain leads into that was not read.
     #[error("{0}")]
-    Beyond(String),
+    Beyond(#[source] Box<crate::first_edit::Refusal>),
 }
 
 /// Why the bytes of a map file do not read as one.
@@ -855,7 +856,7 @@ pub(crate) fn plan_reaching_held(
         for note in &planned.notes {
             match note {
                 Note::ParentMapNotAmongSources { parent, .. } if named.insert(parent.hash) => {
-                    found.extend(beyond.named(parent.hash).map_err(Error::Beyond)?);
+                    found.extend(beyond.named(parent.hash)?);
                 }
                 _ => {}
             }
@@ -867,7 +868,7 @@ pub(crate) fn plan_reaching_held(
             .filter(|change| !change.removed.is_empty())
         {
             if let Some(map) = map_of(&change.source).filter(|map| under.insert(*map)) {
-                found.extend(beyond.under(map).map_err(Error::Beyond)?);
+                found.extend(beyond.under(map)?);
             }
         }
         let before = files.len();

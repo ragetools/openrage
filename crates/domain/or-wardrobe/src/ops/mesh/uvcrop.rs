@@ -24,7 +24,8 @@ use super::{join, levels_of, load, models_of, source_of, ModelReport, Op, Refusa
 use crate::intake::facts::is_source;
 use crate::intake::Scratch;
 use crate::model::Wardrobe;
-use crate::ops::edit::{garment_mut, write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::edit::{garment_mut, write_with_revision, Copying, Error, Revision};
+use or_job::Watch;
 
 /// The most of a texture a crop may keep: a crop of more is not worth the picture it asks a person to take on trust.
 pub const MOST_KEPT: f32 = 0.5;
@@ -289,7 +290,9 @@ pub(super) fn garment(
     let done: Result<(), String> = (|| {
         let mut moved: std::collections::BTreeMap<String, String> = Default::default();
         for source in &sources {
-            watch.stop_if_asked().map_err(|e| e.to_string())?;
+            watch
+                .stop_if_asked()
+                .map_err(|e| Error::from(e).to_string())?;
             let copy = copying
                 .duplicate_source(source)
                 .map_err(|e| e.to_string())?;
@@ -309,7 +312,9 @@ pub(super) fn garment(
             moved.insert(source.clone(), copy);
         }
         for (rel, one, bytes) in &loaded {
-            watch.stop_if_asked().map_err(|e| e.to_string())?;
+            watch
+                .stop_if_asked()
+                .map_err(|e| Error::from(e).to_string())?;
             let levels = levels_of_bytes(bytes);
             let (made, mut lines) =
                 cropped(bytes, &window, &mut scratch).map_err(|e| format!("{rel}: {e}"))?;

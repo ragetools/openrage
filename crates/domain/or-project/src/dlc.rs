@@ -20,7 +20,7 @@ use crate::build::{check_file, moved, uncooked, BuildError, Loss, Verification};
 use crate::container::Output;
 use crate::contribution::{ArchiveContents, Contribution, ManifestEntry};
 use crate::plan::{Budget, Origin, Plan, PlannedFile, Registration};
-use crate::watch::Watch;
+use or_job::Watch;
 
 /// The file that is the pack, in the folder a build writes.
 pub const PACK: &str = "dlc.rpf";

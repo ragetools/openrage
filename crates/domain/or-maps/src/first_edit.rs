@@ -495,8 +495,6 @@ struct Fetched {
 pub(crate) struct Reach<'a> {
     game: &'a dyn Game,
     fetched: BTreeMap<String, Fetched>,
-    /// Why a file the game lists was not read, which stops the plan.
-    refused: Option<Refusal>,
 }
 
 impl Reach<'_> {
@@ -523,32 +521,23 @@ impl Reach<'_> {
         self.take(logical, bytes)
     }
 
-    fn fetch_all(&mut self, logical: Vec<String>) -> Result<Vec<Reached>, String> {
-        let mut reached = Vec::with_capacity(logical.len());
-        for logical in logical {
-            match self.fetch(&logical) {
-                Ok(one) => reached.push(one),
-                Err(refused) => {
-                    let said = refused.to_string();
-                    self.refused = Some(refused);
-                    return Err(said);
-                }
-            }
-        }
-        Ok(reached)
+    fn fetch_all(&mut self, logical: Vec<String>) -> Result<Vec<Reached>, delete::Error> {
+        let fetch = |logical: String| self.fetch(&logical);
+        (logical.into_iter().map(fetch).collect::<Result<_, _>>())
+            .map_err(|refused| delete::Error::Beyond(Box::new(refused)))
     }
 }
 
 // ⚠ An error stops a plan: a map file that is there and does not read may hold links a deletion would break.
 impl Reach<'_> {
     /// The map file of the map called `name`, by the hash of its file's name; none where there is no such map.
-    pub(crate) fn named(&mut self, name: u32) -> Result<Option<Reached>, String> {
+    pub(crate) fn named(&mut self, name: u32) -> Result<Option<Reached>, delete::Error> {
         let logical: Vec<String> = self.game.map_file(name).into_iter().collect();
         self.fetch_all(logical).map(|mut one| one.pop())
     }
 
     /// The map files of the maps that name `parent` as their parent map.
-    pub(crate) fn under(&mut self, parent: u32) -> Result<Vec<Reached>, String> {
+    pub(crate) fn under(&mut self, parent: u32) -> Result<Vec<Reached>, delete::Error> {
         let logical = self.game.maps_under(parent);
         self.fetch_all(logical)
     }
@@ -711,7 +700,6 @@ fn prepare(
     let mut reach = Reach {
         game,
         fetched: BTreeMap::new(),
-        refused: None,
     };
     // The map file the entity is in: a source of the content, or the game's file, read here and made a source later.
     let held = held_as(&folder, &model, game, &edit.map);
@@ -829,9 +817,7 @@ fn prepare(
                 delete::plan_reaching_held(&folder, start, &chosen, &mut reach, &mut held);
             let (deletion, beside) = match planned {
                 Ok(planned) => planned,
-                Err(delete::Error::Beyond(said)) => {
-                    return Err(reach.refused.take().unwrap_or(Refusal::Io(said)));
-                }
+                Err(delete::Error::Beyond(refused)) => return Err(*refused),
                 Err(refused) => return Err(Refusal::Plan(refused)),
             };
             if let Some(left) = (deletion.ambiguous.first()).filter(|_| deletion.goes.is_empty()) {

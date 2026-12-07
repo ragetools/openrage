@@ -19,7 +19,8 @@ use super::uvcrop::levels_of_bytes;
 use super::{join, load, models_of, source_of, ModelReport, Op, Refusal};
 use crate::intake::Scratch;
 use crate::model::Wardrobe;
-use crate::ops::edit::{garment_mut, Copying, Error, Watch};
+use crate::ops::edit::{garment_mut, Copying, Error};
+use or_job::Watch;
 
 /// What the optimiser did to the embedded textures of one model.
 struct Embedded {

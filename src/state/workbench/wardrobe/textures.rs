@@ -12,10 +12,10 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use or_job::Watch;
 use or_source::budget::Options as BudgetOptions;
 use or_source::maps::Options as MapOptions;
 use or_wardrobe::model::settings::Target;
-use or_wardrobe::ops::edit::Watch;
 use or_wardrobe::ops::mesh::Op;
 use or_wardrobe::ops::slots::{self, Binding, MapSlot};
 use or_wardrobe::{ops::budget as pack_budget, ops::maps as pack_maps};

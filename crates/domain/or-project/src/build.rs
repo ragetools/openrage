@@ -13,8 +13,8 @@ use crate::content::facts::digest;
 use crate::diff::{self, Diff};
 use crate::paths::{is_component, is_within, resolved, BUILD_DIR};
 use crate::plan::{ceiling_problems, retarget, NameCheck, Origin, Plan, PlannedFile, Totals};
-use crate::watch::Watch;
 use crate::{dlc, left_out, oiv, readers};
+use or_job::Watch;
 
 /// What follows `.<resource>` in the hidden file that says OpenRage built that resource.
 const MARKER_SUFFIX: &str = ".openrage-build";
@@ -272,6 +272,12 @@ pub enum BuildError {
     /// Somebody asked it to stop, and the live build is as it was.
     #[error("the build was stopped")]
     Stopped,
+}
+
+impl From<or_job::Stopped> for BuildError {
+    fn from(_: or_job::Stopped) -> Self {
+        Self::Stopped
+    }
 }
 
 /// Write `plan` as `root/<resource>`, leaving the build it replaces beside it as a hidden `.previous` folder.
