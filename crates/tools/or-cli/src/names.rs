@@ -16,63 +16,31 @@ use super::search::resolve_game_root;
 use super::usage_error;
 
 pub fn cmd_hash(args: &[String]) -> ExitCode {
-    let mut names: Vec<String> = Vec::new();
-    let mut radix = Radix::Hex;
-    let mut flavours: Vec<HashFlavour> = HashFlavour::ALL.to_vec();
-    let mut json = false;
-    let mut from_stdin = false;
-    let mut file: Option<PathBuf> = None;
-
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        match arg {
-            "-h" | "--help" | "help" => {
-                print_hash_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--json" => json = true,
-            "--stdin" => from_stdin = true,
-            _ => {
-                let (key, value) = match arg.split_once('=') {
-                    Some((k, v)) => (k, Some(v.to_string())),
-                    None => (arg, None),
-                };
-                match key {
-                    "--radix" | "--algo" | "--file" => {
-                        let v = match value {
-                            Some(v) => v,
-                            None => {
-                                i += 1;
-                                match args.get(i) {
-                                    Some(v) => v.clone(),
-                                    None => return usage_error(&format!("{key} needs a value")),
-                                }
-                            }
-                        };
-                        match key {
-                            "--radix" => match Radix::parse(&v) {
-                                Some(r) => radix = r,
-                                None => return usage_error("--radix must be hex or dec"),
-                            },
-                            "--algo" => match parse_flavours(&v) {
-                                Some(f) => flavours = f,
-                                None => {
-                                    return usage_error("--algo must be folding, literal or both")
-                                }
-                            },
-                            _ => file = Some(PathBuf::from(v)),
-                        }
-                    }
-                    other if other.starts_with("--") => {
-                        return usage_error(&format!("unknown option: {other}"))
-                    }
-                    _ => names.push(arg.to_string()),
-                }
-            }
-        }
-        i += 1;
+    let parsed = match crate::args::parse(
+        args,
+        &["--radix", "--algo", "--file"],
+        &["--help|-h|help", "--json", "--stdin"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage_error(&e),
+    };
+    if parsed.has("--help") {
+        print_hash_usage();
+        return ExitCode::SUCCESS;
     }
+    let radix = match parsed.value("--radix").map(Radix::parse) {
+        None => Radix::Hex,
+        Some(Some(r)) => r,
+        Some(None) => return usage_error("--radix must be hex or dec"),
+    };
+    let flavours: Vec<HashFlavour> = match parsed.value("--algo").map(parse_flavours) {
+        None => HashFlavour::ALL.to_vec(),
+        Some(Some(f)) => f,
+        Some(None) => return usage_error("--algo must be folding, literal or both"),
+    };
+    let (json, from_stdin) = (parsed.has("--json"), parsed.has("--stdin"));
+    let file = parsed.value("--file").map(PathBuf::from);
+    let mut names = parsed.positional;
 
     if from_stdin {
         use std::io::BufRead;
@@ -201,53 +169,40 @@ const DEFAULT_MAX_NAMES: u64 = 2_000_000;
 const MAX_NAMES_FLAG: &str = "--max-names";
 
 pub fn cmd_names(args: &[String]) -> ExitCode {
-    let mut game: Option<PathBuf> = None;
-    let mut keys: Option<PathBuf> = None;
-    let mut resolve: Vec<String> = Vec::new();
-    let mut tables: Vec<PathBuf> = Vec::new();
-    let mut export: Option<PathBuf> = None;
-    let mut json = false;
+    let parsed = match crate::args::parse(
+        args,
+        &[
+            "--game",
+            "--keys",
+            "--resolve",
+            "--nametable",
+            "--export",
+            MAX_NAMES_FLAG,
+        ],
+        &["--help|-h|help", "--json"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage_error(&e),
+    };
+    if parsed.has("--help") {
+        print_names_usage();
+        return ExitCode::SUCCESS;
+    }
+    if let Some(other) = parsed.positional.first() {
+        return usage_error(&format!("unknown option: {other}"));
+    }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let resolve: Vec<String> = parsed.values("--resolve").map(String::from).collect();
+    let tables: Vec<PathBuf> = parsed.values("--nametable").map(PathBuf::from).collect();
+    let export = parsed.value("--export").map(PathBuf::from);
+    let json = parsed.has("--json");
     let mut cap = Cap::new(DEFAULT_MAX_NAMES, CapUnit::Count("name(s)"));
-
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        let (key, inline) = match arg.split_once('=') {
-            Some((k, v)) => (k, Some(v.to_string())),
-            None => (arg, None),
-        };
-        match key {
-            "-h" | "--help" | "help" => {
-                print_names_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--json" => json = true,
-            "--game" | "--keys" | "--resolve" | "--nametable" | "--export" | MAX_NAMES_FLAG => {
-                let v = match inline {
-                    Some(v) => v,
-                    None => {
-                        i += 1;
-                        match args.get(i) {
-                            Some(v) => v.clone(),
-                            None => return usage_error(&format!("{key} needs a value")),
-                        }
-                    }
-                };
-                match key {
-                    "--game" => game = Some(PathBuf::from(v)),
-                    "--keys" => keys = Some(PathBuf::from(v)),
-                    "--resolve" => resolve.push(v),
-                    "--nametable" => tables.push(PathBuf::from(v)),
-                    MAX_NAMES_FLAG => match cap.parse(MAX_NAMES_FLAG, &v) {
-                        Ok(c) => cap = c,
-                        Err(e) => return usage_error(&e),
-                    },
-                    _ => export = Some(PathBuf::from(v)),
-                }
-            }
-            other => return usage_error(&format!("unknown option: {other}")),
+    if let Some(v) = parsed.value(MAX_NAMES_FLAG) {
+        match cap.parse(MAX_NAMES_FLAG, v) {
+            Ok(c) => cap = c,
+            Err(e) => return usage_error(&e),
         }
-        i += 1;
     }
 
     let game_root = match resolve_game_root(game) {

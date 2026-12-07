@@ -68,61 +68,49 @@ struct Common {
 }
 
 fn parse_common(args: &[String]) -> Result<Common, String> {
-    let mut out = Common {
-        game: None,
-        keys: None,
-        positional: Vec::new(),
-        json: false,
-        accumulator: Accumulator::Clamped,
-        limit: None,
-        raw: false,
-        wav: false,
-        dialogue: None,
-        filter: Filter::default(),
-        length: None,
-        markers: None,
+    let parsed = crate::args::parse(
+        args,
+        &[
+            "--dialogue",
+            "--length",
+            "--markers",
+            "--game",
+            "--keys",
+            "--container",
+            "--class",
+            "--limit",
+        ],
+        &["--json", "--raw", "--wav", "--unclamped"],
+    )?;
+    let text = |flag| parsed.value(flag).map(String::from);
+    let limit = match parsed.value("--limit") {
+        Some(v) => Some(
+            v.parse()
+                .map_err(|_| "--limit needs a number".to_string())?,
+        ),
+        None => None,
     };
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        let (key, inline) = match arg.split_once('=') {
-            Some((k, v)) => (k, Some(v.to_string())),
-            None => (arg, None),
-        };
-        let value = |i: &mut usize| -> Result<String, String> {
-            if let Some(v) = inline.clone() {
-                return Ok(v);
-            }
-            *i += 1;
-            args.get(*i)
-                .cloned()
-                .ok_or_else(|| format!("{key} needs a value"))
-        };
-        match key {
-            "--json" => out.json = true,
-            "--raw" => out.raw = true,
-            "--wav" => out.wav = true,
-            "--dialogue" => out.dialogue = Some(value(&mut i)?),
-            "--length" => out.length = Some(value(&mut i)?),
-            "--markers" => out.markers = Some(value(&mut i)?),
-            "--unclamped" => out.accumulator = Accumulator::Unclamped,
-            "--game" => out.game = Some(PathBuf::from(value(&mut i)?)),
-            "--keys" => out.keys = Some(PathBuf::from(value(&mut i)?)),
-            "--container" => out.filter.container = Some(value(&mut i)?),
-            "--class" => out.filter.class = Some(value(&mut i)?),
-            "--limit" => {
-                out.limit = Some(
-                    value(&mut i)?
-                        .parse()
-                        .map_err(|_| "--limit needs a number".to_string())?,
-                )
-            }
-            other if other.starts_with("--") => return Err(format!("unknown option: {other}")),
-            other => out.positional.push(other.to_string()),
-        }
-        i += 1;
-    }
-    Ok(out)
+    Ok(Common {
+        game: parsed.value("--game").map(PathBuf::from),
+        keys: parsed.value("--keys").map(PathBuf::from),
+        json: parsed.has("--json"),
+        accumulator: if parsed.has("--unclamped") {
+            Accumulator::Unclamped
+        } else {
+            Accumulator::Clamped
+        },
+        limit,
+        raw: parsed.has("--raw"),
+        wav: parsed.has("--wav"),
+        dialogue: text("--dialogue"),
+        filter: Filter {
+            container: text("--container"),
+            class: text("--class"),
+        },
+        length: text("--length"),
+        markers: text("--markers"),
+        positional: parsed.positional,
+    })
 }
 
 fn info(args: &[String]) -> ExitCode {

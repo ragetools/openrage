@@ -370,27 +370,15 @@ pub(crate) fn parse(
     args: &[String],
     takes: &[&str],
 ) -> Result<(Vec<String>, HashMap<String, String>), Failure> {
-    let mut positional = Vec::new();
-    let mut flags = HashMap::new();
-    let mut args = args.iter();
-    while let Some(arg) = args.next() {
-        // ⚠ `--output` is the older spelling of `--build`, kept so a script that uses it still runs; the usage does not name it.
-        let name = match arg.as_str() {
-            "--output" if takes.contains(&BUILD) => BUILD,
-            other => other,
-        };
-        if !arg.starts_with("--") {
-            positional.push(arg.clone());
-        } else if takes.contains(&name) {
-            let value = args
-                .next()
-                .ok_or_else(|| Usage(format!("{arg} needs a value")))?;
-            flags.insert(name.to_string(), value.clone());
-        } else {
-            return Err(Usage(format!("unknown flag: {arg}")));
-        }
-    }
-    Ok((positional, flags))
+    // ⚠ `--output` is the older spelling of `--build`, kept so a script that uses it still runs; the usage does not name it.
+    let args: Vec<String> = (args.iter())
+        .map(|arg| match arg.as_str() {
+            "--output" if takes.contains(&BUILD) => BUILD.to_string(),
+            _ => arg.clone(),
+        })
+        .collect();
+    let parsed = crate::args::parse(&args, takes, &[]).map_err(Usage)?;
+    Ok((parsed.positional, parsed.values.into_iter().collect()))
 }
 
 fn create(args: &[String]) -> Result<ExitCode, Failure> {

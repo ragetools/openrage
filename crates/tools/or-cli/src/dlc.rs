@@ -61,66 +61,47 @@ struct CreateArgs {
 
 /// The arguments of `dlc create` as it reads them; an `Err` is what it refuses.
 fn create_args(args: &[String]) -> Result<CreateArgs, String> {
-    let mut positional = Vec::new();
-    let mut name = String::new();
-    let mut content_type = SetupContentType::CompatPack;
-    let mut order = 255i32;
-    let mut minor_order = 0i32;
-    let mut encryption = RpfEncryption::Open;
+    let parsed = crate::args::parse(
+        args,
+        &[
+            "--name",
+            "--type",
+            "--order",
+            "--minor-order",
+            "--encryption",
+        ],
+        &[],
+    )?;
+    let name = parsed.value("--name").unwrap_or_default().to_string();
+    let content_type = match parsed
+        .value("--type")
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        None | Some("compat") => SetupContentType::CompatPack,
+        Some("level") => SetupContentType::LevelPack,
+        Some("tu") => SetupContentType::TitleUpdate,
+        Some("paid") => SetupContentType::PaidPack,
+        Some(other) => return Err(format!("unknown --type {other}")),
+    };
+    let number = |flag: &str, default: i32| match parsed.value(flag) {
+        Some(v) => v.parse().map_err(|_| format!("{flag} wants a number")),
+        None => Ok(default),
+    };
+    let order = number("--order", 255)?;
+    let minor_order = number("--minor-order", 0)?;
+    let encryption = match parsed
+        .value("--encryption")
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        None | Some("open") => RpfEncryption::Open,
+        Some("aes") => RpfEncryption::Aes,
+        Some("ng") => RpfEncryption::Ng,
+        Some(other) => return Err(format!("unknown --encryption {other}")),
+    };
 
-    let mut i = 0;
-    while i < args.len() {
-        let next = |i: usize, what: &str| -> Result<String, String> {
-            args.get(i + 1)
-                .cloned()
-                .ok_or_else(|| format!("{what} needs a value"))
-        };
-        match args[i].as_str() {
-            "--name" => {
-                name = next(i, "--name")?;
-                i += 2;
-            }
-            "--type" => {
-                let v = next(i, "--type")?;
-                content_type = match v.to_ascii_lowercase().as_str() {
-                    "compat" => SetupContentType::CompatPack,
-                    "level" => SetupContentType::LevelPack,
-                    "tu" => SetupContentType::TitleUpdate,
-                    "paid" => SetupContentType::PaidPack,
-                    other => return Err(format!("unknown --type {other}")),
-                };
-                i += 2;
-            }
-            "--order" => {
-                order = next(i, "--order")?
-                    .parse()
-                    .map_err(|_| "--order wants a number")?;
-                i += 2;
-            }
-            "--minor-order" => {
-                minor_order = next(i, "--minor-order")?
-                    .parse()
-                    .map_err(|_| "--minor-order wants a number")?;
-                i += 2;
-            }
-            "--encryption" => {
-                let v = next(i, "--encryption")?;
-                encryption = match v.to_ascii_lowercase().as_str() {
-                    "open" => RpfEncryption::Open,
-                    "aes" => RpfEncryption::Aes,
-                    "ng" => RpfEncryption::Ng,
-                    other => return Err(format!("unknown --encryption {other}")),
-                };
-                i += 2;
-            }
-            other => {
-                positional.push(other.to_string());
-                i += 1;
-            }
-        }
-    }
-
-    let [src, out_root] = positional.as_slice() else {
+    let [src, out_root] = parsed.positional.as_slice() else {
         return Err("expected <src_dir> and <out_dir>".into());
     };
     if name.is_empty() {

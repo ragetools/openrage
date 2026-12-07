@@ -2078,38 +2078,26 @@ fn cmd_extract(args: &[String]) -> Result<(), Failure> {
         .get(1)
         .ok_or_else(|| Usage("missing <out_dir>".to_string()))?;
 
-    let mut form = BodyForm::Decoded;
-    let mut filter: Option<or_title::vfs::Pattern> = None;
-    let mut dry_run = false;
-    let mut i = 2;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| Usage("--mode needs a value".to_string()))?;
-                form = BodyForm::parse(v).ok_or_else(|| {
-                    Usage(format!(
-                        "--mode: unknown form `{v}`. One of: as-stored (or raw), \
-                         decrypted, decoded"
-                    ))
-                })?;
-                i += 2;
-            }
-            "--filter" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| Usage("--filter needs a glob".to_string()))?;
-                filter = Some(or_title::vfs::Pattern::new(v));
-                i += 2;
-            }
-            "--dry-run" => {
-                dry_run = true;
-                i += 1;
-            }
-            other => return Err(Usage(format!("unknown argument: {other}"))),
-        }
+    let parsed = crate::args::parse(
+        args.get(2..).unwrap_or_default(),
+        &["--mode", "--filter"],
+        &["--dry-run"],
+    )
+    .map_err(Usage)?;
+    if let Some(other) = parsed.positional.first() {
+        return Err(Usage(format!("unknown argument: {other}")));
     }
+    let form = match parsed.value("--mode") {
+        Some(v) => BodyForm::parse(v).ok_or_else(|| {
+            Usage(format!(
+                "--mode: unknown form `{v}`. One of: as-stored (or raw), \
+                 decrypted, decoded"
+            ))
+        })?,
+        None => BodyForm::Decoded,
+    };
+    let filter = parsed.value("--filter").map(or_title::vfs::Pattern::new);
+    let dry_run = parsed.has("--dry-run");
 
     let provider = resolve_read_provider(Path::new(archive_path), keys_override.as_deref())?;
     let archive = open(Path::new(archive_path), provider)?;
@@ -2221,50 +2209,40 @@ fn cmd_create(args: &[String]) -> Result<(), String> {
         .first()
         .ok_or_else(|| "missing <src_dir>".to_string())?;
     let out_path = args.get(1).ok_or_else(|| "missing <out.rpf>".to_string())?;
-    let mut name_shift = 0u8;
-    let mut encryption = RpfEncryption::Open;
-    let mut version = RpfVersion::Rpf7;
-    let mut i = 2;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--version" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| "--version needs a value".to_string())?;
-                version = RpfVersion::ALL
-                    .into_iter()
-                    .find(|candidate| candidate.name().eq_ignore_ascii_case(v))
-                    .ok_or_else(|| format!("--version: unknown archive version '{v}'"))?;
-                i += 2;
-            }
-            "--name-shift" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| "--name-shift needs a value".to_string())?;
-                name_shift = v
-                    .parse::<u8>()
-                    .map_err(|e| format!("--name-shift: {}", e))?;
-                i += 2;
-            }
-            "--encryption" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| "--encryption needs a value".to_string())?;
-                encryption = match v.to_ascii_lowercase().as_str() {
-                    "open" => RpfEncryption::Open,
-                    "aes" => RpfEncryption::Aes,
-                    "ng" => RpfEncryption::Ng,
-                    other => {
-                        return Err(format!(
-                            "--encryption: unknown mode '{other}' (expected open|aes|ng)"
-                        ))
-                    }
-                };
-                i += 2;
-            }
-            other => return Err(format!("unknown option: {}", other)),
-        }
+    let parsed = crate::args::parse(
+        args.get(2..).unwrap_or_default(),
+        &["--version", "--name-shift", "--encryption"],
+        &[],
+    )?;
+    if let Some(other) = parsed.positional.first() {
+        return Err(format!("unknown option: {other}"));
     }
+    let version = match parsed.value("--version") {
+        Some(v) => (RpfVersion::ALL.into_iter())
+            .find(|candidate| candidate.name().eq_ignore_ascii_case(v))
+            .ok_or_else(|| format!("--version: unknown archive version '{v}'"))?,
+        None => RpfVersion::Rpf7,
+    };
+    let name_shift = match parsed.value("--name-shift") {
+        Some(v) => v
+            .parse::<u8>()
+            .map_err(|e| format!("--name-shift: {}", e))?,
+        None => 0u8,
+    };
+    let encryption = match parsed
+        .value("--encryption")
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        None | Some("open") => RpfEncryption::Open,
+        Some("aes") => RpfEncryption::Aes,
+        Some("ng") => RpfEncryption::Ng,
+        Some(other) => {
+            return Err(format!(
+                "--encryption: unknown mode '{other}' (expected open|aes|ng)"
+            ))
+        }
+    };
 
     if version != RpfVersion::Rpf7 && (encryption.needs_crypto() || name_shift != 0) {
         return Err(format!(

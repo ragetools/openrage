@@ -150,57 +150,42 @@ impl ExtensionFacts {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut game: Option<PathBuf> = None;
-    let mut keys: Option<PathBuf> = None;
-    let mut only: Vec<String> = Vec::new();
-    let mut sample = DEFAULT_SAMPLE;
-    let mut json = false;
-    let mut budget = byte_budget();
-
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        let (key, inline) = match arg.split_once('=') {
-            Some((k, v)) => (k, Some(v.to_string())),
-            None => (arg, None),
-        };
-        match key {
-            "-h" | "--help" | "help" => {
-                print_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--json" => json = true,
-            "--all" => sample = usize::MAX,
-            "--no-byte-budget" => budget = budget.lifted(),
-            "--game" | "--keys" | "--ext" | "--sample" | "--budget-gib" => {
-                let v = match inline {
-                    Some(v) => v,
-                    None => {
-                        i += 1;
-                        match args.get(i) {
-                            Some(v) => v.clone(),
-                            None => return usage_error(&format!("{key} needs a value")),
-                        }
-                    }
-                };
-                match key {
-                    "--game" => game = Some(PathBuf::from(v)),
-                    "--keys" => keys = Some(PathBuf::from(v)),
-                    "--ext" => only = super::search::split_exts(&v),
-                    "--budget-gib" => match budget.parse(BUDGET_FLAG, &v) {
-                        Ok(c) => budget = c,
-                        Err(why) => return usage_error(&why),
-                    },
-                    _ => match v.parse::<usize>() {
-                        Ok(n) => sample = n,
-                        Err(_) => return usage_error("--sample needs a number"),
-                    },
-                }
-            }
-            other => return usage_error(&format!("unknown option: {other}")),
-        }
-        i += 1;
+    let parsed = match crate::args::parse(
+        args,
+        &["--game", "--keys", "--ext", "--sample", BUDGET_FLAG],
+        &["--help|-h|help", "--json", "--all", "--no-byte-budget"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage_error(&e),
+    };
+    if parsed.has("--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
     }
+    if let Some(other) = parsed.positional.first() {
+        return usage_error(&format!("unknown option: {other}"));
+    }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let only = parsed
+        .value("--ext")
+        .map(super::search::split_exts)
+        .unwrap_or_default();
+    let json = parsed.has("--json");
+    let sample = match parsed.value("--sample").map(str::parse::<usize>) {
+        _ if parsed.has("--all") => usize::MAX,
+        None => DEFAULT_SAMPLE,
+        Some(Ok(n)) => n,
+        Some(Err(_)) => return usage_error("--sample needs a number"),
+    };
+    let budget = match parsed.value(BUDGET_FLAG) {
+        _ if parsed.has("--no-byte-budget") => byte_budget().lifted(),
+        Some(v) => match byte_budget().parse(BUDGET_FLAG, v) {
+            Ok(c) => c,
+            Err(why) => return usage_error(&why),
+        },
+        None => byte_budget(),
+    };
 
     let game_root = match resolve_game_root(game) {
         Ok(p) => p,

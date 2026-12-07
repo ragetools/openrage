@@ -306,40 +306,19 @@ pub fn run(args: &[String]) -> ExitCode {
 }
 
 fn cmd_versions(args: &[String]) -> Result<ExitCode, String> {
-    let mut dir: Option<PathBuf> = None;
-    let mut game: Option<PathBuf> = None;
-    let mut keys_path: Option<PathBuf> = None;
-    let mut json = false;
-    let mut verbose = false;
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-h" | "--help" => {
-                print_usage();
-                return Ok(ExitCode::SUCCESS);
-            }
-            "--json" => json = true,
-            "-v" | "--verbose" => verbose = true,
-            "--game" => {
-                i += 1;
-                game = Some(PathBuf::from(
-                    args.get(i).ok_or("--game needs a path".to_string())?,
-                ));
-            }
-            "--keys" => {
-                i += 1;
-                keys_path = Some(PathBuf::from(
-                    args.get(i).ok_or("--keys needs a path".to_string())?,
-                ));
-            }
-            other if other.starts_with('-') => {
-                return Err(format!("unknown option '{other}'"));
-            }
-            other => dir = Some(PathBuf::from(other)),
-        }
-        i += 1;
+    let parsed = crate::args::parse(
+        args,
+        &["--game", "--keys"],
+        &["--help|-h", "--json", "--verbose|-v"],
+    )?;
+    if parsed.has("--help") {
+        print_usage();
+        return Ok(ExitCode::SUCCESS);
     }
+    let dir = parsed.positional.last().map(PathBuf::from);
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys_path = parsed.value("--keys").map(PathBuf::from);
+    let (json, verbose) = (parsed.has("--json"), parsed.has("--verbose"));
 
     let mut census = Census::default();
 

@@ -443,54 +443,37 @@ pub fn print_usage(program: &str) {
 }
 
 pub fn run(args: &[String]) -> Result<ExitCode, String> {
-    let mut dir: Option<PathBuf> = None;
-    let mut game: Option<PathBuf> = None;
-    let mut keys_path: Option<PathBuf> = None;
-    let mut json = false;
-    let mut verbose = false;
-    let mut verify = false;
-    let mut ceiling = Some(FAILURE_SAMPLE);
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-h" | "--help" => {
-                print_usage("openrage-cli texture");
-                return Ok(ExitCode::SUCCESS);
-            }
-            "--json" => json = true,
-            "--verify" => verify = true,
-            "-v" | "--verbose" => verbose = true,
-            "--all-failures" => ceiling = None,
-            "--failure-sample" => {
-                i += 1;
-                let value = args
-                    .get(i)
-                    .ok_or("--failure-sample needs a number".to_string())?;
-                match value.parse::<usize>() {
-                    Ok(n) => ceiling = Some(n),
-                    Err(_) => return Err("--failure-sample needs a number".to_string()),
-                }
-            }
-            "--game" => {
-                i += 1;
-                game = Some(PathBuf::from(
-                    args.get(i).ok_or("--game needs a path".to_string())?,
-                ));
-            }
-            "--keys" => {
-                i += 1;
-                keys_path = Some(PathBuf::from(
-                    args.get(i).ok_or("--keys needs a path".to_string())?,
-                ));
-            }
-            other if other.starts_with('-') => {
-                return Err(format!("unknown option '{other}'"));
-            }
-            other => dir = Some(PathBuf::from(other)),
-        }
-        i += 1;
+    let parsed = crate::args::parse(
+        args,
+        &["--failure-sample", "--game", "--keys"],
+        &[
+            "--help|-h",
+            "--json",
+            "--verify",
+            "--verbose|-v",
+            "--all-failures",
+        ],
+    )?;
+    if parsed.has("--help") {
+        print_usage("openrage-cli texture");
+        return Ok(ExitCode::SUCCESS);
     }
+    let dir = parsed.positional.last().map(PathBuf::from);
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys_path = parsed.value("--keys").map(PathBuf::from);
+    let (json, verbose, verify) = (
+        parsed.has("--json"),
+        parsed.has("--verbose"),
+        parsed.has("--verify"),
+    );
+    let ceiling = match parsed.value("--failure-sample") {
+        _ if parsed.has("--all-failures") => None,
+        Some(v) => Some(
+            v.parse::<usize>()
+                .map_err(|_| "--failure-sample needs a number".to_string())?,
+        ),
+        None => Some(FAILURE_SAMPLE),
+    };
 
     let mut census = Census::default();
     census.failures.ceiling = ceiling;
