@@ -22,6 +22,7 @@ use or_io::container::rpf::{
     RPF9_MISSING_RUN,
 };
 
+use crate::args::Parsed;
 use crate::project::Failure::{self, Run, Usage};
 
 pub fn run(args: &[String]) -> ExitCode {
@@ -84,9 +85,7 @@ pub fn run(args: &[String]) -> ExitCode {
         "scan-radio" => crate::gta6::uidata::cmd_scan_radio(&args[1..]).map_err(Run),
         "scan-dialogue" => crate::gta6::uidata::cmd_scan_dialogue(&args[1..]).map_err(Run),
         "trace" => crate::gta6::trace::cmd_trace(&args[1..]),
-        "scan-anim" => split_limit(&args[1..])
-            .map_err(Usage)
-            .and_then(|(limit, args)| crate::gta6::anim::cmd_scan_anim(&args, limit)),
+        "scan-anim" => crate::gta6::anim::cmd_scan_anim(&args[1..]),
         "-h" | "--help" | "help" => {
             print_usage();
             return ExitCode::SUCCESS;
@@ -162,33 +161,10 @@ fn print_usage() {
     );
 }
 
-type ParsedKeysArgs = (
+type ReadKeys = (
     Arc<dyn RpfCryptoProvider>,
     Option<Arc<or_io::container::Gta5Keys>>,
-    Vec<String>,
 );
-
-pub(crate) fn split_keys_arg(args: &[String]) -> Result<(Option<PathBuf>, Vec<String>), String> {
-    let mut filtered = Vec::with_capacity(args.len());
-    let mut keys_path: Option<PathBuf> = None;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--keys" => {
-                let p = args
-                    .get(i + 1)
-                    .ok_or_else(|| "--keys needs a path".to_string())?;
-                keys_path = Some(PathBuf::from(p));
-                i += 2;
-            }
-            other => {
-                filtered.push(other.to_string());
-                i += 1;
-            }
-        }
-    }
-    Ok((keys_path, filtered))
-}
 
 pub(crate) fn resolve_read_provider(
     archive_path: &Path,
@@ -254,29 +230,9 @@ fn find_install_root(archive_path: &Path) -> Option<PathBuf> {
     None
 }
 
-fn parse_keys_arg_full(args: &[String]) -> Result<ParsedKeysArgs, String> {
-    let mut filtered = Vec::with_capacity(args.len());
-    let mut i = 0;
-    let mut keys_path: Option<PathBuf> = None;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--keys" => {
-                let p = args
-                    .get(i + 1)
-                    .ok_or_else(|| "--keys needs a path".to_string())?;
-                keys_path = Some(PathBuf::from(p));
-                i += 2;
-            }
-            other => {
-                filtered.push(other.to_string());
-                i += 1;
-            }
-        }
-    }
-    let (provider, keys): (
-        Arc<dyn RpfCryptoProvider>,
-        Option<Arc<or_io::container::Gta5Keys>>,
-    ) = match keys_path {
+/// The provider and the keys of the key cache at `keys_path`, else a provider that reads in the clear.
+fn keys_of(keys_path: Option<&Path>) -> Result<ReadKeys, String> {
+    Ok(match keys_path {
         Some(p) => {
             let cache = KeysCache::read_from(&p)
                 .map_err(|e| format!("read keys cache: {e}"))?
@@ -291,15 +247,13 @@ fn parse_keys_arg_full(args: &[String]) -> Result<ParsedKeysArgs, String> {
             )
         }
         None => (Arc::new(NoOpCryptoProvider::new()), None),
-    };
-    Ok((provider, keys, filtered))
+    })
 }
 
 fn cmd_info(args: &[String]) -> Result<(), String> {
-    let (keys_override, args) = split_keys_arg(args)?;
-    let path = args
-        .first()
-        .ok_or_else(|| "missing <archive.rpf>".to_string())?;
+    let parsed = crate::args::parse(args, &["--keys"], &[])?;
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let path = (parsed.positional.first()).ok_or_else(|| "missing <archive.rpf>".to_string())?;
     let path_buf = Path::new(path);
     if describe_rpf9(path_buf)? {
         println!("  listing       {}", rpf9_listing());
@@ -599,11 +553,11 @@ fn head_not_arrived(path: &Path) -> Result<bool, String> {
 }
 
 fn cmd_scan(args: &[String]) -> Result<(), Failure> {
-    let (from, args) = split_offset_flag(args, "--from").map_err(Usage)?;
-    let (to, args) = split_offset_flag(&args, "--to").map_err(Usage)?;
-    let path = args
-        .first()
-        .ok_or_else(|| Usage("missing <archive.rpf>".to_string()))?;
+    let parsed = crate::args::parse(args, &["--from", "--to"], &[]).map_err(Usage)?;
+    let from = offset_of(&parsed, "--from").map_err(Usage)?;
+    let to = offset_of(&parsed, "--to").map_err(Usage)?;
+    let path =
+        (parsed.positional.first()).ok_or_else(|| Usage("missing <archive.rpf>".to_string()))?;
     if !describe_rpf9(Path::new(path))? {
         if !head_not_arrived(Path::new(path))? {
             return Err(Run(format!("{path} does not start with an RPF9 head")));
@@ -619,6 +573,11 @@ fn cmd_scan(args: &[String]) -> Result<(), Failure> {
     // A range that holds no byte is the arguments' error; any other is the scan's.
     let failure = if range.is_empty() { Usage } else { Run };
     list_scan(path, range).map_err(failure)
+}
+
+/// The offset `flag` gives, where it is given.
+pub(crate) fn offset_of(parsed: &Parsed, flag: &str) -> Result<Option<u64>, String> {
+    parsed.value(flag).map(parse_offset).transpose()
 }
 
 /// The `flag <offset>` an arguments list may hold, and its other words.
@@ -791,6 +750,13 @@ pub(crate) fn parse_offset(word: &str) -> Result<u64, String> {
     .map_err(|e| format!("{word} is not an offset: {e}"))
 }
 
+/// The `--limit <bytes>` a scanned-body verb takes, else the most it reads of a body.
+pub(crate) fn limit_of(parsed: &Parsed) -> Result<u64, String> {
+    parsed
+        .value("--limit")
+        .map_or(Ok(SCAN_BODY_LIMIT), parse_offset)
+}
+
 /// The `--limit <bytes>` a scanned-body verb takes, and its other words.
 pub(crate) fn split_limit(args: &[String]) -> Result<(u64, Vec<String>), String> {
     match args.iter().position(|a| a == "--limit") {
@@ -806,6 +772,13 @@ pub(crate) fn split_limit(args: &[String]) -> Result<(u64, Vec<String>), String>
 
 /// An archive's path and the offset of a body in it.
 type AtOffset = (String, u64);
+
+/// The archive and offset `--effects` names, where it is given.
+pub(crate) fn effects_of(parsed: &Parsed) -> Result<Option<AtOffset>, String> {
+    (parsed.pairs("--effects").last())
+        .map(|(path, word)| Ok((path.to_string(), parse_offset(word)?)))
+        .transpose()
+}
 
 /// The archive and offset `--effects` names, and the other words.
 pub(super) fn split_effects(args: &[String]) -> Result<(Option<AtOffset>, Vec<String>), String> {
@@ -946,13 +919,12 @@ fn metadata_xml(find: &Rpf9ScanFind, bytes: &[u8]) -> Result<String, String> {
 }
 
 fn cmd_scan_body(args: &[String]) -> Result<(), Failure> {
-    let (limit, args) = split_limit(args).map_err(Usage)?;
-    let (stored, args) = split_flag(&args, "--stored");
-    let (xml, args) = split_flag(&args, "--xml");
-    let (gxt2, args) = split_flag(&args, "--gxt2");
-    let (rewrite, args) = split_flag(&args, "--rewrite");
+    let forms = ["--stored", "--xml", "--gxt2", "--rewrite"];
+    let parsed = crate::args::parse(args, &["--limit"], &forms).map_err(Usage)?;
+    let limit = limit_of(&parsed).map_err(Usage)?;
+    let [stored, xml, gxt2, rewrite] = forms.map(|form| parsed.has(form));
     let forms = [stored, xml, gxt2, rewrite].iter().filter(|&&f| f).count();
-    let ([path, offset, out], 0 | 1) = (args.as_slice(), forms) else {
+    let ([path, offset, out], 0 | 1) = (parsed.positional.as_slice(), forms) else {
         return Err(Usage(
             "usage: rpf scan-body <archive.rpf> <offset> <out_file> \
              [--stored | --xml | --gxt2 | --rewrite]"
@@ -1032,11 +1004,12 @@ fn cmd_scan_body(args: &[String]) -> Result<(), Failure> {
 /// Every body a scan finds that `--kind` and `--role` admit, each as `scan-body --stored` writes
 /// it, cancellably; a name comes only from the body's offset and kind.
 fn cmd_scan_extract(args: &[String]) -> Result<(), Failure> {
-    let (limit, args) = split_limit(args).map_err(Usage)?;
-    let (dry_run, args) = split_flag(&args, "--dry-run");
-    let (kind, args) = split_value(&args, "--kind").map_err(Usage)?;
-    let (role, args) = split_value(&args, "--role").map_err(Usage)?;
-    let [path, out_dir] = args.as_slice() else {
+    let parsed = crate::args::parse(args, &["--limit", "--kind", "--role"], &["--dry-run"])
+        .map_err(Usage)?;
+    let limit = limit_of(&parsed).map_err(Usage)?;
+    let dry_run = parsed.has("--dry-run");
+    let (kind, role) = (parsed.value("--kind"), parsed.value("--role"));
+    let [path, out_dir] = parsed.positional.as_slice() else {
         return Err(Usage(
             "usage: rpf scan-extract <archive.rpf> <out_dir> [--kind <kind>] \
              [--role <role>] [--limit <bytes>] [--dry-run]"
@@ -1048,11 +1021,9 @@ fn cmd_scan_extract(args: &[String]) -> Result<(), Failure> {
             Rpf9BodyKind::Zlib(run) => run.signature.and_then(|s| s.role()),
             _ => None,
         };
-        kind.as_ref().is_none_or(|k| {
-            *k == scan_row(find) || Rpf9Family::parse(k) == Some(Rpf9Family::of(find))
-        }) && role
-            .as_ref()
-            .is_none_or(|r| found_role.is_some_and(|f| f.label() == r))
+        kind.is_none_or(|k| {
+            k == scan_row(find) || Rpf9Family::parse(k) == Some(Rpf9Family::of(find))
+        }) && role.is_none_or(|r| found_role.is_some_and(|f| f.label() == r))
     };
     extract_scanned(path, out_dir, limit, dry_run, Form::Stored, admits).map_err(Run)
 }
@@ -1289,49 +1260,33 @@ fn extract_scanned(
     }
 }
 
-/// The `--entry <code>` a dictionary's export takes, and the other words.
-fn split_entry(args: &[String]) -> Result<(Option<u32>, Vec<String>), String> {
-    match args.iter().position(|a| a == "--entry") {
-        Some(i) => {
-            let word = args
-                .get(i + 1)
-                .ok_or("--entry needs a dictionary entry's code")?;
-            let code = u32::try_from(parse_offset(word)?)
-                .map_err(|_| format!("{word} is not a 32-bit entry code"))?;
-            let mut rest = args.to_vec();
-            rest.drain(i..i + 2);
-            Ok((Some(code), rest))
-        }
-        None => Ok((None, args.to_vec())),
-    }
-}
-/// The `--textures <pack.ttpf|folder>` a textured export takes, and the other words.
-fn split_textures(args: &[String]) -> Result<(Option<PathBuf>, Vec<String>), String> {
-    match args.iter().position(|a| a == "--textures") {
-        Some(i) => {
-            let path = args
-                .get(i + 1)
-                .ok_or("--textures needs a .ttpf texture pack or a folder of them")?;
-            let path = PathBuf::from(path);
-            let mut rest = args.to_vec();
-            rest.drain(i..i + 2);
-            Ok((Some(path), rest))
-        }
-        None => Ok((None, args.to_vec())),
-    }
+/// The dictionary entry's code `--entry` gives, where it is given.
+pub(crate) fn entry_of(parsed: &Parsed) -> Result<Option<u32>, String> {
+    let Some(word) = parsed.value("--entry") else {
+        return Ok(None);
+    };
+    let code = u32::try_from(parse_offset(word)?)
+        .map_err(|_| format!("{word} is not a 32-bit entry code"))?;
+    Ok(Some(code))
 }
 
 /// `rpf scan-export`: a scanned GTA VI drawable, fragment or dictionary entry to glTF, as `mesh
 /// export` writes a GTA V drawable.
 fn cmd_scan_export(args: &[String]) -> Result<(), Failure> {
     use or_interchange::gltf::{self, Container};
-    let (limit, args) = split_limit(args).map_err(Usage)?;
-    let (effects_at, args) = split_effects(&args).map_err(Usage)?;
-    let (entry, args) = split_entry(&args).map_err(Usage)?;
-    let (textures, args) = split_textures(&args).map_err(Usage)?;
-    let every_lod = args.iter().any(|a| a == "--every-lod");
-    let args: Vec<&String> = args.iter().filter(|a| *a != "--every-lod").collect();
-    let [path, offset, out] = args[..] else {
+    let parsed = crate::args::parse_with_pairs(
+        args,
+        &["--limit", "--entry", "--textures"],
+        &["--effects"],
+        &["--every-lod"],
+    )
+    .map_err(Usage)?;
+    let limit = limit_of(&parsed).map_err(Usage)?;
+    let effects_at = effects_of(&parsed).map_err(Usage)?;
+    let entry = entry_of(&parsed).map_err(Usage)?;
+    let textures = parsed.value("--textures").map(PathBuf::from);
+    let every_lod = parsed.has("--every-lod");
+    let [path, offset, out] = parsed.positional.as_slice() else {
         return Err(Usage(
             "usage: rpf scan-export <archive.rpf> <offset> <out.glb|out.gltf> \
              [--every-lod] [--entry <code>] [--limit <bytes>] [--effects <archive.rpf> <offset>] \
@@ -1397,11 +1352,18 @@ fn cmd_scan_export(args: &[String]) -> Result<(), Failure> {
 }
 
 fn cmd_scan_open(args: &[String]) -> Result<(), Failure> {
-    let (limit, args) = split_limit(args).map_err(Usage)?;
-    let (effects_at, args) = split_effects(&args).map_err(Usage)?;
-    let (export, args) = super::ttpf::split_export(&args).map_err(Usage)?;
-    let (texts, args) = split_flag(&args, "--texts");
-    let [path, offset] = args.as_slice() else {
+    let parsed = crate::args::parse_with_pairs(
+        args,
+        &["--limit", "--export", "--format"],
+        &["--effects"],
+        &["--texts"],
+    )
+    .map_err(Usage)?;
+    let limit = limit_of(&parsed).map_err(Usage)?;
+    let effects_at = effects_of(&parsed).map_err(Usage)?;
+    let export = super::ttpf::export_of(&parsed).map_err(Usage)?;
+    let texts = parsed.has("--texts");
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(Usage(
             "usage: rpf scan-open <archive.rpf> <offset> [--limit <bytes>] \
              [--effects <archive.rpf> <offset>] [--export <dir> [--format png|dds]] [--texts]"
@@ -1864,17 +1826,16 @@ fn parse_family(word: &str) -> Result<Rpf9Family, String> {
 }
 
 /// `rpf list` on a GTA VI archive: what `rpf scan` prints, the bodies of one family, or one JSON document.
-fn list_rpf9(args: &[String]) -> Result<(), Failure> {
-    let (json, args) = split_flag(args, "--json");
-    let (kind, args) = split_value(&args, "--kind").map_err(Usage)?;
-    let family = (kind.as_deref().map(parse_family).transpose()).map_err(Usage)?;
-    let [path] = args.as_slice() else {
+fn list_rpf9(parsed: &Parsed) -> Result<(), Failure> {
+    let json = parsed.has("--json");
+    let family = (parsed.value("--kind").map(parse_family).transpose()).map_err(Usage)?;
+    let [path] = parsed.positional.as_slice() else {
         return Err(Usage(
             "usage: rpf list <archive.rpf> [--kind <family>] [--json]".to_string(),
         ));
     };
     if !json && family.is_none() {
-        return cmd_scan(&args);
+        return cmd_scan(&parsed.positional);
     }
     for line in listed_rpf9(path, family, json)? {
         println!("{line}");
@@ -1983,12 +1944,12 @@ pub(crate) fn listed_rpf9(
 }
 
 fn cmd_list(args: &[String]) -> Result<(), Failure> {
-    let (keys_override, args) = split_keys_arg(args).map_err(Usage)?;
-    let path = args
-        .first()
-        .ok_or_else(|| Usage("missing <archive.rpf>".to_string()))?;
+    let parsed = crate::args::parse(args, &["--keys", "--kind"], &["--json"]).map_err(Usage)?;
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let path =
+        (parsed.positional.first()).ok_or_else(|| Usage("missing <archive.rpf>".to_string()))?;
     if is_rpf9(Path::new(path)) {
-        return list_rpf9(&args);
+        return list_rpf9(&parsed);
     }
     let provider = resolve_read_provider(Path::new(path), keys_override.as_deref())?;
     let archive = open(Path::new(path), provider)?;
@@ -2025,13 +1986,11 @@ fn cmd_list(args: &[String]) -> Result<(), Failure> {
 /// `rpf extract` on a GTA VI archive: the scanned bodies of a family, each as `rpf scan-extract`
 /// writes it, with `--as inflated` as `rpf scan-body` does, or with `--as converted` as the verb
 /// that exports a body of its kind does.
-fn extract_rpf9(args: &[String]) -> Result<(), Failure> {
-    let (limit, args) = split_limit(args).map_err(Usage)?;
-    let (dry_run, args) = split_flag(&args, "--dry-run");
-    let (kind, args) = split_value(&args, "--kind").map_err(Usage)?;
-    let (form, args) = split_value(&args, "--as").map_err(Usage)?;
-    let family = (kind.as_deref().map(parse_family).transpose()).map_err(Usage)?;
-    let form = match form.as_deref() {
+fn extract_rpf9(parsed: &Parsed) -> Result<(), Failure> {
+    let limit = limit_of(parsed).map_err(Usage)?;
+    let dry_run = parsed.has("--dry-run");
+    let family = (parsed.value("--kind").map(parse_family).transpose()).map_err(Usage)?;
+    let form = match parsed.value("--as") {
         None | Some("stored") => Form::Stored,
         Some("inflated") => Form::Inflated,
         Some("converted") => Form::Converted,
@@ -2041,7 +2000,7 @@ fn extract_rpf9(args: &[String]) -> Result<(), Failure> {
             )))
         }
     };
-    let [path, out_dir] = args.as_slice() else {
+    let [path, out_dir] = parsed.positional.as_slice() else {
         return Err(Usage(
             "usage: rpf extract <archive.rpf> <out_dir> [--kind <family>] \
              [--as stored|inflated|converted] [--limit <bytes>] [--dry-run]"
@@ -2067,24 +2026,26 @@ fn extract_rpf9(args: &[String]) -> Result<(), Failure> {
 /// file of the right length that nothing will open. Those files are counted
 /// and reported once.
 fn cmd_extract(args: &[String]) -> Result<(), Failure> {
-    let (keys_override, args) = split_keys_arg(args).map_err(Usage)?;
-    let archive_path = args
-        .first()
-        .ok_or_else(|| Usage("missing <archive.rpf>".to_string()))?;
-    if is_rpf9(Path::new(archive_path)) {
-        return extract_rpf9(&args);
+    // The flags of one form are no flags of the other.
+    const RPF9: &[&str] = &["--keys", "--limit", "--kind", "--as"];
+    const RPF7: &[&str] = &["--keys", "--mode", "--filter"];
+    let parsed = crate::args::parse(args, &[RPF9, RPF7].concat(), &["--dry-run"]).map_err(Usage)?;
+    let archive_path =
+        (parsed.positional.first()).ok_or_else(|| Usage("missing <archive.rpf>".to_string()))?;
+    let rpf9 = is_rpf9(Path::new(archive_path));
+    let takes = if rpf9 { RPF9 } else { RPF7 };
+    if let Some((flag, _)) =
+        (parsed.values.iter()).find(|(flag, _)| !takes.contains(&flag.as_str()))
+    {
+        return Err(Usage(format!("unknown option {flag}")));
     }
-    let out_dir = args
-        .get(1)
-        .ok_or_else(|| Usage("missing <out_dir>".to_string()))?;
-
-    let parsed = crate::args::parse(
-        args.get(2..).unwrap_or_default(),
-        &["--mode", "--filter"],
-        &["--dry-run"],
-    )
-    .map_err(Usage)?;
-    if let Some(other) = parsed.positional.first() {
+    if rpf9 {
+        return extract_rpf9(&parsed);
+    }
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let out_dir =
+        (parsed.positional.get(1)).ok_or_else(|| Usage("missing <out_dir>".to_string()))?;
+    if let Some(other) = parsed.positional.get(2) {
         return Err(Usage(format!("unknown argument: {other}")));
     }
     let form = match parsed.value("--mode") {
@@ -2204,17 +2165,15 @@ fn cmd_extract(args: &[String]) -> Result<(), Failure> {
 }
 
 fn cmd_create(args: &[String]) -> Result<(), String> {
-    let (provider, keys, args) = parse_keys_arg_full(args)?;
-    let src_dir = args
-        .first()
-        .ok_or_else(|| "missing <src_dir>".to_string())?;
-    let out_path = args.get(1).ok_or_else(|| "missing <out.rpf>".to_string())?;
     let parsed = crate::args::parse(
-        args.get(2..).unwrap_or_default(),
-        &["--version", "--name-shift", "--encryption"],
+        args,
+        &["--keys", "--version", "--name-shift", "--encryption"],
         &[],
     )?;
-    if let Some(other) = parsed.positional.first() {
+    let (provider, keys) = keys_of(parsed.value("--keys").map(Path::new))?;
+    let src_dir = (parsed.positional.first()).ok_or_else(|| "missing <src_dir>".to_string())?;
+    let out_path = (parsed.positional.get(1)).ok_or_else(|| "missing <out.rpf>".to_string())?;
+    if let Some(other) = parsed.positional.get(2) {
         return Err(format!("unknown option: {other}"));
     }
     let version = match parsed.value("--version") {
@@ -2331,17 +2290,14 @@ fn cmd_create(args: &[String]) -> Result<(), String> {
 /// archive costs a user their install. The rebuild is [`Defrag`], which the
 /// editor's Defragment runs too.
 fn cmd_defrag(args: &[String]) -> Result<(), String> {
-    let (keys_override, args) = split_keys_arg(args)?;
-    let archive_path = args
-        .first()
-        .ok_or_else(|| "missing <archive.rpf>".to_string())?;
-    let mut write = false;
-    for arg in &args[1..] {
-        match arg.as_str() {
-            "--write" => write = true,
-            other => return Err(format!("unknown argument: {other}")),
-        }
+    let parsed = crate::args::parse(args, &["--keys"], &["--write"])?;
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let archive_path =
+        (parsed.positional.first()).ok_or_else(|| "missing <archive.rpf>".to_string())?;
+    if let Some(other) = parsed.positional.get(1) {
+        return Err(format!("unknown argument: {other}"));
     }
+    let write = parsed.has("--write");
 
     let path = Path::new(archive_path);
     let provider = resolve_read_provider(path, keys_override.as_deref())?;
@@ -2445,7 +2401,9 @@ pub(crate) fn cmd_extract_keys(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_import(args: &[String]) -> Result<(), String> {
-    let (keys_override, args) = split_keys_arg(args)?;
+    let parsed = crate::args::parse(args, &["--keys"], &[])?;
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let args = &parsed.positional;
     let archive_path = args
         .first()
         .ok_or_else(|| "missing <archive.rpf>".to_string())?;
@@ -2467,7 +2425,9 @@ fn cmd_import(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_mv(args: &[String]) -> Result<(), String> {
-    let (keys_override, args) = split_keys_arg(args)?;
+    let parsed = crate::args::parse(args, &["--keys"], &[])?;
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let args = &parsed.positional;
     let archive_path = args
         .first()
         .ok_or_else(|| "missing <archive.rpf>".to_string())?;
@@ -2489,7 +2449,9 @@ fn cmd_mv(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_rm(args: &[String]) -> Result<(), String> {
-    let (keys_override, args) = split_keys_arg(args)?;
+    let parsed = crate::args::parse(args, &["--keys"], &[])?;
+    let keys_override = parsed.value("--keys").map(PathBuf::from);
+    let args = &parsed.positional;
     let archive_path = args
         .first()
         .ok_or_else(|| "missing <archive.rpf>".to_string())?;
