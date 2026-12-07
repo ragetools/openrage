@@ -286,4 +286,6 @@ pub fn check(module: &naga::Module) -> Result<(), crate::ShaderError> {
 }
 
 #[cfg(test)]
+pub(crate) mod interp;
+#[cfg(test)]
 mod tests;
