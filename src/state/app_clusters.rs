@@ -24,7 +24,7 @@ use super::gltf::Interchange;
 use super::gta6::{
     anim::{gta6_clip_finding, gta6_set_finding},
     particles::particle_models,
-    physics::gta6_navmesh,
+    physics::navmesh,
     textures::{gta6_texture_index, gta6_texture_naming},
     world::map,
 };
@@ -181,7 +181,7 @@ pub(super) struct Gta6Finders {
     pub(super) clip_finding: Option<gta6_clip_finding::ClipFinding>,
     pub(super) particle_model_finding: Option<particle_models::ModelFinding>,
     pub(super) map_search: Vec<map::ArchetypeSearch>,
-    pub(super) neighbour_search: Option<gta6_navmesh::Search>,
+    pub(super) neighbour_search: Option<navmesh::Search>,
 }
 
 /// Asynchronous document load/save channels and on-disk reload watcher.

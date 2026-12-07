@@ -100,7 +100,7 @@ pub(in crate::state) fn facts(
                 sides = m.polygons.len().saturating_sub(m.polygons_proper),
                 nodes = m.nodes,
             ));
-            lines.extend(crate::state::gta6::physics::gta6_navmesh::cell_lines(&m));
+            lines.extend(crate::state::gta6::physics::navmesh::cell_lines(&m));
         }
         Resource::NavOctree(t) => lines.push(tr!(
             "A navigation octree of cell {cell}: {nodes} nodes, {internal} of them internal, and {placeholder} placeholder, {open} open and {surface} surface leaves.",
@@ -307,7 +307,7 @@ pub(in crate::state) fn as_ynv(
     }
     let m = read_navmesh(resource.sections(bytes).0).ok()?;
     let mesh = cell_view(&m)?;
-    crate::state::gta6::physics::gta6_navmesh::remember(physics, path, m);
+    crate::state::gta6::physics::navmesh::remember(physics, path, m);
     Some(mesh)
 }
 
@@ -319,8 +319,8 @@ pub(in crate::state) fn cell_view(m: &or_io::gta6::headerless::NavMesh) -> Optio
     });
     // ⚠ GTA V's edge names a polygon in fifteen bits: one past them leads nowhere in the view.
     let edges =
-        (0..m.edges.len()).map(|i| crate::state::gta6::physics::gta6_navmesh_edit::view_edge(m, i));
-    let mut runs = crate::state::gta6::physics::gta6_navmesh::link_runs(m);
+        (0..m.edges.len()).map(|i| crate::state::gta6::physics::navmesh_edit::view_edge(m, i));
+    let mut runs = crate::state::gta6::physics::navmesh::link_runs(m);
     let mut polygons = Vec::with_capacity(m.polygons.len());
     for (p, run) in m.polygons.iter().zip(&mut runs) {
         let mut polygon = TNavMeshPoly {

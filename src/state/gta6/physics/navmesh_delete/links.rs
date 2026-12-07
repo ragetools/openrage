@@ -14,7 +14,7 @@ use crate::state::edit_history::Swap;
 use crate::state::extract::job::ExtractItem;
 use crate::state::gta6::drawable::gta6_edit::{self, EditSections};
 use crate::state::gta6::session::Shared;
-use crate::state::{gta6::physics::gta6_navmesh, rpf::rpf9_scan};
+use crate::state::{gta6::physics::navmesh, rpf::rpf9_scan};
 
 /// Per cell an edit was made in, each neighbouring body it renumbered, as it opened.
 type Relinks = BTreeMap<PathBuf, BTreeMap<PathBuf, Arc<NavMesh>>>;
@@ -30,7 +30,7 @@ pub(in crate::state) fn renumbered_by(physics: &PhysicsSession, path: &Path) -> 
     if held.is_empty() {
         return None;
     }
-    let now = gta6_navmesh::scanned_cell(physics, path)?;
+    let now = navmesh::scanned_cell(physics, path)?;
     (held.into_iter())
         .find(|(_, opened)| opened.special_links != now.special_links)
         .map(|(cell, _)| cell)
@@ -42,7 +42,7 @@ pub(in crate::state) fn forget(physics: &PhysicsSession, path: &Path) {
         return;
     };
     for (body, opened) in bodies {
-        gta6_navmesh::replace(physics, &body, opened);
+        navmesh::replace(physics, &body, opened);
     }
 }
 
@@ -55,7 +55,7 @@ pub(in crate::state) fn planned(
     made: &NavRebuild,
 ) -> Result<Vec<(PathBuf, NavMesh)>, String> {
     let mut out = Vec::new();
-    for (body_path, body) in gta6_navmesh::neighbour_paths(physics, path, cell) {
+    for (body_path, body) in navmesh::neighbour_paths(physics, path, cell) {
         let Some(links) = relinked(&body, cell, made).map_err(|e| e.to_string())? else {
             continue;
         };
@@ -88,7 +88,7 @@ pub(in crate::state) fn apply(
 ) -> Vec<Box<dyn Swap>> {
     let mut parts: Vec<Box<dyn Swap>> = Vec::new();
     for (body, after) in planned {
-        let Some(held) = gta6_navmesh::replace(physics, &body, Arc::new(after)) else {
+        let Some(held) = navmesh::replace(physics, &body, Arc::new(after)) else {
             continue;
         };
         (physics
@@ -117,8 +117,7 @@ struct BodyPart {
 
 impl Swap for BodyPart {
     fn swap(&mut self, _: &mut DocPayload) -> bool {
-        let Some(now) = gta6_navmesh::replace(&self.physics, &self.path, Arc::clone(&self.cell))
-        else {
+        let Some(now) = navmesh::replace(&self.physics, &self.path, Arc::clone(&self.cell)) else {
             return false;
         };
         self.cell = now;
@@ -138,7 +137,7 @@ pub(in crate::state) fn beside(physics: &PhysicsSession, document: &Document) ->
             .collect();
     let mut items = Vec::new();
     for (body, opened) in held {
-        let Some(now) = gta6_navmesh::scanned_cell(physics, &body) else {
+        let Some(now) = navmesh::scanned_cell(physics, &body) else {
             continue;
         };
         let Some((archive, offset)) = rpf9_scan::scanned_body(&body) else {
@@ -180,7 +179,7 @@ mod tests {
             PathBuf::from("a_renumbered_body/0x1010.cell"),
             PathBuf::from("a_renumbered_body/0x2020.cell"),
         );
-        crate::state::gta6::physics::gta6_navmesh::remember(&physics, &body, cell());
+        crate::state::gta6::physics::navmesh::remember(&physics, &body, cell());
         assert_eq!(renumbered_by(&physics, &body), None);
         let mut after = cell();
         after.special_links.push(SpecialLink {
@@ -197,9 +196,9 @@ mod tests {
         assert_eq!(parts.len(), 1);
         assert_eq!(renumbered_by(&physics, &body), Some(edited.clone()));
         // Opened again, the body keeps the links the edit holds.
-        crate::state::gta6::physics::gta6_navmesh::remember(&physics, &body, cell());
+        crate::state::gta6::physics::navmesh::remember(&physics, &body, cell());
         let links = |p: &Path| {
-            crate::state::gta6::physics::gta6_navmesh::scanned_cell(&physics, p)
+            crate::state::gta6::physics::navmesh::scanned_cell(&physics, p)
                 .map(|c| c.special_links.len())
         };
         assert_eq!(links(&body), Some(1));

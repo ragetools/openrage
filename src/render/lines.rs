@@ -224,9 +224,8 @@ pub(crate) mod rows {
             },
             _ => None,
         };
-        let lit = bound.and_then(|b| {
-            crate::state::gta6::physics::gta6_bound::selected_child(b, req.selection)
-        });
+        let lit = bound
+            .and_then(|b| crate::state::gta6::physics::bound::selected_child(b, req.selection));
         match (bound, lit) {
             (Some(b), Some((lit, _))) => (b.children.iter().enumerate())
                 .flat_map(|(i, child)| {

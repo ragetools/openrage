@@ -26,7 +26,7 @@ pub(crate) fn draw_gta6_cell(
     doc_id: DocumentId,
     selection: Option<SelectionKey>,
 ) -> bool {
-    use crate::state::gta6::physics::gta6_navmesh::{
+    use crate::state::gta6::physics::navmesh::{
         cell_lines, cell_rows, join_lines, linked_cells, neighbours, polygon_lines, scanned_cell,
     };
     let Some(path) = state.document(doc_id).and_then(|d| d.path.clone()) else {
@@ -134,7 +134,7 @@ pub(crate) fn draw_gta6_drawable(
     let row_height = ui.spacing().interact_size.y;
 
     if let or_io::gta6::headerless::Resource::Bound(b) = &*resource {
-        use crate::state::gta6::physics::gta6_bound::{
+        use crate::state::gta6::physics::bound::{
             bound_rows, child_rows, polygon_rows, selected_child,
         };
         type Rows = std::sync::Arc<(String, Vec<(String, String)>)>;

@@ -9,7 +9,7 @@ use or_io::gta6::headerless::{
     rewire_triangle, DrawableWithBound, Resource,
 };
 
-use crate::state::gta6::physics::gta6_physics_edit::{bound_mut, geometry_mut};
+use crate::state::gta6::physics::physics_edit::{bound_mut, geometry_mut};
 use crate::state::{AppState, Change, DocPayload, DocumentId, Swap};
 
 /// What a reshape of a GTA VI bound or fragment sets.

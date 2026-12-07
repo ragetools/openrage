@@ -4,7 +4,7 @@ use or_io::gta6::headerless::Resource;
 
 use super::pick::{nearest_polygon, Hit, Ray};
 use crate::render::gta6::drawable::{child_meshes, primitive_meshes_of};
-use crate::state::gta6::physics::gta6_bound::{child_row, polygon_row};
+use crate::state::gta6::physics::bound::{child_row, polygon_row};
 use crate::state::{AppState, DocPayload, SelectionKey};
 
 /// A child and the primitive of it a pick hit.
@@ -59,7 +59,7 @@ mod tests {
     use or_renderer::OrbitCamera;
 
     use super::*;
-    use crate::state::gta6::physics::gta6_bound::{polygon_rows, selected_child};
+    use crate::state::gta6::physics::bound::{polygon_rows, selected_child};
     use crate::state::tests::support::picking::select_under;
     use crate::state::{Document, Prefs};
 
