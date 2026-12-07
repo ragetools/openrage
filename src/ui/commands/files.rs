@@ -10,7 +10,7 @@ use super::table::{not_busy, Action, Spec, TargetHandler, BASE};
 use super::target::{self, Hits, Target};
 use crate::platform::file_dialogs;
 use crate::state::explorer::Place;
-use crate::state::extract_job::TypeFilter;
+use crate::state::extract::job::TypeFilter;
 use crate::state::gltf::Model;
 use crate::state::navigation::{Arrival, Location};
 use crate::state::{

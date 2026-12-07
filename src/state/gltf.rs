@@ -15,7 +15,7 @@ use or_interchange::{ExtractOptions, ImportOptions, ImportReport, LodSelection, 
 use or_job::{Cancel, Step};
 
 use super::document::{Document, DocumentId, DocumentKind, RpfNodeId};
-use super::extract_job::extension_of;
+use super::extract::job::extension_of;
 use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
 use super::payload_handlers::{handler_for_payload, PayloadHandler};
 use super::{AppState, Change, DocPayload, GateOutcome, RpfEntryBinding};

@@ -10,7 +10,7 @@ use crate::state::tests::support::write_gate::WRITES;
 const EXEMPT: &[(&str, &str, &str)] = &[
     ("batch.rs", "write", "one row of batch_export, which asks"),
     (
-        "extract_job.rs",
+        "extract/job.rs",
         "run_extraction",
         "the worker of extract_rpf_nodes, which asks",
     ),

@@ -25,7 +25,7 @@ use plan_job::{plan_save_with, Tick, Unplanned};
 
 use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, DocumentId, RpfNodeId};
-use crate::state::extract_job::{plan, ExtractItem, TypeFilter};
+use crate::state::extract::job::{plan, ExtractItem, TypeFilter};
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};

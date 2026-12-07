@@ -13,7 +13,7 @@ use super::delete_prompt::PendingDelete;
 use super::dependencies::Dependencies;
 use super::dlc_pack::DlcPacks;
 use super::expander::ExpansionWorker;
-use super::extract_job::{ExtractJobs, PendingExportFixes};
+use super::extract::job::{ExtractJobs, PendingExportFixes};
 use super::file_index::FileIndex;
 use super::file_io::watcher::FileWatcher;
 use super::file_io::SaveJob;

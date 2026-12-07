@@ -183,7 +183,7 @@ fn trim_zeros(digits: &[u8]) -> &[u8] {
 }
 
 fn extension(name: &str) -> String {
-    super::extract_job::extension_of(name)
+    super::extract::job::extension_of(name)
 }
 
 /// [`extension`] before its case is folded, borrowed from `name`.

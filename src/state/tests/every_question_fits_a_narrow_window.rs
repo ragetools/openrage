@@ -9,7 +9,7 @@ use or_interchange::Scene;
 use or_io::gta5::File as _;
 
 use crate::state::delete_prompt::{DeleteFrom, PendingDelete};
-use crate::state::extract_job::ExtractClash;
+use crate::state::extract::job::ExtractClash;
 use crate::state::gltf::{Import, ImportChoice, PendingInterchange};
 use crate::state::jobs::JobKind;
 use crate::state::payload_handlers::handler_for_payload;
@@ -101,7 +101,7 @@ fn questions() -> Vec<(&'static str, AppState)> {
         nodes: vec![crate::state::RpfNodeId(1)],
         dest: PathBuf::from("C:/somewhere/out"),
         form: or_io::container::rpf::BodyForm::Decoded,
-        filter: crate::state::extract_job::TypeFilter::All,
+        filter: crate::state::extract::job::TypeFilter::All,
         fixes: false,
         clashes: 2,
         planned: 5,

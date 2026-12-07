@@ -11,7 +11,7 @@ use or_io::container::rpf::{BodyForm, GtaViKeys, Rpf9ArchiveWriter, Rpf9Place};
 
 use crate::platform::file_dialogs;
 use crate::state::document::DocumentId;
-use crate::state::extract_job::ExtractItem;
+use crate::state::extract::job::ExtractItem;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, Then};

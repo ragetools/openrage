@@ -16,7 +16,7 @@ use or_job::{Cancel, Progress, Step};
 
 use super::convert_words;
 use super::document::{DocumentId, DocumentKind, RpfNodeId};
-use super::extract_job::{
+use super::extract::job::{
     clash_question, extension_of, kept_copy, plan_named_rows, ExtractItem, OnClash, TypeFilter,
 };
 use super::gltf::model_name;

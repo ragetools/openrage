@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use or_io::decl::Repair;
 
 use super::document::io::{atomic_write_with_backup, serialize_payload};
-use super::extract_job::PendingExportFixes;
+use super::extract::job::PendingExportFixes;
 use super::overlay::copy::write_into_place;
 use super::prefs::ExportFixes;
 use super::{

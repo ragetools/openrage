@@ -89,7 +89,7 @@ type Ask = Box<dyn Fn(&mut AppState)>;
 /// Each question the shell can ask, by name, with what leaves it waiting.
 fn questions() -> Vec<(&'static str, Ask)> {
     use crate::state::delete_prompt::{DeleteFrom, PendingDelete};
-    use crate::state::extract_job::{ExtractClash, PendingExportFixes, TypeFilter};
+    use crate::state::extract::job::{ExtractClash, PendingExportFixes, TypeFilter};
     use crate::state::{PendingEnhancedOpen, PendingRetailEdit, PendingRetailEditPrompt};
 
     vec![

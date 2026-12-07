@@ -10,7 +10,7 @@ use or_io::meta::binary::pso::table;
 use or_io::meta::binary::ContainerLayout;
 
 use crate::state::document::{meta_schema, DocPayload, MetaDocument};
-use crate::state::extract_job::{ExtractItem, OnClash};
+use crate::state::extract::job::{ExtractItem, OnClash};
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::{AppState, DocumentId};
 

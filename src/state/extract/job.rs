@@ -4,7 +4,7 @@
 //! a per-item failure is counted rather than propagated — is [`or_job`]'s, and
 //! `openrage-cli`'s `rpf extract` and `bulk` run through the same one.
 //!
-//! ⚠ [`RpfEditSession`](super::RpfEditSession) lives inside `AppState`, and
+//! ⚠ [`RpfEditSession`](crate::state::RpfEditSession) lives inside `AppState`, and
 //! nothing on a worker may touch app state. So the plan — which entries, in
 //! which archive, at which relative path — is built on the UI thread out of
 //! `Arc`s and plain data, and the worker never sees the session. Reading the
@@ -21,14 +21,14 @@ use or_io::container::RpfEntryKind;
 use or_job::{Cancel, Progress, Report, Snapshot, Step};
 use or_title::vfs::ArchiveDevice;
 
-use super::document::io::{canonical_form, canonical_form_repairing, has_canonical_form};
-use super::document::{DocumentId, RpfNodeId};
-use super::extract_planning::{OpenUnder, Planning};
-use super::jobs::{JobKind, Outcome, RunningJob, Then};
-use super::prefs::ExportFixes;
-use super::rpf::rpf_node::RpfNodeBacking;
-use super::rpf::rpf_session::RpfEditSession;
-use super::{AppState, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
+use super::planning::{OpenUnder, Planning};
+use crate::state::document::io::{canonical_form, canonical_form_repairing, has_canonical_form};
+use crate::state::document::{DocumentId, RpfNodeId};
+use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
+use crate::state::prefs::ExportFixes;
+use crate::state::rpf::rpf_node::RpfNodeBacking;
+use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::{AppState, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
 
 /// Which extensions an extraction is for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -70,17 +70,17 @@ enum ExtractSource {
     Disk(PathBuf),
     Bytes(Arc<Vec<u8>>),
     /// A body a scan of the GTA VI archive at `archive` found at `offset`.
-    Scanned(PathBuf, u64, super::gta6::install::InstallSession),
+    Scanned(PathBuf, u64, crate::state::gta6::install::InstallSession),
     /// A GTA VI resource's sections, written as a loose resource.
     Sections(Arc<or_io::container::rpf::Rpf9Sections>),
     /// The body at `offset` of `archive` read again and edited, written as a loose resource.
     Edited {
         archive: PathBuf,
         offset: u64,
-        edit: Arc<super::gta6::drawable::gta6_edit::EditSections>,
+        edit: Arc<crate::state::gta6::drawable::gta6_edit::EditSections>,
     },
     /// Bytes a writer makes on the worker.
-    Written(Arc<super::gta6::bodies::gta6_other_bodies_save::Write>),
+    Written(Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write>),
 }
 
 /// One file to write, and where its bytes are.
@@ -92,18 +92,18 @@ pub struct ExtractItem {
 
 impl ExtractItem {
     /// The body a scan of the GTA VI archive at `archive` found at `offset`, written as `rel_path`.
-    pub(super) fn scanned(
+    pub(in crate::state) fn scanned(
         rel_path: String,
         archive: PathBuf,
         offset: u64,
-        install: super::gta6::install::InstallSession,
+        install: crate::state::gta6::install::InstallSession,
     ) -> Self {
         let source = ExtractSource::Scanned(archive, offset, install);
         Self { rel_path, source }
     }
 
     /// `sections`, written as `rel_path` as a loose resource.
-    pub(super) fn sections(
+    pub(in crate::state) fn sections(
         rel_path: String,
         sections: or_io::container::rpf::Rpf9Sections,
     ) -> Self {
@@ -113,11 +113,11 @@ impl ExtractItem {
 
     /// The body at `offset` of `archive` read again, `edit` made to its sections, written as
     /// `rel_path` as a loose resource.
-    pub(super) fn edited(
+    pub(in crate::state) fn edited(
         rel_path: String,
         archive: PathBuf,
         offset: u64,
-        edit: Arc<super::gta6::drawable::gta6_edit::EditSections>,
+        edit: Arc<crate::state::gta6::drawable::gta6_edit::EditSections>,
     ) -> Self {
         let source = ExtractSource::Edited {
             archive,
@@ -128,16 +128,16 @@ impl ExtractItem {
     }
 
     /// The bytes `write` makes on the worker, written as `rel_path`.
-    pub(super) fn written(
+    pub(in crate::state) fn written(
         rel_path: String,
-        write: Arc<super::gta6::bodies::gta6_other_bodies_save::Write>,
+        write: Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write>,
     ) -> Self {
         let source = ExtractSource::Written(write);
         Self { rel_path, source }
     }
 
     /// `bytes`, written as `rel_path`.
-    pub(super) fn bytes(rel_path: String, bytes: Vec<u8>) -> Self {
+    pub(in crate::state) fn bytes(rel_path: String, bytes: Vec<u8>) -> Self {
         let source = ExtractSource::Bytes(Arc::new(bytes));
         Self { rel_path, source }
     }
@@ -155,12 +155,12 @@ impl ExtractItem {
         }
     }
 
-    pub(super) fn read(&self, form: BodyForm) -> Result<Vec<u8>, String> {
+    pub(in crate::state) fn read(&self, form: BodyForm) -> Result<Vec<u8>, String> {
         match &self.source {
             ExtractSource::Bytes(bytes) => Ok((**bytes).clone()),
             ExtractSource::Disk(path) => std::fs::read(path).map_err(|e| e.to_string()),
             ExtractSource::Scanned(archive, offset, install) => {
-                super::rpf::rpf9_scan::extracted_body(install, archive, *offset)
+                crate::state::rpf::rpf9_scan::extracted_body(install, archive, *offset)
             }
             ExtractSource::Sections(sections) => {
                 or_io::container::rpf::write_rpf9_resource(sections).map_err(|e| e.to_string())
@@ -169,13 +169,13 @@ impl ExtractItem {
                 archive,
                 offset,
                 edit,
-            } => super::gta6::drawable::gta6_edit::written(archive, *offset, &**edit),
+            } => crate::state::gta6::drawable::gta6_edit::written(archive, *offset, &**edit),
             ExtractSource::Written(write) => write(),
             ExtractSource::Archive {
                 device,
                 entry_index,
                 ..
-            } => match super::rpf::rpf_archive_open::tree_verbs::loose_body(
+            } => match crate::state::rpf::rpf_archive_open::tree_verbs::loose_body(
                 device.archive(),
                 *entry_index,
                 form,
@@ -189,7 +189,7 @@ impl ExtractItem {
     }
 
     /// The archive file on disk this item is read out of, if it is in one.
-    pub(super) fn archive_read(&self) -> Option<PathBuf> {
+    pub(in crate::state) fn archive_read(&self) -> Option<PathBuf> {
         match &self.source {
             ExtractSource::Archive { device, .. } => {
                 archive_file(device.archive()).map(Path::to_path_buf)
@@ -199,7 +199,7 @@ impl ExtractItem {
     }
 
     /// What an export writes: OpenRage's canonical form when `fixes` and the form is decoded, else the bytes as they are.
-    pub(super) fn export_bytes(&self, form: BodyForm, fixes: bool) -> Result<Vec<u8>, String> {
+    pub(crate) fn export_bytes(&self, form: BodyForm, fixes: bool) -> Result<Vec<u8>, String> {
         let bytes = self.read(form)?;
         if !fixes || form != BodyForm::Decoded {
             return Ok(bytes);
@@ -359,7 +359,7 @@ fn collect(
 /// ⚠ A name out of an archive decides a path on disk, so a separator cannot
 /// survive it. One entry called `../../gta5.exe` would otherwise put the
 /// extraction outside the directory the gate was asked about.
-pub(super) fn sanitise(name: &str) -> String {
+pub(in crate::state) fn sanitise(name: &str) -> String {
     let cleaned: String = name
         .chars()
         .map(|c| match c {
@@ -413,14 +413,14 @@ fn source_for(session: &RpfEditSession, node_id: RpfNodeId) -> Option<ExtractSou
 }
 
 /// The file on disk `archive` is read from, through every archive it is nested in.
-pub(super) fn archive_file(archive: &RpfArchive) -> Option<&Path> {
+pub(in crate::state) fn archive_file(archive: &RpfArchive) -> Option<&Path> {
     archive
         .path()
         .or_else(|| archive.parent().and_then(|parent| archive_file(parent)))
 }
 
 /// What an extraction of `nodes` is called: the row's own name, or how many rows.
-pub(super) fn extraction_label(session: &RpfEditSession, nodes: &[RpfNodeId]) -> String {
+pub(in crate::state) fn extraction_label(session: &RpfEditSession, nodes: &[RpfNodeId]) -> String {
     match nodes {
         [only] => session
             .node(*only)
@@ -480,7 +480,7 @@ pub enum OnClash {
 }
 
 /// `name (2).ext` beside `target`, or the first number after it that nothing holds.
-pub(super) fn kept_copy(target: &Path) -> PathBuf {
+pub(in crate::state) fn kept_copy(target: &Path) -> PathBuf {
     let stem = target.file_stem().unwrap_or_default().to_string_lossy();
     let ext = target
         .extension()
@@ -541,13 +541,13 @@ pub fn run_extraction(
         if let (ExtractSource::Scanned(archive, offset, install), false) =
             (&item.source, on_clash == OnClash::Save)
         {
-            let copy = super::gta6::install::gta6_first_entry::copied;
+            let copy = crate::state::gta6::install::gta6_first_entry::copied;
             if let Some(step) = copy(install, archive, *offset, &target, &item.rel_path, &cancel) {
                 return step;
             }
         }
         let write = |bytes: &[u8]| match on_clash {
-            OnClash::Save => super::document::io::atomic_write_with_backup(&target, bytes),
+            OnClash::Save => crate::state::document::io::atomic_write_with_backup(&target, bytes),
             _ => std::fs::write(&target, bytes),
         };
         match item.export_bytes(form, fixes) {
@@ -565,15 +565,15 @@ pub fn run_extraction(
 pub struct ExtractJobs {
     active: Option<ActiveJob>,
     /// An extraction still opening the rows it names, before it is planned.
-    pub(super) planning: Option<Planning>,
+    pub(in crate::state) planning: Option<Planning>,
     /// The rows being opened for the counts of "Only one type", and under which row.
-    pub(super) census: Option<(DocumentId, RpfNodeId, OpenUnder)>,
+    pub(in crate::state) census: Option<(DocumentId, RpfNodeId, OpenUnder)>,
     /// The rows a drag out asked to open, and under which rows, until it has them all.
-    pub(super) drag_opening: Option<(DocumentId, Vec<RpfNodeId>, OpenUnder)>,
+    pub(in crate::state) drag_opening: Option<(DocumentId, Vec<RpfNodeId>, OpenUnder)>,
     /// The rows a drag out told would not open, and under which rows: a drag out of the same rows goes ahead without them.
-    pub(super) drag_told: Option<(DocumentId, Vec<RpfNodeId>, HashSet<RpfNodeId>)>,
+    pub(in crate::state) drag_told: Option<(DocumentId, Vec<RpfNodeId>, HashSet<RpfNodeId>)>,
     /// The rows a count of "Only one type" told would not open: left out of what is unread, and not asked for again, until they list.
-    pub(super) census_failed: HashSet<(DocumentId, RpfNodeId)>,
+    pub(in crate::state) census_failed: HashSet<(DocumentId, RpfNodeId)>,
     /// An extraction waiting on what to do with the files its destination already holds.
     pub clash: Option<ExtractClash>,
 }
@@ -600,7 +600,7 @@ impl ExtractClash {
 }
 
 /// What the "Files already there" question asks, for `clashes` of `planned` files, `first` among them.
-pub(super) fn clash_question(clashes: usize, planned: usize, first: &str) -> String {
+pub(in crate::state) fn clash_question(clashes: usize, planned: usize, first: &str) -> String {
     match clashes {
         1 => tr!("{first} is already in", first = first),
         n => tr!(
@@ -716,7 +716,7 @@ impl ExtractJobs {
     }
 
     /// Run `work` as the one extraction, conversion's write or export's, under `dest`, reading the files in `reads`.
-    pub(super) fn start(
+    pub(in crate::state) fn start(
         &mut self,
         kind: JobKind,
         label: String,
@@ -744,7 +744,7 @@ impl ExtractJobs {
     }
 
     /// The job just started writes document `doc`'s own file as it is at edit `at`.
-    pub(super) fn saving(&mut self, doc: DocumentId, at: u64) {
+    pub(in crate::state) fn saving(&mut self, doc: DocumentId, at: u64) {
         if let Some(job) = &mut self.active {
             job.saves = Some((doc, at));
         }
@@ -865,7 +865,7 @@ impl AppState {
     }
 
     /// Whether an export of `items` writes OpenRage's canonical form; `None` while the user has to be asked.
-    pub(super) fn export_fixes_for(&self, items: &[ExtractItem], form: BodyForm) -> Option<bool> {
+    pub(crate) fn export_fixes_for(&self, items: &[ExtractItem], form: BodyForm) -> Option<bool> {
         match self.prefs.export_fixes {
             ExportFixes::Apply => Some(true),
             ExportFixes::Keep => Some(false),
@@ -884,7 +884,7 @@ impl AppState {
             } else {
                 ExportFixes::Keep
             };
-            super::save_prefs(&self.prefs);
+            crate::state::save_prefs(&self.prefs);
         }
         match pending {
             PendingExportFixes::Extract {
@@ -899,7 +899,7 @@ impl AppState {
             PendingExportFixes::DragOut => self.prompts.drag_out_fixes = Some(apply),
             PendingExportFixes::SaveEntry { doc_id, path } => self.save_entry_to_inner(
                 doc_id,
-                super::save_destination::SaveDestination::LooseFile(path),
+                crate::state::save_destination::SaveDestination::LooseFile(path),
                 Some(apply),
             ),
             PendingExportFixes::ExportAs { doc_id, node, path } => {
@@ -911,7 +911,7 @@ impl AppState {
     /// The tail of [`extract_rpf_nodes`](Self::extract_rpf_nodes), once the
     /// gate is satisfied; `fixes` and `on_clash` are `None` until the user has answered.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn extract_rpf_nodes_inner(
+    pub(in crate::state) fn extract_rpf_nodes_inner(
         &mut self,
         doc_id: DocumentId,
         nodes: &[RpfNodeId],
@@ -1059,7 +1059,9 @@ impl AppState {
             let physics = self.gta6.physics.clone();
             if let Some(doc) = self.document_mut(doc).filter(|d| d.history.at() == at) {
                 doc.mark_saved();
-                super::gta6::physics::gta6_physics_edit::bound_reshape::saved_over(&physics, doc);
+                crate::state::gta6::physics::gta6_physics_edit::bound_reshape::saved_over(
+                    &physics, doc,
+                );
             }
         }
         // ⚠ Where an extraction's, an Export as…'s, a conversion's and a glTF export's writes all end, so Uses reads the install again once one landed under it.

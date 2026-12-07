@@ -11,7 +11,7 @@ use or_io::container::rpf::BodyForm;
 use crate::platform::recycle_bin;
 use crate::state::delete_prompt::DeleteFrom;
 use crate::state::document::{Document, DocumentId, RpfNodeId};
-use crate::state::extract_job::{ExtractStart, TypeFilter};
+use crate::state::extract::job::{ExtractStart, TypeFilter};
 use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
 use crate::state::tests::support::archives::{child, node_at, session};
 use crate::state::tests::support::extraction::files_under;

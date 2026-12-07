@@ -24,8 +24,7 @@ mod edit_history;
 pub mod entry_preview;
 mod expander;
 pub mod explorer;
-pub mod extract_job;
-pub mod extract_planning;
+pub mod extract;
 pub mod file_index;
 pub(crate) mod file_io;
 pub mod files_view;
@@ -115,7 +114,7 @@ pub use edit_history::{Change, ClipFieldSnapshot, EditDirection, EditHistory, Sw
 pub use expander::{
     DiskScanItem, ExpansionRequest, ExpansionResult, ResolvedArchive, WorkerArchiveSource,
 };
-pub use extract_job::{PendingExportFixes, TypeFilter};
+pub use extract::job::{PendingExportFixes, TypeFilter};
 pub use game_pack::GamePackStatus;
 pub use keys::{
     apply_successful_extraction, gta_install_root_from_prefs, rpf_needs_keys, ExtractionResult,

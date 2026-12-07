@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use or_io::container::rpf::BodyForm;
 
 use crate::state::document::DocumentId;
-use crate::state::extract_job::ExtractItem;
+use crate::state::extract::job::ExtractItem;
 use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
 use crate::state::gta6::session::Shared;
 use crate::state::{AppState, DocPayload, Document, RpfEntryBinding};

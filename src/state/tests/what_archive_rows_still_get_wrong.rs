@@ -7,7 +7,7 @@ use std::path::Path;
 use or_io::container::rpf::BodyForm;
 
 use crate::platform::recycle_bin;
-use crate::state::extract_job::{ExtractStart, TypeFilter};
+use crate::state::extract::job::{ExtractStart, TypeFilter};
 use crate::state::os_drop::DropTarget;
 use crate::state::prefs::EditMode;
 use crate::state::tests::support::archives::{archive, errors, install, opened};

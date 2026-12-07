@@ -535,8 +535,8 @@ fn more_extract_menu(
     node: &RpfSessionNode,
     nodes: Vec<RpfNodeId>,
 ) {
-    use crate::state::extract_job::TypeFilter;
-    use crate::state::extract_planning::Counting;
+    use crate::state::extract::job::TypeFilter;
+    use crate::state::extract::planning::Counting;
     use or_io::container::rpf::BodyForm;
 
     let node_id = node.id;

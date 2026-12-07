@@ -339,7 +339,7 @@ fn file_of(
         }
         _ => {
             if scratch
-                .join(super::extract_job::sanitise(&node.name))
+                .join(super::extract::job::sanitise(&node.name))
                 .exists()
             {
                 return Err(tr!(
@@ -363,7 +363,7 @@ fn write_out(
     let node = session
         .node(row)
         .ok_or(tr!("A copied row is no longer in the tree"))?;
-    let path = into.join(super::extract_job::sanitise(&node.name));
+    let path = into.join(super::extract::job::sanitise(&node.name));
     let bytes = if matches!(node.backing, RpfNodeBacking::Archive { .. }) {
         session.nested_archive_bytes(row)?
     } else if node.is_dir() {

@@ -10,12 +10,12 @@ use std::path::PathBuf;
 
 use or_io::container::rpf::BodyForm;
 
-use super::document::{DocumentId, RpfNodeId};
-use super::extract_job::{extension_census, extraction_label, ExtractStart, TypeFilter};
-use super::jobs::{JobKind, RunningJob};
-use super::rpf::rpf_node::RpfNodeBacking;
-use super::rpf::rpf_session::RpfEditSession;
-use super::{AppState, DocPayload};
+use super::job::{extension_census, extraction_label, ExtractStart, TypeFilter};
+use crate::state::document::{DocumentId, RpfNodeId};
+use crate::state::jobs::{JobKind, RunningJob};
+use crate::state::rpf::rpf_node::RpfNodeBacking;
+use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::{AppState, DocPayload};
 
 /// ⚠ The cycle guard as well: a nested archive's entry can name the bytes of the one holding it.
 const DEEPEST: usize = 8;
@@ -24,7 +24,7 @@ const DEEPEST: usize = 8;
 const AT_ONCE: usize = 4;
 
 /// The rows under some roots that the tree has not opened, and how far opening them has got.
-pub(super) struct OpenUnder {
+pub(in crate::state) struct OpenUnder {
     doc_id: DocumentId,
     /// Rows waiting to open, each with how many archives deep it sits.
     pending: Vec<(RpfNodeId, usize)>,
@@ -49,7 +49,7 @@ enum Look {
 }
 
 impl OpenUnder {
-    pub(super) fn new(doc_id: DocumentId, roots: &[RpfNodeId]) -> Self {
+    pub(in crate::state) fn new(doc_id: DocumentId, roots: &[RpfNodeId]) -> Self {
         Self {
             doc_id,
             pending: roots.iter().map(|&root| (root, 0)).collect(),
@@ -62,17 +62,17 @@ impl OpenUnder {
     }
 
     /// How far the opening has got, for the jobs list.
-    pub(super) fn progress_line(&self) -> String {
+    pub(in crate::state) fn progress_line(&self) -> String {
         format!("{} opened, {} to open", self.opened, self.left())
     }
 
     /// How many rows are waiting to open.
-    pub(super) fn left(&self) -> usize {
+    pub(in crate::state) fn left(&self) -> usize {
         self.pending.len()
     }
 
     /// One frame's work: look under every row that is open, and ask for the ones that are not; `true` once nothing under the roots waits.
-    pub(super) fn step(&mut self, state: &mut AppState) -> bool {
+    pub(in crate::state) fn step(&mut self, state: &mut AppState) -> bool {
         state.poll_expansions();
         let mut stack = std::mem::take(&mut self.pending);
         let mut busy = 0;
@@ -178,7 +178,7 @@ fn unread_under(session: &RpfEditSession, node: RpfNodeId, told: &HashSet<RpfNod
 }
 
 /// An extraction whose rows are opening, before its plan is built.
-pub(super) struct Planning {
+pub(in crate::state) struct Planning {
     walk: OpenUnder,
     nodes: Vec<RpfNodeId>,
     dest: PathBuf,
@@ -191,20 +191,20 @@ pub(super) struct Planning {
 
 impl Planning {
     /// What a refusal calls it.
-    pub(super) fn name(&self) -> String {
+    pub(in crate::state) fn name(&self) -> String {
         format!("the extraction of {}", self.label)
     }
 
     /// The archives on disk opened for it so far: all a save can replace under it.
-    pub(super) fn reads(&self) -> &[PathBuf] {
+    pub(in crate::state) fn reads(&self) -> &[PathBuf] {
         &self.walk.reading
     }
 
-    pub(super) fn roots(&self) -> &[PathBuf] {
+    pub(in crate::state) fn roots(&self) -> &[PathBuf] {
         &self.roots
     }
 
-    pub(super) fn job(&self) -> RunningJob {
+    pub(in crate::state) fn job(&self) -> RunningJob {
         RunningJob {
             kind: JobKind::Extraction,
             doing: format!("Opening what {} holds", self.label),
@@ -230,7 +230,7 @@ impl Planning {
 
 impl AppState {
     /// Extract `nodes` into `dest`, opening what they hold first: here at once when nothing waits to open, else over the frames that follow.
-    pub(super) fn begin_extraction(
+    pub(in crate::state) fn begin_extraction(
         &mut self,
         doc_id: DocumentId,
         nodes: &[RpfNodeId],
@@ -262,7 +262,7 @@ impl AppState {
     }
 
     /// The per-frame tick of an extraction still opening its rows.
-    pub(super) fn advance_planning(&mut self) {
+    pub(in crate::state) fn advance_planning(&mut self) {
         let Some(mut planning) = self.bg.extract_jobs.planning.take() else {
             return;
         };
@@ -315,7 +315,7 @@ impl AppState {
     }
 
     /// The per-frame tick of a count of "Only one type", so that closing the menu that shows it does not park it.
-    pub(super) fn advance_census(&mut self) {
+    pub(in crate::state) fn advance_census(&mut self) {
         let Some((doc, root, mut walk)) = self.bg.extract_jobs.census.take() else {
             return;
         };
@@ -369,7 +369,7 @@ impl AppState {
     /// afresh on every drag would refuse every drag: once the failure is told,
     /// every drag of the same rows goes ahead without it, until other rows are
     /// dragged. Rows the tree has regained unopened since are still asked for.
-    pub(super) fn open_rows_for_drag(
+    pub(in crate::state) fn open_rows_for_drag(
         &mut self,
         doc_id: DocumentId,
         nodes: &[RpfNodeId],
@@ -418,7 +418,7 @@ impl AppState {
     }
 
     /// The per-frame tick of the rows a drag out asked to open.
-    pub(super) fn advance_drag_opening(&mut self) {
+    pub(in crate::state) fn advance_drag_opening(&mut self) {
         let Some((doc, nodes, mut walk)) = self.bg.extract_jobs.drag_opening.take() else {
             return;
         };

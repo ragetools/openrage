@@ -1137,7 +1137,7 @@ disk the tree has not scanned does not read as holding nothing; and a nested arc
 another archive still reads after the archive it came from is renamed on disk.
 
 **Where it stands.** Done. An extraction opens what it names on the expansion workers, four rows at
-a time, and plans once the last has opened (`src/state/extract_planning.rs`): the frame that starts
+a time, and plans once the last has opened (`src/state/extract/planning.rs`): the frame that starts
 it opens none, the job list shows it opening, its Cancel drops it before anything is written, and an
 archive that will not open is told and left out. While it opens and while it runs it holds the files
 on disk its rows sit in or are, loose files as well as archives, so a delete, a rename or a move on
@@ -1219,7 +1219,7 @@ left unread, and the rows a drag opens are listed and can be cancelled.
 
 **Where it stands.** Found while closing [R20i](#r20i-what-archive-rows-still-get-wrong-after-r20h)
 (#565): a row a drag told would not open is remembered by id for the same document and the same
-ordered selection (`drag_told` in `src/state/extract_job.rs`, seeded into each fresh walk by
+ordered selection (`drag_told` in `src/state/extract/job.rs`, seeded into each fresh walk by
 `open_rows_for_drag`), so every later drag of that selection goes ahead without it, and a folder
 mended on disk since is not tried again until it is expanded in the tree or other rows are dragged;
 a drag of other rows that ends with no failure forgets it, so dragging A (holding a folder that will
@@ -1233,7 +1233,7 @@ its file is mended only an unload (a defragment, a save's read-back, an overlay 
 count. The count advances only while its submenu is open, since `census_of` is the tick, so closing
 the submenu parks a walk with rows in flight. A drag out of an install's root opens everything under
 it in the background with no bound and no row in the jobs list, and `request_cancel` in
-`src/state/extract_job.rs` stops only an extraction or an export; the rows stay open in the tree
+`src/state/extract/job.rs` stops only an extraction or an export; the rows stay open in the tree
 afterwards, the size check then refuses the drag, and nothing shows the opening but the first toast.
 No test fails if the `no_job_holds` calls of an undo or a redo (`src/state/undo.rs`) or of a mod's
 move (`src/state/mod_manager.rs`) go back to `no_job_reads`, which would let either run while an
@@ -2943,7 +2943,7 @@ is listed disabled with its reason (`an_unavailable_row_is_still_listed_with_its
 clause is met: a decoded extraction or a drag out compares each file's canonical form, what saving it
 unedited writes, with its bytes, and where any differs asks
 "Do you want to apply OpenRage export fixes (this will alter the bytes)" first; declining writes the
-original bytes, and the answer can be remembered in Settings (`src/state/extract_job.rs`,
+original bytes, and the answer can be remembered in Settings (`src/state/extract/job.rs`,
 `src/state/tests/an_export_asks_before_it_alters_the_bytes.rs`). A raw or decrypted extraction is never
 canonicalised. The save clause is met: saving a document opened from an archive asks where it goes,
 naming the archive on disk and the overlay copy, and writes only there
@@ -6307,7 +6307,7 @@ taken out, and `a_folder_open_with_nothing_selected_still_says_to_select_the_fil
 reason above and passed from the start.
 Seen on `just shots` screens at 1600 and 640 points wide, not in a window. Left: the toasts
 "An extraction is already running" and "An extraction is running; write once it is done"
-(`src/state/extract_job.rs`, `src/state/files_view/mod.rs`, `src/state/convert.rs` and
+(`src/state/extract/job.rs`, `src/state/files_view/mod.rs`, `src/state/convert.rs` and
 `src/state/gltf.rs`) still say so while an export's or a conversion's write holds the one slot;
 `every_kind_of_job_is_listed_while_it_runs_and_stops_on_a_cancel_from_the_list` cannot hold Export
 beside Extraction, since the machinery runs one job at a time; the Convert command's hover text
@@ -6332,7 +6332,7 @@ fits a narrow window, and the Convert command says why it is off in words that s
 
 **Where it stands.** Found while closing [R55d](#r55d-what-converting-still-gets-wrong-after-r55c)
 (#573): the toasts "An extraction is already running" and "An extraction is running; write once it
-is done" (four sites, in `src/state/extract_job.rs`, `src/state/files_view/mod.rs`,
+is done" (four sites, in `src/state/extract/job.rs`, `src/state/files_view/mod.rs`,
 `src/state/convert.rs` and `src/state/gltf.rs`) still call a running export's or conversion's write
 an extraction, so the jobs list says Exporting while a second start toasts an extraction; the other
 questions use `set_min_width`, the glTF export's and import's 640 points, the clash's 420 and the

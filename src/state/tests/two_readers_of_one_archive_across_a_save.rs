@@ -3,7 +3,7 @@
 
 use or_io::container::rpf::BodyForm;
 
-use crate::state::extract_job::{ExtractStart, TypeFilter};
+use crate::state::extract::job::{ExtractStart, TypeFilter};
 use crate::state::tests::support::archives::{
     archive, body, errors, install, on_disk, save, save_alone, EDITED,
 };

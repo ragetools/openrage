@@ -23,7 +23,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "files and folders dropped from Explorer into an archive folder",
     ),
     (
-        "extract_job.rs",
+        "extract/job.rs",
         "extract_rpf_nodes",
         "writing an archive's entries into a directory a picker chose, \
          which is the one write whose target the user aims freely",

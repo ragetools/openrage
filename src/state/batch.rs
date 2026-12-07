@@ -8,7 +8,7 @@ use or_interchange::{ExtractOptions, LodSelection};
 use or_job::Step;
 
 use super::document::{DocumentId, RpfNodeId};
-use super::extract_job::extension_of;
+use super::extract::job::extension_of;
 use super::jobs::JobKind;
 use super::{AppState, DocPayload, GateOutcome};
 

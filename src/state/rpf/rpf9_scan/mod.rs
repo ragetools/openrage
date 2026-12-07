@@ -15,7 +15,7 @@ use or_io::container::rpf::{
 use or_job::{Cancel, Progress};
 
 use crate::state::document::{DocPayload, HexDocument, MetaDocument};
-use crate::state::extract_job::{run_extraction, ExtractItem, OnClash};
+use crate::state::extract::job::{run_extraction, ExtractItem, OnClash};
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, lock, JobKind, RunningJob};
 use crate::state::rpf::rpf9_counted_names::counted_scan;

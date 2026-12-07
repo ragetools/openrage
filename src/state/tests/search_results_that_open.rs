@@ -13,7 +13,7 @@ use or_io::container::rpf::BodyForm;
 use or_io::container::NoOpCryptoProvider;
 
 use crate::state::document::{DocumentId, RpfNodeId};
-use crate::state::extract_job::TypeFilter;
+use crate::state::extract::job::TypeFilter;
 use crate::state::navigation::{resolve_path, Arrival, Resolved};
 use crate::state::search::session::{SearchMode, SearchRequest};
 use crate::state::tests::support::archives::archive;

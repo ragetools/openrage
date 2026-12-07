@@ -12,7 +12,7 @@ use or_io::gta5::text::Gxt2;
 use or_io::gta5::File as _;
 
 use crate::state::document::{Document, DocumentId, RpfNodeId};
-use crate::state::extract_job::{ExtractStart, TypeFilter};
+use crate::state::extract::job::{ExtractStart, TypeFilter};
 use crate::state::prefs::{EditMode, ExportFixes};
 use crate::state::rpf::rpf_session::{RpfDocument, RpfEditSession};
 use crate::state::{AppState, DocPayload};

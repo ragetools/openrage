@@ -244,7 +244,7 @@ mod tests {
     /// index and, for a nested archive, the opened handle. The session reads an
     /// entry's bytes and opens a nested archive the listing could not through
     /// `ArchiveDevice::read_entry` and `ArchiveDevice::open_nested`, and
-    /// `state/extract_job.rs` extracts through the same device; an override
+    /// `state/extract/job.rs` extracts through the same device; an override
     /// slot is the session's own. `state/compare/mod.rs` reads the game's own copy
     /// of a file in the mods overlay through an `ArchiveDevice` over the
     /// install's archive, and `state/compare/archive.rs` lists the entries of two
@@ -296,7 +296,7 @@ mod tests {
                 "state/cutscene/load.rs",
                 "state/dependencies.rs",
                 "state/expander.rs",
-                "state/extract_job.rs",
+                "state/extract/job.rs",
                 "state/name_index.rs",
                 "state/reference_names.rs",
                 "state/retail.rs",

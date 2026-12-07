@@ -7,7 +7,7 @@ use or_io::container::rpf::BodyForm;
 
 use super::document::{DocumentId, RpfNodeId};
 use super::explorer::Place;
-use super::extract_job::TypeFilter;
+use super::extract::job::TypeFilter;
 use super::rpf::rpf_session::RpfEditSession;
 use super::selection::SelectionKey;
 use super::{AppState, DocPayload, LoadingState};

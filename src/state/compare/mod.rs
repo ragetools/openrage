@@ -23,7 +23,7 @@ use or_title::vfs::{ArchiveDevice, FileDevice};
 pub use found::{By, Change, FieldChange, Found, LinePair};
 
 use super::document::{DocumentId, RpfNodeId};
-use super::extract_job::{plan, ExtractItem, TypeFilter};
+use super::extract::job::{plan, ExtractItem, TypeFilter};
 use super::jobs::{JobKind, Outcome, RunningJob, Then};
 use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
 use super::{document, retail, AppState, DocPayload, Document, DocumentKind, RpfEditSession};

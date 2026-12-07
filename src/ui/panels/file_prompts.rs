@@ -5,7 +5,7 @@
 
 use super::question_within;
 use crate::platform::file_dialogs;
-use crate::state::extract_job::OnClash;
+use crate::state::extract::job::OnClash;
 use crate::state::gltf::{Export, Import, PendingInterchange};
 use crate::state::jobs::file_name;
 use crate::state::AppState;

@@ -11,7 +11,7 @@ use std::sync::Arc;
 use or_io::container::rpf::Rpf9Sections;
 
 use crate::state::capabilities::EditedSectionsFn;
-use crate::state::extract_job::{ExtractItem, OnClash};
+use crate::state::extract::job::{ExtractItem, OnClash};
 use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, DocumentId, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
 

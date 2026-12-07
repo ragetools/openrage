@@ -11,7 +11,7 @@ use or_io::gta6::headerless::{relinked, with_links, write_links, NavMesh, NavReb
 use super::super::PhysicsSession;
 use crate::state::document::{DocPayload, Document};
 use crate::state::edit_history::Swap;
-use crate::state::extract_job::ExtractItem;
+use crate::state::extract::job::ExtractItem;
 use crate::state::gta6::drawable::gta6_edit::{self, EditSections};
 use crate::state::gta6::session::Shared;
 use crate::state::{gta6::physics::gta6_navmesh, rpf::rpf9_scan};
