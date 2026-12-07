@@ -8,7 +8,7 @@ use or_io::gta6::anim::{track_label, AnimResource, Animation, Expressions};
 use super::play::Choice;
 use super::timeline::Playing;
 use super::ROWS_IN_VIEW;
-use crate::state::gta6::anim::gta6_face::{expression_set, is_expression_set};
+use crate::state::gta6::anim::face::{expression_set, is_expression_set};
 use crate::state::{AppState, DocumentId};
 use crate::ui::panel_state::PanelState;
 

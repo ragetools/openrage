@@ -137,23 +137,23 @@ fn each_listed_root_imports_no_module_and_renames_nothing() {
     assert!(
         refused.is_empty(),
         "a root imports by another name; callers name the module by its path \
-         (crate::state::gta6::anim::gta6_face, or_wardrobe::ops::edit), with no alias left at the old one:\n  {}",
+         (crate::state::gta6::anim::face, or_wardrobe::ops::edit), with no alias left at the old one:\n  {}",
         refused.join("\n  "),
     );
 }
 
 #[test]
 fn a_module_alias_and_a_rename_are_both_refused() {
-    let text = "pub(crate) use gta6::anim::gta6_face;\n\
+    let text = "pub(crate) use gta6::anim::face;\n\
                 pub use rpf::{rpf9_scan, rpf_node::RpfSessionNode};\n\
-                pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};\n\
+                pub use gta6::world::world_fits::{Fit as WorldFit, WorldFits};\n\
                 pub use toasts::{ToastType, Toasts};\n";
     assert_eq!(
         refusals(&repository().join("src/state"), text),
         [
-            "`gta6::anim::gta6_face` is a module brought in by a shorter path",
+            "`gta6::anim::face` is a module brought in by a shorter path",
             "`rpf::rpf9_scan` is a module brought in by a shorter path",
-            "`gta6::world::gta6_world_fits::Fit` is renamed `WorldFit`",
+            "`gta6::world::world_fits::Fit` is renamed `WorldFit`",
         ],
     );
 }

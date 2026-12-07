@@ -190,7 +190,7 @@ impl AppState {
                 _ => None,
             });
         let searched = (resource.external_sets.iter()).filter_map(|k| {
-            crate::state::gta6::anim::gta6_set_finding::found_set(&self.gta6.anim, archive, *k)
+            crate::state::gta6::anim::set_finding::found_set(&self.gta6.anim, archive, *k)
         });
         open.chain(searched).find_map(|set| {
             (set.sets.iter().flat_map(|s| &s.animations))

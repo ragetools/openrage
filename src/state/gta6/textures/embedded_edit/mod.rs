@@ -486,7 +486,7 @@ pub(in crate::state) fn edited_save(
     document: &Document,
     gta6: &Gta6Session,
 ) -> Option<Result<EditedSave, String>> {
-    let save = crate::state::gta6::anim::gta6_bone_edit::edited_save(document, gta6)?;
+    let save = crate::state::gta6::anim::bone_edit::edited_save(document, gta6)?;
     let DocPayload::Gta6Drawable(resource) = &document.payload else {
         return Some(save);
     };

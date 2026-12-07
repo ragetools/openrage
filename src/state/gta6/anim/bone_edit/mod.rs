@@ -35,7 +35,7 @@ fn swap_held(
     skeleton: &mut Skeleton,
 ) -> bool {
     if let Whose::Entry(code) = whose {
-        return crate::state::gta6::anim::gta6_entry_skeletons::swap(anim, path, code, skeleton);
+        return crate::state::gta6::anim::entry_skeletons::swap(anim, path, code, skeleton);
     }
     match crate::state::rpf::rpf9_scan::skeletons(rpf9).get_mut(path) {
         Some(Ok(held)) => {
@@ -161,7 +161,7 @@ impl AppState {
         let mut after = match whose {
             Whose::Own => crate::state::rpf::rpf9_scan::scanned_skeleton(&self.gta6.rpf9, &path)?,
             Whose::Entry(code) => {
-                crate::state::gta6::anim::gta6_entry_skeletons::of(&self.gta6.anim, &path, code).ok_or_else(
+                crate::state::gta6::anim::entry_skeletons::of(&self.gta6.anim, &path, code).ok_or_else(
                     || {
                         tr!("This dictionary entry held no skeleton that read when it opened, so it has no bones to edit.")
                             .to_string()
@@ -222,7 +222,7 @@ pub(in crate::state) fn edited_save(
             .collect()
         }
         Resource::Dictionary(_) => {
-            (crate::state::gta6::anim::gta6_entry_skeletons::all(&gta6.anim, path).into_iter())
+            (crate::state::gta6::anim::entry_skeletons::all(&gta6.anim, path).into_iter())
                 .map(|(code, skeleton)| (Some(code), skeleton))
                 .collect()
         }

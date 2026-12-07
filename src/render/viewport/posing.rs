@@ -35,7 +35,7 @@ pub(crate) fn skin_of(state: &AppState) -> (u64, &[glam::Mat4]) {
         _ => kind == Some(crate::state::DocumentKind::Gta6Drawable),
     };
     if gta6 {
-        return crate::state::gta6::anim::gta6_anim_play::gta6_drawn(state)
+        return crate::state::gta6::anim::anim_play::gta6_drawn(state)
             .map_or((0, &[][..]), |p| (p.revision, p.skin));
     }
     (

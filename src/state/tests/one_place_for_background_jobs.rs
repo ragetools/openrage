@@ -407,7 +407,7 @@ fn the_kinds_the_list_test_runs_are_those_no_other_test_holds() {
         include_str!("one_place_for_background_jobs.rs"),
         include_str!("opening_an_rpf9_archive.rs"),
         include_str!("opening_a_gta_vi_body.rs"),
-        include_str!("../gta6/anim/gta6_set_finding/tests.rs"),
+        include_str!("../gta6/anim/set_finding/tests.rs"),
         include_str!("../gta6/world/map/tests.rs"),
         include_str!("../gta6/audio/audio_links/tests.rs"),
         include_str!("opus_on_a_worker.rs"),

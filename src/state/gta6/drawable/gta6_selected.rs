@@ -39,7 +39,7 @@ pub(crate) fn bone_of(selection: SelectionKey) -> Option<usize> {
 /// What the status bar says of the part `selection` names in the drawable named `name`.
 pub(crate) fn summary(name: &str, selection: SelectionKey) -> Option<String> {
     let entry_bone =
-        crate::state::gta6::anim::gta6_entry_skeletons::entry_bone_of(selection).map(|(_, b)| b);
+        crate::state::gta6::anim::entry_skeletons::entry_bone_of(selection).map(|(_, b)| b);
     if let Some(bone) = bone_of(selection).or(entry_bone) {
         return Some(tr!("{name}: bone {bone}", name = name, bone = bone));
     }
@@ -76,11 +76,9 @@ pub(crate) fn selected_rows(
                 .ok()?;
         return bone_rows(&skeleton, bone);
     }
-    if let Some((_, bone)) =
-        crate::state::gta6::anim::gta6_entry_skeletons::entry_bone_of(selection)
-    {
+    if let Some((_, bone)) = crate::state::gta6::anim::entry_skeletons::entry_bone_of(selection) {
         let skeleton =
-            crate::state::gta6::anim::gta6_entry_skeletons::shown(gta6, doc, Some(selection))?;
+            crate::state::gta6::anim::entry_skeletons::shown(gta6, doc, Some(selection))?;
         return bone_rows(&skeleton, bone);
     }
     let part = part_of(selection)?;

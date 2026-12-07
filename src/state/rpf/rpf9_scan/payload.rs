@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::state::{
-    document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::dialogue,
+    document, gta6::anim::entry_skeletons, gta6::anim::face, gta6::audio::dialogue,
     gta6::audio::text, gta6::bodies::other_bodies, gta6::bodies::resource,
     gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
     gta6::drawable::gta6_weapon_parts, gta6::install::name_pool, gta6::particles::list,
@@ -72,14 +72,14 @@ pub(super) fn body_payload(
         View::Facts(signature) => {
             let resource = resource()?;
             let (virtual_section, physical) = resource.sections(&bytes);
-            match gta6_face::learn(&gta6.anim, path, signature, virtual_section) {
-                Some(gta6_face::Learned::Skeleton(skeleton)) => {
+            match face::learn(&gta6.anim, path, signature, virtual_section) {
+                Some(face::Learned::Skeleton(skeleton)) => {
                     skeletons(&gta6.rpf9).insert(path.to_path_buf(), Ok(skeleton));
                 }
-                Some(gta6_face::Learned::Expressions(set)) => {
+                Some(face::Learned::Expressions(set)) => {
                     return Ok(DocPayload::Gta6Expressions(Arc::from(set)))
                 }
-                Some(gta6_face::Learned::Facts(text)) => {
+                Some(face::Learned::Facts(text)) => {
                     return Ok(document::io::text_payload(path, text.into_bytes()))
                 }
                 None => {}
@@ -99,7 +99,7 @@ pub(super) fn body_payload(
                     };
                     if (dict.entries.iter()).any(|(_, e)| e.as_ref().is_ok_and(edits)) {
                         ttpf_document::learn_names(&gta6.ttpf, &dict);
-                        gta6_entry_skeletons::keep(&gta6.anim, path, virtual_section);
+                        entry_skeletons::keep(&gta6.anim, path, virtual_section);
                         return Ok(DocPayload::Gta6Drawable(Arc::new(Resource::Dictionary(
                             dict,
                         ))));

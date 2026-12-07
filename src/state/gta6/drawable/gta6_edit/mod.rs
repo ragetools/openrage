@@ -338,8 +338,8 @@ pub(in crate::state) fn edited_save(
     let edit: Arc<EditSections> = match &document.payload {
         DocPayload::Gta6Drawable(resource) => {
             let drawables = shaders_of(resource);
-            let filters = crate::state::gta6::anim::gta6_filter_edit::values_of(resource);
-            let entries = crate::state::gta6::anim::gta6_filter_entries::entries_of(resource);
+            let filters = crate::state::gta6::anim::filter_edit::values_of(resource);
+            let entries = crate::state::gta6::anim::filter_entries::entries_of(resource);
             let gta6 = gta6.clone();
             Arc::new(move |role, sections| {
                 let role = role.ok_or_else(|| tr!("The body's role is not known.").to_string())?;
@@ -349,10 +349,10 @@ pub(in crate::state) fn edited_save(
                     })
                     .map_err(|e| e.to_string())?;
                 }
-                crate::state::gta6::anim::gta6_filter_entries::add_and_remove(
+                crate::state::gta6::anim::filter_entries::add_and_remove(
                     sections, &entries, &filters,
                 )?;
-                crate::state::gta6::anim::gta6_filter_edit::write(sections, &filters)
+                crate::state::gta6::anim::filter_edit::write(sections, &filters)
             })
         }
         DocPayload::Resource(or_io::Asset::TextureDict(dict))

@@ -42,7 +42,7 @@ pub(in crate::state) fn gta6_drawable_summary(payload: &DocPayload, sel: Selecti
 
 /// The clip or animation selected, else how many the resource holds.
 pub(in crate::state) fn gta6_anim_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use crate::state::gta6::anim::gta6_anim_play::{
+    use crate::state::gta6::anim::anim_play::{
         choice_count as gta6_choice_count, choice_label as gta6_choice_label,
     };
     let DocPayload::Gta6Anim(resource) = payload else {

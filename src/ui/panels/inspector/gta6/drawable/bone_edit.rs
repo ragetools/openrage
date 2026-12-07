@@ -18,7 +18,7 @@ pub(super) fn draw(
     doc_id: DocumentId,
     selection: Option<SelectionKey>,
 ) {
-    use crate::state::gta6::anim::gta6_entry_skeletons::{
+    use crate::state::gta6::anim::entry_skeletons::{
         entry_bone_of, entry_of, shown as shown_skeleton,
     };
     let own = match selection {

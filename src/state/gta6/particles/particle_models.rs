@@ -16,7 +16,7 @@ use or_job::{Cancel, Progress};
 use or_simulation::domain_mesh::DomainMesh;
 
 use super::ParticlesSession;
-use crate::state::gta6::anim::gta6_set_finding::FindEnded;
+use crate::state::gta6::anim::set_finding::FindEnded;
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};

@@ -22,7 +22,7 @@ use super::game_discovery::DiscoveryWorker;
 use super::game_pack::GamePackController;
 use super::gltf::Interchange;
 use super::gta6::{
-    anim::{gta6_clip_finding, gta6_set_finding},
+    anim::{clip_finding, set_finding},
     particles::particle_models,
     physics::navmesh,
     textures::{texture_index, texture_naming},
@@ -177,8 +177,8 @@ impl TextureResolutionState {
 pub(super) struct Gta6Finders {
     pub(super) texture_naming: Vec<texture_naming::TextureNaming>,
     pub(super) texture_packs: texture_index::PackIndex,
-    pub(super) set_finding: Vec<gta6_set_finding::SetFinding>,
-    pub(super) clip_finding: Option<gta6_clip_finding::ClipFinding>,
+    pub(super) set_finding: Vec<set_finding::SetFinding>,
+    pub(super) clip_finding: Option<clip_finding::ClipFinding>,
     pub(super) particle_model_finding: Option<particle_models::ModelFinding>,
     pub(super) map_search: Vec<map::ArchetypeSearch>,
     pub(super) neighbour_search: Option<navmesh::Search>,

@@ -11,7 +11,7 @@ use or_io::meta::{MetaInstance, Value};
 use or_world::transform::Pose;
 
 use crate::state::document::DocumentId;
-use crate::state::gta6::anim::gta6_filter_edit::FilterEdit;
+use crate::state::gta6::anim::filter_edit::FilterEdit;
 use crate::state::gta6::drawable::gta6_edit::MaterialEdit;
 use crate::state::gta6::physics::physics_edit::BoundEdit;
 use crate::state::meta_edit::value_at;
