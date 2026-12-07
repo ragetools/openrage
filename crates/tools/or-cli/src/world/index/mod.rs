@@ -10,10 +10,13 @@ use or_world_gta5::streaming::world_index::{refresh, KeptState, Report};
 use or_world_gta5::{DependencyReason, MountedWorld, WorldIndex};
 use serde_json::json;
 
-use crate::world::flag_value;
+use crate::args::Parsed;
 
 /// The flags of these two verbs that take a value, so the value is not read as a coordinate.
 const VALUED_FLAGS: &[&str] = &["--game", "--keys", "--kept", "--level"];
+
+/// The flags of these two verbs that take no value.
+const PLAIN_FLAGS: &[&str] = &["--fresh", "--json"];
 
 /// The folder under the configuration directory that holds an index an install.
 const KEPT_FOLDER: &str = "gta5_world_index";
@@ -55,57 +58,33 @@ pub(crate) fn indexed(
     (index, report)
 }
 
-/// The install `args` name, and `args` without it where it stood among them: `--game`'s value, else the first argument that is neither a flag nor the value of one of `valued`.
+/// The install `parsed` names, and its other words: `--game`'s value, else the first word.
 // ⚠ One reader for every verb over an install, so the folder is said one way from one verb to the next.
-pub(super) fn install_of(
-    args: &[String],
-    valued: &[&str],
-) -> Result<(String, Vec<String>), String> {
-    let mut rest = args.to_vec();
-    if let Some(game) = flag_value(args, "--game") {
-        return Ok((game.to_string(), rest));
+pub(super) fn install_of(parsed: &Parsed) -> Result<(&str, &[String]), String> {
+    if let Some(game) = parsed.value("--game") {
+        return Ok((game, &parsed.positional));
     }
-    let mut after_flag = false;
-    let first = args.iter().position(|arg| {
-        let value = std::mem::replace(&mut after_flag, valued.contains(&arg.as_str()));
-        !value && !arg.starts_with("--")
-    });
-    let first = first.ok_or("the install's folder comes first, or --game <dir> names it")?;
-    Ok((rest.remove(first), rest))
+    let (first, rest) = (parsed.positional.split_first())
+        .ok_or("the install's folder comes first, or --game <dir> names it")?;
+    Ok((first, rest))
 }
 
-/// Mount the install `args` name, up to the pack `--level` names, and index it, as `--kept`, `--keys` and `--fresh` say.
-fn open(args: &[String]) -> Result<(WorldIndex, Report, PathBuf, PathBuf), String> {
-    // ⚠ A flag left with no value would be passed over, and a level passed over is every pack.
-    if let Some(flag) = (args.last()).filter(|arg| VALUED_FLAGS.contains(&arg.as_str())) {
-        return Err(format!("`{flag}` takes a value"));
-    }
-    // ⚠ A flag these verbs do not know is refused, as their siblings refuse one: `--levle`, passed over, is every pack too.
-    let known = |arg: &str| {
-        let joined = arg.split_once('=');
-        VALUED_FLAGS.contains(&arg)
-            || joined.is_some_and(|(flag, _)| VALUED_FLAGS.contains(&flag))
-            || matches!(arg, "--fresh" | "--json")
-    };
-    if let Some(flag) = (args.iter()).find(|arg| arg.starts_with("--") && !known(arg)) {
-        return Err(format!("`{flag}` is no flag of this verb"));
-    }
-    let (game, _) = install_of(args, VALUED_FLAGS)?;
-    let game = game.as_str();
-    let level = flag_value(args, "--level");
+/// Mount the install `parsed` names, up to the pack `--level` names, and index it, as `--kept`, `--keys` and `--fresh` say.
+fn open(parsed: &Parsed) -> Result<(WorldIndex, Report, PathBuf, PathBuf), String> {
+    let (game, _) = install_of(parsed)?;
+    let level = parsed.value("--level");
     let (cutoff, options) = crate::search::dlc_list_mount(None, level, None)?;
     // The path as the file system spells it, so one install is one kept index however it is named.
     let root = std::fs::canonicalize(game).map_err(|e| format!("{game}: {e}"))?;
-    let kept = match flag_value(args, "--kept") {
+    let kept = match parsed.value("--kept") {
         Some(file) => PathBuf::from(file),
         None => default_kept(&root, level).ok_or(
             "no configuration directory to keep the index in: name a file with --kept <file>",
         )?,
     };
-    let keys = flag_value(args, "--keys").map(Path::new);
+    let keys = parsed.value("--keys").map(Path::new);
     let (mount, _) = crate::keys::mount_at(&root, keys, cutoff, options)?;
-    let fresh = args.iter().any(|a| a == "--fresh");
-    let (index, report) = indexed(&mount, &root, &kept, fresh);
+    let (index, report) = indexed(&mount, &root, &kept, parsed.has("--fresh"));
     Ok((index, report, root, kept))
 }
 
@@ -228,7 +207,11 @@ fn index_json(index: &WorldIndex, report: &Report, root: &Path, kept: &Path) -> 
 }
 
 pub(crate) fn cmd_index(args: &[String]) -> ExitCode {
-    let (index, report, root, kept) = match open(args) {
+    let opened = crate::args::parse(args, VALUED_FLAGS, PLAIN_FLAGS).and_then(|parsed| {
+        let opened = open(&parsed)?;
+        Ok((parsed, opened))
+    });
+    let (parsed, (index, report, root, kept)) = match opened {
         Ok(opened) => opened,
         Err(e) => {
             eprintln!(
@@ -237,7 +220,7 @@ pub(crate) fn cmd_index(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if args.iter().any(|a| a == "--json") {
+    if parsed.has("--json") {
         println!("{}", index_json(&index, &report, &root, &kept));
     } else {
         for line in index_lines(&index, &report, &root, &kept) {
@@ -247,25 +230,13 @@ pub(crate) fn cmd_index(args: &[String]) -> ExitCode {
     ExitCode::SUCCESS
 }
 
-/// The numbers of `args` that are neither a flag nor the value of one of `valued`: numbers apart, or a place as a script or a coordinates command writes one, of which the height is given where it states one and its heading never.
+/// The numbers of `words`: numbers apart, or a place as a script or a coordinates command writes one, of which the height is given where it states one and its heading never.
 ///
 /// ⚠ A place pasted as it was copied reaches here as one argument between quotes or as the several a shell split it into
 /// (`-75.0, -818.2, 326.1`), so what is not numbers alone is joined again and read as a pasted place is.
-pub(super) fn numbers_of(args: &[String], valued: &[&str]) -> Result<Vec<f32>, String> {
-    let mut words = Vec::new();
-    let mut skip = false;
-    for arg in args {
-        if skip {
-            skip = false;
-        } else if valued.contains(&arg.as_str()) {
-            skip = true;
-        } else if arg.parse::<f32>().is_ok() || !arg.starts_with("--") {
-            // A coordinate may be negative, so a leading dash does not make an argument a flag.
-            words.push(arg.as_str());
-        }
-    }
+pub(super) fn numbers_of(words: &[String]) -> Result<Vec<f32>, String> {
     // ⚠ `nan` and `inf` parse as numbers and are no place.
-    let number = |word: &&str| word.parse::<f32>().ok().filter(|n| n.is_finite());
+    let number = |word: &String| word.parse::<f32>().ok().filter(|n| n.is_finite());
     let numbers: Vec<f32> = words.iter().filter_map(number).collect();
     let Some(other) = words.iter().find(|word| number(word).is_none()) else {
         return Ok(numbers);
@@ -281,9 +252,9 @@ pub(super) fn numbers_of(args: &[String], valued: &[&str]) -> Result<Vec<f32>, S
     }
 }
 
-/// The position, in metres, that the arguments of `args` that are neither a flag nor a flag's value give: three numbers, or a place as a script writes one.
-fn position_of(args: &[String]) -> Result<Vec3, String> {
-    let numbers = numbers_of(args, VALUED_FLAGS)?;
+/// The position, in metres, that `words` give: three numbers, or a place as a script writes one.
+fn position_of(words: &[String]) -> Result<Vec3, String> {
+    let numbers = numbers_of(words)?;
     match numbers[..] {
         [x, y, z] => Ok(Vec3::new(x, y, z)),
         _ => Err(format!(
@@ -380,14 +351,18 @@ fn at_json(index: &WorldIndex, at: Vec3) -> serde_json::Value {
 
 pub(crate) fn cmd_at(args: &[String]) -> ExitCode {
     let usage = "world at <install> <x> <y> <z> [--level <pack>] [--kept <file>]";
-    let at = match install_of(args, VALUED_FLAGS).and_then(|(_, rest)| position_of(&rest)) {
+    let asked = crate::args::parse(args, VALUED_FLAGS, PLAIN_FLAGS).and_then(|parsed| {
+        let at = position_of(install_of(&parsed)?.1)?;
+        Ok((parsed, at))
+    });
+    let (parsed, at) = match asked {
         Ok(at) => at,
         Err(e) => {
             eprintln!("Error: {usage}: {e}");
             return ExitCode::from(2);
         }
     };
-    let (index, report, ..) = match open(args) {
+    let (index, report, ..) = match open(&parsed) {
         Ok(opened) => opened,
         Err(e) => {
             eprintln!("Error: {usage}: {e}");
@@ -397,7 +372,7 @@ pub(crate) fn cmd_at(args: &[String]) -> ExitCode {
     if let Some(error) = &report.not_kept {
         eprintln!("warning: the index was not kept: {error}");
     }
-    if args.iter().any(|a| a == "--json") {
+    if parsed.has("--json") {
         println!("{}", at_json(&index, at));
     } else {
         for line in at_lines(&index, at) {

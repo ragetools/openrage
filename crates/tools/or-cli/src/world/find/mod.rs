@@ -15,7 +15,7 @@ use or_world_gta5::streaming::find::{
 use or_world_gta5::{MountedWorld, PlacementIndex, WorldCollision, WorldIndex};
 use serde_json::json;
 
-use crate::world::flag_value;
+use crate::args::Parsed;
 
 const USAGE: &str = "world find <install> <text> [--near <x,y,z>] [--limit <n>] \
                      [--copy <lua|json|csharp>] [--level <pack>] [--mode <story|multiplayer>] \
@@ -52,42 +52,14 @@ pub(super) struct Question {
     pub copy: Option<String>,
 }
 
-/// The install, the text and the options of `args`.
-pub(super) fn question_of(args: &[String]) -> Result<Question, String> {
-    let mut words: Vec<&str> = Vec::new();
-    let mut at = 0;
-    while at < args.len() {
-        let arg = args[at].as_str();
-        if VALUED_FLAGS.contains(&arg) {
-            // ⚠ A flag left without its value is refused, where it would stand at its default unsaid.
-            if at + 1 >= args.len() {
-                return Err(format!("`{arg}` takes a value"));
-            }
-            at += 1;
-        } else if arg.starts_with("--") {
-            // ⚠ A flag this verb does not know is refused: passed over, it would be searched for as text. A value may
-            // stand behind `=`, as `flag_value` reads one.
-            let valued = arg.split_once('=');
-            let valued = valued.is_some_and(|(flag, _)| VALUED_FLAGS.contains(&flag));
-            if !(valued || PLAIN_FLAGS.contains(&arg)) {
-                return Err(format!("`{arg}` is no flag of this verb"));
-            }
-        } else {
-            // A coordinate or a signed hash may be negative, so one dash does not make a flag.
-            words.push(arg);
-        }
-        at += 1;
-    }
-    // The install is `--game`'s value, else the first word, as every verb over an install takes it.
-    let (install, text) = match (flag_value(args, "--game"), words.split_first()) {
-        (Some(game), _) => (game, &words[..]),
-        (None, Some((install, text))) => (*install, text),
-        (None, None) => return Err("<install> names the install".to_string()),
-    };
+/// The install, the text and the options of `parsed`.
+pub(super) fn question_of(parsed: &Parsed) -> Result<Question, String> {
+    let (install, text) = crate::world::index::install_of(parsed)
+        .map_err(|_| "<install> names the install".to_string())?;
     if text.is_empty() {
         return Err("<text> is what to find: a place, a hash or a name".to_string());
     }
-    let near = match flag_value(args, "--near") {
+    let near = match parsed.value("--near") {
         None => None,
         Some(view) => match read_pasted(view) {
             Ok(Pasted::Place(place)) => match place.z {
@@ -102,7 +74,7 @@ pub(super) fn question_of(args: &[String]) -> Result<Question, String> {
             Ok(_) => return Err(format!("--near is a view, x,y,z, not `{view}`")),
         },
     };
-    let limit = match flag_value(args, "--limit") {
+    let limit = match parsed.value("--limit") {
         None => LIMIT,
         Some(word) => (word.parse::<usize>())
             .map_err(|_| format!("--limit is a count of rows, not `{word}`"))?,
@@ -113,7 +85,7 @@ pub(super) fn question_of(args: &[String]) -> Result<Question, String> {
         text: text.join(" "),
         near,
         limit,
-        copy: flag_value(args, "--copy").map(str::to_string),
+        copy: parsed.value("--copy").map(str::to_string),
     })
 }
 
@@ -544,7 +516,11 @@ pub(crate) fn cmd_find(args: &[String]) -> ExitCode {
         eprintln!("Error: {USAGE}: {e}");
         ExitCode::from(2)
     };
-    let question = match question_of(args) {
+    let parsed = match crate::args::parse(args, VALUED_FLAGS, PLAIN_FLAGS) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let question = match question_of(&parsed) {
         Ok(question) => question,
         Err(e) => return usage(&e),
     };
@@ -560,7 +536,7 @@ pub(crate) fn cmd_find(args: &[String]) -> ExitCode {
             }
         }
     };
-    let (cutoff, options) = match crate::world::ground::mount_of(args) {
+    let (cutoff, options) = match crate::world::ground::mount_of(&parsed) {
         Ok(mount) => mount,
         Err(e) => return usage(&e),
     };
@@ -569,16 +545,16 @@ pub(crate) fn cmd_find(args: &[String]) -> ExitCode {
         Ok(root) => root,
         Err(e) => return usage(&format!("{}: {e}", question.install)),
     };
-    let kept = match flag_value(args, "--kept") {
+    let kept = match parsed.value("--kept") {
         Some(file) => PathBuf::from(file),
-        None => match crate::world::index::default_kept(&root, flag_value(args, "--level")) {
+        None => match crate::world::index::default_kept(&root, parsed.value("--level")) {
             Some(file) => file,
             None => return usage(
                 "no configuration directory to keep the index in: name a file with --kept <file>",
             ),
         },
     };
-    let keys = flag_value(args, "--keys").map(Path::new);
+    let keys = parsed.value("--keys").map(Path::new);
     let (mount, _) = match crate::keys::mount_at(&root, keys, cutoff, options) {
         Ok(mounted) => mounted,
         Err(e) => {
@@ -586,7 +562,7 @@ pub(crate) fn cmd_find(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let fresh = args.iter().any(|a| a == "--fresh");
+    let fresh = parsed.has("--fresh");
     let said = match said(
         &mount,
         &root,
@@ -602,7 +578,7 @@ pub(crate) fn cmd_find(args: &[String]) -> ExitCode {
     if let Some(error) = &said.not_kept {
         eprintln!("warning: the index was not kept: {error}");
     }
-    let json = args.iter().any(|a| a == "--json");
+    let json = parsed.has("--json");
     match (&said.copy, json) {
         (Some(Err(why)), _) => {
             eprintln!("Error: nothing to copy: {why}");

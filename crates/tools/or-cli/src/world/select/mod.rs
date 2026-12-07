@@ -13,7 +13,7 @@ use or_world_gta5::WorldState;
 use or_world_gta5::{Catalogue, Kind, MountedWorld, WorldForest, WorldIndex, WorldSource};
 use serde_json::json;
 
-use crate::world::flag_value;
+use crate::args::Parsed;
 
 /// The flags of this verb that take a value, so the value is not read as the install or a coordinate.
 const VALUED_FLAGS: &[&str] = &[
@@ -58,31 +58,17 @@ pub(super) struct Asked {
     pub weather: String,
 }
 
-/// The install `args` name and the view they ask about: the install is `--game`'s value, else the first argument that is no flag.
-pub(super) fn asked_of(args: &[String]) -> Result<(String, Asked), String> {
-    // ⚠ A flag this verb does not know is refused: passed over, its value would be read as the
-    // install or as a coordinate.
-    let known = |flag: &str| VALUED_FLAGS.contains(&flag) || PLAIN_FLAGS.contains(&flag);
-    // A coordinate may be negative, so a leading dash does not make an argument a flag.
-    let flags = args.iter().filter(|arg| arg.starts_with("--"));
-    if let Some(unknown) = flags
-        .map(|arg| arg.split_once('=').map_or(arg.as_str(), |(flag, _)| flag))
-        .find(|flag| !known(flag))
-    {
-        return Err(format!("`{unknown}` is no flag of this verb"));
-    }
-    if let Some(flag) = (args.last()).filter(|arg| VALUED_FLAGS.contains(&arg.as_str())) {
-        return Err(format!("`{flag}` takes a value"));
-    }
-    let (install, rest) = crate::world::index::install_of(args, VALUED_FLAGS)?;
-    let numbers = crate::world::index::numbers_of(&rest, VALUED_FLAGS)?;
+/// The install `parsed` names and the view it asks about: the install is `--game`'s value, else the first word.
+pub(super) fn asked_of(parsed: &Parsed) -> Result<(&str, Asked), String> {
+    let (install, rest) = crate::world::index::install_of(parsed)?;
+    let numbers = crate::world::index::numbers_of(rest)?;
     let [x, y, z] = numbers[..] else {
         return Err(format!(
             "a place is three numbers, x,y,z, and {} were given",
             numbers.len()
         ));
     };
-    let distance = match flag_value(args, "--distance") {
+    let distance = match parsed.value("--distance") {
         Some(word) => Some(
             (word.parse::<f32>().ok())
                 .filter(|metres| *metres >= 0.0)
@@ -90,13 +76,13 @@ pub(super) fn asked_of(args: &[String]) -> Result<(String, Asked), String> {
         ),
         None => None,
     };
-    let hour = match flag_value(args, "--hour") {
+    let hour = match parsed.value("--hour") {
         Some(word) => (word.parse::<u8>().ok())
             .filter(|hour| *hour < 24)
             .ok_or_else(|| format!("--hour is an hour of the day, 0 to 23, not `{word}`"))?,
         None => HOUR,
     };
-    let weather = flag_value(args, "--weather").unwrap_or(WEATHER);
+    let weather = parsed.value("--weather").unwrap_or(WEATHER);
     let asked = Asked {
         at: Vec3::new(x, y, z),
         distance,
@@ -435,29 +421,33 @@ pub(crate) fn cmd_select(args: &[String]) -> ExitCode {
         eprintln!("Error: {USAGE}: {e}");
         ExitCode::from(2)
     };
-    let (game, asked) = match asked_of(args) {
+    let parsed = match crate::args::parse(args, VALUED_FLAGS, PLAIN_FLAGS) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let (game, asked) = match asked_of(&parsed) {
         Ok(asked) => asked,
         Err(e) => return usage(&e),
     };
-    let (cutoff, options) = match crate::world::ground::mount_of(args) {
+    let (cutoff, options) = match crate::world::ground::mount_of(&parsed) {
         Ok(mount) => mount,
         Err(e) => return usage(&e),
     };
     // The path as the file system spells it, so one install is one kept index however it is named.
-    let root = match std::fs::canonicalize(&game) {
+    let root = match std::fs::canonicalize(game) {
         Ok(root) => root,
         Err(e) => return usage(&format!("{game}: {e}")),
     };
-    let kept = match flag_value(args, "--kept") {
+    let kept = match parsed.value("--kept") {
         Some(file) => PathBuf::from(file),
-        None => match crate::world::index::default_kept(&root, flag_value(args, "--level")) {
+        None => match crate::world::index::default_kept(&root, parsed.value("--level")) {
             Some(file) => file,
             None => return usage(
                 "no configuration directory to keep the index in: name a file with --kept <file>",
             ),
         },
     };
-    let keys = flag_value(args, "--keys").map(Path::new);
+    let keys = parsed.value("--keys").map(Path::new);
     let (mount, _) = match crate::keys::mount_at(&root, keys, cutoff, options) {
         Ok(mounted) => mounted,
         Err(e) => {
@@ -465,12 +455,12 @@ pub(crate) fn cmd_select(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let fresh = args.iter().any(|a| a == "--fresh");
+    let fresh = parsed.has("--fresh");
     let (lines, json, not_kept) = said(&mount, &root, &kept, fresh, &asked, options.mode);
     if let Some(error) = not_kept {
         eprintln!("warning: the index was not kept: {error}");
     }
-    if args.iter().any(|a| a == "--json") {
+    if parsed.has("--json") {
         println!("{json}");
     } else {
         for line in lines {

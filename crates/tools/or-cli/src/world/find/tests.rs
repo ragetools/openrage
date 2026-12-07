@@ -77,7 +77,8 @@ fn install() -> (tempfile::TempDir, PathBuf) {
 /// What `world find <install> <args>` says of `game`.
 fn say(game: &MountedGame, root: &Path, kept: &Path, args: &[&str]) -> Said {
     let args: Vec<&str> = ["install"].iter().chain(args).copied().collect();
-    let question = question_of(&strings(&args)).expect("a question");
+    let parsed = crate::args::parse(&strings(&args), VALUED_FLAGS, PLAIN_FLAGS);
+    let question = question_of(&parsed.expect("the flags read")).expect("a question");
     let forms = ScriptForms::built_in().expect("the forms of the tree");
     let form = (question.copy.as_deref()).map(|id| form_of(&forms, id).expect("a form"));
     let said = said(game, root, kept, false, &question, None, form.as_ref());

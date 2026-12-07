@@ -15,7 +15,7 @@ use or_world_gta5::ArchetypeKind;
 use or_world_gta5::{Kind, ModelCatalogue, VehicleCatalogue};
 use serde_json::json;
 
-use crate::world::flag_value;
+use crate::args::Parsed;
 
 const MODELS_USAGE: &str = "world models <install> [<text>] [--pack <device>] \
                             [--kind <base|time|interior>] [--min-size <m>] [--max-size <m>] \
@@ -57,47 +57,17 @@ const VEHICLES_PLAIN: &[&str] = &["--json"];
 /// The most rows of a page, with no `--count`.
 const COUNT: usize = 50;
 
-/// The install and the text of `args`, whose flags are `valued` and `plain`; a flag that is neither, or one left without its value, is refused.
-fn words_of(
-    args: &[String],
-    valued: &[&str],
-    plain: &[&str],
-) -> Result<(String, Option<String>), String> {
-    let mut words: Vec<&str> = Vec::new();
-    let mut at = 0;
-    while at < args.len() {
-        let arg = args[at].as_str();
-        if valued.contains(&arg) {
-            if at + 1 >= args.len() {
-                return Err(format!("`{arg}` takes a value"));
-            }
-            at += 1;
-        } else if arg.starts_with("--") {
-            // ⚠ A flag this verb does not know is refused: passed over, it would be searched for as text.
-            let joined = arg.split_once('=');
-            let joined = joined.is_some_and(|(flag, _)| valued.contains(&flag));
-            if !(joined || plain.contains(&arg)) {
-                return Err(format!("`{arg}` is no flag of this verb"));
-            }
-        } else {
-            // A signed hash may be negative, so one dash does not make a flag.
-            words.push(arg);
-        }
-        at += 1;
-    }
-    // The install is `--game`'s value, else the first word, as every verb over an install takes it.
-    let (install, text) = match (flag_value(args, "--game"), words.split_first()) {
-        (Some(game), _) => (game, &words[..]),
-        (None, Some((install, text))) => (*install, text),
-        (None, None) => return Err("<install> names the install".to_string()),
-    };
+/// The install and the text of `parsed`.
+fn words_of(parsed: &Parsed) -> Result<(String, Option<String>), String> {
+    let (install, text) = crate::world::index::install_of(parsed)
+        .map_err(|_| "<install> names the install".to_string())?;
     let text = (!text.is_empty()).then(|| text.join(" "));
     Ok((install.to_string(), text))
 }
 
 /// The count `flag` gives, else `default`.
-fn count_of(args: &[String], flag: &str, default: usize) -> Result<usize, String> {
-    match flag_value(args, flag) {
+fn count_of(parsed: &Parsed, flag: &str, default: usize) -> Result<usize, String> {
+    match parsed.value(flag) {
         None => Ok(default),
         Some(word) => {
             (word.parse::<usize>()).map_err(|_| format!("{flag} is a count of rows, not `{word}`"))
@@ -106,8 +76,8 @@ fn count_of(args: &[String], flag: &str, default: usize) -> Result<usize, String
 }
 
 /// The length in metres `flag` gives, where it is given.
-fn metres_of(args: &[String], flag: &str) -> Result<Option<f32>, String> {
-    let Some(word) = flag_value(args, flag) else {
+fn metres_of(parsed: &Parsed, flag: &str) -> Result<Option<f32>, String> {
+    let Some(word) = parsed.value(flag) else {
         return Ok(None);
     };
     let metres = word.parse::<f32>().ok();
@@ -156,18 +126,18 @@ fn kind_word(kind: ArchetypeKind) -> &'static str {
     }
 }
 
-/// The install, the text and the filters of `args`.
-pub(super) fn models_asked(args: &[String]) -> Result<ModelsAsked, String> {
-    let (install, text) = words_of(args, MODELS_VALUED, MODELS_PLAIN)?;
-    let has = |flag: &str| args.iter().any(|arg| arg == flag);
-    let kind = match flag_value(args, "--kind") {
+/// The install, the text and the filters of `parsed`.
+pub(super) fn models_asked(parsed: &Parsed) -> Result<ModelsAsked, String> {
+    let (install, text) = words_of(parsed)?;
+    let has = |flag: &str| parsed.has(flag);
+    let kind = match parsed.value("--kind") {
         None => None,
         Some("base") => Some(ArchetypeKind::Base),
         Some("time") => Some(ArchetypeKind::Time),
         Some("interior") => Some(ArchetypeKind::Mlo),
         Some(word) => return Err(format!("--kind is base, time or interior, not `{word}`")),
     };
-    let sort = match flag_value(args, "--sort") {
+    let sort = match parsed.value("--sort") {
         None => None,
         Some("name") => Some(Sort::Name),
         Some("size") => Some(Sort::Size),
@@ -181,8 +151,8 @@ pub(super) fn models_asked(args: &[String]) -> Result<ModelsAsked, String> {
         (false, false) => None,
     };
     let size = (
-        metres_of(args, "--min-size")?,
-        metres_of(args, "--max-size")?,
+        metres_of(parsed, "--min-size")?,
+        metres_of(parsed, "--max-size")?,
     );
     if let (Some(least), Some(most)) = size {
         if least > most {
@@ -192,14 +162,14 @@ pub(super) fn models_asked(args: &[String]) -> Result<ModelsAsked, String> {
     Ok(ModelsAsked {
         install,
         text,
-        pack: flag_value(args, "--pack").map(str::to_string),
+        pack: parsed.value("--pack").map(str::to_string),
         kind,
         size,
         placed,
         sort,
         descending: has("--desc"),
-        offset: count_of(args, "--offset", 0)?,
-        count: count_of(args, "--count", COUNT)?,
+        offset: count_of(parsed, "--offset", 0)?,
+        count: count_of(parsed, "--count", COUNT)?,
     })
 }
 
@@ -445,25 +415,25 @@ enum Stopped {
     Mount(String),
 }
 
-/// The install `args` name, mounted where they say it stops and in the mode they say, with its folder.
+/// The install `parsed` names, mounted where it says it stops and in the mode it says, with its folder.
 fn mounted(
-    args: &[String],
+    parsed: &Parsed,
     install: &str,
 ) -> Result<(MountedGame, PathBuf, Option<MapMode>), Stopped> {
-    let (cutoff, options) = crate::world::ground::mount_of(args).map_err(Stopped::Usage)?;
+    let (cutoff, options) = crate::world::ground::mount_of(parsed).map_err(Stopped::Usage)?;
     // The path as the file system spells it, so one install is one kept index however it is named.
     let root = std::fs::canonicalize(install);
     let root = root.map_err(|e| Stopped::Usage(format!("{install}: {e}")))?;
-    let keys = flag_value(args, "--keys").map(Path::new);
+    let keys = parsed.value("--keys").map(Path::new);
     let (game, _) = crate::keys::mount_at(&root, keys, cutoff, options).map_err(Stopped::Mount)?;
     Ok((game, root, options.mode))
 }
 
-fn print(said: &Said, args: &[String]) {
+fn print(said: &Said, parsed: &Parsed) {
     if let Some(error) = &said.not_kept {
         eprintln!("warning: the index was not kept: {error}");
     }
-    if args.iter().any(|arg| arg == "--json") {
+    if parsed.has("--json") {
         println!("{}", said.json);
     } else {
         for line in &said.lines {
@@ -477,11 +447,15 @@ pub(crate) fn cmd_models(args: &[String]) -> ExitCode {
         eprintln!("Error: {MODELS_USAGE}: {e}");
         ExitCode::from(2)
     };
-    let asked = match models_asked(args) {
+    let parsed = match crate::args::parse(args, MODELS_VALUED, MODELS_PLAIN) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let asked = match models_asked(&parsed) {
         Ok(asked) => asked,
         Err(e) => return usage(&e),
     };
-    let (game, root, mode) = match mounted(args, &asked.install) {
+    let (game, root, mode) = match mounted(&parsed, &asked.install) {
         Ok(mounted) => mounted,
         Err(Stopped::Usage(e)) => return usage(&e),
         Err(Stopped::Mount(e)) => {
@@ -489,18 +463,18 @@ pub(crate) fn cmd_models(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let kept = match flag_value(args, "--kept") {
+    let kept = match parsed.value("--kept") {
         Some(file) => PathBuf::from(file),
-        None => match crate::world::index::default_kept(&root, flag_value(args, "--level")) {
+        None => match crate::world::index::default_kept(&root, parsed.value("--level")) {
             Some(file) => file,
             None => return usage(
                 "no configuration directory to keep the index in: name a file with --kept <file>",
             ),
         },
     };
-    let fresh = args.iter().any(|arg| arg == "--fresh");
+    let fresh = parsed.has("--fresh");
     match models_said(&game, &root, &kept, fresh, &asked, mode) {
-        Ok(said) => print(&said, args),
+        Ok(said) => print(&said, &parsed),
         Err(e) => return usage(&e),
     }
     ExitCode::SUCCESS
@@ -518,18 +492,18 @@ pub(super) struct VehiclesAsked {
     pub count: usize,
 }
 
-/// The install, the text and the filters of `args`.
-pub(super) fn vehicles_asked(args: &[String]) -> Result<VehiclesAsked, String> {
-    let (install, text) = words_of(args, VEHICLES_VALUED, VEHICLES_PLAIN)?;
-    let flag = |flag: &str| flag_value(args, flag).map(str::to_string);
+/// The install, the text and the filters of `parsed`.
+pub(super) fn vehicles_asked(parsed: &Parsed) -> Result<VehiclesAsked, String> {
+    let (install, text) = words_of(parsed)?;
+    let flag = |flag: &str| parsed.value(flag).map(str::to_string);
     Ok(VehiclesAsked {
         install,
         text,
         class: flag("--class"),
         vehicle_type: flag("--type"),
         pack: flag("--pack"),
-        offset: count_of(args, "--offset", 0)?,
-        count: count_of(args, "--count", COUNT)?,
+        offset: count_of(parsed, "--offset", 0)?,
+        count: count_of(parsed, "--count", COUNT)?,
     })
 }
 
@@ -717,11 +691,15 @@ pub(crate) fn cmd_vehicles(args: &[String]) -> ExitCode {
         eprintln!("Error: {VEHICLES_USAGE}: {e}");
         ExitCode::from(2)
     };
-    let asked = match vehicles_asked(args) {
+    let parsed = match crate::args::parse(args, VEHICLES_VALUED, VEHICLES_PLAIN) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let asked = match vehicles_asked(&parsed) {
         Ok(asked) => asked,
         Err(e) => return usage(&e),
     };
-    let (game, root, mode) = match mounted(args, &asked.install) {
+    let (game, root, mode) = match mounted(&parsed, &asked.install) {
         Ok(mounted) => mounted,
         Err(Stopped::Usage(e)) => return usage(&e),
         Err(Stopped::Mount(e)) => {
@@ -729,7 +707,7 @@ pub(crate) fn cmd_vehicles(args: &[String]) -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    print(&vehicles_said(&game, &root, &asked, mode), args);
+    print(&vehicles_said(&game, &root, &asked, mode), &parsed);
     ExitCode::SUCCESS
 }
 

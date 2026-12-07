@@ -17,6 +17,16 @@ fn strings(args: &[&str]) -> Vec<String> {
     args.iter().map(|a| a.to_string()).collect()
 }
 
+/// What `world models` asks of `args`, its flags read as the verb reads them.
+fn models_asked_of(args: &[String]) -> Result<ModelsAsked, String> {
+    models_asked(&crate::args::parse(args, MODELS_VALUED, MODELS_PLAIN)?)
+}
+
+/// What `world vehicles` asks of `args`, its flags read as the verb reads them.
+fn vehicles_asked_of(args: &[String]) -> Result<VehiclesAsked, String> {
+    vehicles_asked(&crate::args::parse(args, VEHICLES_VALUED, VEHICLES_PLAIN)?)
+}
+
 /// A vehicle data file stating `(model, game name, class, type)`.
 fn vehicle_file(stated: &[(&str, &str, &str, &str)]) -> Vec<u8> {
     let items: String = (stated.iter())
@@ -143,7 +153,7 @@ fn install() -> (tempfile::TempDir, PathBuf) {
 /// What `world models <install> <args>` says of the fixture.
 fn models(root: &Path, kept: &Path, args: &[&str]) -> Said {
     let args: Vec<&str> = ["install"].iter().chain(args).copied().collect();
-    let asked = models_asked(&strings(&args)).expect("a question");
+    let asked = models_asked_of(&strings(&args)).expect("a question");
     let said = models_said(&mount_all(root), root, kept, false, &asked, None);
     let said = said.expect("the text is read");
     assert!(said.not_kept.is_none(), "{:?}", said.not_kept);
@@ -162,7 +172,7 @@ fn names(said: &Said, key: &str) -> Vec<String> {
 
 #[test]
 fn the_arguments_of_models_are_an_install_a_text_and_its_filters() {
-    let asked = models_asked(&strings(&["/gta"])).expect("a question");
+    let asked = models_asked_of(&strings(&["/gta"])).expect("a question");
     assert_eq!(
         asked,
         ModelsAsked {
@@ -208,7 +218,7 @@ fn the_arguments_of_models_are_an_install_a_text_and_its_filters() {
         "--fresh",
         "--json",
     ];
-    let asked = models_asked(&strings(&args)).expect("a question");
+    let asked = models_asked_of(&strings(&args)).expect("a question");
     assert_eq!(
         asked,
         ModelsAsked {
@@ -225,28 +235,28 @@ fn the_arguments_of_models_are_an_install_a_text_and_its_filters() {
         }
     );
     // A signed hash is a text and no flag, and the install may be `--game`'s.
-    let signed = models_asked(&strings(&["--game", "/gta", "-1234"])).expect("a question");
+    let signed = models_asked_of(&strings(&["--game", "/gta", "-1234"])).expect("a question");
     assert_eq!(
         (signed.install.as_str(), signed.text.as_deref()),
         ("/gta", Some("-1234"))
     );
     for (kind, word) in [(ArchetypeKind::Base, "base"), (ArchetypeKind::Time, "time")] {
-        let asked = models_asked(&strings(&["/gta", "--kind", word])).expect("a question");
+        let asked = models_asked_of(&strings(&["/gta", "--kind", word])).expect("a question");
         assert_eq!(asked.kind, Some(kind));
         assert_eq!(kind_word(kind), word);
     }
     for (sort, word) in [(Sort::Name, "name"), (Sort::Placed, "placed")] {
-        let asked = models_asked(&strings(&["/gta", "--sort", word])).expect("a question");
+        let asked = models_asked_of(&strings(&["/gta", "--sort", word])).expect("a question");
         assert_eq!(asked.sort, Some(sort));
     }
-    let placed = models_asked(&strings(&["/gta", "--placed"])).expect("a question");
+    let placed = models_asked_of(&strings(&["/gta", "--placed"])).expect("a question");
     assert_eq!(placed.placed, Some(true));
 
     for (refused, why) in [
         (&[][..], "<install>"),
-        (&["/gta", "--near", "1,2,3"], "`--near` is no flag"),
-        (&["/gta", "--json=yes"], "`--json=yes` is no flag"),
-        (&["/gta", "--count"], "`--count` takes a value"),
+        (&["/gta", "--near", "1,2,3"], "unknown option --near"),
+        (&["/gta", "--json=yes"], "unknown option --json=yes"),
+        (&["/gta", "--count"], "--count needs a value"),
         (&["/gta", "--count", "many"], "--count is a count"),
         (&["/gta", "--offset", "-1"], "--offset is a count"),
         (
@@ -262,7 +272,7 @@ fn the_arguments_of_models_are_an_install_a_text_and_its_filters() {
         ),
         (&["/gta", "--placed", "--unplaced"], "leave no model"),
     ] {
-        let error = models_asked(&strings(refused)).expect_err("refused");
+        let error = models_asked_of(&strings(refused)).expect_err("refused");
         assert!(error.contains(why), "{refused:?}: {error}");
     }
 }
@@ -493,7 +503,7 @@ fn each_flag_of_world_models_filters_orders_or_pages_the_list() {
     );
 
     // A text that has the shape of a hash and is none is refused.
-    let wide = models_asked(&strings(&["install", "0x1234567890"])).expect("a question");
+    let wide = models_asked_of(&strings(&["install", "0x1234567890"])).expect("a question");
     let refused = models_said(&mount_all(&root), &root, &kept, false, &wide, None);
     assert!(refused.is_err_and(|e| e.contains("does not fit a hash")));
 }
@@ -504,7 +514,7 @@ fn world_vehicles_lists_each_vehicle_with_its_pack_and_filters_by_class_type_pac
     let game = mount_all(&root);
     let say = |args: &[&str]| {
         let args: Vec<&str> = ["install"].iter().chain(args).copied().collect();
-        let asked = vehicles_asked(&strings(&args)).expect("a question");
+        let asked = vehicles_asked_of(&strings(&args)).expect("a question");
         vehicles_said(&game, &root, &asked, None)
     };
     let all = say(&[]);
@@ -572,7 +582,7 @@ fn world_vehicles_lists_each_vehicle_with_its_pack_and_filters_by_class_type_pac
     assert_eq!(listed(&["--offset", "1", "--count", "1"]), ["boatone"]);
     assert_eq!(say(&["--offset", "1", "--count", "1"]).json["total"], 3);
 
-    let asked = vehicles_asked(&strings(&[
+    let asked = vehicles_asked_of(&strings(&[
         "--game", "/gta", "car", "--class", "VC_X", "--type", "T", "--pack=p", "--offset", "2",
         "--count", "7", "--level", "alpha", "--mode", "story", "--keys", "k", "--json",
     ]));
@@ -590,11 +600,11 @@ fn world_vehicles_lists_each_vehicle_with_its_pack_and_filters_by_class_type_pac
     );
     for (refused, why) in [
         (&[][..], "<install>"),
-        (&["/gta", "--kind", "base"], "`--kind` is no flag"),
-        (&["/gta", "--class"], "`--class` takes a value"),
+        (&["/gta", "--kind", "base"], "unknown option --kind"),
+        (&["/gta", "--class"], "--class needs a value"),
         (&["/gta", "--count", "x"], "--count is a count"),
     ] {
-        let error = vehicles_asked(&strings(refused)).expect_err("refused");
+        let error = vehicles_asked_of(&strings(refused)).expect_err("refused");
         assert!(error.contains(why), "{refused:?}: {error}");
     }
 }
