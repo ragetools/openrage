@@ -1,5 +1,5 @@
-//! A ratchet on the app's layering: application state is drawn by `ui` and `render`, so a state
-//! file that names either is a back edge. The files that do today are listed here; a new one
+//! A ratchet on the app's layering: application state is drawn by `ui` and `render` and pictured
+//! by `photo`, so a state file that names any of them is a back edge. The files that do today are listed here; a new one
 //! fails, and a listed file that no longer does fails until its line goes.
 
 use std::collections::BTreeSet;
@@ -54,6 +54,19 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "workbench/dressed/read.rs",
         "surfaces_of_asset and the mesh builders",
     ),
+];
+
+/// The non-test files under `src/state/` that name `crate::photo`, each with what it takes.
+const STATE_TO_PHOTO: &[(&str, &str)] = &[(
+    "workbench/dressed/catalogue.rs",
+    "picture_of_garment and save",
+)];
+
+/// Each layer above state, with the state files that name it today.
+const LAYERS: [(&str, &[(&str, &str)]); 3] = [
+    ("ui", STATE_TO_UI),
+    ("render", STATE_TO_RENDER),
+    ("photo", STATE_TO_PHOTO),
 ];
 
 fn state_root() -> PathBuf {
@@ -130,8 +143,8 @@ fn names_layer(code: &str, layer: &str) -> bool {
 }
 
 /// The state files, relative to `src/state/` with `/` between parts, whose own code names each
-/// layer, the composition root left out.
-fn back_edges() -> (BTreeSet<String>, BTreeSet<String>) {
+/// of [`LAYERS`] in its order, the composition root left out.
+fn back_edges() -> Vec<BTreeSet<String>> {
     let root = state_root();
     let mut files = Vec::new();
     walk(&root, &mut files);
@@ -149,7 +162,7 @@ fn back_edges() -> (BTreeSet<String>, BTreeSet<String>) {
         let stem = file.with_extension("");
         tests.iter().any(|t| stem == *t || file.starts_with(t))
     };
-    let (mut ui, mut render) = (BTreeSet::new(), BTreeSet::new());
+    let mut found = vec![BTreeSet::new(); LAYERS.len()];
     for (file, code) in &codes {
         if is_test(file) {
             continue;
@@ -160,14 +173,13 @@ fn back_edges() -> (BTreeSet<String>, BTreeSet<String>) {
             continue;
         }
         let code = without_tests(code);
-        if names_layer(&code, "ui") {
-            ui.insert(rel.clone());
-        }
-        if names_layer(&code, "render") {
-            render.insert(rel);
+        for ((layer, _), files) in LAYERS.iter().zip(&mut found) {
+            if names_layer(&code, layer) {
+                files.insert(rel.clone());
+            }
         }
     }
-    (ui, render)
+    found
 }
 
 fn compare(layer: &str, found: &BTreeSet<String>, listed: &[(&str, &str)]) -> Vec<String> {
@@ -188,10 +200,10 @@ fn compare(layer: &str, found: &BTreeSet<String>, listed: &[(&str, &str)]) -> Ve
 }
 
 #[test]
-fn no_state_file_names_ui_or_render_beyond_the_list() {
-    let (ui, render) = back_edges();
-    let mut wrong = compare("ui", &ui, STATE_TO_UI);
-    wrong.extend(compare("render", &render, STATE_TO_RENDER));
+fn no_state_file_names_ui_render_or_photo_beyond_the_list() {
+    let wrong: Vec<String> = (LAYERS.iter().zip(back_edges()))
+        .flat_map(|((layer, listed), found)| compare(layer, &found, listed))
+        .collect();
     assert!(
         wrong.is_empty(),
         "src/repo_tests/state_back_edges.rs:\n  {}",
