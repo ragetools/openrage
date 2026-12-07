@@ -88,7 +88,7 @@ pub(super) const PLUGIN_SETTINGS: Spec = Spec {
     was: tr_key!("Tools"),
     run: |state, _| {
         let dock = state.workspace_docks.get_mut(state.active_workspace);
-        crate::ui::dock_commands::reveal_in_the_side(dock, panels::registry::ids::PLUGINS);
+        crate::ui::dock_commands::reveal_in_the_side(dock, crate::state::panel_ids::PLUGINS);
     },
     ..BASE
 };
@@ -203,7 +203,7 @@ pub(super) const STATISTICS: Spec = Spec {
     hover: tr_key!("The frame time and the memory OpenRage holds, against their budgets"),
     run: |state, _| {
         let on_screen = state.active_workspace;
-        (state.workspace_docks).reveal(on_screen, panels::registry::ids::STATISTICS);
+        (state.workspace_docks).reveal(on_screen, crate::state::panel_ids::STATISTICS);
     },
     ..BASE
 };

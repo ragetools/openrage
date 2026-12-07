@@ -4,7 +4,7 @@ use crate::ui::panel_registry::{Panel, PanelContext, PanelRegistry};
 use crate::ui::panels;
 use crate::ui::Workspace;
 
-pub use crate::state::panel_ids as ids;
+use crate::state::panel_ids as ids;
 
 macro_rules! state_only_panel {
     ($ty:ident, $id:expr, $title:expr, $draw:path) => {

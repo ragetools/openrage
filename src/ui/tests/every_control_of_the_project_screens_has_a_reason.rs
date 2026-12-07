@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 
 use egui::accesskit::Role;
 
+use crate::state::panel_ids as ids;
 use crate::state::workbench::Question;
 use crate::state::ThemeChoice;
 use crate::ui::dock::Workspace;
-use crate::ui::panels::registry::ids;
 use crate::ui::tests::support::project_screens::{a_project_shell, the_questions};
 use crate::ui::tests::support::shell::Shell;
 use crate::ui::tests::support::task_screens::{a_maps_shell, a_particles_shell, a_weapons_shell};

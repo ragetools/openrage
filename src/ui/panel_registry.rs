@@ -67,7 +67,7 @@ pub fn retired(id: &str) -> bool {
 /// The id a panel goes by now, for one a file or a plugin names.
 pub fn current(id: &str) -> &str {
     if BECAME_DETAILS.contains(&id) {
-        crate::ui::panels::registry::ids::DETAILS
+        crate::state::panel_ids::DETAILS
     } else {
         id
     }

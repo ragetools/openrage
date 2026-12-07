@@ -8,11 +8,11 @@ use egui_dock::{DockState, NodeIndex};
 use or_project::{Module, ModuleKind};
 
 use crate::state::front_door::Template;
+use crate::state::panel_ids as ids;
 use crate::state::workbench::{held, Workbench};
 use crate::state::AppState;
 use crate::ui::commands::Action;
 use crate::ui::dock::{Tab, Workspace};
-use crate::ui::panels::registry::ids;
 
 /// How a template starts a project on a task screen.
 pub struct Starts {

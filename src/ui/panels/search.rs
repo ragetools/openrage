@@ -316,7 +316,7 @@ pub(crate) fn show_tree(state: &mut AppState) {
     let ws = state.active_workspace;
     state
         .workspace_docks
-        .reveal(ws, super::registry::ids::FILES);
+        .reveal(ws, crate::state::panel_ids::FILES);
 }
 
 fn export_to_file(state: &mut AppState) {

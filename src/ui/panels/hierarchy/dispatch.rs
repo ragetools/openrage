@@ -159,7 +159,7 @@ pub(crate) mod children {
     }
 
     pub(crate) fn gta6_anim(payload: &DocPayload) -> bool {
-        matches!(payload, DocPayload::Gta6Anim(r) if crate::ui::panels::inspector::gta6_choice_count(r) > 0)
+        matches!(payload, DocPayload::Gta6Anim(r) if crate::state::gta6::anim::anim_play::choice_count(r) > 0)
     }
 
     pub(crate) fn ypt(payload: &DocPayload) -> bool {

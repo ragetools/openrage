@@ -1,7 +1,7 @@
 //! The checks a command is enabled by, shared by the table and the files of commands beside it.
 
+use crate::state::panel_ids as ids;
 use crate::state::{AppState, DocumentKind, LoadingState};
-use crate::ui::panels::registry::ids;
 
 pub(super) fn always(_: &AppState) -> Result<(), &'static str> {
     Ok(())

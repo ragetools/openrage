@@ -3,10 +3,10 @@ use std::collections::{HashMap, HashSet};
 use egui_dock::{DockArea, DockState, NodeIndex, Style, TabViewer};
 
 use crate::render::RenderBridge;
+use crate::state::panel_ids as ids;
 use crate::state::panel_ids::PanelId;
 use crate::state::AppState;
 use crate::ui::panel_registry::{self, PanelContext};
-use crate::ui::panels::registry::ids;
 
 pub use crate::state::Workspace;
 

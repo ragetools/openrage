@@ -1,9 +1,10 @@
 //! What a command acts on: the rows, results or document a context menu was
 //! opened on, or else what the focused panel has selected.
 
+use crate::state::panel_ids as ids;
 use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, RpfNodeId};
 use crate::ui::panels::inspector::InspectorUiState;
-use crate::ui::panels::registry::{details_are_the_files_fields, ids};
+use crate::ui::panels::registry::details_are_the_files_fields;
 use crate::ui::panels::{hierarchy, search::RESULTS};
 
 /// What a command acts on.

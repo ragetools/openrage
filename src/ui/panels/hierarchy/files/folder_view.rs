@@ -16,8 +16,8 @@ use super::*;
 use crate::render::RenderBridge;
 use crate::state::explorer::{GroupKey, ViewMode};
 use crate::state::files_view::{row_facts, RowFacts};
+use crate::state::panel_ids as ids;
 use crate::ui::commands::{self, Action, Command, Target};
-use crate::ui::panels::registry::ids;
 
 /// A tile's picture, in points.
 const THUMB: f32 = 96.0;

@@ -1,8 +1,8 @@
 //! The commands run in this window, newest first, to read, to run again and to copy as a command line.
 
+use crate::state::panel_ids as ids;
 use crate::state::AppState;
 use crate::ui::commands::{self, Command};
-use crate::ui::panels::registry::ids;
 use crate::ui::theme;
 
 /// How many commands the log keeps; the oldest goes when one more is run.

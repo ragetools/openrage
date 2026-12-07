@@ -10,7 +10,7 @@ use super::navigation::{
     breadcrumbs, go_to_file_button, history_input, places_menu, preview_pane_button, sort_menu,
 };
 use super::*;
-use crate::ui::panels::registry::ids;
+use crate::state::panel_ids as ids;
 
 pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     super::rows::start_row_rects(state, ui.ctx().cumulative_pass_nr());

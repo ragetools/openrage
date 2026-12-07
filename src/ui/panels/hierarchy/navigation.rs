@@ -94,7 +94,7 @@ pub(crate) fn go_to_file(state: &mut AppState) {
         return crate::ui::panels::command_palette::go_to_file(state);
     }
     let on_screen = state.active_workspace;
-    (state.workspace_docks).reveal(on_screen, crate::ui::panels::registry::ids::FILES);
+    (state.workspace_docks).reveal(on_screen, crate::state::panel_ids::FILES);
     state.hide_start_page();
     // Each asking looks again for what changed on disk outside the tree.
     state.find.file_index.recheck = true;
@@ -131,7 +131,7 @@ pub(super) fn preview_pane_button(ui: &mut egui::Ui, state: &mut AppState) {
         let ws = state.active_workspace;
         state
             .workspace_docks
-            .reveal(ws, crate::ui::panels::registry::ids::FILE_PREVIEW);
+            .reveal(ws, crate::state::panel_ids::FILE_PREVIEW);
     }
 }
 

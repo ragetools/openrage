@@ -6,9 +6,9 @@ use super::predicates::{a_text_document, a_viewport, always, idle};
 use super::target::Target;
 use super::text_find::{find_in_text, text_editor_for};
 use crate::platform::file_dialogs;
+use crate::state::panel_ids as ids;
 use crate::state::AppState;
 use crate::ui::panels;
-use crate::ui::panels::registry::ids;
 use crate::ui::shortcuts::ShortcutMods;
 
 // The checks live in `predicates`; the files of commands beside the table take them from here.

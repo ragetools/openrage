@@ -6,7 +6,7 @@ use super::folder_view::{draw_listing, Listing};
 use super::*;
 use crate::render::RenderBridge;
 use crate::state::explorer::{GroupKey, ViewMode};
-use crate::ui::panels::registry::ids;
+use crate::state::panel_ids as ids;
 
 /// What the Files view keeps between frames, past the tree's own state.
 #[derive(Default)]
