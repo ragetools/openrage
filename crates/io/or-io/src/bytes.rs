@@ -27,6 +27,30 @@ pub(crate) mod le {
         u64::from_le_bytes(buf[..8].try_into().unwrap())
     }
 
+    /// The `N` bytes at `at`; `None` where they run past the end.
+    #[inline]
+    pub(crate) fn array_at<const N: usize>(buf: &[u8], at: usize) -> Option<[u8; N]> {
+        buf.get(at..at.checked_add(N)?)?.try_into().ok()
+    }
+
+    /// The `u16` at `at`; `None` where it runs past the end.
+    #[inline]
+    pub(crate) fn u16_at(buf: &[u8], at: usize) -> Option<u16> {
+        array_at(buf, at).map(u16::from_le_bytes)
+    }
+
+    /// The `u32` at `at`; `None` where it runs past the end.
+    #[inline]
+    pub(crate) fn u32_at(buf: &[u8], at: usize) -> Option<u32> {
+        array_at(buf, at).map(u32::from_le_bytes)
+    }
+
+    /// The `u64` at `at`; `None` where it runs past the end.
+    #[inline]
+    pub(crate) fn u64_at(buf: &[u8], at: usize) -> Option<u64> {
+        array_at(buf, at).map(u64::from_le_bytes)
+    }
+
     #[inline]
     pub(crate) fn read_u32_into(src: &[u8], dst: &mut [u32]) {
         assert_eq!(src.len(), dst.len() * 4);
@@ -239,3 +263,22 @@ pub(crate) trait ReadBytesExt: io::Read {
 }
 
 impl<R: io::Read + ?Sized> ReadBytesExt for R {}
+
+#[cfg(test)]
+mod tests {
+    use super::le;
+
+    #[test]
+    fn a_checked_read_past_the_end_is_none() {
+        let buf = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        assert_eq!(le::u16_at(&buf, 7), Some(0x0908));
+        assert_eq!(le::u32_at(&buf, 5), Some(0x0908_0706));
+        assert_eq!(le::u64_at(&buf, 1), Some(0x0908_0706_0504_0302));
+        assert_eq!(le::u16_at(&buf, 8), None);
+        assert_eq!(le::u32_at(&buf, 6), None);
+        assert_eq!(le::u64_at(&buf, 2), None);
+        assert_eq!(le::u32_at(&buf, 9), None);
+        assert_eq!(le::u32_at(&buf, usize::MAX - 1), None);
+        assert_eq!(le::array_at::<0>(&buf, 9), Some([]));
+    }
+}

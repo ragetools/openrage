@@ -24,6 +24,7 @@ pub use grc_effect::{
     GrcVariableAnnotation, GrcVariableType,
 };
 
+use crate::bytes::le::u32_at;
 use crate::error::{Error, Result};
 
 const DXBC_MAGIC: &[u8; 4] = b"DXBC";
@@ -47,7 +48,7 @@ impl<'a> DxbcBlob<'a> {
     #[must_use]
     pub fn parts(&self) -> Vec<DxbcPart<'a>> {
         let mut out = Vec::new();
-        let Some(part_count) = read_u32(self.bytes, DXBC_PART_COUNT_OFFSET) else {
+        let Some(part_count) = u32_at(self.bytes, DXBC_PART_COUNT_OFFSET) else {
             return out;
         };
         let table_end =
@@ -57,7 +58,7 @@ impl<'a> DxbcBlob<'a> {
         }
         for i in 0..part_count as usize {
             let offset_field = DXBC_PART_TABLE_OFFSET + i * 4;
-            let Some(part_off) = read_u32(self.bytes, offset_field) else {
+            let Some(part_off) = u32_at(self.bytes, offset_field) else {
                 continue;
             };
             let part_off = part_off as usize;
@@ -65,7 +66,7 @@ impl<'a> DxbcBlob<'a> {
                 continue;
             }
             let tag: [u8; 4] = self.bytes[part_off..part_off + 4].try_into().unwrap();
-            let size = read_u32(self.bytes, part_off + 4).unwrap_or(0) as usize;
+            let size = u32_at(self.bytes, part_off + 4).unwrap_or(0) as usize;
             let data_start = part_off + 8;
             let data_end = data_start.saturating_add(size).min(self.bytes.len());
             out.push(DxbcPart {
@@ -156,7 +157,7 @@ impl FxcArchive {
         let mut i = 0usize;
         while i + DXBC_MIN_HEADER <= bytes.len() {
             if &bytes[i..i + 4] == DXBC_MAGIC {
-                let size = match read_u32(bytes, i + DXBC_SIZE_OFFSET) {
+                let size = match u32_at(bytes, i + DXBC_SIZE_OFFSET) {
                     Some(s) => s as usize,
                     None => break,
                 };
@@ -236,13 +237,6 @@ impl FxcArchive {
         }
         counts
     }
-}
-
-fn read_u32(buf: &[u8], offset: usize) -> Option<u32> {
-    if offset + 4 > buf.len() {
-        return None;
-    }
-    Some(u32::from_le_bytes(buf[offset..offset + 4].try_into().ok()?))
 }
 
 #[cfg(test)]
