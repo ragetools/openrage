@@ -6,7 +6,7 @@ use std::sync::Arc;
 use or_io::gta6::headerless::{ParameterValue, Shader};
 
 use super::*;
-use crate::state::gta6::bodies::gta6_resource::{
+use crate::state::gta6::bodies::resource::{
     drawable_lines_stamp, drawable_of, effect_def, parameter_rows, texture_name,
 };
 use crate::state::gta6::drawable::gta6_edit::{drawable_code, texture_key, MaterialEdit};

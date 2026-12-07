@@ -6,7 +6,7 @@ use std::sync::Arc;
 use or_interchange::Scene;
 use or_io::gta6::headerless::{Resource, Skeleton};
 
-use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name, texture_name};
+use crate::state::gta6::bodies::resource::{drawable_of, effect_name, texture_name};
 use crate::state::textures::Texture;
 use crate::state::{AppState, DocPayload, DocumentId};
 

@@ -7,7 +7,7 @@ use or_io::gta5::text::Gxt2;
 use or_io::gta5::File as _;
 
 use crate::state::document::{self, DocPayload, DocumentKind, RpfNodeId};
-use crate::state::gta6::bodies::gta6_save;
+use crate::state::gta6::bodies::save;
 use crate::state::jobs::lock;
 use crate::state::payload_handlers;
 use crate::state::prefs::RpfOutputMode;
@@ -416,8 +416,8 @@ pub(in crate::state) fn parse_payload_with(
             gta6.install.clone(),
             gta6.rpf9.clone(),
         ))),
-        DocumentKind::Hex | DocumentKind::Gta6Save if gta6_save::is_save(data) => {
-            gta6_save::open(&gta6.bodies, data)
+        DocumentKind::Hex | DocumentKind::Gta6Save if save::is_save(data) => {
+            save::open(&gta6.bodies, data)
         }
         DocumentKind::Hex if is_text(data) => {
             Ok(DocPayload::Text(document::TextDocument::decode(data)))
@@ -447,7 +447,7 @@ fn sniffed_save(
     bodies: &crate::state::gta6::bodies::BodiesSession,
     data: &[u8],
 ) -> Option<DocPayload> {
-    (gta6_save::is_save(data).then(|| gta6_save::open(bodies, data).ok())).flatten()
+    (save::is_save(data).then(|| save::open(bodies, data).ok())).flatten()
 }
 
 /// The text `bytes` decode to, or their hex view under the reason they are not text.
@@ -554,7 +554,7 @@ pub(in crate::state) fn serialize_payload(
             }
         }
         DocPayload::Text(t) => Ok(t.encode()),
-        DocPayload::Meta(m) => crate::state::gta6::bodies::gta6_meta_save::meta_bytes(m, || {
+        DocPayload::Meta(m) => crate::state::gta6::bodies::meta_save::meta_bytes(m, || {
             crate::state::rpf::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
         })
         .map_err(|e| format!("meta serialize: {e}")),

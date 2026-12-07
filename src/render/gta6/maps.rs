@@ -38,7 +38,7 @@ pub(in crate::render) fn stored(
     key: u64,
 ) -> Option<Stored> {
     use crate::state::textures::resolution::probe;
-    let name = crate::state::gta6::bodies::gta6_resource::texture_name(&state.gta6, key);
+    let name = crate::state::gta6::bodies::resource::texture_name(&state.gta6, key);
     let found = probe(state, None, selection, &name).found;
     let payload = found
         .and_then(|found| state.document(found.document))

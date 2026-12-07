@@ -257,9 +257,9 @@ impl AppState {
                         return Err(crate::i18n::tr(ONLY));
                     };
                     let chosen = self.selection.selected(doc);
-                    match super::gta6::bodies::gta6_resource::drawable_of(body, chosen) {
+                    match super::gta6::bodies::resource::drawable_of(body, chosen) {
                         Some(_) => Ok(document.file_name()),
-                        None if super::gta6::bodies::gta6_resource::dictionary_drawables(body)
+                        None if super::gta6::bodies::resource::dictionary_drawables(body)
                             .next()
                             .is_none() =>
                         {

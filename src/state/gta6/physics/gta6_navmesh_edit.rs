@@ -216,7 +216,7 @@ mod tests {
     use or_io::gta6::headerless::{NavEdge, NOWHERE};
 
     use super::*;
-    use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+    use crate::state::gta6::bodies::resource_save::EditedSave;
     use crate::state::tests::support::rpf9::{
         navmesh_cell, row_at, rows, rpf9_head, scanned, settle, written, zlib,
     };

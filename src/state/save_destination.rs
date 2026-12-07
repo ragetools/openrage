@@ -326,7 +326,7 @@ impl AppState {
                     self.prefs.rpf_output_mode,
                     self.keys.provider(),
                 )?;
-                let sealed = crate::state::gta6::bodies::gta6_save::is_sealed(&doc.payload);
+                let sealed = crate::state::gta6::bodies::save::is_sealed(&doc.payload);
                 let written = match dest {
                     Some(dest) => {
                         self.no_job_reads(&dest, "save")?;

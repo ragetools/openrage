@@ -172,7 +172,7 @@ pub(super) fn edit_material(state: &mut AppState, doc: DocumentId) -> Result<(),
     let drawables: Vec<_> = match &**resource {
         Resource::Drawable(d) => vec![(None, d)],
         Resource::Dictionary(_) => {
-            crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
+            crate::state::gta6::bodies::resource::dictionary_drawables(resource)
                 .map(|(code, d)| (Some(code), d))
                 .collect()
         }

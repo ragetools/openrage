@@ -57,7 +57,7 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "a cache in the configuration folder",
     ),
     (
-        "gta6/bodies/gta6_resource.rs",
+        "gta6/bodies/resource.rs",
         "keep_effects",
         "a cache in the configuration folder",
     ),

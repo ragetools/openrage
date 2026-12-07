@@ -81,7 +81,7 @@ A reader names what it does not read. Where the meaning of a field is not known,
 
 Nothing is written into the archive a body was read from: every save writes a new file, of one of three kinds, and each save says which it wrote.
 
-- **A loose resource** is a file that a read at offset 0 returns as the sections it was written from (`crates/io/or-io/src/container/rpf/rpf9/rpf9_write.rs`). Save As makes one from a body opened from an archive or found by a scan, and Save writes over a loose resource that was opened from disk (`src/state/gta6/bodies/gta6_resource_save/mod.rs`).
+- **A loose resource** is a file that a read at offset 0 returns as the sections it was written from (`crates/io/or-io/src/container/rpf/rpf9/rpf9_write.rs`). Save As makes one from a body opened from an archive or found by a scan, and Save writes over a loose resource that was opened from disk (`src/state/gta6/bodies/resource_save/mod.rs`).
 - **A patched copy** of an archive has each changed body written in its entry's place, chunk by chunk, and every byte of every table, header and signature as it was read. The table's signature still matches, and no check read in the game's code rejects such a body; the game has not been run with one.
 - **A rebuilt archive** has rows added, removed, renamed or resized, or its table laid out again (`crates/io/or-io/src/container/rpf/rpf9/gta6_container_write.rs`). The game checks a signature over the table when it mounts an archive, and only its maker can sign one, so the game refuses a rebuilt archive.
 
@@ -139,7 +139,7 @@ A pack saves as a pack: every row of a texture left alone is carried as the file
 | Writing into the archive a body or a tree was read from | every save writes a new file, and the source is refused as its path |
 | A rebuilt archive, by the game | the game checks a signature over the table when it mounts an archive, and only its maker can sign one |
 | A body put in place at another length, or a chunk whose DEFLATE outgrows its stored size | a chunk's sizes are in the signed table, so the change needs a rebuilt archive |
-| Recomputing the checksum of a PSO frame whose rule OpenRage does not reproduce | its algorithm is not known; such a PSO is saved with the checksum it was read with, and the app says the game may refuse it, while a `zppp` PSO's `CHKS` is computed again (`src/state/gta6/bodies/gta6_meta_save/mod.rs`) |
+| Recomputing the checksum of a PSO frame whose rule OpenRage does not reproduce | its algorithm is not known; such a PSO is saved with the checksum it was read with, and the app says the game may refuse it, while a `zppp` PSO's `CHKS` is computed again (`src/state/gta6/bodies/meta_save/mod.rs`) |
 | A script's string constant set to another text | every string constant of the build's compiled programs names one same object, so `script compiled --set-string` is refused |
 | Writing a changed save record | its header holds a checksum of an unknown algorithm, so a record is read and never written |
 | A packed copy of a save | its body is compressed or encrypted; it is refused by the title and slot its clear head states |

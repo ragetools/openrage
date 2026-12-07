@@ -57,7 +57,7 @@ pub type EditedSectionsFn =
     fn(
         &super::Document,
         &super::gta6::session::Gta6Session,
-    ) -> Option<Result<super::gta6::bodies::gta6_resource_save::EditedSave, String>>;
+    ) -> Option<Result<super::gta6::bodies::resource_save::EditedSave, String>>;
 
 pub type SkeletonDataFn =
     for<'p> fn(&'p DocPayload, super::SkeletonSource) -> Option<&'p or_io::gta5::CrSkeletonData>;
@@ -431,14 +431,14 @@ static BUILTIN: &[FormatCapabilities] = &[
         inspector: Some(inspector::awc),
         // A GTA VI container's replaced stream saves by Save As and into its tree row, laid in the
         // extents it was read with where it fits them, else as the whole rewritten container.
-        edited_sections: Some(super::gta6::bodies::gta6_resource_save::edited_awc),
+        edited_sections: Some(super::gta6::bodies::resource_save::edited_awc),
         ..FormatCapabilities::none(DocumentKind::Awc)
     },
     FormatCapabilities {
         inspector: Some(inspector::height_map),
         // A GTA V `.dat` map has no scanned body, so this is `None` for it; a scanned PAMH map's
         // writer keeps the bytes its grid does not hold.
-        edited_sections: Some(super::gta6::bodies::gta6_other_bodies_save::edited),
+        edited_sections: Some(super::gta6::bodies::other_bodies_save::edited),
         ..FormatCapabilities::none(DocumentKind::HeightMap)
     },
     FormatCapabilities {
@@ -526,7 +526,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         texture_at: Some(super::gta6::textures::gta6_textures::at),
         texture_named: Some(super::gta6::drawable::gta6_head::texture_named),
         texture_for_selection: Some(super::gta6::textures::gta6_textures::selected),
-        edited_sections: super::gta6::bodies::gta6_resource_save::DRAWABLE,
+        edited_sections: super::gta6::bodies::resource_save::DRAWABLE,
         ..FormatCapabilities::none(DocumentKind::Gta6Drawable)
     },
     // Its texts edit in the centre, and a save writes them as a loose resource.
@@ -598,9 +598,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         mesh_sources: None,
         skeleton_sources: None,
         skeleton_data: None,
-        edited_sections: Some(|d, _| {
-            super::gta6::bodies::gta6_meta_save::edited_sections(&d.payload)
-        }),
+        edited_sections: Some(|d, _| super::gta6::bodies::meta_save::edited_sections(&d.payload)),
     },
     FormatCapabilities {
         inspector: Some(inspector::hex),
@@ -612,7 +610,7 @@ static BUILTIN: &[FormatCapabilities] = &[
     },
 ];
 
-use super::gta6::bodies::gta6_resource_save::held;
+use super::gta6::bodies::resource_save::held;
 use super::gta6::drawable::gta6_summaries::{gta6_anim_summary, gta6_drawable_summary};
 use super::models::rows as model_list;
 use super::preview_scene::{mesh_sources, skeletons};

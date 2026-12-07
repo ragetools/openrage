@@ -4,7 +4,7 @@
 use super::*;
 use crate::state::{
     document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::dialogue,
-    gta6::audio::text, gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource,
+    gta6::audio::text, gta6::bodies::other_bodies, gta6::bodies::resource,
     gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
     gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool, gta6::particles::list,
     ttpf_document,
@@ -53,7 +53,7 @@ pub(super) fn body_payload(
         View::AudioData => text::Gta6AudioDocument::open(&bytes)
             .map(|audio| DocPayload::Gta6AudioData(Box::new(audio))),
         View::Identified(body) => {
-            gta6_other_bodies::payload(&gta6.bodies, &gta6.install, path, body, &bytes)
+            other_bodies::payload(&gta6.bodies, &gta6.install, path, body, &bytes)
         }
         View::Effects => {
             let platform = or_io::container::rpf::rpf9_platform_of(archive)
@@ -113,15 +113,14 @@ pub(super) fn body_payload(
             if let Some(c) = crate::render::gta6::cloth::opened(signature, &resource, &bytes) {
                 return Ok(c);
             }
-            if let Some(mesh) =
-                gta6_resource::as_ynv(&gta6.physics, path, &resource, signature, &bytes)
+            if let Some(mesh) = resource::as_ynv(&gta6.physics, path, &resource, signature, &bytes)
             {
                 return Ok(DocPayload::Resource(or_io::Asset::NavMesh(mesh)));
             }
             if let Some(p) = list::opened(&gta6.particles, path, signature, &resource, &bytes) {
                 return Ok(p);
             }
-            gta6_resource::facts(&gta6.bodies, &gta6.install, &resource, signature, &bytes)
+            resource::facts(&gta6.bodies, &gta6.install, &resource, signature, &bytes)
                 .map(|text| document::io::text_payload(path, text.into_bytes()))
         }
         View::Drawable => {

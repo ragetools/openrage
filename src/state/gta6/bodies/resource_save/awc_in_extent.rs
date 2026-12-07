@@ -8,8 +8,8 @@ use std::sync::Arc;
 use or_io::awc::{AwcFile, AwcKey};
 
 use crate::state::document::{DocPayload, Document};
-use crate::state::gta6::bodies::gta6_other_bodies_save::Write;
-use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::other_bodies_save::Write;
+use crate::state::gta6::bodies::resource_save::EditedSave;
 use crate::state::rpf::rpf_archive_open::tree_open::{self, TableRead};
 
 /// The audio container row's `edited_sections`: a GTA VI body's edit laid on the worker in the

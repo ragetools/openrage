@@ -25,7 +25,7 @@ use crate::render::bound_meshes::{
 use crate::render::meshes::{face_normals, MeshUpload};
 use crate::state::capabilities::GeometryRequest;
 use crate::state::debug_channel::DebugChannel;
-use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
+use crate::state::gta6::bodies::resource::{drawable_of, texture_name};
 use crate::state::{AppState, DocPayload, DocumentId};
 use or_renderer::gta6::overrides::Part;
 

@@ -12,7 +12,7 @@ use or_io::container::rpf::{BodyForm, GtaViKeys, Rpf9ArchiveWriter, Rpf9Place};
 use crate::platform::file_dialogs;
 use crate::state::document::DocumentId;
 use crate::state::extract::job::ExtractItem;
-use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::resource_save::EditedSave;
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::{JobKind, Outcome, Then};
 use crate::state::rpf::rpf_archive_open::tree_verbs::plan_job::{
@@ -356,7 +356,7 @@ fn archive_body(
             return Ok(Box::new(move || {
                 meta.ensure_text_current();
                 let keys = || crate::state::rpf::rpf9_scan::rpf9_table::keys(&rpf9).ok();
-                crate::state::gta6::bodies::gta6_meta_save::meta_bytes(&meta, keys)
+                crate::state::gta6::bodies::meta_save::meta_bytes(&meta, keys)
             }));
         }
     }

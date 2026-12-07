@@ -4,7 +4,7 @@
 use glam::{Mat4, Vec4};
 use or_io::gta6::headerless::{Drawable, Geometry, Model, Palette, Skeleton};
 
-use crate::state::gta6::bodies::gta6_resource::drawable_of;
+use crate::state::gta6::bodies::resource::drawable_of;
 use crate::state::selection::{DictPart, SelectionKey};
 use crate::state::{DocPayload, Document};
 

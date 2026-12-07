@@ -958,7 +958,7 @@ impl AppState {
         };
         // A console story save's file `1` states its file `0`, so it is written again with it.
         let sealed = matches!(&source, SaveSource::Payload(payload)
-            if crate::state::gta6::bodies::gta6_save::is_sealed(payload));
+            if crate::state::gta6::bodies::save::is_sealed(payload));
         self.start_save(path, move |cancel| {
             let serialized = source.into_bytes(rpf_mode, crypto, repair);
             if cancel.is_set() {

@@ -13,10 +13,8 @@ use serde_json::Value;
 
 use super::*;
 use crate::state::capabilities::FormatCapabilities;
-use crate::state::gta6::bodies::gta6_save::{
-    has_rows, key_name, member_count, summary, written_key,
-};
-pub(crate) use crate::state::gta6::bodies::gta6_save::{Gta6SaveDocument, SaveEdit};
+use crate::state::gta6::bodies::save::{has_rows, key_name, member_count, summary, written_key};
+pub(crate) use crate::state::gta6::bodies::save::{Gta6SaveDocument, SaveEdit};
 
 mod players;
 

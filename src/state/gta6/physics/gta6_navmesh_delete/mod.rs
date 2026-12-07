@@ -325,7 +325,7 @@ impl AppState {
 fn view_after(before: &CNavMesh, made: &NavRebuild) -> Result<CNavMesh, String> {
     let no_view = || tr!("The cell's view holds no edges.").to_string();
     let mut view =
-        crate::state::gta6::bodies::gta6_resource::cell_view(&made.mesh).ok_or_else(no_view)?;
+        crate::state::gta6::bodies::resource::cell_view(&made.mesh).ok_or_else(no_view)?;
     let flags: Vec<u32> = (before.polys_array.as_deref()).map_or(Vec::new(), |l| {
         l.iter().map(TNavMeshPoly::as_integer1).collect()
     });

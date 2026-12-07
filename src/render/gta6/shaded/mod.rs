@@ -7,7 +7,7 @@ use or_renderer::game_shaders::drawable::first_level;
 use or_renderer::game_shaders::mesh::{Image, Material, Surface};
 use or_renderer::gta6::maps::Decoded;
 
-use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_name, texture_name};
+use crate::state::gta6::bodies::resource::{drawable_of, effect_name, texture_name};
 use crate::state::gta6::drawable::gta6_shaders::Status;
 use crate::state::textures::resolution;
 use crate::state::{AppState, DocPayload};

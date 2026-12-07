@@ -136,7 +136,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "rebuilding an overlay copy from the patched archive",
     ),
     (
-        "gta6/bodies/gta6_resource_save/mod.rs",
+        "gta6/bodies/resource_save/mod.rs",
         "save_edited_resource",
         "saving a GTA VI resource file's edited sections over it",
     ),

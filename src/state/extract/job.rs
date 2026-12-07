@@ -80,7 +80,7 @@ enum ExtractSource {
         edit: Arc<crate::state::gta6::drawable::gta6_edit::EditSections>,
     },
     /// Bytes a writer makes on the worker.
-    Written(Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write>),
+    Written(Arc<crate::state::gta6::bodies::other_bodies_save::Write>),
 }
 
 /// One file to write, and where its bytes are.
@@ -130,7 +130,7 @@ impl ExtractItem {
     /// The bytes `write` makes on the worker, written as `rel_path`.
     pub(in crate::state) fn written(
         rel_path: String,
-        write: Arc<crate::state::gta6::bodies::gta6_other_bodies_save::Write>,
+        write: Arc<crate::state::gta6::bodies::other_bodies_save::Write>,
     ) -> Self {
         let source = ExtractSource::Written(write);
         Self { rel_path, source }

@@ -7,7 +7,7 @@ use or_io::gta5::shaders::shader_defs::ShaderDef;
 use or_io::gta6::headerless::{ParameterValue, Shader};
 
 use super::*;
-use crate::state::gta6::bodies::gta6_resource::{drawable_of, effect_def, effect_name};
+use crate::state::gta6::bodies::resource::{drawable_of, effect_def, effect_name};
 use crate::state::gta6::drawable::gta6_edit::drawable_code;
 use crate::state::gta6::drawable::gta6_material_declared::{
     declared_shader, missing, with_declared,

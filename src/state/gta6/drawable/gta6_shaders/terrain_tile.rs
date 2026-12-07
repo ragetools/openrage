@@ -54,7 +54,7 @@ pub(crate) fn worn(state: &AppState) -> Option<Arc<Tile>> {
     let DocPayload::Gta6Drawable(resource) = &doc.payload else {
         return None;
     };
-    let drawable = crate::state::gta6::bodies::gta6_resource::drawable_of(
+    let drawable = crate::state::gta6::bodies::resource::drawable_of(
         resource,
         state.selection.selected(doc.id),
     )?;

@@ -570,9 +570,7 @@ fn kind_label(find: &Rpf9ScanFind) -> String {
             Rpf9Content::PipelineCache => tr!("GTA VI pipeline cache"),
             Rpf9Content::TextTable => tr!("GTA VI text table"),
             Rpf9Content::AudioData => tr!("GTA VI audio game data"),
-            Rpf9Content::Identified(body) => {
-                crate::state::gta6::bodies::gta6_other_bodies::label(body)
-            }
+            Rpf9Content::Identified(body) => crate::state::gta6::bodies::other_bodies::label(body),
             Rpf9Content::Other => tr!("zlib, not known"),
         },
         Rpf9BodyKind::StoredRsc8 { .. } => tr!("stored RSC8"),
@@ -601,7 +599,7 @@ fn headerless_label(signature: or_io::container::rpf::Rpf9Signature) -> String {
     match signature.role() {
         Some(role) => tr!(
             "headerless {role}",
-            role = crate::state::gta6::bodies::gta6_resource::role_name(Some(role))
+            role = crate::state::gta6::bodies::resource::role_name(Some(role))
         ),
         None => tr!("headerless, signature {signature}", signature = signature),
     }

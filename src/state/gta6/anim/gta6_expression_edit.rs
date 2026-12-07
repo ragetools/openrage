@@ -12,7 +12,7 @@ use or_io::gta6::anim::{
 use or_io::gta6::hash::name_hash32;
 
 use crate::state::document::Document;
-use crate::state::gta6::bodies::gta6_resource_save::EditedSave;
+use crate::state::gta6::bodies::resource_save::EditedSave;
 use crate::state::gta6::drawable::gta6_edit::EditSections;
 use crate::state::{AppState, Change, DocPayload, DocumentId};
 

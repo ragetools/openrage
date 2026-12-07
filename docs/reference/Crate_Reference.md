@@ -2899,7 +2899,7 @@ harder in an immediate-mode UI (`the_shell_is_flat_rather_than_deep`).
 | `gta_vi.rs`, `rpf9_scan.rs`, `rpf9_list.rs`, `rpf9_kept.rs`, `gta6_install_scan.rs` | a GTA VI archive opened as what a scan finds, a slice at a time on a worker; which rows of the list show and which an extraction takes; a whole scan kept in the configuration folder; every archive of a folder scanned as one job |
 | `ttpf_document.rs`, `ttpf_reshape.rs`, `gta6_bcpack_calibration.rs`, `gta6_texture_index.rs`, `gta6_dictionary_index.rs` | a texture pack as a document, a texture reshaped, the coder's tables fitted as a job, and the packs and dictionaries indexed by texture key so a drawable's key opens what holds it |
 | `gta6_names.rs`, `gta6_install_harvest.rs`, `gta6_texture_naming.rs`, `gta6_texture_names_file.rs` | the harvested vocabulary served to every view, the harvest of an install as a job, the naming rules run on a worker, and a file of names the user picks |
-| `gta6_resource.rs`, `gta6_resource_save.rs`, `gta6_edit.rs` and the other GTA VI edit modules beside them | a scanned body's facts, its edits as steps of undo, and its save as a loose resource through the `edited_sections` cell |
+| `gta6/bodies/resource.rs`, `gta6/bodies/resource_save/`, `gta6_edit/` and the other GTA VI edit modules beside them | a scanned body's facts, its edits as steps of undo, and its save as a loose resource through the `edited_sections` cell |
 | `gta6/world/map/`, `gta6/world/map_edit.rs`, `gta6/world/map/links/`, `gta6/world/view/`, `gta6/world/view/fill.rs` | a scanned map on the Map screen, its entities edited, its links, and the lights, lane graph and other maps of an archive kept for the overlay |
 | `gta6_shaders.rs`, `gta6_effects.rs` | the effect containers read and the programs a drawable's effects run translated on a worker, once a session, into a pack held in memory |
 | `gta6/audio/dialogue/`, `gta6/audio/text.rs`, `gta6/audio/audio_links/` | dialogue lines, radio and texts indexed from the open scans; a text table edited and saved; what audio game data links to |
@@ -3474,7 +3474,7 @@ another kind is opened from a path. One kind serves the headerless resources: a 
 bound and a dictionary are all `Gta6Drawable`, whose payload is whichever resource the reader read. A GTA VI
 metadata body is a `Meta` document, and its mission state tables, its anim scene's timeline and its
 map on the Map screen are views over that document and no kind of their own. A kind that saves its
-edits returns them from `edited_sections`, and `src/state/gta6/bodies/gta6_resource_save/mod.rs` writes them as a
+edits returns them from `edited_sections`, and `src/state/gta6/bodies/resource_save/mod.rs` writes them as a
 loose resource.
 
 `src/state/capabilities.rs` is the table, builtins plus a process-global behind

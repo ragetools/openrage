@@ -7,7 +7,7 @@ use std::sync::Arc;
 use or_io::gta6::headerless::{Drawable, Resource};
 
 use super::*;
-use crate::state::gta6::bodies::gta6_resource::dictionary_drawables;
+use crate::state::gta6::bodies::resource::dictionary_drawables;
 use crate::state::gta6::textures::gta6_textures;
 
 /// Each geometry's vertex and index counts, per model of each level, as GTA V's rows show them.

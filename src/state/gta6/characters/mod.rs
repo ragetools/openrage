@@ -488,9 +488,8 @@ impl AppState {
             .file_stem()
             .map_or_else(|| "character".into(), |s| s.to_string_lossy().into_owned());
         let effect =
-            |hash| crate::state::gta6::bodies::gta6_resource::effect_name(&self.gta6.bodies, hash);
-        let texture =
-            |key| crate::state::gta6::bodies::gta6_resource::texture_name(&self.gta6, key);
+            |hash| crate::state::gta6::bodies::resource::effect_name(&self.gta6.bodies, hash);
+        let texture = |key| crate::state::gta6::bodies::resource::texture_name(&self.gta6, key);
         let names = or_gta6_interchange::export::Names {
             effect: &effect,
             texture: &texture,
@@ -498,7 +497,7 @@ impl AppState {
         let mut scenes = Vec::new();
         for (part, skeleton) in shown.parts.iter().zip(&shown.skeletons) {
             let Some(drawable) =
-                crate::state::gta6::bodies::gta6_resource::drawable_of(&part.resource, None)
+                crate::state::gta6::bodies::resource::drawable_of(&part.resource, None)
             else {
                 continue;
             };
@@ -696,9 +695,7 @@ pub(crate) fn read_parts(parts: &[WornPart]) -> Result<ReadParts, String> {
             tracing::info!(model = %model.name, "a character's part did not read");
             continue;
         };
-        if let Some(drawable) =
-            crate::state::gta6::bodies::gta6_resource::drawable_of(&resource, None)
-        {
+        if let Some(drawable) = crate::state::gta6::bodies::resource::drawable_of(&resource, None) {
             let size =
                 (glam::Vec3::from(drawable.box_max) - glam::Vec3::from(drawable.box_min)).length();
             if size > largest {

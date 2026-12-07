@@ -9,7 +9,7 @@ use std::sync::Arc;
 use or_io::gta6::headerless::{read_drawable_head, BufferKind, DrawableHead, Resource};
 
 use crate::state::document::DocPayload;
-use crate::state::gta6::bodies::gta6_resource::{drawable_of, texture_name};
+use crate::state::gta6::bodies::resource::{drawable_of, texture_name};
 use crate::state::gta6::session::Shared;
 use crate::state::textures::Texture;
 
