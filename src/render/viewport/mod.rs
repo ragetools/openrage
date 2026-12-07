@@ -251,7 +251,7 @@ impl RenderBridge {
             self.renderer.set_particle_batches(Vec::new());
             self.renderer.set_trail_batches(Vec::new());
             self.renderer.set_model_batches(Vec::new());
-            crate::render::particle_air::clear(&mut self.renderer);
+            crate::render::particles::air::clear(&mut self.renderer);
             return;
         };
         self.particles.textures.invalidate_for_doc(doc_id);
@@ -281,7 +281,7 @@ impl RenderBridge {
         );
         self.renderer.set_trail_batches(trail_batches);
 
-        let model_batches = crate::render::particle_models::build_model_batches(
+        let model_batches = crate::render::particles::models::build_model_batches(
             &state.gta6,
             &mut self.particles.model_meshes,
             &mut self.particles.textures,
@@ -292,7 +292,7 @@ impl RenderBridge {
         );
         self.renderer.set_model_batches(model_batches);
 
-        crate::render::particle_air::give(&mut self.renderer, &state.sim.sinks);
+        crate::render::particles::air::give(&mut self.renderer, &state.sim.sinks);
     }
 
     pub fn texture_id(&self) -> Option<egui::TextureId> {
@@ -418,7 +418,7 @@ impl RenderBridge {
             let wire = self.dressed_wire_lines();
             self.doc_cache.lines.extend(wire);
         }
-        crate::render::particle_gizmos::append_gizmo_lines(
+        crate::render::particles::gizmos::append_gizmo_lines(
             &mut self.doc_cache.lines,
             &state.sim.manager,
         );

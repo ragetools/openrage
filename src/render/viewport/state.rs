@@ -192,14 +192,14 @@ pub(super) struct DressedPedGpu {
 /// Particle texture and model mesh caches owned by the viewport bridge.
 pub(super) struct ParticleGpuCache {
     pub textures: crate::render::particles::ParticleTextureCache,
-    pub model_meshes: crate::render::particle_models::ParticleModelMeshCache,
+    pub model_meshes: crate::render::particles::models::ParticleModelMeshCache,
 }
 
 impl ParticleGpuCache {
     pub(super) fn new() -> Self {
         Self {
             textures: crate::render::particles::ParticleTextureCache::new(),
-            model_meshes: crate::render::particle_models::ParticleModelMeshCache::new(),
+            model_meshes: crate::render::particles::models::ParticleModelMeshCache::new(),
         }
     }
 }

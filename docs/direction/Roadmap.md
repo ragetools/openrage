@@ -6856,7 +6856,7 @@ budget evicts: the particle and particle-model textures (`src/render/particles/t
 the renderer's own targets (colour, depth, the G-buffer, HDR, bloom, the shadow cascades, fog, a
 loaded sky HDRI, the refraction snapshot and the lighting inputs), which the viewport's size sets,
 the gallery's tiles with everything the renderer that draws them holds (`src/render/thumbnails.rs`),
-the particle-model meshes (`src/render/particle_models.rs`), and, from `ResidentBytes` in
+the particle-model meshes (`src/render/particles/models.rs`), and, from `ResidentBytes` in
 `crates/runtime/or-renderer/src/viewport.rs`, the line buffer, the particle, trail, model and decal
 passes' instance and quad buffers, the uniform and storage buffers, and the 1x1 default textures
 with the sky's fallback HDRI. Every texture's bytes come from its format, extent, mip levels and
