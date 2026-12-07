@@ -28,7 +28,7 @@ The app holds two GTA VI worlds, each a process-wide singleton with its own inde
 
 At `9fdf0fee` the World screen's viewer is `src/state/gta6/world/view/worldview/` (55 files, 18,010 lines, 189 tests); the bridge that draws it, which is the host today, is the world files of `src/render/viewport/` (13 files, 4,651 lines); the Map screen's world store is `src/state/gta6/world/view/mod.rs` with `src/state/gta6/world/view/fill.rs`; and map edits are steps of a document's undo, in `src/state/gta6/world/map/mod.rs` and its neighbours.
 
-- **The viewer is one static.** `viewer()` in `src/state/gta6/world/view/worldview/mod.rs` locks a `LazyLock<Mutex<Viewer>>`, and at `9fdf0fee` 23 call sites reach it, 10 of them in `src/self_check/shots/world.rs`.
+- **The viewer is one static.** `viewer()` in `src/state/gta6/world/view/worldview/mod.rs` locks a `LazyLock<Mutex<Viewer>>`, and at `9fdf0fee` 23 call sites reach it, 10 of them in `src/self_check/shots/world/mod.rs`.
 - **The map index and the stream path have no test over an archive**; two tests of `src/state/gta6/world/view/worldview/texture/tests.rs` do write a resource with `write_rpf9_resource`, scan it in a scratch install and read a texture back.
 - **The selection carries no identity**: an instance names no node, map or entity, and nothing picks, selects or moves in the World screen.
 - **Three readers of a body by member hash live in the app**: `src/state/gta6_worldview/index_types.rs`, `src/state/gta6_worldview/lights_lod.rs` and `src/state/gta6_worldview/lights_index.rs`.
@@ -191,13 +191,13 @@ The build changed these parts; the others stand as the plan of 2026-11-26 set th
 
 ### The driver and the kept file, as built
 
-`Driver` of `crates/domain/or-world/src/driver.rs` is a synchronous machine around `Forest`, and it is `Send`:
+`Driver` of `crates/domain/or-world/src/driver/mod.rs` is a synchronous machine around `Forest`, and it is `Send`:
 
 - **Its calls.** `want` gives the maps a view wants whose body is to be read, nearest first, taking from the edit session any it holds. `give` hands a body or a refusal back. `settle` puts what came in into the forest and reads nothing: it lists the interiors it waits for, which the caller reads from `placing` and hands back with `give_interior`. `stream` does all three on the caller's thread. `select` returns the instances, the models waited for and the bodies in the forest.
 - **Reads may come back late or twice.** A read for a map the session holds is ignored, as is a refusal for a map whose body is held (`a_refusal_given_after_a_body_leaves_the_body_in_the_forest`); an interior read from a body an edit has replaced is dropped and asked for again.
 - **What is open in it.** Wanted maps are found by a scan of every row, where GTA V's forest asks a box tree; over 200 maps of 500,000 nodes, all drawn, a select took 346 ms against the forest's 196 ms, on a loaded machine. An interior's refusal is kept by the interior's name for the world's life, which is wrong for a refusal that depends on the instance. Interiors' bodies are not counted in the budget. A map the session holds enters the forest afresh at each apply, so its far model fades in again.
 
-`crates/domain/or-world/src/kept.rs` is the one kept-file mechanism: a head (the title's id, the world's identity, the version of the adapter's rules, a stamp for each input), a section of rows for each archive and one derived across them. `refresh` reads only the archives whose stamp changed, and answers absent, current, changed, foreign or refused. ⚠ An archive with no stamp is read at every open; archives in another order are not read again, but the derived section is made again; and the file's name is a hash of the world's identity, which differs between platforms for one path.
+`crates/domain/or-world/src/kept/mod.rs` is the one kept-file mechanism: a head (the title's id, the world's identity, the version of the adapter's rules, a stamp for each input), a section of rows for each archive and one derived across them. `refresh` reads only the archives whose stamp changed, and answers absent, current, changed, foreign or refused. ⚠ An archive with no stamp is read at every open; archives in another order are not read again, but the derived section is made again; and the file's name is a hash of the world's identity, which differs between platforms for one path.
 
 ### What is still to come
 
@@ -256,7 +256,7 @@ The owner chose option C: one shared frame host in which each game runs its own 
 
 The host is in `or-renderer` and owns the mechanics once: device pages and the texture pool, instancing, culling and occlusion, the streaming budget, render targets and the scheduling of passes, picking and read-back, and the editor's overlays, which draw in a neutral pass after the game's frame, so they work for every title and in the fallback.
 
-Most of it exists in the world files of `src/render/viewport/` and in `crates/runtime/or-renderer/src/world.rs`, and is moved, typed on the core's model; `src/render/viewport/world/layout/occlusion.rs` names GTA VI's occluders today. What does not exist is pages that hold a game's own vertex layout, a pool bound by a game's sampler names, an id pass to pick by, and a scheduler of declared steps.
+Most of it exists in the world files of `src/render/viewport/` and in `crates/runtime/or-renderer/src/world.rs`, and is moved, typed on the core's model; `src/render/viewport/world/layout/occlusion/mod.rs` names GTA VI's occluders today. What does not exist is pages that hold a game's own vertex layout, a pool bound by a game's sampler names, an id pass to pick by, and a scheduler of declared steps.
 
 ### The render profile
 
@@ -406,7 +406,7 @@ It lands in five parts, each on its own check:
 
 ### One session, one host, panels by capability (R71c)
 
-Read `src/render/viewport/world/mod.rs` and its neighbours, `crates/runtime/or-renderer/src/world.rs`, the five world viewer panel files, `src/self_check/shots/world.rs` and `src/ui/panels/status_bar.rs`.
+Read `src/render/viewport/world/mod.rs` and its neighbours, `crates/runtime/or-renderer/src/world.rs`, the five world viewer panel files, `src/self_check/shots/world/mod.rs` and `src/ui/panels/status_bar.rs`.
 
 It lands in four parts, each on the shots, dumps and digests of R71b:
 
@@ -420,7 +420,7 @@ It lands in four parts, each on the shots, dumps and digests of R71b:
 - **Must not touch.** The frame: `render_deferred` is still the one frame, and the fallback's families are unchanged.
 - **Not known.** Whether overlays drawn after GTA VI's temporal pass carry the frame's jitter; a shot with a line over a still world answers it.
 
-After part 1 the other GTA VI sessions resume ([ruling 10](#asked-of-the-owner)) on every file but the world files of `src/render/viewport/`, the world viewer's panels and preferences, and `src/self_check/shots/world.rs`.
+After part 1 the other GTA VI sessions resume ([ruling 10](#asked-of-the-owner)) on every file but the world files of `src/render/viewport/`, the world viewer's panels and preferences, and `src/self_check/shots/world/mod.rs`.
 
 ### The GTA V world drawn in the fallback pass (R71e)
 

@@ -14,7 +14,7 @@ outside it ([Phase 7](#phase-7--plugins-and-open-with)).
   row is closed: done in the tree unless its line says replaced, obsolete, withdrawn or declined.
 - The checkbox list is the index. Every box links to a detail section, and a number decomposed into
   lettered parts keeps its heading as a programme header, listed with its parts indented under it.
-  `the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts.rs` holds both, so the number of items is
+  `the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts/mod.rs` holds both, so the number of items is
   written nowhere.
 - A new item takes a letter suffix (`R0b`, `R25b`), never the next number, because other documents
   link to its anchor. An item decomposes into lettered parts only when each can be finished alone
@@ -3669,7 +3669,7 @@ staged corpus's 4,096 MP3 peak checks measure 593.3.
 
 `AwcFile::with_stream_replaced` replaces a multi-channel stream from an interleaved WAV of its channel
 count and rebuilds the shared blocks, each channel in its own codec, PCM16 or ADPCM
-(`crates/io/or-io/src/awc/replace.rs`). ⚠ **The blocks follow the shipped containers' own geometry,
+(`crates/io/or-io/src/awc/replace/mod.rs`). ⚠ **The blocks follow the shipped containers' own geometry,
 measured rather than chosen.** A full block holds the most packets of each channel that fit beside its
 table and one spare packet, so four channels take 63 packets each of a 256-packet block, two take 127
 and sixteen take 31 of 504 (`a_rebuilt_container_has_the_blocks_the_shipped_ones_have` holds
@@ -9127,7 +9127,7 @@ them checks.
 directory are exercised by no test, it passed on its first run and was never seen failing, and the
 `#[path]` module that `src/render/meshes.rs` declared into `or-interchange`'s baseline
 (now `crates/foundation/or-test-support/src/baseline.rs`) left that directory unjudged;
-`src/repo_tests/doc_counts.rs` and `src/state/tests/mod.rs` read `src/state/mod.rs` as text, so another move out of
+`src/repo_tests/doc_counts/mod.rs` and `src/state/tests/mod.rs` read `src/state/mod.rs` as text, so another move out of
 it can break them as `every_confirmable_action_can_be_applied` was broken;
 `no_file_in_src_exceeds_the_code_line_gate` asserts only a count over the gate, so no test failed
 before the move that gave `src/state/mod.rs` its room, which the ignored
@@ -9232,7 +9232,7 @@ off the tree at `6f032310`, not run, the first floor stands against the 18 panel
 lists under `crates` and `src`, before the walk drops the envelope's own folder and its own file, so
 neither is about to be crossed, as R68h found of the floor it took out as a precaution. The same
 shape stands in the app's document gates and was seen, not measured:
-`the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts.rs` asks for more than 50 checkboxes and more
+`the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts/mod.rs` asks for more than 50 checkboxes and more
 than 50 sections, and `every_count_a_document_states_is_asserted_or_a_named_measurement` in
 `src/repo_tests/doc_counts/figures.rs` for more than 20 documents and more than 300 counts. The tree was not
 searched for the rest.
@@ -11080,7 +11080,7 @@ command table, and placement rows as a capability, GTA VI's in place of the Map 
 [R70f](#r70f-layers-of-what-the-game-hides)) are built on GTA V, pick and the edits on GTA VI; detail in [Crate_Reference.md](../reference/Crate_Reference.md#the-world-session) and
 [GTA_V_World_Viewer.md](../features/GTA_V_World_Viewer.md).
 
-*The pick.* `crates/domain/or-world/src/pick.rs` meets a ray with a selection's instances by a
+*The pick.* `crates/domain/or-world/src/pick/mod.rs` meets a ray with a selection's instances by a
 model's triangles and names what it met (`a_node_is_named_by_an_address_that_names_it_alone`),
 passing through what the world names none for.
 
