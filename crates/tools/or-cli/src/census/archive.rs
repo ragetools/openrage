@@ -260,37 +260,17 @@ pub fn run(args: &[String]) -> ExitCode {
 }
 
 fn cmd_archives(args: &[String]) -> Result<ExitCode, String> {
-    let mut roots: Vec<PathBuf> = Vec::new();
-    let mut keys: Option<PathBuf> = None;
-    let mut verbose = false;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--game" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| "--game needs a path".to_string())?;
-                roots.push(PathBuf::from(v));
-                i += 2;
-            }
-            "--keys" => {
-                let v = args
-                    .get(i + 1)
-                    .ok_or_else(|| "--keys needs a path".to_string())?;
-                keys = Some(PathBuf::from(v));
-                i += 2;
-            }
-            "--verbose" | "-v" => {
-                verbose = true;
-                i += 1;
-            }
-            "-h" | "--help" => {
-                print_usage();
-                return Ok(ExitCode::SUCCESS);
-            }
-            other => return Err(format!("unknown argument: {other}")),
-        }
+    let parsed = crate::args::parse(args, &["--game", "--keys"], &["--verbose|-v", "--help|-h"])?;
+    if parsed.has("--help") {
+        print_usage();
+        return Ok(ExitCode::SUCCESS);
     }
+    if let Some(other) = parsed.positional.first() {
+        return Err(format!("unknown argument: {other}"));
+    }
+    let roots: Vec<PathBuf> = parsed.values("--game").map(PathBuf::from).collect();
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let verbose = parsed.has("--verbose");
 
     if roots.is_empty() {
         print_usage();
