@@ -45,7 +45,6 @@ const USAGE: &str = "usage: openrage-cli script names-search <program|folder>...
      [--natives-db <file>]... [--project <file>] [--threads <n>] [--json] [-o <file>]";
 
 /// What the arguments after the verb ask.
-#[derive(Default)]
 struct Asked {
     paths: Vec<PathBuf>,
     /// The folders of compiled programs `names-rank` counts the calls of slots in.
@@ -60,7 +59,6 @@ struct Asked {
     rounds: usize,
     threads: usize,
     json: bool,
-    unnamed: bool,
     by_place: bool,
 }
 
@@ -95,43 +93,49 @@ pub fn run(args: &[String]) -> Option<ExitCode> {
 }
 
 fn asked(args: &[String]) -> Result<Asked, String> {
-    let mut asked = Asked {
-        join: 2,
-        candidates: 1 << 32,
-        rounds: ROUNDS,
-        threads: THREADS,
-        ..Asked::default()
-    };
-    let mut at = args.iter();
-    while let Some(arg) = at.next() {
-        let mut value = |flag: &str| {
-            at.next()
-                .cloned()
-                .ok_or_else(|| format!("{flag} takes a value"))
-        };
-        let number = |flag: &str, text: String| {
-            text.parse::<u64>()
-                .map_err(|_| format!("{flag} takes a number, not `{text}`"))
-        };
-        match arg.as_str() {
-            "--words" => asked.words.push(PathBuf::from(value(arg)?)),
-            "--names" => asked.names.push(PathBuf::from(value(arg)?)),
-            "--natives-db" => asked.natives.push(PathBuf::from(value(arg)?)),
-            "--project" => asked.project = Some(PathBuf::from(value(arg)?)),
-            "--programs" => asked.compiled.push(PathBuf::from(value(arg)?)),
-            "-o" | "--out" => asked.out = Some(PathBuf::from(value(arg)?)),
-            "--join" => asked.join = number(arg, value(arg)?)? as usize,
-            "--candidates" => asked.candidates = number(arg, value(arg)?)?,
-            "--rounds" => asked.rounds = number(arg, value(arg)?)? as usize,
-            "--threads" => asked.threads = (number(arg, value(arg)?)? as usize).max(1),
-            "--json" => asked.json = true,
-            "--unnamed" => asked.unnamed = true,
-            "--by-place" => asked.by_place = true,
-            flag if flag.starts_with('-') => return Err(format!("unknown option {flag}")),
-            path => asked.paths.push(PathBuf::from(path)),
-        }
+    let parsed = crate::args::parse(
+        args,
+        &[
+            "--words",
+            "--names",
+            "--natives-db",
+            "--project",
+            "--programs",
+            "--out|-o",
+            "--join",
+            "--candidates",
+            "--rounds",
+            "--threads",
+        ],
+        &["--json", "--unnamed", "--by-place"],
+    )?;
+    if let Some(flag) = parsed.positional.iter().find(|word| word.starts_with('-')) {
+        return Err(format!("unknown option {flag}"));
     }
-    Ok(asked)
+    let number = |flag: &str| {
+        (parsed.value(flag))
+            .map(|text| {
+                text.parse::<u64>()
+                    .map_err(|_| format!("{flag} takes a number, not `{text}`"))
+            })
+            .transpose()
+    };
+    let paths = |flag: &str| parsed.values(flag).map(PathBuf::from).collect();
+    Ok(Asked {
+        paths: parsed.positional.iter().map(PathBuf::from).collect(),
+        compiled: paths("--programs"),
+        words: paths("--words"),
+        names: paths("--names"),
+        natives: paths("--natives-db"),
+        project: parsed.value("--project").map(PathBuf::from),
+        out: parsed.value("--out").map(PathBuf::from),
+        join: number("--join")?.map_or(2, |n| n as usize),
+        candidates: number("--candidates")?.unwrap_or(1 << 32),
+        rounds: number("--rounds")?.map_or(ROUNDS, |n| n as usize),
+        threads: number("--threads")?.map_or(THREADS, |n| (n as usize).max(1)),
+        json: parsed.has("--json"),
+        by_place: parsed.has("--by-place"),
+    })
 }
 
 /// Every program the paths name, a folder's at any depth, with the file it was read from; a file that is no program is counted and passed over.

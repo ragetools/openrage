@@ -44,69 +44,65 @@ pub struct Supplied {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut paths: Vec<PathBuf> = Vec::new();
-    let mut natives: Vec<PathBuf> = Vec::new();
-    let mut names: Vec<PathBuf> = Vec::new();
-    let mut out: Option<PathBuf> = None;
-    let mut census = false;
-    let mut index_of = false;
-    let mut level: Option<Level> = None;
-    let mut off: Vec<Pass> = Vec::new();
-    let mut profile: Option<Profile> = None;
-    let mut project: Option<PathBuf> = None;
-
-    let mut iter = args.iter();
-    while let Some(arg) = iter.next() {
-        match arg.as_str() {
-            "-h" | "--help" | "help" => return super::printed(&usage(), ExitCode::SUCCESS),
-            "--census" => census = true,
-            "--index" => index_of = true,
-            "--natives-db" | "--names" | "--project" | "-o" => {
-                let Some(path) = iter.next().map(PathBuf::from) else {
-                    return super::misused(&format!("{arg} needs a path"));
-                };
-                match arg.as_str() {
-                    "--natives-db" => natives.push(path),
-                    "--names" => names.push(path),
-                    "--project" => project = Some(path),
-                    _ => out = Some(path),
-                }
-            }
-            "--level" => {
-                let value = iter.next().map(String::as_str).unwrap_or_default();
-                let Some(asked) = Level::from_name(value) else {
-                    let levels = Level::ALL.map(Level::name).join(", ");
-                    return super::misused(&format!(
-                        "--level takes one of {levels}, not `{value}`"
-                    ));
-                };
-                level = Some(asked);
-            }
-            "--profile" => {
-                let value = iter.next().map(String::as_str).unwrap_or_default();
-                let Some(asked) = Profile::from_name(value) else {
-                    let profiles = Profile::ALL.map(Profile::name).join(", ");
-                    return super::misused(&format!(
-                        "--profile takes one of {profiles}, not `{value}`"
-                    ));
-                };
-                profile = Some(asked);
-            }
-            "--no" => {
-                let value = iter.next().map(String::as_str).unwrap_or_default();
-                let Some(pass) = Pass::from_name(value) else {
-                    return super::misused(&format!(
-                        "--no takes a name `script passes` prints, not `{value}`"
-                    ));
-                };
-                off.push(pass);
-            }
-            other if other.starts_with('-') => {
-                return super::misused(&format!("unknown option: {other}"));
-            }
-            other => paths.push(PathBuf::from(other)),
-        }
+    let parsed = match crate::args::parse(
+        args,
+        &[
+            "--natives-db",
+            "--names",
+            "--project",
+            "-o",
+            "--level",
+            "--profile",
+            "--no",
+        ],
+        &["--help|-h|help", "--census", "--index"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return super::misused(&e),
+    };
+    if parsed.has("--help") {
+        return super::printed(&usage(), ExitCode::SUCCESS);
     }
+    if let Some(other) = parsed.positional.iter().find(|word| word.starts_with('-')) {
+        return super::misused(&format!("unknown option: {other}"));
+    }
+    let (census, index_of) = (parsed.has("--census"), parsed.has("--index"));
+    let natives: Vec<PathBuf> = parsed.values("--natives-db").map(PathBuf::from).collect();
+    let names: Vec<PathBuf> = parsed.values("--names").map(PathBuf::from).collect();
+    let project = parsed.value("--project").map(PathBuf::from);
+    let out = parsed.value("-o").map(PathBuf::from);
+    let level = match parsed.value("--level") {
+        None => None,
+        Some(value) => match Level::from_name(value) {
+            Some(asked) => Some(asked),
+            None => {
+                let levels = Level::ALL.map(Level::name).join(", ");
+                return super::misused(&format!("--level takes one of {levels}, not `{value}`"));
+            }
+        },
+    };
+    let profile = match parsed.value("--profile") {
+        None => None,
+        Some(value) => match Profile::from_name(value) {
+            Some(asked) => Some(asked),
+            None => {
+                let profiles = Profile::ALL.map(Profile::name).join(", ");
+                return super::misused(&format!(
+                    "--profile takes one of {profiles}, not `{value}`"
+                ));
+            }
+        },
+    };
+    let mut off: Vec<Pass> = Vec::new();
+    for value in parsed.values("--no") {
+        let Some(pass) = Pass::from_name(value) else {
+            return super::misused(&format!(
+                "--no takes a name `script passes` prints, not `{value}`"
+            ));
+        };
+        off.push(pass);
+    }
+    let paths: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     let [path] = paths.as_slice() else {
         super::note(usage().trim_end());
         return ExitCode::from(2);

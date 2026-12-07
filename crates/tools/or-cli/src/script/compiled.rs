@@ -30,73 +30,78 @@ enum Edit {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut paths: Vec<PathBuf> = Vec::new();
-    let mut list_natives = false;
-    let mut listing = false;
-    let mut listings: Option<PathBuf> = None;
-    let mut edits: Vec<Edit> = Vec::new();
-    let mut out: Option<PathBuf> = None;
-    let mut disasm_at: Option<usize> = None;
-    let mut replace_at: Option<usize> = None;
-    let mut from: Option<PathBuf> = None;
-    let mut args = args.iter();
-    while let Some(arg) = args.next() {
-        match arg.as_str() {
-            "-h" | "--help" | "help" => return printed(USAGE, ExitCode::SUCCESS),
-            "--natives" => list_natives = true,
-            "--listing" => listing = true,
-            "--listings" => match args.next() {
-                Some(dir) => listings = Some(PathBuf::from(dir)),
-                None => return misused("--listings needs a folder"),
-            },
-            flag @ ("--disasm-function" | "--replace-function") => {
-                let Some(at) = args.next().and_then(|a| function_at(a)) else {
-                    return misused(&format!(
-                        "{flag} needs a function: its code offset, or func_XXXXXX"
-                    ));
-                };
-                match flag {
-                    "--disasm-function" => disasm_at = Some(at),
-                    _ => replace_at = Some(at),
-                }
-            }
-            "--from" => match args.next() {
-                Some(path) => from = Some(PathBuf::from(path)),
-                None => return misused("--from needs the listing file to assemble"),
-            },
-            "--set-native-call" => {
-                let offset = args.next().and_then(|a| number(a)).map(usize::try_from);
-                let (Some(Ok(offset)), Some(native)) = (offset, args.next()) else {
-                    return misused(
-                        "--set-native-call needs OFFSET NATIVE: the call's code offset and the native's address 0x... or name",
-                    );
-                };
-                edits.push(Edit::Native(offset, native.clone()));
-            }
-            flag @ ("--set-int" | "--set-float") => {
-                let Some(e) = args.next().and_then(|a| edit(flag, a)) else {
-                    return misused(&format!(
-                        "{flag} needs OFFSET=VALUE, the offset a listing prints"
-                    ));
-                };
-                edits.push(e);
-            }
-            "--set-string" => {
-                return misused(
-                    "--set-string is refused: every string constant of the build's compiled programs names the same 0x28-byte object, so no string text was found to replace",
-                );
-            }
-            "--out" => match args.next() {
-                Some(path) => out = Some(PathBuf::from(path)),
-                None => return misused("--out needs a new file"),
-            },
-            other if other.starts_with('-') => {
-                note(USAGE.trim_end());
-                return misused(&format!("unknown option {other}"));
-            }
-            other => paths.push(PathBuf::from(other)),
+    let parsed = match crate::args::parse_with_pairs(
+        args,
+        &[
+            "--listings",
+            "--disasm-function",
+            "--replace-function",
+            "--from",
+            "--set-int",
+            "--set-float",
+            "--out",
+        ],
+        &["--set-native-call"],
+        &["--help|-h|help", "--natives", "--listing", "--set-string"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => {
+            note(USAGE.trim_end());
+            return misused(&e);
         }
+    };
+    if parsed.has("--help") {
+        return printed(USAGE, ExitCode::SUCCESS);
     }
+    if parsed.has("--set-string") {
+        return misused(
+            "--set-string is refused: every string constant of the build's compiled programs names the same 0x28-byte object, so no string text was found to replace",
+        );
+    }
+    if let Some(other) = parsed.positional.iter().find(|word| word.starts_with('-')) {
+        note(USAGE.trim_end());
+        return misused(&format!("unknown option {other}"));
+    }
+    let (list_natives, listing) = (parsed.has("--natives"), parsed.has("--listing"));
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (listings, out, from) = (path("--listings"), path("--out"), path("--from"));
+    let function = |flag: &str| match parsed.value(flag) {
+        None => Ok(None),
+        Some(word) => function_at(word).map(Some).ok_or_else(|| {
+            misused(&format!(
+                "{flag} needs a function: its code offset, or func_XXXXXX"
+            ))
+        }),
+    };
+    let disasm_at = match function("--disasm-function") {
+        Ok(at) => at,
+        Err(code) => return code,
+    };
+    let replace_at = match function("--replace-function") {
+        Ok(at) => at,
+        Err(code) => return code,
+    };
+    let mut edits: Vec<Edit> = Vec::new();
+    for (flag, value) in &parsed.values {
+        if flag != "--set-int" && flag != "--set-float" {
+            continue;
+        }
+        let Some(e) = edit(flag, value) else {
+            return misused(&format!(
+                "{flag} needs OFFSET=VALUE, the offset a listing prints"
+            ));
+        };
+        edits.push(e);
+    }
+    for (offset, native) in parsed.pairs("--set-native-call") {
+        let Some(Ok(offset)) = number(offset).map(usize::try_from) else {
+            return misused(
+                "--set-native-call needs OFFSET NATIVE: the call's code offset and the native's address 0x... or name",
+            );
+        };
+        edits.push(Edit::Native(offset, native.to_string()));
+    }
+    let paths: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     if paths.is_empty() {
         note(USAGE.trim_end());
         return ExitCode::from(2);
