@@ -7,6 +7,9 @@ msgstr ""
 msgid "(closed #{id})"
 msgstr "(fermé #{id})"
 
+msgid "(drawable has no shader group)"
+msgstr "(le drawable n'a aucun groupe de shaders)"
+
 msgid "(no effect)"
 msgstr "(aucun effet)"
 
@@ -15,6 +18,9 @@ msgstr "(aucun groupe de shaders)"
 
 msgid "(no skeleton)"
 msgstr "(aucun squelette)"
+
+msgid "(shader group has no texture dictionary)"
+msgstr "(le groupe de shaders n'a aucun dictionnaire de textures)"
 
 msgid "1 to {lines}"
 msgstr "1 à {lines}"
@@ -100,8 +106,14 @@ msgstr "Ajouter des fichiers de carte…"
 msgid "Add mesh…"
 msgstr "Ajouter un maillage…"
 
+msgid "Add one of {total} declared…"
+msgstr "Ajouter l'un des {total} déclarés…"
+
 msgid "Add particle effects…"
 msgstr "Ajouter des effets de particules…"
+
+msgid "Add the slot again with the value it had at load"
+msgstr "Ajouter de nouveau l'emplacement avec la valeur qu'il avait au chargement"
 
 msgid "Add to the maps"
 msgstr "Ajouter aux cartes"
@@ -208,8 +220,26 @@ msgstr "Os d'attache"
 msgid "BINDING"
 msgstr "LIAISON"
 
+msgid "Back to the value this document was loaded or last saved with"
+msgstr "Revenir à la valeur avec laquelle ce document a été chargé ou enregistré pour la dernière fois"
+
+msgid "Back to what the effect declares"
+msgstr "Revenir à ce que déclare l'effet"
+
+msgid "Back to what this material's preset pins"
+msgstr "Revenir à ce que fixe le préréglage de ce matériau"
+
 msgid "Bind-pose ghost"
 msgstr "Fantôme de la pose de liaison"
+
+msgid "Block stride"
+msgstr "Pas des blocs"
+
+msgid "Bone tag"
+msgstr "Étiquette d'os"
+
+msgid "Bound (embedded)"
+msgstr "Limite (intégrée)"
 
 msgid "Box maximum"
 msgstr "Boîte maximum"
@@ -274,6 +304,9 @@ msgstr "Composants et leur point d'attache"
 msgid "Controller feedback"
 msgstr "Retour de manette"
 
+msgid "Copies"
+msgstr "Copies"
+
 msgid "Covered"
 msgstr "Couvert"
 
@@ -306,6 +339,9 @@ msgstr "Documents"
 
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "Glisser pour orbiter · Maj+glisser pour déplacer · Clic pour sélectionner · Alt+clic pour un modèle"
+
+msgid "Draw bucket"
+msgstr "Groupe de dessin"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "Dessiner la pose de liaison à côté de la pose animée, en gris.\nLe moyen le plus rapide de voir si un clip fait quelque chose, et quoi."
@@ -355,6 +391,12 @@ msgstr "Déposez des fichiers de carte ici"
 msgid "Drop particle files here"
 msgstr "Déposez des fichiers de particules ici"
 
+msgid "Drop the slot entirely; the shader falls back to its own"
+msgstr "Supprimer l'emplacement entièrement ; le shader se rabat sur le sien"
+
+msgid "Drop this parameter; the shader uses its own default"
+msgstr "Supprimer ce paramètre ; le shader utilise sa propre valeur par défaut"
+
 msgid "Drop weapon models, textures and weapon files: OpenRage reads what they define, checks the pack and builds a FiveM resource."
 msgstr "Déposez des modèles, des textures et des fichiers d'armes : OpenRage lit ce qu'ils définissent, vérifie le pack et construit une ressource FiveM."
 
@@ -378,6 +420,9 @@ msgstr "Chaque fichier devient une source du pack, et les armes qu'un fichier d'
 
 msgid "Edit clip fields"
 msgstr "Modifier les champs du clip"
+
+msgid "Effect hash"
+msgstr "Hachage de l'effet"
 
 msgid "Effect: {name}"
 msgstr "Effet : {name}"
@@ -601,6 +646,9 @@ msgstr "Tenir les rotations sur un pas"
 msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
 msgstr "Le temps que l'appareil a mis à dessiner la dernière image de la vue, par étape ; le temps d'image CPU ci-dessus s'écoule en parallèle"
 
+msgid "How the payload is swizzled in graphics memory. Anything but Linear or Auto has no untiling pass, so the preview reports it rather than decoding it."
+msgstr "La façon dont les données sont réarrangées dans la mémoire graphique. Tout autre mode que Linear ou Auto n'a pas de passe de détuilage, donc l'aperçu le signale au lieu de le décoder."
+
 msgid "Id {id}"
 msgstr "Id {id}"
 
@@ -625,6 +673,12 @@ msgstr "Inclure les préversions"
 msgid "Index"
 msgstr "Index"
 
+msgid "Index count"
+msgstr "Nombre d'indices"
+
+msgid "Intensity"
+msgstr "Intensité"
+
 msgid "Interior"
 msgstr "Intérieur"
 
@@ -646,6 +700,9 @@ msgstr "Garder les kits, par leurs hachages, dans le dossier de configuration"
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "Garder plutôt la signature (copie corrigée, là où la modification tient)…"
 
+msgid "LOD"
+msgstr "LOD"
+
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "Laisser les pistes de déplacement du clip déplacer la figure.\nDésactivé, un cycle de marche se joue sur place — en général ce que vous voulez pour l'examiner."
 
@@ -654,6 +711,9 @@ msgstr "Niveau de détail"
 
 msgid "Levels of detail"
 msgstr "Niveaux de détail"
+
+msgid "Light source"
+msgstr "Source de lumière"
 
 msgid "Live Evolutions of {name}"
 msgstr "Évolutions en direct de {name}"
@@ -700,8 +760,26 @@ msgstr "Cartes : un pack vide, prêt pour les fichiers .ymap et .ytyp que vous 
 msgid "Match case"
 msgstr "Respecter la casse"
 
+msgid "Material (Enhanced)"
+msgstr "Matériau (Enhanced)"
+
+msgid "Material hash"
+msgstr "Hachage du matériau"
+
 msgid "Mesh"
 msgstr "Maillage"
+
+msgid "Mip levels"
+msgstr "Niveaux de mip"
+
+msgid "Move a material"
+msgstr "Déplacer un matériau"
+
+msgid "Move this shader earlier; every geometry keeps its material"
+msgstr "Avancer ce shader ; chaque géométrie garde son matériau"
+
+msgid "Move this shader later; every geometry keeps its material"
+msgstr "Reculer ce shader ; chaque géométrie garde son matériau"
 
 msgid "Move tool: drag an arrow or a square"
 msgstr "Outil Déplacer : tirez une flèche ou un carré"
@@ -799,6 +877,12 @@ msgstr "Aucune modification de pose. Les modifications s'ajoutent au clip source
 msgid "No results"
 msgstr "Aucun résultat"
 
+msgid "No shader definition database describes this shader, so its parameters are hashes and nothing can be added. Build one with `or-shader-tool defs build`."
+msgstr "Aucune base de définitions de shaders ne décrit ce shader, donc ses paramètres sont des hachages et rien ne peut être ajouté. Construisez-en une avec `or-shader-tool defs build`."
+
+msgid "No shader definition database describes this shader, so its parameters are hashes. Build one from a Legacy install with `or-shader-tool defs build` — Enhanced states the same parameters under the same effects' semantics."
+msgstr "Aucune base de définitions de shaders ne décrit ce shader, donc ses paramètres sont des hachages. Construisez-en une depuis une installation Legacy avec `or-shader-tool defs build` — Enhanced indique les mêmes paramètres sous les sémantiques des mêmes effets."
+
 msgid "No skeleton available. Open a .yft, .ydr or .ydd that carries one."
 msgstr "Aucun squelette disponible. Ouvrez un .yft, .ydr ou .ydd qui en contient un."
 
@@ -886,6 +970,9 @@ msgstr "Ouvrir les effets dans Particules"
 msgid "Open the sounds in Data"
 msgstr "Ouvrir les sons dans Données"
 
+msgid "Order {index} of {total}"
+msgstr "Ordre {index} sur {total}"
+
 msgid "Other values"
 msgstr "Autres valeurs"
 
@@ -958,11 +1045,17 @@ msgstr "Le polygone {polygon} n'est pas modifié tant que les corps des cellules
 msgid "Portal {at}: room {from} to room {to}, {corners} corners, flags {flags}"
 msgstr "Portail {at} : de la pièce {from} à la pièce {to}, {corners} coins, drapeaux {flags}"
 
+msgid "Preset hash"
+msgstr "Hachage du préréglage"
+
 msgid "Previous frame (Left)"
 msgstr "Image précédente (Gauche)"
 
 msgid "Previous match (Shift+Enter)"
 msgstr "Occurrence précédente (Maj+Entrée)"
+
+msgid "Primitive count"
+msgstr "Nombre de primitives"
 
 msgid "Project ▸ More ▸ Maps"
 msgstr "Projet ▸ Plus ▸ Cartes"
@@ -972,6 +1065,9 @@ msgstr "Projet ▸ Plus ▸ Particules"
 
 msgid "Project ▸ More ▸ Weapons"
 msgstr "Projet ▸ Plus ▸ Armes"
+
+msgid "Put back"
+msgstr "Remettre"
 
 msgid "Rain"
 msgstr "Pluie"
@@ -984,6 +1080,9 @@ msgstr "Classer les squelettes ouverts d'après les étiquettes d'os de ce clip 
 
 msgid "Rate"
 msgstr "Vitesse"
+
+msgid "Re-pointing a texture binding is not an edit this panel can make."
+msgstr "Réorienter une liaison de texture n'est pas une modification que ce panneau peut faire."
 
 msgid "Read-only"
 msgstr "Lecture seule"
@@ -1041,6 +1140,9 @@ msgid_plural "Entity {index} was left: {count} other entities place the same mod
 msgstr[0] "L'entité {index} a été laissée : {count} autre entité place le même modèle à la même pose, et une suppression ne saurait pas laquelle retirer"
 msgstr[1] "L'entité {index} a été laissée : {count} autres entités placent le même modèle à la même pose, et une suppression ne saurait pas laquelle retirer"
 
+msgid "Removed since load"
+msgstr "Retirés depuis le chargement"
+
 msgid "Replace All"
 msgstr "Tout remplacer"
 
@@ -1049,6 +1151,12 @@ msgstr "Remplacer chaque occurrence"
 
 msgid "Replace the active match (then advance)"
 msgstr "Remplacer l'occurrence active (puis passer à la suivante)"
+
+msgid "Reset to the file's value"
+msgstr "Revenir à la valeur du fichier"
+
+msgid "Reset to the preset"
+msgstr "Revenir au préréglage"
 
 msgid "Revert to the source clip. Undoable."
 msgstr "Revenir au clip source. Annulable."
@@ -1062,11 +1170,23 @@ msgstr "Rechercher seulement dans la sélection"
 msgid "Search results"
 msgstr "Résultats de recherche"
 
+msgid "Selected light is no longer valid"
+msgstr "La lumière sélectionnée n'est plus valide"
+
 msgid "Show bones"
 msgstr "Afficher les os"
 
 msgid "Simulation"
 msgstr "Simulation"
+
+msgid "Skinning"
+msgstr "Skinning"
+
+msgid "Texture (Enhanced)"
+msgstr "Texture (Enhanced)"
+
+msgid "Texture entries"
+msgstr "Entrées de texture"
 
 msgid "Texture preview budget"
 msgstr "Budget des aperçus de textures"
@@ -1086,6 +1206,12 @@ msgstr "L'indicateur IS_LOOPED du clip"
 msgid "The clip's own name. Its atMap key is the hash of the *original* name and does not change, so renaming does not move the clip."
 msgstr "Le nom propre du clip. Sa clé atMap est le hachage du nom *d'origine* et ne change pas, donc renommer ne déplace pas le clip."
 
+msgid "The database declares no default for this parameter"
+msgstr "La base ne déclare aucune valeur par défaut pour ce paramètre"
+
+msgid "The database does not declare this, so its type and register are unknown"
+msgstr "La base ne déclare pas ceci, donc son type et son registre sont inconnus"
+
 msgid "The effect that plays: its particles, the rules it runs from and the snapshots a seek replays from"
 msgstr "L'effet qui joue : ses particules, les règles qu'il suit et les instantanés depuis lesquels un saut rejoue"
 
@@ -1104,6 +1230,9 @@ msgstr "Les résultats de la dernière recherche dans l'installation et les occu
 msgid "The names the pickers offer, the snapshot they read and the hash index over them"
 msgstr "Les noms que proposent les sélecteurs, l'instantané qu'ils lisent et l'index de hachages sur ces noms"
 
+msgid "The parameter block is held once per worker thread, and a save writes an edit to every copy."
+msgstr "Le bloc de paramètres est gardé une fois par thread de travail, et un enregistrement écrit une modification dans chaque copie."
+
 msgid "The particle, trail and model passes' instance and quad buffers"
 msgstr "Les tampons d'instances et de quads des passes de particules, de traînées et de modèles"
 
@@ -1116,17 +1245,47 @@ msgstr "Le clip sélectionné n'est plus dans le dictionnaire."
 msgid "The viewport renderer's own targets: sized by the viewport and never evicted"
 msgstr "Les cibles propres au moteur de rendu de la vue : dimensionnées par la vue et jamais évincées"
 
+msgid "This document's materials are not editable"
+msgstr "Les matériaux de ce document ne sont pas modifiables"
+
+msgid "This parameter was not in the file, so there is no file value"
+msgstr "Ce paramètre n'était pas dans le fichier, il n'y a donc pas de valeur du fichier"
+
+msgid "Tile mode"
+msgstr "Mode de tuilage"
+
 msgid "Toggle Find ↔ Replace"
 msgstr "Passer de Rechercher à Remplacer et inversement"
 
 msgid "Toggle Find ↔ Replace ({keys})"
 msgstr "Passer de Rechercher à Remplacer et inversement ({keys})"
 
+msgid "Total entries"
+msgstr "Entrées au total"
+
+msgid "Total verts"
+msgstr "Sommets au total"
+
 msgid "Type a query to search across every open .xml/.meta/… document."
 msgstr "Tapez une recherche pour chercher dans chaque document .xml/.meta/… ouvert."
 
+msgid "Unbind a texture"
+msgstr "Délier une texture"
+
+msgid "Unbind this slot, keeping it declared"
+msgstr "Délier cet emplacement en le gardant déclaré"
+
 msgid "Undo history"
 msgstr "Historique d'annulation"
+
+msgid "Usage"
+msgstr "Usage"
+
+msgid "Vertex count"
+msgstr "Nombre de sommets"
+
+msgid "Vertex stride"
+msgstr "Pas des sommets"
 
 msgid "Viewport textures past this are evicted, least recently used first"
 msgstr "Les textures de la vue au-delà sont évincées, les moins récemment utilisées d'abord"
@@ -1140,6 +1299,9 @@ msgstr "Ce que chaque document ouvert occupe côté CPU : l'image d'où il a é
 msgid "What every document's steps keep: the images, bytes, rows and textures they swap back"
 msgstr "Ce que gardent les étapes de chaque document : les images, octets, lignes et textures qu'elles remettent en place"
 
+msgid "What the Enhanced header declares this texture is used for."
+msgstr "Ce à quoi l'en-tête Enhanced déclare que sert cette texture."
+
 msgid "What the backend's allocator reports for buffers and textures: the GPU lines above are counted from their formats and extents and are checked against it, not added to it"
 msgstr "Ce que l'allocateur du backend indique pour les tampons et les textures : les lignes GPU ci-dessus sont comptées d'après leurs formats et leurs étendues et vérifiées par rapport à lui, pas ajoutées à lui"
 
@@ -1149,14 +1311,29 @@ msgstr "Ce que lit le premier Utilise ou Placé par : le montage et le catalogu
 msgid "Whole word"
 msgstr "Mot entier"
 
+msgid "`{name}` declares an integer default and a constant register has no known integer encoding, so this is not offered"
+msgstr "`{name}` déclare une valeur par défaut entière et un registre de constantes n'a aucun encodage d'entier connu, donc ceci n'est pas proposé"
+
+msgid "a material holds at most {most} entries, which is what its count field can express"
+msgstr "un matériau contient au plus {most} entrées, ce que son champ de compte peut exprimer"
+
 msgid "bone {index}"
 msgstr "os {index}"
+
+msgid "buffer {buffer} +{at}"
+msgstr "tampon {buffer} +{at}"
+
+msgid "cannot move shader {from} to {to}: this group holds {held}"
+msgstr "impossible de déplacer le shader {from} vers {to} : ce groupe en contient {held}"
 
 msgid "discard edits"
 msgstr "abandon des modifications"
 
 msgid "egui textures"
 msgstr "Textures egui"
+
+msgid "embedded {key}"
+msgstr "intégrée {key}"
 
 msgid "m_EndTime — where it ends"
 msgstr "m_EndTime — l'endroit où il finit"
@@ -1170,8 +1347,17 @@ msgstr "m_StartTime — l'endroit de l'animation où ce clip commence"
 msgid "no frame yet"
 msgstr "aucune image pour l'instant"
 
+msgid "no value read for this parameter"
+msgstr "aucune valeur lue pour ce paramètre"
+
 msgid "not reported by this backend"
 msgstr "non indiqué par ce backend"
+
+msgid "parameter type 1 — purpose not established"
+msgstr "type de paramètre 1 — rôle non établi"
+
+msgid "references {name}"
+msgstr "fait référence à {name}"
 
 msgid "replacement"
 msgstr "remplacement"
@@ -1179,8 +1365,29 @@ msgstr "remplacement"
 msgid "replacement (use $1, $2, {named})"
 msgstr "remplacement (utilisez $1, $2, {named})"
 
+msgid "sampler {slot}"
+msgstr "échantillonneur {slot}"
+
 msgid "text or pattern"
 msgstr "texte ou motif"
+
+msgid "texture slot {slot} · {bound}"
+msgstr "emplacement de texture {slot} · {bound}"
+
+msgid "the material is no longer in its group"
+msgstr "le matériau n'est plus dans son groupe"
+
+msgid "this drawable has no shader group to reorder"
+msgstr "ce drawable n'a aucun groupe de shaders à réordonner"
+
+msgid "this material already carries {hash}"
+msgstr "ce matériau porte déjà {hash}"
+
+msgid "this material carries no constant-buffer parameter {hash}"
+msgstr "ce matériau ne porte aucun paramètre de tampon de constantes {hash}"
+
+msgid "this material carries no {hash}"
+msgstr "ce matériau ne porte aucun {hash}"
 
 msgid "wgpu reports a count for these and no size"
 msgstr "wgpu indique un nombre pour ceux-ci et aucune taille"
@@ -12747,6 +12954,9 @@ msgstr "{edition}, version {version}"
 msgid "{encoding} • {line_ending} • {len_lines} lines"
 msgstr "{encoding} • {line_ending} • {len_lines} lignes"
 
+msgid "{entries} ({textures} texture)"
+msgstr "{entries} ({textures} texture)"
+
 msgid "{errors} error(s) and {warnings} warning(s) from OpenRage this session. Click to open the Log, where they can be read and copied."
 msgstr "{errors} erreur(s) et {warnings} avertissement(s) d'OpenRage pendant cette session. Cliquez pour ouvrir le Journal, où on peut les lire et les copier."
 
@@ -12933,6 +13143,17 @@ msgstr "{garment} mène maintenant vers lui au lieu du fichier manquant. Annuler
 msgid "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts"
 msgstr "{groups} dans {layouts} dispositions, {pipeline_layouts} dispositions de pipeline"
 
+msgid "{hash} is not a constant"
+msgstr "{hash} n'est pas une constante"
+
+msgid "{hash} is not a texture slot"
+msgstr "{hash} n'est pas un emplacement de texture"
+
+msgid "{hash} occupies {count} float in its constant buffer and {given} were given"
+msgid_plural "{hash} occupies {count} floats in its constant buffer and {given} were given"
+msgstr[0] "{hash} occupe {count} flottant dans son tampon de constantes et {given} ont été donnés"
+msgstr[1] "{hash} occupe {count} flottants dans son tampon de constantes et {given} ont été donnés"
+
 msgid "{heading}: {added} added, {changed} changed, {moved} moved, {removed} removed"
 msgstr "{heading} : {added} ajouté(s), {changed} changé(s), {moved} déplacé(s), {removed} retiré(s)"
 
@@ -13053,6 +13274,9 @@ msgstr "{inner} dans {file} n'a pas pu être lu"
 msgid "{kind} named {name}"
 msgstr "{kind} : {name}"
 
+msgid "{kind} reg {register}"
+msgstr "{kind} reg. {register}"
+
 msgid "{kind}: {count} path(s) written by {mods}; {winner} wins"
 msgstr "{kind} : {count} chemin(s) écrit(s) par {mods} ; {winner} l'emporte"
 
@@ -13161,6 +13385,9 @@ msgstr "{ms} ms ({fps} i/s)"
 
 msgid "{named} Drop models, textures and cloth anywhere on this panel to add them. {help} A drop of thousands of files shows how far it has got and can be stopped."
 msgstr "{named} Déposez des modèles, des textures et du cloth n'importe où sur ce panneau pour les ajouter. {help} Un dépôt de milliers de fichiers montre où il en est et peut être arrêté."
+
+msgid "{name}  ({kind}, sampler)"
+msgstr "{name}  ({kind}, échantillonneur)"
 
 msgid "{name} (never saved)"
 msgstr "{name} (jamais enregistré)"
@@ -13395,6 +13622,9 @@ msgstr "{pack} est maintenant un projet de sources : {garments} et {textures}, 
 
 msgid "{pack} · {size} in all; the rest, {rest_size} in {rest_files}, is metadata and documents"
 msgstr "{pack} · {size} en tout ; le reste, {rest_size} dans {rest_files}, est des métadonnées et des documents"
+
+msgid "{params} ({textures} texture, {samplers} sampler, {buffers} constant buffer)"
+msgstr "{params} ({textures} texture, {samplers} échantillonneur, {buffers} tampon de constantes)"
 
 msgid "{path}\n\nClick to copy full path"
 msgstr "{path}\n\nCliquez pour copier le chemin complet"

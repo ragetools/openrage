@@ -7,6 +7,9 @@ msgstr ""
 msgid "(closed #{id})"
 msgstr "(закрыт #{id})"
 
+msgid "(drawable has no shader group)"
+msgstr "(у drawable нет группы шейдеров)"
+
 msgid "(no effect)"
 msgstr "(нет эффекта)"
 
@@ -15,6 +18,9 @@ msgstr "(нет группы шейдеров)"
 
 msgid "(no skeleton)"
 msgstr "(нет скелета)"
+
+msgid "(shader group has no texture dictionary)"
+msgstr "(у группы шейдеров нет словаря текстур)"
 
 msgid "1 to {lines}"
 msgstr "от 1 до {lines}"
@@ -100,8 +106,14 @@ msgstr "Добавить файлы карты…"
 msgid "Add mesh…"
 msgstr "Добавить сетку…"
 
+msgid "Add one of {total} declared…"
+msgstr "Добавить один из {total} объявленных…"
+
 msgid "Add particle effects…"
 msgstr "Добавить эффекты частиц…"
+
+msgid "Add the slot again with the value it had at load"
+msgstr "Снова добавить слот со значением, которое было при загрузке"
 
 msgid "Add to the maps"
 msgstr "Добавить в карты"
@@ -208,8 +220,26 @@ msgstr "Кость крепления"
 msgid "BINDING"
 msgstr "ПРИВЯЗКА"
 
+msgid "Back to the value this document was loaded or last saved with"
+msgstr "Вернуть значение, с которым документ был загружен или последний раз сохранён"
+
+msgid "Back to what the effect declares"
+msgstr "Вернуть то, что объявляет эффект"
+
+msgid "Back to what this material's preset pins"
+msgstr "Вернуть то, что задаёт пресет этого материала"
+
 msgid "Bind-pose ghost"
 msgstr "Призрак позы привязки"
+
+msgid "Block stride"
+msgstr "Шаг блока"
+
+msgid "Bone tag"
+msgstr "Тег кости"
+
+msgid "Bound (embedded)"
+msgstr "Границы (встроенные)"
 
 msgid "Box maximum"
 msgstr "Максимум бокса"
@@ -274,6 +304,9 @@ msgstr "Компоненты и места их крепления"
 msgid "Controller feedback"
 msgstr "Отклик геймпада"
 
+msgid "Copies"
+msgstr "Копии"
+
 msgid "Covered"
 msgstr "Скрыто"
 
@@ -306,6 +339,9 @@ msgstr "Документы"
 
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "Перетаскивание — вращение · Shift+перетаскивание — сдвиг · Щелчок — выбор · Alt+щелчок — модель"
+
+msgid "Draw bucket"
+msgstr "Группа отрисовки"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "Рисовать позу привязки рядом с анимированной, серым.\nСамый быстрый способ увидеть, делает ли клип что-нибудь, и что именно."
@@ -355,6 +391,12 @@ msgstr "Перетащите сюда файлы карты"
 msgid "Drop particle files here"
 msgstr "Перетащите сюда файлы частиц"
 
+msgid "Drop the slot entirely; the shader falls back to its own"
+msgstr "Удалить слот целиком; шейдер вернётся к своему"
+
+msgid "Drop this parameter; the shader uses its own default"
+msgstr "Удалить этот параметр; шейдер использует своё значение по умолчанию"
+
 msgid "Drop weapon models, textures and weapon files: OpenRage reads what they define, checks the pack and builds a FiveM resource."
 msgstr "Перетащите модели, текстуры и файлы оружия: OpenRage прочитает, что они определяют, проверит пак и соберёт ресурс FiveM."
 
@@ -378,6 +420,9 @@ msgstr "Каждый файл становится источником пака
 
 msgid "Edit clip fields"
 msgstr "Изменить поля клипа"
+
+msgid "Effect hash"
+msgstr "Хеш эффекта"
 
 msgid "Effect: {name}"
 msgstr "Эффект: {name}"
@@ -601,6 +646,9 @@ msgstr "Привязывать повороты к шагу"
 msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
 msgstr "Сколько устройство рисовало последний кадр окна просмотра, по стадиям; время кадра CPU выше идёт параллельно"
 
+msgid "How the payload is swizzled in graphics memory. Anything but Linear or Auto has no untiling pass, so the preview reports it rather than decoding it."
+msgstr "Как данные переставлены в графической памяти. Для всего, кроме Linear и Auto, нет прохода снятия тайлинга, поэтому предпросмотр сообщает о нём, а не декодирует."
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
@@ -625,6 +673,12 @@ msgstr "Включать предварительные выпуски"
 msgid "Index"
 msgstr "Индекс"
 
+msgid "Index count"
+msgstr "Число индексов"
+
+msgid "Intensity"
+msgstr "Интенсивность"
+
 msgid "Interior"
 msgstr "Интерьер"
 
@@ -646,6 +700,9 @@ msgstr "Сохранить комплекты по их хешам в папке
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "Вместо этого сохранить подпись (исправленная копия, где правка умещается)…"
 
+msgid "LOD"
+msgstr "LOD"
+
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "Дать дорожкам перемещения клипа двигать фигуру.\nВыключено — цикл ходьбы играет на месте, что обычно и нужно для осмотра."
 
@@ -654,6 +711,9 @@ msgstr "Уровень детализации"
 
 msgid "Levels of detail"
 msgstr "Уровни детализации"
+
+msgid "Light source"
+msgstr "Источник света"
 
 msgid "Live Evolutions of {name}"
 msgstr "Эволюции {name} в реальном времени"
@@ -700,8 +760,26 @@ msgstr "Карты: пустой пак, готовый к добавлению 
 msgid "Match case"
 msgstr "Учитывать регистр"
 
+msgid "Material (Enhanced)"
+msgstr "Материал (Enhanced)"
+
+msgid "Material hash"
+msgstr "Хеш материала"
+
 msgid "Mesh"
 msgstr "Меш"
+
+msgid "Mip levels"
+msgstr "Уровни MIP"
+
+msgid "Move a material"
+msgstr "Переместить материал"
+
+msgid "Move this shader earlier; every geometry keeps its material"
+msgstr "Переместить шейдер раньше; каждая геометрия сохраняет свой материал"
+
+msgid "Move this shader later; every geometry keeps its material"
+msgstr "Переместить шейдер позже; каждая геометрия сохраняет свой материал"
 
 msgid "Move tool: drag an arrow or a square"
 msgstr "Инструмент «Переместить»: перетащите стрелку или квадрат"
@@ -799,6 +877,12 @@ msgstr "Правок позы нет. Правки накладываются п
 msgid "No results"
 msgstr "Нет результатов"
 
+msgid "No shader definition database describes this shader, so its parameters are hashes and nothing can be added. Build one with `or-shader-tool defs build`."
+msgstr "Ни одна база определений шейдеров не описывает этот шейдер, поэтому его параметры — хеши и добавить ничего нельзя. Соберите её командой `or-shader-tool defs build`."
+
+msgid "No shader definition database describes this shader, so its parameters are hashes. Build one from a Legacy install with `or-shader-tool defs build` — Enhanced states the same parameters under the same effects' semantics."
+msgstr "Ни одна база определений шейдеров не описывает этот шейдер, поэтому его параметры — хеши. Соберите её из установки Legacy командой `or-shader-tool defs build` — Enhanced задаёт те же параметры через семантики тех же эффектов."
+
 msgid "No skeleton available. Open a .yft, .ydr or .ydd that carries one."
 msgstr "Скелета нет. Откройте .yft, .ydr или .ydd, в котором он есть."
 
@@ -886,6 +970,9 @@ msgstr "Открыть эффекты на экране «Частицы»"
 msgid "Open the sounds in Data"
 msgstr "Открыть звуки на экране «Данные»"
 
+msgid "Order {index} of {total}"
+msgstr "Порядок {index} из {total}"
+
 msgid "Other values"
 msgstr "Другие значения"
 
@@ -958,11 +1045,17 @@ msgstr "Многоугольник {polygon} не меняется, пока т�
 msgid "Portal {at}: room {from} to room {to}, {corners} corners, flags {flags}"
 msgstr "Портал {at}: из комнаты {from} в комнату {to}, углов: {corners}, флаги: {flags}"
 
+msgid "Preset hash"
+msgstr "Хеш пресета"
+
 msgid "Previous frame (Left)"
 msgstr "Предыдущий кадр (←)"
 
 msgid "Previous match (Shift+Enter)"
 msgstr "Предыдущее совпадение (Shift+Enter)"
+
+msgid "Primitive count"
+msgstr "Число примитивов"
 
 msgid "Project ▸ More ▸ Maps"
 msgstr "Проект ▸ Ещё ▸ Карты"
@@ -972,6 +1065,9 @@ msgstr "Проект ▸ Ещё ▸ Частицы"
 
 msgid "Project ▸ More ▸ Weapons"
 msgstr "Проект ▸ Ещё ▸ Оружие"
+
+msgid "Put back"
+msgstr "Вернуть"
 
 msgid "Rain"
 msgstr "Дождь"
@@ -984,6 +1080,9 @@ msgstr "Упорядочить открытые скелеты по тегам �
 
 msgid "Rate"
 msgstr "Скорость"
+
+msgid "Re-pointing a texture binding is not an edit this panel can make."
+msgstr "Перенаправить привязку текстуры эта панель не может."
 
 msgid "Read-only"
 msgstr "Только для чтения"
@@ -1042,6 +1141,9 @@ msgstr[0] "Сущность {index} оставлена: ещё {count} сущн�
 msgstr[1] "Сущность {index} оставлена: ещё {count} сущности размещают ту же модель в той же позе, и удаление не знало бы, какую из них убрать"
 msgstr[2] "Сущность {index} оставлена: ещё {count} сущностей размещают ту же модель в той же позе, и удаление не знало бы, какую из них убрать"
 
+msgid "Removed since load"
+msgstr "Удалены после загрузки"
+
 msgid "Replace All"
 msgstr "Заменить все"
 
@@ -1050,6 +1152,12 @@ msgstr "Заменить каждое совпадение"
 
 msgid "Replace the active match (then advance)"
 msgstr "Заменить текущее совпадение (и перейти дальше)"
+
+msgid "Reset to the file's value"
+msgstr "Сбросить к значению из файла"
+
+msgid "Reset to the preset"
+msgstr "Сбросить к пресету"
 
 msgid "Revert to the source clip. Undoable."
 msgstr "Вернуться к исходному клипу. Можно отменить."
@@ -1063,11 +1171,23 @@ msgstr "Искать только в выделенном"
 msgid "Search results"
 msgstr "Результаты поиска"
 
+msgid "Selected light is no longer valid"
+msgstr "Выбранный источник света больше не действителен"
+
 msgid "Show bones"
 msgstr "Показывать кости"
 
 msgid "Simulation"
 msgstr "Симуляция"
+
+msgid "Skinning"
+msgstr "Скиннинг"
+
+msgid "Texture (Enhanced)"
+msgstr "Текстура (Enhanced)"
+
+msgid "Texture entries"
+msgstr "Записи текстур"
 
 msgid "Texture preview budget"
 msgstr "Бюджет предпросмотров текстур"
@@ -1087,6 +1207,12 @@ msgstr "Флаг IS_LOOPED клипа"
 msgid "The clip's own name. Its atMap key is the hash of the *original* name and does not change, so renaming does not move the clip."
 msgstr "Собственное имя клипа. Его ключ atMap — хеш *исходного* имени, и он не меняется, поэтому переименование не перемещает клип."
 
+msgid "The database declares no default for this parameter"
+msgstr "База не объявляет значения по умолчанию для этого параметра"
+
+msgid "The database does not declare this, so its type and register are unknown"
+msgstr "База этого не объявляет, поэтому тип и регистр неизвестны"
+
 msgid "The effect that plays: its particles, the rules it runs from and the snapshots a seek replays from"
 msgstr "Воспроизводимый эффект: его частицы, правила, по которым он работает, и снимки, с которых перемотка воспроизводит заново"
 
@@ -1105,6 +1231,9 @@ msgstr "Результаты последнего поиска по устано
 msgid "The names the pickers offer, the snapshot they read and the hash index over them"
 msgstr "Имена, которые предлагают списки выбора, снимок, из которого они читают, и индекс хешей по ним"
 
+msgid "The parameter block is held once per worker thread, and a save writes an edit to every copy."
+msgstr "Блок параметров хранится по одному на рабочий поток, и сохранение записывает правку в каждую копию."
+
 msgid "The particle, trail and model passes' instance and quad buffers"
 msgstr "Буферы экземпляров и квадов проходов частиц, следов и моделей"
 
@@ -1117,17 +1246,47 @@ msgstr "Выбранного клипа больше нет в словаре."
 msgid "The viewport renderer's own targets: sized by the viewport and never evicted"
 msgstr "Собственные цели рендерера окна просмотра: их размер задаёт окно, и они никогда не вытесняются"
 
+msgid "This document's materials are not editable"
+msgstr "Материалы этого документа нельзя изменить"
+
+msgid "This parameter was not in the file, so there is no file value"
+msgstr "Этого параметра не было в файле, поэтому значения из файла нет"
+
+msgid "Tile mode"
+msgstr "Режим тайлинга"
+
 msgid "Toggle Find ↔ Replace"
 msgstr "Переключить поиск и замену"
 
 msgid "Toggle Find ↔ Replace ({keys})"
 msgstr "Переключить поиск и замену ({keys})"
 
+msgid "Total entries"
+msgstr "Всего записей"
+
+msgid "Total verts"
+msgstr "Всего вершин"
+
 msgid "Type a query to search across every open .xml/.meta/… document."
 msgstr "Введите запрос, чтобы искать во всех открытых документах .xml/.meta/…."
 
+msgid "Unbind a texture"
+msgstr "Отвязать текстуру"
+
+msgid "Unbind this slot, keeping it declared"
+msgstr "Отвязать этот слот, оставив его объявленным"
+
 msgid "Undo history"
 msgstr "История отмены"
+
+msgid "Usage"
+msgstr "Назначение"
+
+msgid "Vertex count"
+msgstr "Число вершин"
+
+msgid "Vertex stride"
+msgstr "Шаг вершины"
 
 msgid "Viewport textures past this are evicted, least recently used first"
 msgstr "Текстуры окна просмотра сверх этого вытесняются, начиная с давно не использованных"
@@ -1141,6 +1300,9 @@ msgstr "Что каждый открытый документ держит в п
 msgid "What every document's steps keep: the images, bytes, rows and textures they swap back"
 msgstr "Что хранят шаги каждого документа: образы, байты, строки и текстуры, которые они возвращают"
 
+msgid "What the Enhanced header declares this texture is used for."
+msgstr "Для чего, по заголовку Enhanced, используется эта текстура."
+
 msgid "What the backend's allocator reports for buffers and textures: the GPU lines above are counted from their formats and extents and are checked against it, not added to it"
 msgstr "Что сообщает распределитель бэкенда для буферов и текстур: строки GPU выше подсчитаны по их форматам и размерам и сверяются с этим значением, а не прибавляются к нему"
 
@@ -1150,14 +1312,29 @@ msgstr "Что читает первый запрос «Использует» �
 msgid "Whole word"
 msgstr "Слово целиком"
 
+msgid "`{name}` declares an integer default and a constant register has no known integer encoding, so this is not offered"
+msgstr "`{name}` объявляет целое значение по умолчанию, а у регистра констант нет известного кодирования целых, поэтому это не предлагается"
+
+msgid "a material holds at most {most} entries, which is what its count field can express"
+msgstr "материал содержит не более {most} записей — столько может выразить его поле счётчика"
+
 msgid "bone {index}"
 msgstr "кость {index}"
+
+msgid "buffer {buffer} +{at}"
+msgstr "буфер {buffer} +{at}"
+
+msgid "cannot move shader {from} to {to}: this group holds {held}"
+msgstr "нельзя переместить шейдер {from} на {to}: в этой группе {held}"
 
 msgid "discard edits"
 msgstr "отмена правок"
 
 msgid "egui textures"
 msgstr "Текстуры egui"
+
+msgid "embedded {key}"
+msgstr "встроенная {key}"
 
 msgid "m_EndTime — where it ends"
 msgstr "m_EndTime — где он заканчивается"
@@ -1171,8 +1348,17 @@ msgstr "m_StartTime — где в анимации начинается этот
 msgid "no frame yet"
 msgstr "кадров ещё нет"
 
+msgid "no value read for this parameter"
+msgstr "значение этого параметра не прочитано"
+
 msgid "not reported by this backend"
 msgstr "этот бэкенд не сообщает"
+
+msgid "parameter type 1 — purpose not established"
+msgstr "тип параметра 1 — назначение не установлено"
+
+msgid "references {name}"
+msgstr "ссылается на {name}"
 
 msgid "replacement"
 msgstr "замена"
@@ -1180,8 +1366,29 @@ msgstr "замена"
 msgid "replacement (use $1, $2, {named})"
 msgstr "замена (используйте $1, $2, {named})"
 
+msgid "sampler {slot}"
+msgstr "сэмплер {slot}"
+
 msgid "text or pattern"
 msgstr "текст или шаблон"
+
+msgid "texture slot {slot} · {bound}"
+msgstr "слот текстуры {slot} · {bound}"
+
+msgid "the material is no longer in its group"
+msgstr "материала больше нет в его группе"
+
+msgid "this drawable has no shader group to reorder"
+msgstr "у этого drawable нет группы шейдеров для перестановки"
+
+msgid "this material already carries {hash}"
+msgstr "у этого материала уже есть {hash}"
+
+msgid "this material carries no constant-buffer parameter {hash}"
+msgstr "у этого материала нет параметра буфера констант {hash}"
+
+msgid "this material carries no {hash}"
+msgstr "у этого материала нет {hash}"
 
 msgid "wgpu reports a count for these and no size"
 msgstr "wgpu сообщает для них количество, но не размер"
@@ -12784,6 +12991,9 @@ msgstr "{edition}, версия {version}"
 msgid "{encoding} • {line_ending} • {len_lines} lines"
 msgstr "{encoding} • {line_ending} • строк: {len_lines}"
 
+msgid "{entries} ({textures} texture)"
+msgstr "{entries} (текстур: {textures})"
+
 msgid "{errors} error(s) and {warnings} warning(s) from OpenRage this session. Click to open the Log, where they can be read and copied."
 msgstr "За этот сеанс от OpenRage: ошибок — {errors}, предупреждений — {warnings}. Щёлкните, чтобы открыть панель «Журнал», где их можно прочитать и скопировать."
 
@@ -12970,6 +13180,18 @@ msgstr "Теперь {garment} указывает на него вместо о�
 msgid "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts"
 msgstr "{groups} в {layouts} макетах, {pipeline_layouts} макетов конвейера"
 
+msgid "{hash} is not a constant"
+msgstr "{hash} — не константа"
+
+msgid "{hash} is not a texture slot"
+msgstr "{hash} — не слот текстуры"
+
+msgid "{hash} occupies {count} float in its constant buffer and {given} were given"
+msgid_plural "{hash} occupies {count} floats in its constant buffer and {given} were given"
+msgstr[0] "{hash} занимает {count} float в своём буфере констант, а передано {given}"
+msgstr[1] "{hash} занимает {count} float в своём буфере констант, а передано {given}"
+msgstr[2] "{hash} занимает {count} float в своём буфере констант, а передано {given}"
+
 msgid "{heading}: {added} added, {changed} changed, {moved} moved, {removed} removed"
 msgstr "{heading}: добавлено — {added}, изменено — {changed}, перемещено — {moved}, убрано — {removed}"
 
@@ -13090,6 +13312,9 @@ msgstr "Не удалось прочитать {inner} в {file}"
 msgid "{kind} named {name}"
 msgstr "{kind}: {name}"
 
+msgid "{kind} reg {register}"
+msgstr "{kind} рег. {register}"
+
 msgid "{kind}: {count} path(s) written by {mods}; {winner} wins"
 msgstr "{kind}: путей — {count}, в которые пишут {mods}; побеждает {winner}"
 
@@ -13200,6 +13425,9 @@ msgstr "{ms} мс ({fps} кадр/с)"
 
 msgid "{named} Drop models, textures and cloth anywhere on this panel to add them. {help} A drop of thousands of files shows how far it has got and can be stopped."
 msgstr "{named} Перетащите модели, текстуры и cloth в любое место этой панели, чтобы добавить их. {help} При перетаскивании тысяч файлов показывается, как далеко продвинулась обработка, и её можно остановить."
+
+msgid "{name}  ({kind}, sampler)"
+msgstr "{name}  ({kind}, сэмплер)"
 
 msgid "{name} (never saved)"
 msgstr "{name} (ни разу не сохранён)"
@@ -13434,6 +13662,9 @@ msgstr "{pack} теперь проект из источников: {garments} �
 
 msgid "{pack} · {size} in all; the rest, {rest_size} in {rest_files}, is metadata and documents"
 msgstr "{pack} · всего {size}; остальное — {rest_size} в {rest_files} — это метаданные и документы"
+
+msgid "{params} ({textures} texture, {samplers} sampler, {buffers} constant buffer)"
+msgstr "{params} (текстур: {textures}, сэмплеров: {samplers}, буферов констант: {buffers})"
 
 msgid "{path}\n\nClick to copy full path"
 msgstr "{path}\n\nЩёлкните, чтобы скопировать полный путь"

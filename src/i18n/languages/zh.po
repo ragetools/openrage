@@ -7,6 +7,9 @@ msgstr ""
 msgid "(closed #{id})"
 msgstr "(已关闭 #{id})"
 
+msgid "(drawable has no shader group)"
+msgstr "(drawable 没有着色器组)"
+
 msgid "(no effect)"
 msgstr "（无效果）"
 
@@ -15,6 +18,9 @@ msgstr "（无着色器组）"
 
 msgid "(no skeleton)"
 msgstr "（无骨架）"
+
+msgid "(shader group has no texture dictionary)"
+msgstr "(着色器组没有纹理字典)"
 
 msgid "1 to {lines}"
 msgstr "1 到 {lines}"
@@ -100,8 +106,14 @@ msgstr "添加地图文件…"
 msgid "Add mesh…"
 msgstr "添加网格…"
 
+msgid "Add one of {total} declared…"
+msgstr "从 {total} 个已声明的中添加一个…"
+
 msgid "Add particle effects…"
 msgstr "添加粒子效果…"
+
+msgid "Add the slot again with the value it had at load"
+msgstr "以加载时的值重新添加此槽"
 
 msgid "Add to the maps"
 msgstr "添加到地图"
@@ -208,8 +220,26 @@ msgstr "附着骨骼"
 msgid "BINDING"
 msgstr "绑定"
 
+msgid "Back to the value this document was loaded or last saved with"
+msgstr "恢复为此文档加载或上次保存时的值"
+
+msgid "Back to what the effect declares"
+msgstr "恢复为效果声明的值"
+
+msgid "Back to what this material's preset pins"
+msgstr "恢复为此材质预设固定的值"
+
 msgid "Bind-pose ghost"
 msgstr "绑定姿势虚影"
+
+msgid "Block stride"
+msgstr "块步长"
+
+msgid "Bone tag"
+msgstr "骨骼标签"
+
+msgid "Bound (embedded)"
+msgstr "边界 (嵌入)"
 
 msgid "Box maximum"
 msgstr "边界框最大值"
@@ -274,6 +304,9 @@ msgstr "组件及其附着位置"
 msgid "Controller feedback"
 msgstr "手柄反馈"
 
+msgid "Copies"
+msgstr "副本"
+
 msgid "Covered"
 msgstr "被遮盖"
 
@@ -306,6 +339,9 @@ msgstr "文档"
 
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "拖动以环绕 · Shift+拖动以平移 · 单击以选择 · Alt+单击以选择模型"
+
+msgid "Draw bucket"
+msgstr "绘制分组"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "以灰色在动画姿势旁绘制绑定姿势。\n这是查看剪辑是否在做什么、做了什么的最快方式。"
@@ -355,6 +391,12 @@ msgstr "将地图文件拖放到此处"
 msgid "Drop particle files here"
 msgstr "将粒子文件拖放到此处"
 
+msgid "Drop the slot entirely; the shader falls back to its own"
+msgstr "完全移除此槽；着色器回退到自身的"
+
+msgid "Drop this parameter; the shader uses its own default"
+msgstr "移除此参数；着色器使用自身的默认值"
+
 msgid "Drop weapon models, textures and weapon files: OpenRage reads what they define, checks the pack and builds a FiveM resource."
 msgstr "拖放武器模型、纹理和武器文件：OpenRage 会读取它们的定义，检查该包并构建 FiveM 资源。"
 
@@ -378,6 +420,9 @@ msgstr "每个文件都会成为该包的一个源，武器文件定义的武器
 
 msgid "Edit clip fields"
 msgstr "编辑剪辑字段"
+
+msgid "Effect hash"
+msgstr "效果哈希"
 
 msgid "Effect: {name}"
 msgstr "效果：{name}"
@@ -601,6 +646,9 @@ msgstr "将旋转吸附到步长"
 msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
 msgstr "设备绘制上一个视口帧所用的时间，按阶段；上面的 CPU 帧时间与之并行"
 
+msgid "How the payload is swizzled in graphics memory. Anything but Linear or Auto has no untiling pass, so the preview reports it rather than decoding it."
+msgstr "负载在显存中的重排方式。除 Linear 或 Auto 外都没有去平铺处理，因此预览只报告它而不解码。"
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
@@ -625,6 +673,12 @@ msgstr "包括预发布版本"
 msgid "Index"
 msgstr "索引"
 
+msgid "Index count"
+msgstr "索引数"
+
+msgid "Intensity"
+msgstr "强度"
+
 msgid "Interior"
 msgstr "室内空间"
 
@@ -646,6 +700,9 @@ msgstr "按哈希将套件保存在配置文件夹中"
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "改为保留签名（修补副本，适用于编辑能放入的情况）…"
 
+msgid "LOD"
+msgstr "LOD"
+
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "让剪辑的移动轨道平移人物。\n关闭时，行走循环在原地播放 — 检查时通常需要这样。"
 
@@ -654,6 +711,9 @@ msgstr "细节层次"
 
 msgid "Levels of detail"
 msgstr "细节层次"
+
+msgid "Light source"
+msgstr "光源"
 
 msgid "Live Evolutions of {name}"
 msgstr "{name} 的实时演化"
@@ -700,8 +760,26 @@ msgstr "地图：一个空包，可接收添加的 .ymap 和 .ytyp 文件"
 msgid "Match case"
 msgstr "区分大小写"
 
+msgid "Material (Enhanced)"
+msgstr "材质 (Enhanced)"
+
+msgid "Material hash"
+msgstr "材质哈希"
+
 msgid "Mesh"
 msgstr "网格"
+
+msgid "Mip levels"
+msgstr "Mip 级别"
+
+msgid "Move a material"
+msgstr "移动材质"
+
+msgid "Move this shader earlier; every geometry keeps its material"
+msgstr "将此着色器前移；每个几何体保留其材质"
+
+msgid "Move this shader later; every geometry keeps its material"
+msgstr "将此着色器后移；每个几何体保留其材质"
 
 msgid "Move tool: drag an arrow or a square"
 msgstr "移动工具：拖动箭头或方块"
@@ -799,6 +877,12 @@ msgstr "没有姿势编辑。编辑叠加在源剪辑上，仅在保存时烘焙
 msgid "No results"
 msgstr "无结果"
 
+msgid "No shader definition database describes this shader, so its parameters are hashes and nothing can be added. Build one with `or-shader-tool defs build`."
+msgstr "没有着色器定义数据库描述此着色器，因此其参数显示为哈希，且无法添加任何内容。请用 `or-shader-tool defs build` 构建一个。"
+
+msgid "No shader definition database describes this shader, so its parameters are hashes. Build one from a Legacy install with `or-shader-tool defs build` — Enhanced states the same parameters under the same effects' semantics."
+msgstr "没有着色器定义数据库描述此着色器，因此其参数显示为哈希。请用 `or-shader-tool defs build` 从 Legacy 安装构建一个 — Enhanced 以相同效果的语义给出相同参数。"
+
 msgid "No skeleton available. Open a .yft, .ydr or .ydd that carries one."
 msgstr "没有可用的骨架。请打开带有骨架的 .yft、.ydr 或 .ydd。"
 
@@ -886,6 +970,9 @@ msgstr "在“粒子”中打开效果"
 msgid "Open the sounds in Data"
 msgstr "在“数据”中打开声音"
 
+msgid "Order {index} of {total}"
+msgstr "顺序 {index} / {total}"
+
 msgid "Other values"
 msgstr "其他值"
 
@@ -958,11 +1045,17 @@ msgstr "在相邻单元格 {cells} 的主体未打开、且正在归档的表中
 msgid "Portal {at}: room {from} to room {to}, {corners} corners, flags {flags}"
 msgstr "门户 {at}：房间 {from} 至房间 {to}，{corners} 个角点，标志 {flags}"
 
+msgid "Preset hash"
+msgstr "预设哈希"
+
 msgid "Previous frame (Left)"
 msgstr "上一帧 (←)"
 
 msgid "Previous match (Shift+Enter)"
 msgstr "上一个匹配 (Shift+Enter)"
+
+msgid "Primitive count"
+msgstr "图元数"
 
 msgid "Project ▸ More ▸ Maps"
 msgstr "项目 ▸ 更多 ▸ 地图"
@@ -972,6 +1065,9 @@ msgstr "项目 ▸ 更多 ▸ 粒子"
 
 msgid "Project ▸ More ▸ Weapons"
 msgstr "项目 ▸ 更多 ▸ 武器"
+
+msgid "Put back"
+msgstr "放回"
 
 msgid "Rain"
 msgstr "雨"
@@ -984,6 +1080,9 @@ msgstr "按此剪辑的骨骼标签为打开的骨架排序，\n并像未选择�
 
 msgid "Rate"
 msgstr "速率"
+
+msgid "Re-pointing a texture binding is not an edit this panel can make."
+msgstr "重新指向纹理绑定不是此面板能做的编辑。"
 
 msgid "Read-only"
 msgstr "只读"
@@ -1041,6 +1140,9 @@ msgid_plural "Entity {index} was left: {count} other entities place the same mod
 msgstr[0] "实体 {index} 已保留：另有 {count} 个实体以相同姿态放置同一模型，删除时无法分辨该移除哪一个"
 msgstr[1] "实体 {index} 已保留：另有 {count} 个实体以相同姿态放置同一模型，删除时无法分辨该移除哪一个"
 
+msgid "Removed since load"
+msgstr "加载后已移除"
+
 msgid "Replace All"
 msgstr "全部替换"
 
@@ -1049,6 +1151,12 @@ msgstr "替换每个匹配"
 
 msgid "Replace the active match (then advance)"
 msgstr "替换当前匹配 (然后前进)"
+
+msgid "Reset to the file's value"
+msgstr "重置为文件中的值"
+
+msgid "Reset to the preset"
+msgstr "重置为预设"
 
 msgid "Revert to the source clip. Undoable."
 msgstr "恢复为源剪辑。可撤销。"
@@ -1062,11 +1170,23 @@ msgstr "仅在选区内搜索"
 msgid "Search results"
 msgstr "搜索结果"
 
+msgid "Selected light is no longer valid"
+msgstr "所选灯光已无效"
+
 msgid "Show bones"
 msgstr "显示骨骼"
 
 msgid "Simulation"
 msgstr "模拟"
+
+msgid "Skinning"
+msgstr "蒙皮"
+
+msgid "Texture (Enhanced)"
+msgstr "纹理 (Enhanced)"
+
+msgid "Texture entries"
+msgstr "纹理条目"
 
 msgid "Texture preview budget"
 msgstr "纹理预览预算"
@@ -1086,6 +1206,12 @@ msgstr "剪辑的 IS_LOOPED 标志"
 msgid "The clip's own name. Its atMap key is the hash of the *original* name and does not change, so renaming does not move the clip."
 msgstr "剪辑自身的名称。它的 atMap 键是*原始*名称的哈希，不会改变，因此重命名不会移动剪辑。"
 
+msgid "The database declares no default for this parameter"
+msgstr "数据库没有为此参数声明默认值"
+
+msgid "The database does not declare this, so its type and register are unknown"
+msgstr "数据库没有声明此项，因此其类型和寄存器未知"
+
 msgid "The effect that plays: its particles, the rules it runs from and the snapshots a seek replays from"
 msgstr "正在播放的效果：它的粒子、运行所依据的规则，以及跳转时重放所依据的快照"
 
@@ -1104,6 +1230,9 @@ msgstr "安装的上次搜索结果，以及每个存档查找的匹配"
 msgid "The names the pickers offer, the snapshot they read and the hash index over them"
 msgstr "选择列表提供的名称、它们读取的快照，以及其上的哈希索引"
 
+msgid "The parameter block is held once per worker thread, and a save writes an edit to every copy."
+msgstr "参数块在每个工作线程中各保存一份，保存时会把编辑写入每个副本。"
+
 msgid "The particle, trail and model passes' instance and quad buffers"
 msgstr "粒子、拖尾和模型通道的实例与四边形缓冲区"
 
@@ -1116,17 +1245,47 @@ msgstr "所选剪辑已不在字典中。"
 msgid "The viewport renderer's own targets: sized by the viewport and never evicted"
 msgstr "视口渲染器自身的目标：按视口确定大小，从不逐出"
 
+msgid "This document's materials are not editable"
+msgstr "此文档的材质不可编辑"
+
+msgid "This parameter was not in the file, so there is no file value"
+msgstr "此参数不在文件中，因此没有文件值"
+
+msgid "Tile mode"
+msgstr "平铺模式"
+
 msgid "Toggle Find ↔ Replace"
 msgstr "在查找和替换之间切换"
 
 msgid "Toggle Find ↔ Replace ({keys})"
 msgstr "在查找和替换之间切换 ({keys})"
 
+msgid "Total entries"
+msgstr "条目总数"
+
+msgid "Total verts"
+msgstr "顶点总数"
+
 msgid "Type a query to search across every open .xml/.meta/… document."
 msgstr "输入查询以搜索每个打开的 .xml/.meta/… 文档。"
 
+msgid "Unbind a texture"
+msgstr "解除纹理绑定"
+
+msgid "Unbind this slot, keeping it declared"
+msgstr "解除此槽的绑定，保留其声明"
+
 msgid "Undo history"
 msgstr "撤销历史"
+
+msgid "Usage"
+msgstr "用途"
+
+msgid "Vertex count"
+msgstr "顶点数"
+
+msgid "Vertex stride"
+msgstr "顶点步长"
 
 msgid "Viewport textures past this are evicted, least recently used first"
 msgstr "超出此值的视口纹理会被逐出，最久未使用的先逐出"
@@ -1140,6 +1299,9 @@ msgstr "每个打开的文档在 CPU 上占用的内容：读取它的映像及�
 msgid "What every document's steps keep: the images, bytes, rows and textures they swap back"
 msgstr "每个文档的步骤保存的内容：它们换回的映像、字节、行和纹理"
 
+msgid "What the Enhanced header declares this texture is used for."
+msgstr "Enhanced 头声明的此纹理用途。"
+
 msgid "What the backend's allocator reports for buffers and textures: the GPU lines above are counted from their formats and extents and are checked against it, not added to it"
 msgstr "后端分配器为缓冲区和纹理报告的内容：上面的 GPU 行按其格式和范围计算，并与之核对，而不是加到其中"
 
@@ -1149,14 +1311,29 @@ msgstr "首次“使用”或“放置位置”读取的内容：安装的挂载
 msgid "Whole word"
 msgstr "全字匹配"
 
+msgid "`{name}` declares an integer default and a constant register has no known integer encoding, so this is not offered"
+msgstr "`{name}` 声明了整数默认值，而常量寄存器没有已知的整数编码，因此不提供此项"
+
+msgid "a material holds at most {most} entries, which is what its count field can express"
+msgstr "一个材质最多包含 {most} 个条目，这是其计数字段能表示的上限"
+
 msgid "bone {index}"
 msgstr "骨骼 {index}"
+
+msgid "buffer {buffer} +{at}"
+msgstr "缓冲区 {buffer} +{at}"
+
+msgid "cannot move shader {from} to {to}: this group holds {held}"
+msgstr "无法将着色器 {from} 移到 {to}：此组包含 {held} 个"
 
 msgid "discard edits"
 msgstr "放弃编辑"
 
 msgid "egui textures"
 msgstr "egui 纹理"
+
+msgid "embedded {key}"
+msgstr "嵌入 {key}"
 
 msgid "m_EndTime — where it ends"
 msgstr "m_EndTime — 终点"
@@ -1170,8 +1347,17 @@ msgstr "m_StartTime — 此剪辑在动画中的起点"
 msgid "no frame yet"
 msgstr "尚无帧"
 
+msgid "no value read for this parameter"
+msgstr "未读取到此参数的值"
+
 msgid "not reported by this backend"
 msgstr "此后端不报告"
+
+msgid "parameter type 1 — purpose not established"
+msgstr "参数类型 1 — 用途尚未确定"
+
+msgid "references {name}"
+msgstr "引用 {name}"
 
 msgid "replacement"
 msgstr "替换内容"
@@ -1179,8 +1365,29 @@ msgstr "替换内容"
 msgid "replacement (use $1, $2, {named})"
 msgstr "替换内容 (可用 $1、$2、{named})"
 
+msgid "sampler {slot}"
+msgstr "采样器 {slot}"
+
 msgid "text or pattern"
 msgstr "文本或模式"
+
+msgid "texture slot {slot} · {bound}"
+msgstr "纹理槽 {slot} · {bound}"
+
+msgid "the material is no longer in its group"
+msgstr "该材质已不在其组中"
+
+msgid "this drawable has no shader group to reorder"
+msgstr "此 drawable 没有可重新排序的着色器组"
+
+msgid "this material already carries {hash}"
+msgstr "此材质已有 {hash}"
+
+msgid "this material carries no constant-buffer parameter {hash}"
+msgstr "此材质没有常量缓冲区参数 {hash}"
+
+msgid "this material carries no {hash}"
+msgstr "此材质没有 {hash}"
 
 msgid "wgpu reports a count for these and no size"
 msgstr "wgpu 只报告这些对象的数量，不报告大小"
@@ -12720,6 +12927,9 @@ msgstr "{edition}，版本 {version}"
 msgid "{encoding} • {line_ending} • {len_lines} lines"
 msgstr "{encoding} • {line_ending} • {len_lines} 行"
 
+msgid "{entries} ({textures} texture)"
+msgstr "{entries} (纹理 {textures})"
+
 msgid "{errors} error(s) and {warnings} warning(s) from OpenRage this session. Click to open the Log, where they can be read and copied."
 msgstr "本次会话中 OpenRage 产生了 {errors} 个错误和 {warnings} 个警告。单击可打开“日志”，在其中可以阅读并复制它们。"
 
@@ -12906,6 +13116,17 @@ msgstr "{garment} 现在指向它，而不是已缺失的文件。“撤消”�
 msgid "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts"
 msgstr "{groups} 个分布在 {layouts} 个布局中，{pipeline_layouts} 个管线布局"
 
+msgid "{hash} is not a constant"
+msgstr "{hash} 不是常量"
+
+msgid "{hash} is not a texture slot"
+msgstr "{hash} 不是纹理槽"
+
+msgid "{hash} occupies {count} float in its constant buffer and {given} were given"
+msgid_plural "{hash} occupies {count} floats in its constant buffer and {given} were given"
+msgstr[0] "{hash} 在其常量缓冲区中占 {count} 个 float，但给出了 {given} 个"
+msgstr[1] "{hash} 在其常量缓冲区中占 {count} 个 float，但给出了 {given} 个"
+
 msgid "{heading}: {added} added, {changed} changed, {moved} moved, {removed} removed"
 msgstr "{heading}：已添加 {added} 项，已更改 {changed} 项，已移动 {moved} 项，已移除 {removed} 项"
 
@@ -13026,6 +13247,9 @@ msgstr "无法读取 {file} 中的 {inner}"
 msgid "{kind} named {name}"
 msgstr "{kind}：{name}"
 
+msgid "{kind} reg {register}"
+msgstr "{kind} 寄存器 {register}"
+
 msgid "{kind}: {count} path(s) written by {mods}; {winner} wins"
 msgstr "{kind}：{count} 个路径由 {mods} 写入；{winner} 获胜"
 
@@ -13134,6 +13358,9 @@ msgstr "{ms} ms ({fps} fps)"
 
 msgid "{named} Drop models, textures and cloth anywhere on this panel to add them. {help} A drop of thousands of files shows how far it has got and can be stopped."
 msgstr "{named} 将模型、纹理和布料拖放到此面板的任意位置即可添加它们。{help} 一次拖放数千个文件时，会显示其进度，并且可以停止。"
+
+msgid "{name}  ({kind}, sampler)"
+msgstr "{name}  ({kind}，采样器)"
 
 msgid "{name} (never saved)"
 msgstr "{name}（从未保存）"
@@ -13368,6 +13595,9 @@ msgstr "{pack} 现在是由源构成的项目：{garments} 和 {textures}，读�
 
 msgid "{pack} · {size} in all; the rest, {rest_size} in {rest_files}, is metadata and documents"
 msgstr "{pack} · 共 {size}；其余 {rest_files} 中的 {rest_size} 是元数据和文档"
+
+msgid "{params} ({textures} texture, {samplers} sampler, {buffers} constant buffer)"
+msgstr "{params} (纹理 {textures}，采样器 {samplers}，常量缓冲区 {buffers})"
 
 msgid "{path}\n\nClick to copy full path"
 msgstr "{path}\n\n单击可复制完整路径"

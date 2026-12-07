@@ -8,7 +8,7 @@ use or_io::gta5::{CLightAttr, PhBoundAny, RmcDrawable};
 pub(super) fn draw_drawable_texture(ui: &mut egui::Ui, tex: &GrcTexture, internals: bool) {
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Drawable Texture")
+        egui::RichText::new(tr!("Drawable Texture"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
@@ -22,17 +22,17 @@ pub(super) fn draw_ydr_drawable_texture(
     internals: bool,
 ) {
     let Some(group) = drawable.shader_group.as_deref() else {
-        empty(ui, "(drawable has no shader group)");
+        empty(ui, tr!("(drawable has no shader group)"));
         return;
     };
     let Some(td) = group.texture_dictionary.as_deref() else {
-        empty(ui, "(shader group has no texture dictionary)");
+        empty(ui, tr!("(shader group has no texture dictionary)"));
         return;
     };
     let found = (td.entries.iter().flatten()).find(|t| texture_selection_key(&t.name) == target);
     match found {
         Some(tex) => draw_drawable_texture(ui, tex, internals),
-        None => empty(ui, "Selection is no longer valid"),
+        None => empty(ui, tr!("Selection is no longer valid")),
     }
 }
 
@@ -55,7 +55,7 @@ pub(super) fn draw_ydr_lod_geom(
 
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Model")
+        egui::RichText::new(tr!("Model"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
@@ -63,13 +63,17 @@ pub(super) fn draw_ydr_lod_geom(
         .map(|g| g.vertex_buffer.vertex_count())
         .sum();
     grid(ui, "ydr_model", |ui| {
-        row(ui, "LOD", &lod_idx.to_string());
-        row(ui, "Geometries", &model.geometries.len().to_string());
-        row(ui, "Total verts", &total_verts.to_string());
+        row(ui, tr!("LOD"), &lod_idx.to_string());
+        row(ui, tr!("Geometries"), &model.geometries.len().to_string());
+        row(ui, tr!("Total verts"), &total_verts.to_string());
         row(
             ui,
-            "Skinning",
-            if model.matrix_count > 0 { "yes" } else { "no" },
+            tr!("Skinning"),
+            if model.matrix_count > 0 {
+                tr!("yes")
+            } else {
+                tr!("no")
+            },
         );
     });
 
@@ -77,26 +81,30 @@ pub(super) fn draw_ydr_lod_geom(
         if let Some(geom) = model.geometries.get(g_idx as usize) {
             ui.add_space(crate::ui::theme::SPACING_TIGHT);
             ui.label(
-                egui::RichText::new("Geometry")
+                egui::RichText::new(tr!("Geometry"))
                     .strong()
                     .color(theme::TEXT_PRIMARY),
             );
             grid(ui, "ydr_geom", |ui| {
                 row(
                     ui,
-                    "Vertex count",
+                    tr!("Vertex count"),
                     &geom.vertex_buffer.vertex_count().to_string(),
                 );
                 row(
                     ui,
-                    "Index count",
+                    tr!("Index count"),
                     &geom.index_buffer.indices.len().to_string(),
                 );
-                row(ui, "Primitive count", &geom.primitive_count().to_string());
+                row(
+                    ui,
+                    tr!("Primitive count"),
+                    &geom.primitive_count().to_string(),
+                );
                 if internals {
                     row(
                         ui,
-                        "Vertex stride",
+                        tr!("Vertex stride"),
                         &geom.vertex_buffer.vertex_stride().to_string(),
                     );
                 }
@@ -110,52 +118,52 @@ pub(super) fn draw_ydr_shader(ui: &mut egui::Ui, drawable: &RmcDrawable<Gen8>, i
         return;
     };
     let Some(shader) = group.shaders.get(idx) else {
-        empty(ui, "Selected shader is no longer valid");
+        empty(ui, tr!("Selected shader is no longer valid"));
         return;
     };
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Shader")
+        egui::RichText::new(tr!("Shader"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
     let effect = shader.basis_hash.get();
     grid(ui, "ydr_shader", |ui| {
-        row(ui, "Index", &idx.to_string());
+        row(ui, tr!("Index"), &idx.to_string());
         let display_name = shader_name(effect);
-        row(ui, "Name", &display_name);
-        row(ui, "Effect hash", &format!("0x{:08X}", effect));
+        row(ui, tr!("Name"), &display_name);
+        row(ui, tr!("Effect hash"), &format!("0x{:08X}", effect));
         row(
             ui,
-            "Material hash",
+            tr!("Material hash"),
             &format!("0x{:08X}", shader.material_hash.get()),
         );
-        row(ui, "Draw bucket", &shader.draw_bucket.to_string());
+        row(ui, tr!("Draw bucket"), &shader.draw_bucket.to_string());
         row(
             ui,
-            "Texture entries",
+            tr!("Texture entries"),
             &shader.textures().count().to_string(),
         );
-        row(ui, "Total entries", &shader.entries.len().to_string());
+        row(ui, tr!("Total entries"), &shader.entries.len().to_string());
     });
 }
 
 pub(super) fn draw_ydr_light(ui: &mut egui::Ui, lights: &[CLightAttr], idx: usize) {
     let Some(light) = lights.get(idx) else {
-        empty(ui, "Selected light is no longer valid");
+        empty(ui, tr!("Selected light is no longer valid"));
         return;
     };
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Light")
+        egui::RichText::new(tr!("Light source"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
     grid(ui, "ydr_light", |ui| {
-        row(ui, "Index", &idx.to_string());
+        row(ui, tr!("Index"), &idx.to_string());
         row(
             ui,
-            "Type",
+            tr!("Type"),
             match light.light_type {
                 1 => "Point",
                 2 => "Spot",
@@ -163,10 +171,10 @@ pub(super) fn draw_ydr_light(ui: &mut egui::Ui, lights: &[CLightAttr], idx: usiz
                 _ => "Other",
             },
         );
-        row(ui, "Intensity", &format!("{:.3}", light.intensity));
-        row(ui, "Falloff", &format!("{:.3}", light.falloff));
-        row(ui, "Bone tag", &light.bone_tag.to_string());
-        row(ui, "Flags", &format!("0x{:08X}", light.flags));
+        row(ui, tr!("Intensity"), &format!("{:.3}", light.intensity));
+        row(ui, tr!("Falloff"), &format!("{:.3}", light.falloff));
+        row(ui, tr!("Bone tag"), &light.bone_tag.to_string());
+        row(ui, tr!("Flags"), &format!("0x{:08X}", light.flags));
     });
 }
 
@@ -183,7 +191,7 @@ pub(super) fn draw_ydr_bound(ui: &mut egui::Ui, bound: Option<&PhBoundAny>, targ
     };
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Bound (embedded)")
+        egui::RichText::new(tr!("Bound (embedded)"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );

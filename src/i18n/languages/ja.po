@@ -7,6 +7,9 @@ msgstr ""
 msgid "(closed #{id})"
 msgstr "(閉じた #{id})"
 
+msgid "(drawable has no shader group)"
+msgstr "(drawable にシェーダーグループがありません)"
+
 msgid "(no effect)"
 msgstr "(効果なし)"
 
@@ -15,6 +18,9 @@ msgstr "(シェーダーグループなし)"
 
 msgid "(no skeleton)"
 msgstr "(スケルトンなし)"
+
+msgid "(shader group has no texture dictionary)"
+msgstr "(シェーダーグループにテクスチャ辞書がありません)"
 
 msgid "1 to {lines}"
 msgstr "1～{lines}"
@@ -100,8 +106,14 @@ msgstr "マップファイルを追加…"
 msgid "Add mesh…"
 msgstr "メッシュを追加…"
 
+msgid "Add one of {total} declared…"
+msgstr "宣言された {total} 個から 1 つ追加…"
+
 msgid "Add particle effects…"
 msgstr "パーティクルエフェクトを追加…"
+
+msgid "Add the slot again with the value it had at load"
+msgstr "読み込み時の値でスロットをもう一度追加します"
 
 msgid "Add to the maps"
 msgstr "マップに追加"
@@ -208,8 +220,26 @@ msgstr "アタッチメントボーン"
 msgid "BINDING"
 msgstr "バインド"
 
+msgid "Back to the value this document was loaded or last saved with"
+msgstr "この文書を読み込んだとき、または最後に保存したときの値に戻します"
+
+msgid "Back to what the effect declares"
+msgstr "エフェクトが宣言する値に戻します"
+
+msgid "Back to what this material's preset pins"
+msgstr "このマテリアルのプリセットが固定する値に戻します"
+
 msgid "Bind-pose ghost"
 msgstr "バインドポーズのゴースト"
+
+msgid "Block stride"
+msgstr "ブロックストライド"
+
+msgid "Bone tag"
+msgstr "ボーンタグ"
+
+msgid "Bound (embedded)"
+msgstr "境界 (埋め込み)"
 
 msgid "Box maximum"
 msgstr "ボックスの最大値"
@@ -274,6 +304,9 @@ msgstr "コンポーネントと取り付け位置"
 msgid "Controller feedback"
 msgstr "コントローラーのフィードバック"
 
+msgid "Copies"
+msgstr "コピー"
+
 msgid "Covered"
 msgstr "隠れている"
 
@@ -306,6 +339,9 @@ msgstr "文書"
 
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "ドラッグでオービット · Shift+ドラッグで平行移動 · クリックで選択 · Alt+クリックでモデルを選択"
+
+msgid "Draw bucket"
+msgstr "描画バケット"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "バインドポーズをアニメーションのポーズと並べて灰色で描きます。\nクリップが何かをしているか、何をしているかを最も早く確かめる方法です。"
@@ -355,6 +391,12 @@ msgstr "ここにマップファイルをドロップ"
 msgid "Drop particle files here"
 msgstr "ここにパーティクルファイルをドロップ"
 
+msgid "Drop the slot entirely; the shader falls back to its own"
+msgstr "スロットを完全に削除します。シェーダーは自身のものに戻ります"
+
+msgid "Drop this parameter; the shader uses its own default"
+msgstr "このパラメーターを削除します。シェーダーは自身の既定値を使います"
+
 msgid "Drop weapon models, textures and weapon files: OpenRage reads what they define, checks the pack and builds a FiveM resource."
 msgstr "武器のモデル、テクスチャ、武器ファイルをドロップすると、OpenRageが定義内容を読み取り、パックをチェックしてFiveMリソースをビルドします。"
 
@@ -378,6 +420,9 @@ msgstr "各ファイルはパックのソースになり、武器ファイルが
 
 msgid "Edit clip fields"
 msgstr "クリップのフィールドを編集"
+
+msgid "Effect hash"
+msgstr "エフェクトのハッシュ"
 
 msgid "Effect: {name}"
 msgstr "エフェクト：{name}"
@@ -601,6 +646,9 @@ msgstr "回転を一定の刻みに合わせる"
 msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
 msgstr "デバイスが最後のビューポートフレームの描画にかかった時間(段階別)。上の CPU のフレーム時間はこれと並行して進みます"
 
+msgid "How the payload is swizzled in graphics memory. Anything but Linear or Auto has no untiling pass, so the preview reports it rather than decoding it."
+msgstr "グラフィックメモリ内でペイロードがどう並べ替えられているか。Linear と Auto 以外はタイル解除の処理がないため、プレビューはデコードせずに報告します。"
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
@@ -625,6 +673,12 @@ msgstr "プレリリースを含める"
 msgid "Index"
 msgstr "インデックス"
 
+msgid "Index count"
+msgstr "インデックス数"
+
+msgid "Intensity"
+msgstr "強度"
+
 msgid "Interior"
 msgstr "インテリア"
 
@@ -646,6 +700,9 @@ msgstr "キットをハッシュで設定フォルダーに保存"
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "代わりに署名を保持 (編集が収まる場合はパッチ済みコピー)…"
 
+msgid "LOD"
+msgstr "LOD"
+
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "クリップの移動トラックでフィギュアを移動させます。\nオフでは歩行サイクルはその場で再生されます — 確認するにはたいていこれが望ましい動作です。"
 
@@ -654,6 +711,9 @@ msgstr "LOD"
 
 msgid "Levels of detail"
 msgstr "LOD"
+
+msgid "Light source"
+msgstr "光源"
 
 msgid "Live Evolutions of {name}"
 msgstr "{name}のライブエボリューション"
@@ -700,8 +760,26 @@ msgstr "マップ：空のパックです。.ymapファイルと.ytypファイ�
 msgid "Match case"
 msgstr "大文字と小文字を区別"
 
+msgid "Material (Enhanced)"
+msgstr "マテリアル (Enhanced)"
+
+msgid "Material hash"
+msgstr "マテリアルのハッシュ"
+
 msgid "Mesh"
 msgstr "メッシュ"
+
+msgid "Mip levels"
+msgstr "ミップレベル"
+
+msgid "Move a material"
+msgstr "マテリアルを移動"
+
+msgid "Move this shader earlier; every geometry keeps its material"
+msgstr "このシェーダーを前へ移動します。各ジオメトリはマテリアルを保ちます"
+
+msgid "Move this shader later; every geometry keeps its material"
+msgstr "このシェーダーを後ろへ移動します。各ジオメトリはマテリアルを保ちます"
 
 msgid "Move tool: drag an arrow or a square"
 msgstr "移動ツール：矢印または四角形をドラッグ"
@@ -799,6 +877,12 @@ msgstr "ポーズの編集はありません。編集は元のクリップに加
 msgid "No results"
 msgstr "結果なし"
 
+msgid "No shader definition database describes this shader, so its parameters are hashes and nothing can be added. Build one with `or-shader-tool defs build`."
+msgstr "このシェーダーを記述するシェーダー定義データベースがないため、パラメーターはハッシュで、何も追加できません。`or-shader-tool defs build` で作成してください。"
+
+msgid "No shader definition database describes this shader, so its parameters are hashes. Build one from a Legacy install with `or-shader-tool defs build` — Enhanced states the same parameters under the same effects' semantics."
+msgstr "このシェーダーを記述するシェーダー定義データベースがないため、パラメーターはハッシュです。Legacy のインストールから `or-shader-tool defs build` で作成してください — Enhanced は同じパラメーターを同じエフェクトのセマンティクスで示します。"
+
 msgid "No skeleton available. Open a .yft, .ydr or .ydd that carries one."
 msgstr "使えるスケルトンがありません。スケルトンを含む .yft、.ydr、.ydd を開いてください。"
 
@@ -886,6 +970,9 @@ msgstr "エフェクトを「パーティクル」で開く"
 msgid "Open the sounds in Data"
 msgstr "サウンドを「データ」で開く"
 
+msgid "Order {index} of {total}"
+msgstr "順序 {index} / {total}"
+
 msgid "Other values"
 msgstr "その他の値"
 
@@ -958,11 +1045,17 @@ msgstr "隣接セル {cells} の本体が開かれておらず、アーカイブ
 msgid "Portal {at}: room {from} to room {to}, {corners} corners, flags {flags}"
 msgstr "ポータル {at}：ルーム {from} からルーム {to}、角 {corners} 個、フラグ {flags}"
 
+msgid "Preset hash"
+msgstr "プリセットのハッシュ"
+
 msgid "Previous frame (Left)"
 msgstr "前のフレーム (←)"
 
 msgid "Previous match (Shift+Enter)"
 msgstr "前の一致 (Shift+Enter)"
+
+msgid "Primitive count"
+msgstr "プリミティブ数"
 
 msgid "Project ▸ More ▸ Maps"
 msgstr "プロジェクト ▸ その他 ▸ マップ"
@@ -972,6 +1065,9 @@ msgstr "プロジェクト ▸ その他 ▸ パーティクル"
 
 msgid "Project ▸ More ▸ Weapons"
 msgstr "プロジェクト ▸ その他 ▸ 武器"
+
+msgid "Put back"
+msgstr "元に戻す"
 
 msgid "Rain"
 msgstr "雨"
@@ -984,6 +1080,9 @@ msgstr "開いているスケルトンをこのクリップのボーンタグで
 
 msgid "Rate"
 msgstr "速度"
+
+msgid "Re-pointing a texture binding is not an edit this panel can make."
+msgstr "テクスチャのバインド先を変えることは、このパネルではできない編集です。"
 
 msgid "Read-only"
 msgstr "読み取り専用"
@@ -1041,6 +1140,9 @@ msgid_plural "Entity {index} was left: {count} other entities place the same mod
 msgstr[0] "エンティティ {index}は残しました: 同じモデルを同じ姿勢で配置するエンティティがほかに {count} 個あり、削除ではどれを取り除くのか決められません"
 msgstr[1] "エンティティ {index}は残しました: 同じモデルを同じ姿勢で配置するエンティティがほかに {count} 個あり、削除ではどれを取り除くのか決められません"
 
+msgid "Removed since load"
+msgstr "読み込み後に削除"
+
 msgid "Replace All"
 msgstr "すべて置換"
 
@@ -1049,6 +1151,12 @@ msgstr "すべての一致を置換"
 
 msgid "Replace the active match (then advance)"
 msgstr "現在の一致を置換 (その後次へ)"
+
+msgid "Reset to the file's value"
+msgstr "ファイルの値に戻す"
+
+msgid "Reset to the preset"
+msgstr "プリセットに戻す"
 
 msgid "Revert to the source clip. Undoable."
 msgstr "元のクリップに戻します。元に戻せます。"
@@ -1062,11 +1170,23 @@ msgstr "選択範囲の中だけを検索"
 msgid "Search results"
 msgstr "検索結果"
 
+msgid "Selected light is no longer valid"
+msgstr "選択したライトはもう有効ではありません"
+
 msgid "Show bones"
 msgstr "ボーンを表示"
 
 msgid "Simulation"
 msgstr "シミュレーション"
+
+msgid "Skinning"
+msgstr "スキニング"
+
+msgid "Texture (Enhanced)"
+msgstr "テクスチャ (Enhanced)"
+
+msgid "Texture entries"
+msgstr "テクスチャのエントリ"
 
 msgid "Texture preview budget"
 msgstr "テクスチャプレビューの予算"
@@ -1086,6 +1206,12 @@ msgstr "クリップの IS_LOOPED フラグ"
 msgid "The clip's own name. Its atMap key is the hash of the *original* name and does not change, so renaming does not move the clip."
 msgstr "クリップ自身の名前。atMap のキーは*元の*名前のハッシュで変わらないため、名前を変えてもクリップは移動しません。"
 
+msgid "The database declares no default for this parameter"
+msgstr "データベースはこのパラメーターの既定値を宣言していません"
+
+msgid "The database does not declare this, so its type and register are unknown"
+msgstr "データベースがこれを宣言していないため、型とレジスターは不明です"
+
 msgid "The effect that plays: its particles, the rules it runs from and the snapshots a seek replays from"
 msgstr "再生中のエフェクト：そのパーティクル、従うルール、シークが再生し直すスナップショット"
 
@@ -1104,6 +1230,9 @@ msgstr "インストールの最後の検索の結果と、各アーカイブの
 msgid "The names the pickers offer, the snapshot they read and the hash index over them"
 msgstr "選択リストが示す名前、それらが読むスナップショット、その上のハッシュインデックス"
 
+msgid "The parameter block is held once per worker thread, and a save writes an edit to every copy."
+msgstr "パラメーターブロックはワーカースレッドごとに 1 つずつ持たれ、保存すると編集はすべてのコピーに書き込まれます。"
+
 msgid "The particle, trail and model passes' instance and quad buffers"
 msgstr "パーティクル、トレイル、モデルの各パスのインスタンスとクワッドのバッファー"
 
@@ -1116,17 +1245,47 @@ msgstr "選択したクリップはもう辞書にありません。"
 msgid "The viewport renderer's own targets: sized by the viewport and never evicted"
 msgstr "ビューポートレンダラー自身のターゲット。ビューポートに合わせた大きさで、破棄されません"
 
+msgid "This document's materials are not editable"
+msgstr "この文書のマテリアルは編集できません"
+
+msgid "This parameter was not in the file, so there is no file value"
+msgstr "このパラメーターはファイルになかったため、ファイルの値はありません"
+
+msgid "Tile mode"
+msgstr "タイルモード"
+
 msgid "Toggle Find ↔ Replace"
 msgstr "検索と置換を切り替え"
 
 msgid "Toggle Find ↔ Replace ({keys})"
 msgstr "検索と置換を切り替え ({keys})"
 
+msgid "Total entries"
+msgstr "エントリの合計"
+
+msgid "Total verts"
+msgstr "頂点の合計"
+
 msgid "Type a query to search across every open .xml/.meta/… document."
 msgstr "検索語を入力すると、開いているすべての .xml/.meta/… 文書を検索します。"
 
+msgid "Unbind a texture"
+msgstr "テクスチャのバインドを解除"
+
+msgid "Unbind this slot, keeping it declared"
+msgstr "このスロットのバインドを解除し、宣言は残します"
+
 msgid "Undo history"
 msgstr "元に戻す履歴"
+
+msgid "Usage"
+msgstr "用途"
+
+msgid "Vertex count"
+msgstr "頂点数"
+
+msgid "Vertex stride"
+msgstr "頂点ストライド"
 
 msgid "Viewport textures past this are evicted, least recently used first"
 msgstr "これを超えたビューポートのテクスチャは、最も長く使われていないものから破棄されます"
@@ -1140,6 +1299,9 @@ msgstr "開いている各文書が CPU 上で持つもの：読み取り元の�
 msgid "What every document's steps keep: the images, bytes, rows and textures they swap back"
 msgstr "各文書の手順が保持するもの：元に戻すイメージ、バイト、行、テクスチャ"
 
+msgid "What the Enhanced header declares this texture is used for."
+msgstr "Enhanced のヘッダーが宣言するこのテクスチャの用途。"
+
 msgid "What the backend's allocator reports for buffers and textures: the GPU lines above are counted from their formats and extents and are checked against it, not added to it"
 msgstr "バックエンドのアロケーターがバッファーとテクスチャについて報告する値。上の GPU の行は形式と範囲から数えたもので、これと照合され、加算はされません"
 
@@ -1149,14 +1311,29 @@ msgstr "最初の「使用」または「配置元」が読むもの：インス
 msgid "Whole word"
 msgstr "単語単位"
 
+msgid "`{name}` declares an integer default and a constant register has no known integer encoding, so this is not offered"
+msgstr "`{name}` は整数の既定値を宣言していますが、定数レジスターには既知の整数エンコードがないため、これは提供されません"
+
+msgid "a material holds at most {most} entries, which is what its count field can express"
+msgstr "マテリアルが持てるエントリは最大 {most} 個で、これは数のフィールドが表せる上限です"
+
 msgid "bone {index}"
 msgstr "ボーン {index}"
+
+msgid "buffer {buffer} +{at}"
+msgstr "バッファー {buffer} +{at}"
+
+msgid "cannot move shader {from} to {to}: this group holds {held}"
+msgstr "シェーダー {from} を {to} へ移動できません：このグループには {held} 個あります"
 
 msgid "discard edits"
 msgstr "編集の破棄"
 
 msgid "egui textures"
 msgstr "egui テクスチャ"
+
+msgid "embedded {key}"
+msgstr "埋め込み {key}"
 
 msgid "m_EndTime — where it ends"
 msgstr "m_EndTime — どこで終わるか"
@@ -1170,8 +1347,17 @@ msgstr "m_StartTime — アニメーションのどこでこのクリップが�
 msgid "no frame yet"
 msgstr "まだフレームがありません"
 
+msgid "no value read for this parameter"
+msgstr "このパラメーターの値は読み取られていません"
+
 msgid "not reported by this backend"
 msgstr "このバックエンドは報告しません"
+
+msgid "parameter type 1 — purpose not established"
+msgstr "パラメーター型 1 — 用途は未確定"
+
+msgid "references {name}"
+msgstr "{name} を参照"
 
 msgid "replacement"
 msgstr "置換文字列"
@@ -1179,8 +1365,29 @@ msgstr "置換文字列"
 msgid "replacement (use $1, $2, {named})"
 msgstr "置換文字列 ($1、$2、{named} を使用)"
 
+msgid "sampler {slot}"
+msgstr "サンプラー {slot}"
+
 msgid "text or pattern"
 msgstr "テキストまたはパターン"
+
+msgid "texture slot {slot} · {bound}"
+msgstr "テクスチャスロット {slot} · {bound}"
+
+msgid "the material is no longer in its group"
+msgstr "マテリアルはもうそのグループにありません"
+
+msgid "this drawable has no shader group to reorder"
+msgstr "この drawable には並べ替えるシェーダーグループがありません"
+
+msgid "this material already carries {hash}"
+msgstr "このマテリアルにはすでに {hash} があります"
+
+msgid "this material carries no constant-buffer parameter {hash}"
+msgstr "このマテリアルには定数バッファーのパラメーター {hash} がありません"
+
+msgid "this material carries no {hash}"
+msgstr "このマテリアルには {hash} がありません"
 
 msgid "wgpu reports a count for these and no size"
 msgstr "wgpu はこれらの数を報告し、サイズは報告しません"
@@ -12747,6 +12954,9 @@ msgstr "{edition}、バージョン {version}"
 msgid "{encoding} • {line_ending} • {len_lines} lines"
 msgstr "{encoding} • {line_ending} • {len_lines} 行"
 
+msgid "{entries} ({textures} texture)"
+msgstr "{entries} (テクスチャ {textures})"
+
 msgid "{errors} error(s) and {warnings} warning(s) from OpenRage this session. Click to open the Log, where they can be read and copied."
 msgstr "このセッションでOpenRageから、エラー {errors} 件と警告 {warnings} 件が出ています。クリックするとログを開き、内容の読み取りとコピーができます。"
 
@@ -12933,6 +13143,17 @@ msgstr "{garment}は、見つからないファイルの代わりに、それを
 msgid "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts"
 msgstr "{layouts} 個のレイアウトに {groups}、パイプラインレイアウト {pipeline_layouts}"
 
+msgid "{hash} is not a constant"
+msgstr "{hash} は定数ではありません"
+
+msgid "{hash} is not a texture slot"
+msgstr "{hash} はテクスチャスロットではありません"
+
+msgid "{hash} occupies {count} float in its constant buffer and {given} were given"
+msgid_plural "{hash} occupies {count} floats in its constant buffer and {given} were given"
+msgstr[0] "{hash} は定数バッファーで float {count} 個を占めますが、{given} 個が渡されました"
+msgstr[1] "{hash} は定数バッファーで float {count} 個を占めますが、{given} 個が渡されました"
+
 msgid "{heading}: {added} added, {changed} changed, {moved} moved, {removed} removed"
 msgstr "{heading}：{added} 件追加、{changed} 件変更、{moved} 件移動、{removed} 件取り除き"
 
@@ -13053,6 +13274,9 @@ msgstr "{file}内の{inner}を読み取れませんでした"
 msgid "{kind} named {name}"
 msgstr "{kind}：{name}"
 
+msgid "{kind} reg {register}"
+msgstr "{kind} レジスター {register}"
+
 msgid "{kind}: {count} path(s) written by {mods}; {winner} wins"
 msgstr "{kind}：{mods}が書き込むパス {count} 件。優先されるのは{winner}です"
 
@@ -13161,6 +13385,9 @@ msgstr "{ms} ms ({fps} fps)"
 
 msgid "{named} Drop models, textures and cloth anywhere on this panel to add them. {help} A drop of thousands of files shows how far it has got and can be stopped."
 msgstr "{named} モデル、テクスチャ、クロスをこのパネルのどこにでもドロップして追加します。{help} 数千個のファイルをドロップした場合は進行状況が表示され、停止できます。"
+
+msgid "{name}  ({kind}, sampler)"
+msgstr "{name}  ({kind}、サンプラー)"
 
 msgid "{name} (never saved)"
 msgstr "{name} (未保存)"
@@ -13395,6 +13622,9 @@ msgstr "{pack}がソースのプロジェクトになりました：{garments}�
 
 msgid "{pack} · {size} in all; the rest, {rest_size} in {rest_files}, is metadata and documents"
 msgstr "{pack} · 合計 {size}。残りの {rest_size} ({rest_files}) は、メタデータとドキュメントです"
+
+msgid "{params} ({textures} texture, {samplers} sampler, {buffers} constant buffer)"
+msgstr "{params} (テクスチャ {textures}、サンプラー {samplers}、定数バッファー {buffers})"
 
 msgid "{path}\n\nClick to copy full path"
 msgstr "{path}\n\nクリックするとフルパスをコピーします"
