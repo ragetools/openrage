@@ -13,7 +13,7 @@ use or_world::contract::{Worker, WorldInstall, WorldSpec};
 use or_world::kept;
 use or_world::layers::{LayerAnswer, LayerAsk, LayerId, LayersAnswer, Shape};
 use or_world::model::Index;
-use or_world_gta5::layers;
+use or_world_gta5::streaming::layers;
 use or_world_gta5::{Gta5World, LEGACY, TITLE};
 
 use forest_fixture::install;

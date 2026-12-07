@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime};
 
 use glam::Vec3;
 use or_title::MountedGame;
-use or_world_gta5::world_index::{
+use or_world_gta5::streaming::world_index::{
     refresh, Archive, Kept, KeptError, KeptState, Stamp, RULES, VERSION,
 };
 use or_world_gta5::{DependencyReason, MountedWorld, WorldIndex, WorldSource};
@@ -207,7 +207,7 @@ fn centre(s: Span) -> Vec3 {
 }
 
 fn names<'a>(
-    maps: impl IntoIterator<Item = &'a or_world_gta5::world_index::Map>,
+    maps: impl IntoIterator<Item = &'a or_world_gta5::streaming::world_index::Map>,
 ) -> BTreeSet<String> {
     maps.into_iter().map(|map| map.name.clone()).collect()
 }
@@ -315,7 +315,7 @@ fn an_interiors_bound_whose_box_is_about_the_interior_is_answered_at_no_position
     let (_scratch, root) = install_of(&archives);
     let game = mount(&root);
     let index = built(&game, &root);
-    let names = |found: Vec<or_world_gta5::world_index::BoundAt<'_>>| -> Vec<String> {
+    let names = |found: Vec<or_world_gta5::streaming::world_index::BoundAt<'_>>| -> Vec<String> {
         found.iter().map(|at| at.bound.name.clone()).collect()
     };
 
@@ -689,7 +689,7 @@ fn a_truncated_or_corrupt_kept_file_is_refused_with_an_error_and_rebuilt() {
 }
 
 /// What an index says of every archetype, lowest name first.
-fn archetypes(index: &WorldIndex) -> Vec<or_world_gta5::world_index::Archetype> {
+fn archetypes(index: &WorldIndex) -> Vec<or_world_gta5::streaming::world_index::Archetype> {
     let mut all: Vec<_> = index.archetypes().copied().collect();
     all.sort_by_key(|archetype| archetype.name);
     all

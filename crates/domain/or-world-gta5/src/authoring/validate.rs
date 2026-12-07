@@ -9,7 +9,7 @@
 //! same `entities` array, and a parent states how many children it has. Both
 //! halves are stored, neither is derived on load, and the engine trusts them.
 
-use crate::map_data::MapData;
+use crate::map::map_data::MapData;
 
 /// Something about a map that would misbehave in the engine.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -217,11 +217,11 @@ pub fn check_typed(map: &or_io::meta::typed::CMapData) -> Vec<Problem> {
 /// ⚠ `dataSize` counts the bytes behind `verts`, and the engine reads that many: a save of the typed map refuses a model
 /// whose two differ.
 fn check_occlude_models(map: &MapData<'_>) -> Vec<Problem> {
-    use crate::field;
+    use crate::map::field;
     use or_io::hash::literal_string_hash;
     use or_io::meta::Value;
 
-    let models = field::structs_at(map.instance(), crate::keys::OCCLUDE_MODELS);
+    let models = field::structs_at(map.instance(), crate::map::keys::OCCLUDE_MODELS);
     (models.enumerate())
         .filter_map(|(model, record)| {
             let stated = field::u32_at(record, literal_string_hash(b"dataSize")).unwrap_or(0);
@@ -242,7 +242,7 @@ fn check_occlude_models(map: &MapData<'_>) -> Vec<Problem> {
 /// ⚠ **Only the links this file can resolve.** An entity whose `flags` bit 3
 /// is set indexes the *parent* map's array, which one file cannot see, and
 /// `numChildren` counts children in child maps as well as this one. Both are
-/// [`crate::group`]'s to check, and checking them here reports every shipped
+/// [`crate::map::group`]'s to check, and checking them here reports every shipped
 /// map as broken.
 fn check_hierarchy(map: &MapData<'_>) -> Vec<Problem> {
     let local_parents: Vec<Option<usize>> =
@@ -292,7 +292,7 @@ fn check_hierarchy_parents(local_parents: &[Option<usize>]) -> Vec<Problem> {
 /// The engine walks them together, so one short array is a read past its end
 /// at whatever index the longest one reaches.
 fn check_light_arrays(map: &MapData<'_>) -> Vec<Problem> {
-    use crate::field;
+    use crate::map::field;
     use or_io::hash::literal_string_hash;
 
     const LOD_LIGHT_FIELDS: &[&str] = &[
@@ -309,8 +309,8 @@ fn check_light_arrays(map: &MapData<'_>) -> Vec<Problem> {
 
     let mut problems = Vec::new();
     for (key, fields) in [
-        (crate::keys::LOD_LIGHTS_SOA, LOD_LIGHT_FIELDS),
-        (crate::keys::DISTANT_LOD_LIGHTS_SOA, DISTANT_FIELDS),
+        (crate::map::keys::LOD_LIGHTS_SOA, LOD_LIGHT_FIELDS),
+        (crate::map::keys::DISTANT_LOD_LIGHTS_SOA, DISTANT_FIELDS),
     ] {
         let Some(soa) = field::struct_at(map.instance(), key) else {
             continue;
@@ -348,7 +348,7 @@ fn check_light_family(fields: &[(&'static str, usize)], problems: &mut Vec<Probl
 }
 
 /// Check an interior's rooms, portals and entity sets against each other.
-pub fn check_interior(interior: &crate::map_types::Interior<'_>) -> Vec<Problem> {
+pub fn check_interior(interior: &crate::archetypes::map_types::Interior<'_>) -> Vec<Problem> {
     let mut problems = Vec::new();
     let entity_count = interior.entity_count();
     let room_count = interior.room_count() as u32;
@@ -431,7 +431,7 @@ mod tests {
     /// each spell the sentence: this holds them to one.
     #[test]
     fn a_broken_interior_is_refused_at_the_save_with_the_sentence_the_check_gives() {
-        use crate::map_types::tests::{interior_file, tree};
+        use crate::archetypes::map_types::tests::{interior_file, tree};
         use or_io::decl::File;
 
         type Break = fn(&mut MetaInstance);
@@ -492,7 +492,7 @@ mod tests {
     /// this holds the two crates' sentences to one.
     #[test]
     fn far_lights_whose_arrays_differ_are_refused_at_the_save_with_the_sentence_the_check_gives() {
-        use crate::map_data::tests::{map_file, tree};
+        use crate::map::map_data::tests::{map_file, tree};
         use or_io::decl::File;
 
         let breaks: [(&str, &str, usize, &str); 4] = [
@@ -553,7 +553,7 @@ mod tests {
     #[test]
     fn an_occlude_model_whose_size_misses_its_bytes_is_refused_at_the_save_with_the_sentence_the_check_gives(
     ) {
-        use crate::map_data::tests::{map_file, tree};
+        use crate::map::map_data::tests::{map_file, tree};
         use or_io::decl::File;
 
         let with_a_model = |stated: i64, held: usize| {

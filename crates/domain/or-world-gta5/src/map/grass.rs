@@ -8,8 +8,8 @@
 //! stands an instance upright and unturned, at a size that is a share of the way from the first
 //! to the second number of the batch's `ScaleRange`, which is not measured against the game.
 
-use crate::field;
-use crate::keys;
+use crate::map::field;
+use crate::map::keys;
 use glam::Vec3;
 use or_io::literal_string_hash;
 use or_io::meta::{MetaInstance, Value};

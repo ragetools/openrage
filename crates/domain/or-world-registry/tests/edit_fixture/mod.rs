@@ -42,8 +42,8 @@ pub fn fixture() -> Fixture {
     or_maps::adopt::start_module(scratch.path(), &container.modules[0]).expect("a maps content");
     let folder = (store::Project::in_folder(scratch.path()).and_then(|project| project.folder()))
         .expect("the folder of the maps content");
-    let empty = or_world_gta5::create::map_file(
-        &or_world_gta5::create::map("world_added"),
+    let empty = or_world_gta5::authoring::create::map_file(
+        &or_world_gta5::authoring::create::map("world_added"),
         &or_world_gta5::ArchetypeIndex::new(),
         or_io::meta::BinaryFormat::Pso,
     )

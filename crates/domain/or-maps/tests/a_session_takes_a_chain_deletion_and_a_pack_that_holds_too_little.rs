@@ -4,7 +4,7 @@
 //! renumbered so the rule that names a broken one stays silent, and a session says and does what one by one says and does for an
 //! archetype the pack does not declare, a type file that does not cook and the first record of a file that holds none.
 //!
-//! ⚠ The files are the crate's samples and what `or_world_gta5::create` makes, so the clean checkout runs this.
+//! ⚠ The files are the crate's samples and what `or_world_gta5::authoring::create` makes, so the clean checkout runs this.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

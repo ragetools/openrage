@@ -47,7 +47,7 @@ fn a_world_under_a_day_is_exposed_by_what_its_lit_frame_measures_and_a_world_und
         let maps = vec![("DiffuseSampler", flat([shade; 3], 255))];
         ("default", Coverage::Opaque, maps, Vec::new())
     };
-    let bucket = or_world_gta5::profile::bucket::OPAQUE;
+    let bucket = or_world_gta5::map::profile::bucket::OPAQUE;
     let stands = Mat4::from_scale(Vec3::splat(4.0));
     // The passes a frame ran to measure itself, the stops it kept, and the middle of the picture.
     let frame_of = |shade: u8, day: bool| {
@@ -125,7 +125,7 @@ fn a_world_under_a_day_is_mapped_by_the_composite_pass_which_darkens_its_corners
         vec![("DiffuseSampler", flat([200; 3], 255))],
         Vec::new(),
     );
-    let bucket = or_world_gta5::profile::bucket::OPAQUE;
+    let bucket = or_world_gta5::map::profile::bucket::OPAQUE;
     let stands = Mat4::from_scale(Vec3::splat(6.0));
     // How bright the picture is near a corner and at its middle, under a day that darkens the corners as much as `intensity` says.
     let shown_under = |intensity: f32| {

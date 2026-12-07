@@ -4,7 +4,7 @@
 //! parent's entity array rather than their own, so a tool that edits one file
 //! of a group has moved an index the other files hold.
 //!
-//! ⚠ **This is why [`crate::validate`] cannot do it.** Where a cross-file
+//! ⚠ **This is why [`crate::authoring::validate`] cannot do it.** Where a cross-file
 //! `parentIndex` lands, and whether `numChildren` is right, need every member
 //! present. Checking them from one file reports maps the game ships and
 //! loads: over a retail Legacy install, 478,261 entities point past the end
@@ -28,7 +28,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::map_data::MapData;
+use crate::map::map_data::MapData;
 
 /// Something wrong across a group that no member could see alone.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -553,7 +553,7 @@ impl MapGroup {
     /// [`GroupProblem::ChildCountOverstated`], which the game itself ships.
     ///
     /// ⚠ **It is still not a write gate**: a group needs every member and a
-    /// save has one document, so [`crate::write::refuse_if_broken`] stays
+    /// save has one document, so [`crate::authoring::write::refuse_if_broken`] stays
     /// per-file. A pre-existing disagreement three files away must not block
     /// an unrelated edit.
     ///

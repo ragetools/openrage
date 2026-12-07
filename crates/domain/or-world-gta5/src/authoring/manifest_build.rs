@@ -22,9 +22,9 @@ use or_io::meta::{
     Value,
 };
 
-use crate::field;
-use crate::keys;
-use crate::manifest::{hashes, Manifest, StatedDependencies};
+use crate::map::field;
+use crate::map::keys;
+use crate::streaming::manifest::{hashes, Manifest, StatedDependencies};
 
 use super::execute::set_hash;
 

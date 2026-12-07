@@ -755,7 +755,7 @@ fn numbers(held: &[usize]) -> String {
 ///
 /// ⚠ Only an entity whose archetype a type file of the set declares has a box to place. Any other is judged by where it stands, which
 /// the box of its entities and the box the map streams by both have to hold whatever its box is, so a map that places one is short
-/// by at least what this says (`or_world_gta5::extents::Extents::is_complete`).
+/// by at least what this says (`or_world_gta5::map::extents::Extents::is_complete`).
 fn extents_short(
     map: &crate::facts::MapInside,
     declared: &BTreeMap<u32, Vec<(&str, usize, &ArchetypeFact)>>,

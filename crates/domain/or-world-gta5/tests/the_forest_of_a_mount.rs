@@ -14,12 +14,12 @@ use forest_fixture::{
 };
 use glam::{Quat, Vec3};
 use or_world::streaming::{NodeState, View, FADE};
-use or_world_gta5::state::{flags as group_flags, Gate, NOT_BY_DEFAULT};
-use or_world_gta5::world_forest::{
+use or_world_gta5::streaming::state::{flags as group_flags, Gate, NOT_BY_DEFAULT};
+use or_world_gta5::streaming::world_forest::{
     interior_key, map_box, model_of, request_of, streams_in, ForestReason, Model, ModelFiles,
     NoModel, Request, Selected, Unread, PRESTREAM,
 };
-use or_world_gta5::world_index::{refresh, KeptState};
+use or_world_gta5::streaming::world_index::{refresh, KeptState};
 use or_world_gta5::{MountedWorld, WorldForest, WorldIndex, WorldSource};
 use or_world_gta5::{Placement, WorldState};
 use world_fixture::{cube, hash, mount, Counting};
@@ -191,7 +191,7 @@ fn a_child_whose_parent_map_is_not_read_yet_stands_alone_until_it_is() {
     let view = at(0.0, 30.0, 0.0);
 
     let first = forest.stream_some(&view, &noon(), 1);
-    let names = |maps: &[&or_world_gta5::world_index::Map]| -> Vec<String> {
+    let names = |maps: &[&or_world_gta5::streaming::world_index::Map]| -> Vec<String> {
         maps.iter().map(|map| map.name.clone()).collect()
     };
     assert_eq!(
@@ -942,7 +942,7 @@ impl WorldSource for Hiding<'_> {
         self.source.identity()
     }
 
-    fn archives(&self) -> Vec<or_world_gta5::world_index::Archive> {
+    fn archives(&self) -> Vec<or_world_gta5::streaming::world_index::Archive> {
         self.source.archives()
     }
 
@@ -1024,7 +1024,8 @@ fn a_file_that_gives_the_forest_nothing_is_said_with_why_and_opened_once() {
     let counting = Counting::new(&hiding);
     let mut forest = WorldForest::new(&index, &counting, ROOMY);
     let opened = || counting.counts().1.iter().sum::<u32>();
-    let cut_short = or_world_gta5::world_index::parse(&bad).expect_err("the file is cut short");
+    let cut_short =
+        or_world_gta5::streaming::world_index::parse(&bad).expect_err("the file is cut short");
 
     let view = at(0.0, 0.0, 0.0);
     for _ in 0..3 {

@@ -2,7 +2,7 @@
 //! reason the RBM synthesiser exists.
 //!
 //! The map is assembled from the installed schema's own `CMapData` rather than
-//! staged, so this measures the wiring in [`or_world_gta5::write::encode`] and
+//! staged, so this measures the wiring in [`or_world_gta5::authoring::write::encode`] and
 //! says nothing about a retail file; the metadata suites'
 //! `an_array_that_grew_encodes_and_one_that_did_not_is_untouched` runs on
 //! shipped bytes.
@@ -167,7 +167,7 @@ fn adding_an_entity_to_a_map_encodes_and_reads_back() {
 
     // Nothing has changed yet, so the writer's own path has to be enough and
     // the bytes have to come back the same.
-    let unchanged = or_world_gta5::write::encode(&document, &donor).expect("re-encodes");
+    let unchanged = or_world_gta5::authoring::write::encode(&document, &donor).expect("re-encodes");
     assert_eq!(
         unchanged[..16],
         bytes[..16],
@@ -190,7 +190,8 @@ fn adding_an_entity_to_a_map_encodes_and_reads_back() {
         "the writer refused for some other reason, so the fallback would never fire: {refused}"
     );
 
-    let grown = or_world_gta5::write::encode(&document, &donor).expect("the fallback encodes");
+    let grown =
+        or_world_gta5::authoring::write::encode(&document, &donor).expect("the fallback encodes");
     let mut diags = DecodeGaps::lenient();
     let (back, _) = parse_meta_binary_full(lib, &grown, &mut diags).expect("the grown map reads");
     assert_eq!(

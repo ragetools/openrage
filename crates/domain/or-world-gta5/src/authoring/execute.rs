@@ -14,7 +14,7 @@
 //! link names the same entity it named before, by identity.
 //!
 //! ⚠ **A grown or shrunk array reaches the file through synthesis**, which
-//! is [`crate::write::encode`]'s fallback, laying out from the document's own
+//! is [`crate::authoring::write::encode`]'s fallback, laying out from the document's own
 //! type table layered with `or-io`'s declared world types (and any staged
 //! schema snapshot for classes neither states), so [`WorkingSet::finish`]
 //! writes with no schema snapshot staged.
@@ -24,12 +24,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use or_io::meta::binary::MetaLayout;
 use or_io::meta::{MetaInstance, Value};
 
-use crate::field;
-use crate::group::{GroupProblem, MapGroup};
-use crate::keys;
-use crate::manifest::{Manifest, StatedDependencies};
-use crate::map_data::MapData;
-use crate::write::{self, WriteError};
+use crate::authoring::write::{self, WriteError};
+use crate::map::field;
+use crate::map::group::{GroupProblem, MapGroup};
+use crate::map::keys;
+use crate::map::map_data::MapData;
+use crate::streaming::manifest::{Manifest, StatedDependencies};
 
 /// Why an edit was not carried out.
 #[derive(Debug, thiserror::Error)]
@@ -446,17 +446,17 @@ impl WorkingSet {
         Ok(base)
     }
 
-    /// Place a prefab into a map, as [`crate::prefab::place`] does.
+    /// Place a prefab into a map, as [`crate::authoring::prefab::place`] does.
     pub fn place_prefab(
         &mut self,
         map: u32,
         prefab: &MetaInstance,
         at: glam::Vec3,
         heading: f32,
-    ) -> Result<crate::prefab::Placed, ExecError> {
+    ) -> Result<crate::authoring::prefab::Placed, ExecError> {
         self.baseline();
         let doc = self.entity_doc(map)?;
-        let placed = crate::prefab::place(&mut self.docs[doc].root, prefab, at, heading)
+        let placed = crate::authoring::prefab::place(&mut self.docs[doc].root, prefab, at, heading)
             .map_err(|e| ExecError::Broken(e.to_string()))?;
         self.docs[doc].changed = true;
         self.grown.insert(self.docs[doc].label.clone());
@@ -513,7 +513,7 @@ impl WorkingSet {
     /// ⚠ **A map is a file and an entry.** The entry is cloned from the one
     /// stating the donor, `manifestFlags` and all: the new map places what its
     /// donor places, so the flags that follow what a map places
-    /// ([`crate::manifest_build::interior_flags`]) are the donor's. They are
+    /// ([`crate::authoring::manifest_build::interior_flags`]) are the donor's. They are
     /// not derived again when a later operation changes what the map places.
     /// The types are what the new map places, which the caller derives.
     #[allow(clippy::too_many_arguments)]

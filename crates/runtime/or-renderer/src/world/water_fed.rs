@@ -9,7 +9,7 @@ use std::sync::{mpsc, Arc, Mutex};
 use glam::{Mat4, Vec3};
 use or_io::gta5::data::watertune::CMainWaterTune;
 use or_io::gta5::data::weather::CWeatherTypeFromXmlFile;
-use or_world_gta5::sea::{self, CycleWater, LeftOut, Sea};
+use or_world_gta5::map::sea::{self, CycleWater, LeftOut, Sea};
 
 use crate::fly::Frustum;
 use crate::game_shaders::deferred::{DEPTH_STENCIL_FORMAT, HDR_FORMAT};

@@ -3,13 +3,13 @@
 //!
 //! ⚠ The prop lists of a map are counted and not laid out: `or_io` types no member of one, so
 //! what an instance of a prop list states is read by nothing in the tree. Its grass lists are laid
-//! out by the body ([`crate::grass`]), and one that does not read is counted here with the props.
+//! out by the body ([`crate::map::grass`]), and one that does not read is counted here with the props.
 
-use crate::field;
-use crate::grass::GrassList;
-use crate::keys;
-use crate::lights;
-use crate::map_data::{DistantLodLight, LodLight};
+use crate::map::field;
+use crate::map::grass::GrassList;
+use crate::map::keys;
+use crate::map::lights;
+use crate::map::map_data::{DistantLodLight, LodLight};
 use crate::MapData;
 use glam::Vec3;
 use or_io::literal_string_hash;
@@ -209,8 +209,9 @@ mod tests {
     #[test]
     fn a_map_holds_the_grass_lists_that_read_and_counts_the_rest_with_its_prop_lists() {
         // Two grass lists that state an archetype and nothing else, which no list reads from.
-        let mut root = crate::tests_support::map_placing("m", &[], &["bare", "bare_too"]);
-        let reads = crate::grass::tests::batch(
+        let mut root =
+            crate::test_fixtures::tests_support::map_placing("m", &[], &["bare", "bare_too"]);
+        let reads = crate::map::grass::tests::batch(
             "proc_grass",
             ([0.0; 3], [8.0; 3]),
             &[([1, 2, 3], [4, 5, 6], 7), ([9, 9, 9], [0, 0, 0], 0)],

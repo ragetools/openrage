@@ -26,8 +26,8 @@ use or_io::meta::binary::{parse_meta_binary_full, MetaLayout};
 use or_io::meta::{DecodeGaps, MetaInstance};
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
-use or_world_gta5::execute::{identity, links_by_identity, ExecError, Key, WorkingSet};
-use or_world_gta5::map_data::MapData;
+use or_world_gta5::authoring::execute::{identity, links_by_identity, ExecError, Key, WorkingSet};
+use or_world_gta5::map::map_data::MapData;
 use or_world_gta5::{ArchetypeIndex, Manifest, MapTypes};
 
 const WHAT: &str = "executing_a_plan_keeps_every_link";

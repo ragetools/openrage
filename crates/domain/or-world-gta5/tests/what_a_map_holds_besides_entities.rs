@@ -161,7 +161,7 @@ struct Grass {
 
 impl Grass {
     fn fold(&mut self, path: &str, bytes: &[u8]) {
-        let Ok(root) = or_world_gta5::world_index::parse(bytes) else {
+        let Ok(root) = or_world_gta5::streaming::world_index::parse(bytes) else {
             return;
         };
         let Some(data) = or_world_gta5::MapData::new(&root) else {
@@ -170,7 +170,7 @@ impl Grass {
         self.maps += 1;
         for batch in data.grass_batches() {
             self.stated += 1;
-            let Some(list) = or_world_gta5::grass::GrassList::read(batch.instance()) else {
+            let Some(list) = or_world_gta5::map::grass::GrassList::read(batch.instance()) else {
                 if self.unread.len() < 5 {
                     self.unread
                         .push(format!("{path}: {}", shape_of(batch.instance())));

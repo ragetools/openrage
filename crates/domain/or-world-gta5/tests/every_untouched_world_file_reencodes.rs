@@ -1,5 +1,5 @@
 //! Every world file a retail install ships, re-encoded untouched through
-//! [`or_world_gta5::write::encode`], comes back as the bytes it arrived as.
+//! [`or_world_gta5::authoring::write::encode`], comes back as the bytes it arrived as.
 //!
 //! Point `OPENRAGE_GAME_ROOT` at one or more install roots, `;`-separated.
 //!
@@ -72,7 +72,7 @@ impl Census {
                 return;
             }
         };
-        let written = match or_world_gta5::write::encode(&root, &layout) {
+        let written = match or_world_gta5::authoring::write::encode(&root, &layout) {
             Ok(b) => b,
             Err(e) => {
                 self.refused.push(format!("{leaf}: encode: {e}"));

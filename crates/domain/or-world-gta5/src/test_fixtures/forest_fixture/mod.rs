@@ -8,8 +8,8 @@ use or_io::meta::instance::HashedString;
 use or_io::meta::{build_library, write_meta_binary, BinaryFormat, MetaInstance, Value};
 use or_world::streaming::{NodeId, NodeState, View};
 
-use crate::world_forest::{interior_key, Model, NoModel};
-use crate::world_index::Map;
+use crate::streaming::world_forest::{interior_key, Model, NoModel};
+use crate::streaming::world_index::Map;
 use crate::{WorldForest, WorldIndex, WorldState};
 
 use super::world_fixture::{write_archive, Span};

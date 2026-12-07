@@ -25,9 +25,9 @@ use or_world::layers::{
 };
 use or_world::sentence;
 
-use crate::archetype_assets::DependencyReason;
-use crate::content_flags::content;
-use crate::world_index::{self, BoundAt, Carrier, Map, Span, WorldIndex, WorldSource};
+use crate::archetypes::archetype_assets::DependencyReason;
+use crate::map::content_flags::content;
+use crate::streaming::world_index::{self, BoundAt, Carrier, Map, Span, WorldIndex, WorldSource};
 
 pub use read::NODE_UNITS;
 use read::{FileKind, Held};

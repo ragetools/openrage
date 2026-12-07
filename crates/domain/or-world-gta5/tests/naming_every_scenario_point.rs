@@ -28,8 +28,8 @@ use or_io::meta::{
 use or_io::Error;
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
-use or_world_gta5::field;
-use or_world_gta5::scenario::ScenarioManifests;
+use or_world_gta5::map::field;
+use or_world_gta5::map::scenario::ScenarioManifests;
 
 fn crypto_for(root: &Path) -> Option<Arc<dyn RpfCryptoProvider>> {
     let exe = Game::detect_from_root(root)?.find_executable(root)?;
@@ -263,7 +263,7 @@ impl Interiors {
                 self.problems
                     .push(format!("{path}: the rooms are named {names:?} in the tree"));
             }
-            let broken = or_world_gta5::validate::check_interior(view);
+            let broken = or_world_gta5::authoring::validate::check_interior(view);
             if !broken.is_empty() {
                 self.problems.push(format!("{path}: {}", broken[0]));
             }

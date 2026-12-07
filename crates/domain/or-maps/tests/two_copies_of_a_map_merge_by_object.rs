@@ -390,14 +390,17 @@ fn the_members_of_an_interior_instance_merge_one_by_one() {
 
 #[test]
 fn roots_built_here_and_never_saved_are_refused_with_the_reason_and_merge_once_saved() {
-    let mut base = or_world_gta5::create::map("harbour");
+    let mut base = or_world_gta5::authoring::create::map("harbour");
     for (name, at) in [
         ("prop_crate_a", [1.0, 1.0, 0.0]),
         ("prop_crate_b", [7.0, 1.0, 0.0]),
     ] {
-        let placed =
-            or_world_gta5::create::Placed::at(HashedString::new(name), Vec3::from_array(at), 100.0);
-        or_world_gta5::create::place(&mut base, &placed).unwrap();
+        let placed = or_world_gta5::authoring::create::Placed::at(
+            HashedString::new(name),
+            Vec3::from_array(at),
+            100.0,
+        );
+        or_world_gta5::authoring::create::place(&mut base, &placed).unwrap();
     }
     let sides = |base: &CMapData| {
         let (mut ours, mut theirs) = (base.clone(), base.clone());

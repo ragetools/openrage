@@ -237,7 +237,7 @@ corpus. R38b, from the UX review of
   - [x] [R33a Path nodes ynd](#r33a-path-nodes-ynd) — declared in `or-io` and opened as an owned value (#208, #220); the app opens it as `DocumentKind::Ynd` with an outline of its nodes, links and junctions and a save (#351), which the owner ruled is "the editor opens it" (2026-10-01)
   - [ ] [R33b Navmesh ynv](#r33b-navmesh-ynv) — declared in `or-io` with a `packed(4)` quadtree record (#215) and opened as an owned `CNavMesh` (#287); the app opens it as `DocumentKind::Ynv` with an outline of its sectors and polygons, and the viewport draws its polygons filled and outlined and its leaf sectors' boxes; open: the owner's judgement of that view (2026-10-01)
   - [x] [R33c Recordings yvr and ywr](#r33c-recordings-yvr-and-ywr) — declared in `or-io` as `CVehicleRecording` and `FwWaypointRecordingRoute` and opened owned; every file both installs ship reads, saves and reaches its fixed point; the app opens both and `openrage-cli convert` reads them; the corpus stages a sample of each from both installs, and its gates run on a corpus run and pass
-  - [x] [R33d Scenario points](#r33d-scenario-points) — `CScenarioPointRegion` is declared by hand in `or_io::meta` over the document's own type table (OD-META-TYPED, 2026-10-01); `or_world_gta5::scenario` names every point's type and model set against the install's manifests, and an edited region saves to its own layout; creating a region waits on R62
+  - [x] [R33d Scenario points](#r33d-scenario-points) — `CScenarioPointRegion` is declared by hand in `or_io::meta` over the document's own type table (OD-META-TYPED, 2026-10-01); `or_world_gta5::map::scenario` names every point's type and model set against the install's manifests, and an edited region saves to its own layout; creating a region waits on R62
   - [x] [R33e Navmesh index stability](#r33e-navmesh-index-stability) — `CNavMesh::disable_polygon` cuts a polygon off by writing its edges, and the edges into it, as leading nowhere, since no shipped bit marks a disabled polygon, and `delete_polygon` removes one and renumbers what names the later ones, or refuses naming the edges, special links and cells that still reach it; `openrage-cli navmesh disable` and `delete` and the `.ynv` outline's polygon menu do both; whether the game skips a disabled polygon is the owner's to load
 - [ ] [R34 Audio and media](#r34-audio-and-media) — decomposed into a codec, a schema family and a licensing question
   - [x] [R34a The audio wave container](#r34a-the-audio-wave-container) — `.awc` reads, writes back byte-identically and decodes PCM16, ADPCM and Enhanced's MP3, in `or-io` behind its `awc` feature, and de-interleaves multi-channel containers, checked by continuity and a hand-built container since none states a channel peak, and the app opens one, lists its streams, plays them on every platform, exports them to WAV and replaces a stream from WAV in the codec it has, PCM16, ADPCM or MP3, rebuilding a multi-channel stream's shared blocks, as `openrage-cli awc` does; the app and `openrage-cli awc export` decode every stream through `or-media`'s one interface and codec table; Legacy's eight codec byte 5 streams are XMA, identified by their packets and decoded by `or-media`'s port of FFmpeg's WMA Pro decoder to FFmpeg's own samples and to the peaks they state, so the app plays and exports them, while replacing an XMA stream, which no open encoder exists for, and replacing an MP3 channel of a multi-channel stream are open
@@ -3323,7 +3323,7 @@ train track node graphs, and scenario points resolved against the game's real in
 The counts crawl every copy; through the mounted VFS there are 259 distinct `.ynd` regions per
 edition, and a reader is scoped by the distinct count. `.ynd` and `.ynv` are declared in `or-io` and
 open as owned values, and so do `.yvr` and `.ywr`; scenario regions are declared in `or_io::meta`, and their
-domain layer is `or_world_gta5::scenario`.
+domain layer is `or_world_gta5::map::scenario`.
 
 **Risk.** ⚠ Navmesh indices are referenced across files, so a well-meaning "compact the list" is a
 game-breaking edit; that is why disable-not-delete is the default.
@@ -3448,7 +3448,7 @@ names every point's type through its own look-ups and saves to the tree's own sa
 the file as that edit and nothing else
 (`an_edited_point_reaches_the_file_as_that_edit_and_nothing_else`).
 
-`or_world_gta5::scenario` is the domain layer: `ScenarioManifests` reads the scenario-info and model-set
+`or_world_gta5::map::scenario` is the domain layer: `ScenarioManifests` reads the scenario-info and model-set
 manifests and names each point's scenario type, and its model set from the vehicle or the ped table
 as its type spawns, against them; `set_scenario_type` re-types a point by name.
 `crates/domain/or-world-gta5/tests/naming_every_scenario_point.rs` re-types a point in every staged
@@ -8156,7 +8156,7 @@ Legacy world files and 12,759 of 12,759 Enhanced ones (#146).
 `Rsc7::invent_single_chunk_seal` seals it as one power-of-two chunk (`DatResourceSizes::single_chunk`,
 since an object straddling chunks resolves against the wrong allocation; no shipped page has one
 straddling, 0 of 29,059 regions in `what_shipped_rbm_pages_are_shaped_like`), and
-`or_world_gta5::write::encode` falls back to it only on the writer's `MetaError::OutgrewItsLayout`
+`or_world_gta5::authoring::write::encode` falls back to it only on the writer's `MetaError::OutgrewItsLayout`
 refusal, because re-encoding against a synthesised layout changes every document
 (`synthesising_a_document_that_did_not_grow_would_change_it`: none of the 2,338 staged RBM documents
 re-encodes to its own bytes, the figure its file's module comment states).
@@ -8812,7 +8812,7 @@ clean clone passes hosted CI with the synthetic round trips; `cargo-deny` is cle
 
 **What.** Read a Menyoo spooner placement file into entities a map can hold, and place them through
 the path a prefab takes. Split out of [R32](#r32-world-data-ymap-ytyp-and-interiors), which has the
-world side: `or_world_gta5::prefab::place` turns and moves a set of entities into a map's value tree,
+world side: `or_world_gta5::authoring::prefab::place` turns and moves a set of entities into a map's value tree,
 `WorkingSet::place_prefab` writes that placement into a working set, and `WorkingSet::state_types`
 adds the type files the map's manifest entry must name; `openrage-cli world prefab` does both. What
 is missing is the format — a third-party tool's XML, versioned by that tool, with no specification.

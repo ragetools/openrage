@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::world_index::{Archive, Stamp, Switching};
+use crate::streaming::world_index::{Archive, Stamp, Switching};
 use crate::WorldSource;
 use or_title::vfs::{ArchiveDevice, EntryFacts, FileDevice};
 use or_title::MountedGame;

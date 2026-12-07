@@ -6,11 +6,11 @@ use glam::{Quat, Vec3};
 use or_io::meta::Value;
 
 use super::arc::Obstacle;
-use crate::extension::ExtensionKind;
-use crate::field;
-use crate::keys;
-use crate::map_data::{Entity, MapData};
-use crate::map_types::{Archetype, Bounds, MapTypes};
+use crate::archetypes::map_types::{Archetype, Bounds, MapTypes};
+use crate::map::extension::ExtensionKind;
+use crate::map::field;
+use crate::map::keys;
+use crate::map::map_data::{Entity, MapData};
 use or_world::collision::OrientedBox;
 
 /// The text of a name by its hash, where the caller knows one: the game's index of names, or the names a person typed.

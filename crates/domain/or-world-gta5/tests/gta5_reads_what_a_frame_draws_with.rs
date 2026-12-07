@@ -547,7 +547,7 @@ fn a_cut_quad_of_any_type_is_water_where_the_file_says_it_covers_and_nowhere_els
 #[test]
 fn a_weather_a_group_names_that_no_name_is_known_for_is_listed_by_its_number() {
     use forest_fixture::{manifest_bytes, map_around, map_file};
-    use or_world_gta5::state::flags;
+    use or_world_gta5::streaming::state::flags;
     // Two groups a weather switches: one names the rain, the other a weather of no known name.
     let odd = "A_WEATHER_OF_NO_KNOWN_NAME";
     let map = map_around(world_fixture::cube([0.0; 3], 100.0), Vec::new());

@@ -1,5 +1,5 @@
 //! Every world file a retail install ships, exported to XML and imported
-//! twice through [`or_world_gta5::xml`], is byte-identical the second time.
+//! twice through [`or_world_gta5::authoring::xml`], is byte-identical the second time.
 //!
 //! Point `OPENRAGE_GAME_ROOT` at one or more install roots, `;`-separated.
 //!
@@ -141,7 +141,7 @@ impl Census {
         }
         self.fold_type_table(install, leaf, bytes);
         let tally = self.installs.entry(install.to_string()).or_default();
-        match or_world_gta5::xml::converge(bytes) {
+        match or_world_gta5::authoring::xml::converge(bytes) {
             Ok(converged) => {
                 tally.converged += 1;
                 for member in &converged.reshaped {

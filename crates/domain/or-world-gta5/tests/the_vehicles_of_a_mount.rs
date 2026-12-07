@@ -11,8 +11,8 @@ use std::path::{Path, PathBuf};
 
 use or_title::install::vehicles::{vehicles, LEVEL_VEHICLES, VEHICLE_FILE_TYPE};
 use or_title::DataFileEntry;
-use or_world_gta5::find::Rank;
-use or_world_gta5::vehicles::{VehiclePage, VehicleQuery};
+use or_world_gta5::archetypes::vehicles::{VehiclePage, VehicleQuery};
+use or_world_gta5::streaming::find::Rank;
 use or_world_gta5::VehicleCatalogue;
 use world_fixture::{dlc_list_bytes, mount_all, write_archive, write_pack};
 

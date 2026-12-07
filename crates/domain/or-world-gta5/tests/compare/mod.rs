@@ -12,7 +12,7 @@ use or_world::contract::WorldInstall;
 use or_world::driver::Driver;
 use or_world::model::{is_interior_key, AssetKey, Draws, Index, MapId, Moment, Switched};
 use or_world::streaming::{Extent, NodeState, View};
-use or_world_gta5::world_forest::{Model, NoModel};
+use or_world_gta5::streaming::world_forest::{Model, NoModel};
 use or_world_gta5::WorldState;
 use or_world_gta5::{Gta5World, Linked, BOX, BOXED_UNDECLARED, BOXED_UNNAMED};
 use or_world_gta5::{WorldForest, WorldIndex};
@@ -69,8 +69,8 @@ pub fn by_the_forest(
     let mut seen = Seen::default();
     for wanted in &streamed.wanted {
         let why = match wanted.why {
-            or_world_gta5::world_forest::ForestReason::Own => None,
-            or_world_gta5::world_forest::ForestReason::ParentOf(child) => Some(child),
+            or_world_gta5::streaming::world_forest::ForestReason::Own => None,
+            or_world_gta5::streaming::world_forest::ForestReason::ParentOf(child) => Some(child),
         };
         seen.wanted.insert(wanted.map.hash, why);
     }

@@ -608,7 +608,7 @@ impl crate::WorldSource for Counting<'_> {
         self.source.identity()
     }
 
-    fn archives(&self) -> Vec<crate::world_index::Archive> {
+    fn archives(&self) -> Vec<crate::streaming::world_index::Archive> {
         self.source.archives()
     }
 
@@ -631,7 +631,7 @@ impl crate::WorldSource for Counting<'_> {
         self.source.patch_of(archive)
     }
 
-    fn switching(&self) -> crate::world_index::Switching {
+    fn switching(&self) -> crate::streaming::world_index::Switching {
         self.source.switching()
     }
 }
@@ -648,7 +648,7 @@ fn winners(game: &MountedGame, extension: &str) -> std::collections::BTreeMap<St
 /// [`winners`] among the files the game holds, as the change sets of the mount's packs leave its archives: a file of an archive that is off, and a map a pack's copy stands in for or a change set invalidates by name, is the copy of no name.
 // ⚠ How an archive stands and which map a copy stands in for are asked of the index's own `Switching` and `Copies`: what is held here is that the index names the last copy the game holds, by a walk that is not the index's.
 fn winners_held(game: &MountedGame, extension: &str) -> std::collections::BTreeMap<String, String> {
-    use crate::world_index::{Copies, Switching};
+    use crate::streaming::world_index::{Copies, Switching};
     let switching = Switching::of(game);
     if extension != ".ymap" {
         return winners_where(game, extension, &|_, own| switching.holds(own));
@@ -764,7 +764,7 @@ pub struct Held {
 /// Hold the index of the install at `root`, kept in `file`, to everything a mount of it lists: once
 /// built with no kept file, and once from the file by a mount made anew.
 pub fn held_to_its_mount(mount: &dyn Fn() -> MountedGame, root: &Path, file: &Path) -> Held {
-    use crate::world_index::{refresh, KeptState};
+    use crate::streaming::world_index::{refresh, KeptState};
     use crate::WorldSource as _;
     use std::collections::BTreeMap;
 
@@ -944,7 +944,7 @@ pub struct ModelsHeld {
 
 /// Find up to `handful` models of `source` by their own names, spread over the names its files state, and hold each placement listed to the entity at that index of the map file it names, read again here.
 pub fn models_held_to_their_maps(source: &dyn crate::WorldSource, handful: usize) -> ModelsHeld {
-    use crate::find::{
+    use crate::streaming::find::{
         find, names_of, place_maps, placements_of, Budget, Detail, FindScope, Install, Rank,
         SearchNames,
     };
@@ -957,7 +957,9 @@ pub fn models_held_to_their_maps(source: &dyn crate::WorldSource, handful: usize
     let mut named: Vec<(String, u32)> = (index.archetypes())
         .filter(|archetype| {
             let mut placed = placements.of(archetype.name).iter();
-            placed.any(|placement| placement.placed != crate::placement::Placed::GrassBatch)
+            placed.any(|placement| {
+                placement.placed != crate::streaming::placement::Placed::GrassBatch
+            })
         })
         .filter_map(|archetype| {
             let flavour = or_io::names::HashFlavour::CaseFolding;
@@ -1026,8 +1028,8 @@ pub fn models_held_to_their_maps(source: &dyn crate::WorldSource, handful: usize
                     .expect("the map reads");
             let data = crate::MapData::new(&tree).expect("a map");
             // The index is a place in the array as the file holds it, where a pointer to nothing has one too.
-            let array = crate::field::array_at(data.instance(), crate::keys::ENTITIES);
-            let entity = array.get(at).and_then(crate::field::as_struct);
+            let array = crate::map::field::array_at(data.instance(), crate::map::keys::ENTITIES);
+            let entity = array.get(at).and_then(crate::map::field::as_struct);
             let entity = entity.map(crate::Entity::new);
             let entity = entity.unwrap_or_else(|| panic!("{} has no entity {at}", map.logical));
             let which = format!("{name} in {} at {at}", map.logical);

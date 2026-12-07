@@ -9,7 +9,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::lights::{model_lights, ModelLight};
+use crate::map::lights::{model_lights, ModelLight};
 use crate::WorldSource;
 use glam::Vec3;
 use or_io::codec::mesh::{GrcDataSize, GrcFvfChannel, VertexSource};
@@ -32,9 +32,9 @@ use or_world::model::{
 use or_world::sentence;
 use or_world::sentence::Sentence;
 
-use crate::index::{linked, Holding, Linked};
-use crate::install::Gta5World;
-use crate::textures::{NoTexture, EMBEDDED};
+use crate::archetypes::textures::{NoTexture, EMBEDDED};
+use crate::streaming::index::{linked, Holding, Linked};
+use crate::streaming::install::Gta5World;
 
 /// What draws an instance that stands as a box: a name above every archetype's, which is 32 bits.
 pub const BOX: AssetKey = AssetKey(1 << 32);
@@ -320,7 +320,7 @@ impl Target for Gen8 {
         if texture.image_type != 0 || texture.depth > 1 {
             return Err(NoTexture::NotFlat);
         }
-        crate::textures::texture_of(texture, pixels)
+        crate::archetypes::textures::texture_of(texture, pixels)
     }
 }
 
@@ -372,7 +372,7 @@ impl Target for Gen9 {
         if !matches!(texture.tile_mode.get(), TileMode::Auto | TileMode::Linear) {
             return Err(NoTexture::Tiled);
         }
-        crate::textures::texture_of(texture, pixels)
+        crate::archetypes::textures::texture_of(texture, pixels)
     }
 }
 

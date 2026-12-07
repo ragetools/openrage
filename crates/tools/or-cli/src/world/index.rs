@@ -6,7 +6,7 @@ use std::process::ExitCode;
 
 use glam::Vec3;
 use or_title::MountedGame;
-use or_world_gta5::world_index::{refresh, KeptState, Report};
+use or_world_gta5::streaming::world_index::{refresh, KeptState, Report};
 use or_world_gta5::{DependencyReason, MountedWorld, WorldIndex};
 use serde_json::json;
 

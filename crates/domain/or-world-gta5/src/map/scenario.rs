@@ -13,7 +13,7 @@ use or_io::hash::literal_string_hash;
 use or_io::meta::instance::HashedString;
 use or_io::meta::{CScenarioPointRegion, MetaInstance, Value};
 
-use crate::field;
+use crate::map::field;
 
 /// Where a point sits: the region's own list, or a cluster's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

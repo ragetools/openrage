@@ -10,7 +10,7 @@
 use or_io::meta::typed::CMapData;
 use or_io::meta::Value;
 
-use crate::map_data::{self, MapData};
+use crate::map::map_data::{self, MapData};
 
 /// Bit positions in `contentFlags`, named for what sets them.
 pub mod content {

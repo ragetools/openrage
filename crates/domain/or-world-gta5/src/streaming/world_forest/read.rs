@@ -9,7 +9,7 @@ use super::PRESTREAM;
 use crate::{Entity, MapData, MapTypes};
 
 use super::{interior_key, ModelFiles, NoModel, Unread};
-use crate::world_index::{self, Archetype, Map, WorldIndex, WorldSource};
+use crate::streaming::world_index::{self, Archetype, Map, WorldIndex, WorldSource};
 
 /// What an entity is to a selection.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -35,7 +35,7 @@ pub struct Placed {
     pub what: DrawnBy,
     /// The hours its archetype draws in, one bit an hour with bit 0 for midnight.
     pub hours: u32,
-    /// What the game's programs are told of it for a draw, as [`crate::profile::EntityWord`] packs it.
+    /// What the game's programs are told of it for a draw, as [`crate::map::profile::EntityWord`] packs it.
     pub drawn: u32,
 }
 
@@ -52,11 +52,11 @@ impl Placed {
 /// What the game's programs are told of `entity` for a draw, which is placed in an interior or is not, as one word.
 fn drawn_of(index: &WorldIndex, entity: &Entity<'_>, interior: bool) -> u32 {
     let declared = index.archetype(entity.archetype());
-    crate::profile::EntityWord {
+    crate::map::profile::EntityWord {
         natural: entity.ambient_occlusion_multiplier(),
         artificial: entity.artificial_ambient_occlusion(),
         tint: entity.tint_value().min(255) as u8,
-        scales_ambient: declared.is_some_and(|a| crate::profile::scales_ambient(a.flags)),
+        scales_ambient: declared.is_some_and(|a| crate::map::profile::scales_ambient(a.flags)),
         interior,
     }
     .packed()

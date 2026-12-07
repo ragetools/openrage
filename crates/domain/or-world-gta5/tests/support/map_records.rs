@@ -15,7 +15,7 @@ use or_io::meta::{
     save_far_lights, BinaryFormat, BoxOccluder, CCarGen, CDistantLODLight, CLODLight, CMapData,
     CTimeCycleModifier, FloatXYZ, MetaDocument, MetaInstance, OccludeModel, Value,
 };
-use or_world_gta5::field;
+use or_world_gta5::map::field;
 
 /// The seven classes of the records, each with the members its record types.
 pub const RECORDS: [(&str, &[&str]); 7] = [

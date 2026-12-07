@@ -1,7 +1,7 @@
 //! What the flags of an entry of a map manifest follow from, over every `_manifest.ymf` of a mounted install: each candidate rule
 //! with the entries it agrees with and the entries it does not, for the entries that state a map and for the ones that state a type
 //! file. It is the measurement an entry written for a map no manifest of the game states is derived from
-//! (`or_world_gta5::manifest_build`).
+//! (`or_world_gta5::authoring::manifest_build`).
 //!
 //! Point `OPENRAGE_GAME_ROOT` at an install root. Without one this skips, which is not a pass.
 //!
@@ -21,11 +21,11 @@ use or_io::meta::{DecodeGaps, MetaInstance, Value};
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
 use or_title::{build_mounted_game, DlcCutoff, GtaInstall, MountedGame};
-use or_world_gta5::content_flags::content;
-use or_world_gta5::manifest_build::{interior_flags, MANIFEST_FLAGS};
-use or_world_gta5::map_data::MapData;
-use or_world_gta5::map_types::{ArchetypeKind, MapTypes};
-use or_world_gta5::{field, keys, Manifest};
+use or_world_gta5::archetypes::map_types::{ArchetypeKind, MapTypes};
+use or_world_gta5::authoring::manifest_build::{interior_flags, MANIFEST_FLAGS};
+use or_world_gta5::map::content_flags::content;
+use or_world_gta5::map::map_data::MapData;
+use or_world_gta5::{map::field, map::keys, Manifest};
 
 const WHAT: &str = "what_the_flags_of_a_manifest_entry_follow";
 

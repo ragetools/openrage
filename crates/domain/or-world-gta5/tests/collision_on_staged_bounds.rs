@@ -5,7 +5,7 @@ use glam::{Quat, Vec3};
 use or_io::gta5::{File, FragDrawable, GtaFragType, PhBound, PhBoundAny};
 use or_test_support::{shared_corpus_root, Corpus, TARGET_GEN8};
 use or_world::collision::OrientedBox;
-use or_world_gta5::collision::bound_collider;
+use or_world_gta5::archetypes::collision::bound_collider;
 
 fn of_drawable(drawable: &FragDrawable<or_io::decl::Gen8>, out: &mut Vec<PhBoundAny>) {
     for bound in std::iter::once(&drawable.bound)

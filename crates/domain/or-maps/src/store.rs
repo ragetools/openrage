@@ -543,12 +543,13 @@ pub fn added_map(
                 ))),
             };
         }
-        let mut map = or_world_gta5::create::map(&name);
+        let mut map = or_world_gta5::authoring::create::map(&name);
         // ⚠ Stated from the start: every object added is one of the highest detail, and no operation states a flag later.
-        map.content_flags = or_world_gta5::content_flags::content::HD;
+        map.content_flags = or_world_gta5::map::content_flags::content::HD;
         let empty = or_world_gta5::ArchetypeIndex::new();
         let format = or_io::meta::BinaryFormat::Pso;
-        let bytes = or_world_gta5::create::map_file(&map, &empty, format).map_err(refused)?;
+        let bytes =
+            or_world_gta5::authoring::create::map_file(&map, &empty, format).map_err(refused)?;
         let incoming = Incoming {
             name: &format!("{name}.{}", CMapData::EXTENSION),
             bytes: &bytes,

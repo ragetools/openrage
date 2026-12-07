@@ -20,7 +20,7 @@ use or_world::contract::WorldSpec;
 use or_world::kit::{FindAt, Fixture, Grounded, HeldBack, InteriorAt, Ladder, Lit, Scene, Timed};
 use or_world::model::SwitchId;
 
-use crate::state::{flags as group_flags, NOT_BY_DEFAULT};
+use crate::streaming::state::{flags as group_flags, NOT_BY_DEFAULT};
 use crate::{Gta5Title, LEGACY};
 
 use super::forest_fixture::{

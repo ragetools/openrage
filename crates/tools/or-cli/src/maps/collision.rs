@@ -11,7 +11,7 @@ use or_maps::collision::{
     Proposal,
 };
 use or_world::collision::{AssociationOptions, NotJudged, Reason};
-use or_world_gta5::catalogue::area_of;
+use or_world_gta5::archetypes::catalogue::area_of;
 use serde_json::{json, Value};
 
 use crate::maps::maps_of;

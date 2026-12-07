@@ -19,9 +19,9 @@ use or_io::decl::File as _;
 use or_io::gta5::PhBoundAny;
 use or_world::collision::{BoundCollider, CollisionError, CollisionSet, GroundProbe, Hit};
 
-use crate::archetype_assets::DependencyReason;
-use crate::collision::bound_collider;
-use crate::world_index::{Bound, BoundAt, Carrier, WorldIndex, WorldSource};
+use crate::archetypes::archetype_assets::DependencyReason;
+use crate::archetypes::collision::bound_collider;
+use crate::streaming::world_index::{Bound, BoundAt, Carrier, WorldIndex, WorldSource};
 
 /// How far past the highest and the lowest collider of a column a probe is let reach, in metres,
 /// so that it neither starts nor ends on a surface.

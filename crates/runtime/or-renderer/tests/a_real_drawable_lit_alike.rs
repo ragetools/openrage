@@ -29,7 +29,7 @@ use or_world::model::{
     AssetKey, Element, ElementFormat, Mesh, Moment, Semantic, Switched, Texture, TextureFormat,
 };
 use or_world::streaming::NodeState;
-use or_world_gta5::profile::bucket;
+use or_world_gta5::map::profile::bucket;
 use or_world_gta5::{Gta5World, BOX, LEGACY, TITLE};
 
 const WHAT: &str = "a_real_mesh_is_lit_alike_as_one_drawable_and_alone_in_a_world";

@@ -3,10 +3,10 @@
 use glam::Vec3;
 use or_io::meta::MetaInstance;
 
-use crate::extension::Extension;
-use crate::field;
-use crate::keys;
-use crate::map_data::Entity;
+use crate::map::extension::Extension;
+use crate::map::field;
+use crate::map::keys;
+use crate::map::map_data::Entity;
 
 /// A `.ytyp`'s root, borrowed.
 #[derive(Debug, Clone, Copy)]
@@ -45,7 +45,7 @@ impl<'a> MapTypes<'a> {
 
     /// Extensions declared on the type file itself rather than on an archetype.
     pub fn extensions(&self) -> impl Iterator<Item = Extension<'a>> + 'a {
-        crate::extension::extensions_of(self.root)
+        crate::map::extension::extensions_of(self.root)
     }
 }
 
@@ -148,7 +148,7 @@ impl<'a> Archetype<'a> {
     }
 
     pub fn extensions(&self) -> impl Iterator<Item = Extension<'a>> + 'a {
-        crate::extension::extensions_of(self.inst)
+        crate::map::extension::extensions_of(self.inst)
     }
 
     /// The interior this archetype describes, if it is one.

@@ -15,8 +15,10 @@ use glam::{Affine3A, Vec3};
 use or_io::gta5::PhBoundGeometry;
 use or_title::vfs::EntryFacts;
 use or_world::collision::GroundProbe;
-use or_world_gta5::world_collision::{collider_of, Collider, GroundAnswer, Streamed, Unread};
-use or_world_gta5::world_index::Archive;
+use or_world_gta5::archetypes::world_collision::{
+    collider_of, Collider, GroundAnswer, Streamed, Unread,
+};
+use or_world_gta5::streaming::world_index::Archive;
 use or_world_gta5::{MountedWorld, WorldCollision, WorldIndex, WorldSource};
 use world_fixture::{
     bound_bytes, cube, level_square, manifest_bytes, map_bytes, mesh_bound, mesh_bound_bytes,
@@ -191,11 +193,11 @@ fn built(source: &dyn WorldSource) -> WorldIndex {
     WorldIndex::build(source, None).0
 }
 
-fn names(bounds: &[&or_world_gta5::world_index::Bound]) -> Vec<String> {
+fn names(bounds: &[&or_world_gta5::streaming::world_index::Bound]) -> Vec<String> {
     bounds.iter().map(|bound| bound.name.clone()).collect()
 }
 
-fn names_at(bounds: &[or_world_gta5::world_index::BoundAt<'_>]) -> Vec<String> {
+fn names_at(bounds: &[or_world_gta5::streaming::world_index::BoundAt<'_>]) -> Vec<String> {
     bounds.iter().map(|at| at.bound.name.clone()).collect()
 }
 

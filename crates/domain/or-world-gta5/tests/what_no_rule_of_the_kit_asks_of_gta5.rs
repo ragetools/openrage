@@ -21,7 +21,7 @@ use or_world::model::{
     Switched, EVERY_HOUR,
 };
 use or_world::streaming::{NodeState, ParentRef, View};
-use or_world_gta5::state::{flags, NOT_BY_DEFAULT};
+use or_world_gta5::streaming::state::{flags, NOT_BY_DEFAULT};
 use or_world_gta5::WorldState;
 use or_world_gta5::{Gta5Title, Gta5World, Linked, LEGACY, TITLE};
 use or_world_gta5::{MountedWorld, WorldIndex};
@@ -396,7 +396,10 @@ fn a_pack_the_title_update_patches_links_from_its_sections_as_or_depends_indexes
         let row = index.named(u64::from(hash("m_patched"))).expect("a row");
         // The box the patch's copy states, which stands 3,000 m from the pack's own.
         let boxes = index.map(row).and_then(|row| row.boxes);
-        assert_eq!(boxes, or_world_gta5::world_forest::map_box(stated));
+        assert_eq!(
+            boxes,
+            or_world_gta5::streaming::world_forest::map_box(stated)
+        );
         assert!(boxes.is_some_and(|boxes| boxes.entities.0.x == 3000.0));
     }
 }

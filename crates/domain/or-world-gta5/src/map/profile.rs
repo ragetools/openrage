@@ -52,10 +52,10 @@ pub const PER_DRAW: &[PerDraw] = &[
     of_entity("gBoneMtx"),
     of_entity("matWheelWorld"),
     of_view("matWheelWorldViewProj"),
-    of_entity(crate::wind::WIND_VECTOR),
-    of_entity(crate::wind::WIND_SPEED_SOFT_CLAMP),
-    of_entity(crate::wind::UNDER_WATER_TRANSITION),
-    of_entity(crate::wind::PHASE_SHIFT),
+    of_entity(crate::map::wind::WIND_VECTOR),
+    of_entity(crate::map::wind::WIND_SPEED_SOFT_CLAMP),
+    of_entity(crate::map::wind::UNDER_WATER_TRANSITION),
+    of_entity(crate::map::wind::PHASE_SHIFT),
 ];
 
 /// The bit of an archetype's flags that has the game scale the ambient light on its entities at all: without it an entity takes the whole of both.
@@ -498,9 +498,9 @@ pub const WATER_STATES: &[RenderState] = &[
     state(rs::STENCILFAIL, KEEP),
     state(rs::STENCILZFAIL, KEEP),
     state(rs::STENCILPASS, REPLACE),
-    state(rs::STENCILREF, crate::sea::STENCIL_REFERENCE),
-    state(rs::STENCILMASK, crate::sea::STENCIL_READ),
-    state(rs::STENCILWRITEMASK, crate::sea::STENCIL_WRITE),
+    state(rs::STENCILREF, crate::map::sea::STENCIL_REFERENCE),
+    state(rs::STENCILMASK, crate::map::sea::STENCIL_READ),
+    state(rs::STENCILWRITEMASK, crate::map::sea::STENCIL_WRITE),
     state(rs::ALPHABLENDENABLE, 0),
 ];
 
@@ -708,7 +708,7 @@ mod tests {
         assert_eq!(value(rs::ZWRITEENABLE).map(|s| s.value), Some(1));
         assert_eq!(
             value(rs::STENCILREF).map(|s| s.value),
-            Some(crate::sea::STENCIL_REFERENCE)
+            Some(crate::map::sea::STENCIL_REFERENCE)
         );
     }
 

@@ -11,7 +11,7 @@ use or_io::meta::instance::value::HashedString;
 use or_io::meta::{MetaInstance, Value};
 use or_title::vfs::{build_mounted_game_with, DlcCutoff, MountedGame};
 use or_title::{GtaInstall, MountOptions};
-use or_world_gta5::{field, keys};
+use or_world_gta5::{map::field, map::keys};
 
 /// What a reference field offers, and how the field stores a choice.
 #[derive(Debug, Clone, Copy, PartialEq)]

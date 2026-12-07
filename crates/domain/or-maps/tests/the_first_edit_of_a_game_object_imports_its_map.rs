@@ -27,7 +27,7 @@ use or_maps::sample::{child_map_file, map_file, Entity};
 use or_maps::Maps;
 use or_project::{Container, Module, Output, Project, Target};
 use or_title::MountedGame;
-use or_world_gta5::execute::{identity, links_by_identity, Key};
+use or_world_gta5::authoring::execute::{identity, links_by_identity, Key};
 use or_world_gta5::{MapData, MapGroup};
 use or_world_gta5::{MountedWorld, WorldIndex};
 
@@ -327,7 +327,7 @@ fn ignored(project: &Made) -> Vec<String> {
 fn world(project: &Made, mounted: &Mounted<'_>) -> BTreeMap<String, MetaInstance> {
     let mut trees = BTreeMap::new();
     // A map whose parent map does not read is left out, as nothing can say what its links name.
-    let whole = |map: &&or_world_gta5::world_index::Map| {
+    let whole = |map: &&or_world_gta5::streaming::world_index::Map| {
         let parent = mounted.index.parent_of(map);
         map.read && parent.map_or(map.parent == 0, |parent| parent.read)
     };
@@ -349,7 +349,11 @@ fn links(trees: &BTreeMap<String, MetaInstance>) -> BTreeMap<Key, Key> {
     let mut group = MapGroup::new();
     for (name, tree) in trees {
         let map = MapData::new(tree).expect("a map file");
-        assert_eq!(or_world_gta5::validate::check(&map), Vec::new(), "{name}");
+        assert_eq!(
+            or_world_gta5::authoring::validate::check(&map),
+            Vec::new(),
+            "{name}"
+        );
         group.add_from(&map, name);
     }
     assert_eq!(group.check(), Vec::new(), "the group holds");

@@ -2,7 +2,7 @@
 //!
 //! Point `OPENRAGE_GAME_ROOT` at one or more install roots, `;`-separated.
 //!
-//! `or_world_gta5::extension` declares 22 kinds and a field list for each; this
+//! `or_world_gta5::map::extension` declares 22 kinds and a field list for each; this
 //! holds them to every extension on every entity, archetype, interior entity
 //! and type file, in every copy the crawl reaches. A kind nobody ships is
 //! reported as such rather than counted as checked.
@@ -20,9 +20,9 @@ use or_io::meta::DecodeGaps;
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
 use or_title::install::crawl::{self, ControlFlow};
-use or_world_gta5::extension::{Extension, ExtensionKind};
-use or_world_gta5::map_data::MapData;
-use or_world_gta5::map_types::MapTypes;
+use or_world_gta5::archetypes::map_types::MapTypes;
+use or_world_gta5::map::extension::{Extension, ExtensionKind};
+use or_world_gta5::map::map_data::MapData;
 
 const WHAT: &str = "what_every_extension_in_an_install_carries";
 

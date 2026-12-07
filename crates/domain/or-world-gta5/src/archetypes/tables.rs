@@ -32,11 +32,11 @@ mod keys {
 /// for the base game's 4,000-odd relationships while working on every DLC's
 /// fifteen.
 fn dictionary_name(entry: &MetaInstance, key: u32) -> Option<u32> {
-    if let Some(hash) = crate::field::hash_at(entry, key) {
+    if let Some(hash) = crate::map::field::hash_at(entry, key) {
         return Some(hash);
     }
-    let inner = crate::field::struct_at(entry, key)?;
-    crate::field::hash_at(inner, keys::CONTENT)
+    let inner = crate::map::field::struct_at(entry, key)?;
+    crate::map::field::hash_at(inner, keys::CONTENT)
 }
 
 /// What an install states about files, beyond what the files state.
@@ -178,9 +178,9 @@ pub(crate) fn stated_bounds(manifest: crate::Manifest<'_>) -> (Vec<NamedBounds>,
 
 /// Each `{ Name, Bounds }` item of the manifest array `key` that names both.
 fn named_bounds(root: &MetaInstance, key: u32) -> impl Iterator<Item = (u32, Vec<u32>)> + '_ {
-    crate::field::structs_at(root, key).filter_map(|item| {
-        let name = crate::field::hash_at(item, keys::NAME)?;
-        let bounds: Vec<u32> = crate::field::array_at(item, keys::BOUNDS)
+    crate::map::field::structs_at(root, key).filter_map(|item| {
+        let name = crate::map::field::hash_at(item, keys::NAME)?;
+        let bounds: Vec<u32> = crate::map::field::array_at(item, keys::BOUNDS)
             .iter()
             .filter_map(|v| match v {
                 or_io::meta::Value::Hash(h) => Some(h.hash),
@@ -200,15 +200,16 @@ fn named_bounds(root: &MetaInstance, key: u32) -> impl Iterator<Item = (u32, Vec
 /// of one struct because RBF has no array node. Walking only `Value::Array`
 /// reads every DLC's relationships and none of the base game's.
 fn relationship_entries(root: &MetaInstance) -> Vec<&MetaInstance> {
-    match crate::field::get(root, keys::TXD_RELATIONSHIPS) {
-        Some(or_io::meta::Value::Array(items)) => {
-            items.iter().filter_map(crate::field::as_struct).collect()
-        }
-        Some(value) => match crate::field::as_struct(value) {
+    match crate::map::field::get(root, keys::TXD_RELATIONSHIPS) {
+        Some(or_io::meta::Value::Array(items)) => items
+            .iter()
+            .filter_map(crate::map::field::as_struct)
+            .collect(),
+        Some(value) => match crate::map::field::as_struct(value) {
             Some(inst) => inst
                 .fields
                 .iter()
-                .filter_map(|(_, v)| crate::field::as_struct(v))
+                .filter_map(|(_, v)| crate::map::field::as_struct(v))
                 .collect(),
             None => Vec::new(),
         },
@@ -218,6 +219,7 @@ fn relationship_entries(root: &MetaInstance) -> Vec<&MetaInstance> {
 
 /// Whether a value tree is a texture-relationship document.
 pub fn is_txd_relationships(root: &MetaInstance) -> bool {
-    crate::field::get(root, keys::TXD_RELATIONSHIPS).is_some()
-        || crate::field::name_hash(&root.type_name) == literal_string_hash(b"CTxdRelationships")
+    crate::map::field::get(root, keys::TXD_RELATIONSHIPS).is_some()
+        || crate::map::field::name_hash(&root.type_name)
+            == literal_string_hash(b"CTxdRelationships")
 }

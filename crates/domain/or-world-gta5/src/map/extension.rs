@@ -16,7 +16,7 @@ use glam::Vec3;
 use or_io::hash::literal_string_hash;
 use or_io::meta::{MetaInstance, Value};
 
-use crate::field;
+use crate::map::field;
 
 /// What a declared field holds, as the reader presents it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -581,5 +581,5 @@ impl ExtensionKind {
 
 /// The extensions stored under `extensions` on any carrier.
 pub(crate) fn extensions_of(inst: &MetaInstance) -> impl Iterator<Item = Extension<'_>> {
-    field::structs_at(inst, crate::keys::EXTENSIONS).map(Extension::new)
+    field::structs_at(inst, crate::map::keys::EXTENSIONS).map(Extension::new)
 }

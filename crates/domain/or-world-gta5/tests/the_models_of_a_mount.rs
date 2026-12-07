@@ -10,9 +10,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use glam::Vec3;
-use or_world_gta5::find::{find, names_of, place_maps, FindScope, Install, Rank, SearchNames};
-use or_world_gta5::model_catalogue::{Model, Query, Sort};
-use or_world_gta5::world_index::{refresh, Kept, KeptError, KeptState, RULES, VERSION};
+use or_world_gta5::archetypes::model_catalogue::{Model, Query, Sort};
+use or_world_gta5::streaming::find::{
+    find, names_of, place_maps, FindScope, Install, Rank, SearchNames,
+};
+use or_world_gta5::streaming::world_index::{refresh, Kept, KeptError, KeptState, RULES, VERSION};
 use or_world_gta5::ArchetypeKind;
 use or_world_gta5::{Kind, ModelCatalogue, MountedWorld, PlacementIndex, WorldIndex, WorldSource};
 use world_fixture::{
@@ -393,7 +395,7 @@ impl Built {
 }
 
 /// The names of the models of `page`, in its order; a model no file names by its hash.
-fn listed(page: &or_world_gta5::model_catalogue::Page<'_>) -> Vec<String> {
+fn listed(page: &or_world_gta5::archetypes::model_catalogue::Page<'_>) -> Vec<String> {
     page.rows.iter().map(|row| spelled(row.model)).collect()
 }
 
@@ -418,7 +420,7 @@ fn those(keep: impl Fn(&str, &Expected) -> bool) -> BTreeSet<String> {
         .collect()
 }
 
-fn set(page: &or_world_gta5::model_catalogue::Page<'_>) -> BTreeSet<String> {
+fn set(page: &or_world_gta5::archetypes::model_catalogue::Page<'_>) -> BTreeSet<String> {
     let names = listed(page);
     let set: BTreeSet<String> = names.iter().cloned().collect();
     assert_eq!(set.len(), names.len(), "a model is listed twice: {names:?}");

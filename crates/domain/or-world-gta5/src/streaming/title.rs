@@ -12,7 +12,7 @@ use or_world::contract::{GameId, Keys, Opening, WorldError, WorldInstall, WorldS
 use or_world::sentence;
 use or_world::slots::{Choices, OptionId, OptionKind, OptionValue};
 
-use crate::install::Gta5World;
+use crate::streaming::install::Gta5World;
 
 /// What names the title in a kept file's head and in the kept file's name.
 pub const TITLE: &str = "gta5";

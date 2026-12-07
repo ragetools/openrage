@@ -3,7 +3,7 @@
 //! The records are the typed world family's (`or_io::meta::typed`), built with the members that family types and saved by its
 //! own save, which lays a root built here out from the classes `or-io` declares (`or_io::meta::typed::world_types`). What a
 //! person does not choose is derived by the code that derives it for a file that arrived: a guid by [`free_guid`], the content
-//! flags by [`crate::write::apply_flags_typed`], the extents by [`crate::write::apply_extents_typed`]; an entity has no parent and no child.
+//! flags by [`crate::authoring::write::apply_flags_typed`], the extents by [`crate::authoring::write::apply_extents_typed`]; an entity has no parent and no child.
 //!
 //! ⚠ **The file is a PSO, and RBM is refused.** An RBM class carries a `signature` word that nothing in this tree derives
 //! ([`CreateError::NoSignature`]), and the game's own world files are RBM, so whether the game loads a world file written as PSO
@@ -21,9 +21,9 @@ use or_io::meta::typed::{
 use or_io::meta::BinaryFormat;
 
 use crate::archetypes::ArchetypeIndex;
-use crate::generate::{Authoring, DrawableFacts};
-use crate::transform::Placement;
-use crate::write::{self, WriteError};
+use crate::authoring::generate::{Authoring, DrawableFacts};
+use crate::authoring::write::{self, WriteError};
+use crate::map::transform::Placement;
 
 /// Why a world file was not made from nothing.
 #[derive(Debug, thiserror::Error)]
@@ -177,7 +177,7 @@ pub fn types(name: &str) -> CMapTypes {
     types
 }
 
-/// A base archetype for `facts`, with what `authoring` states of it: the typed members [`crate::generate::archetype`] sets.
+/// A base archetype for `facts`, with what `authoring` states of it: the typed members [`crate::authoring::generate::archetype`] sets.
 pub fn archetype(facts: &DrawableFacts, authoring: &Authoring) -> CBaseArchetypeDefAny {
     let vec3 = |v: Vec3| or_io::decl::Vec3 {
         x: v.x,
@@ -251,10 +251,10 @@ pub fn types_file(types: &CMapTypes, format: BinaryFormat) -> Result<Vec<u8>, Cr
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content_flags::content;
-    use crate::generate::AssetKind;
-    use crate::map_data::MapData;
-    use crate::map_types::MapTypes;
+    use crate::archetypes::map_types::MapTypes;
+    use crate::authoring::generate::AssetKind;
+    use crate::map::content_flags::content;
+    use crate::map::map_data::MapData;
     use or_io::meta::binary::parse_meta_binary_full;
     use or_io::meta::{DecodeGaps, MetaInstance, SchemaLibrary};
 
@@ -413,7 +413,8 @@ mod tests {
         assert_eq!(back.flags, 0);
 
         let raw = tree(&saved);
-        let expected = crate::extents::compute(&MapData::new(&raw).expect("a CMapData"), &index);
+        let expected =
+            crate::map::extents::compute(&MapData::new(&raw).expect("a CMapData"), &index);
         assert_eq!(vec3(back.entities_extents_min), expected.entities.min);
         assert_eq!(vec3(back.entities_extents_max), expected.entities.max);
         assert_eq!(vec3(back.streaming_extents_min), expected.streaming.min);

@@ -18,11 +18,11 @@ pub(super) fn world_wind(
     data: &TimecycleData,
     name: &str,
     cycle_mult: f32,
-) -> Option<or_world_gta5::wind::WorldWind> {
+) -> Option<or_world_gta5::map::wind::WorldWind> {
     let stated = data.weather.weather_type(name)?;
     // An install with no settings file bends its trees by the game's own numbers.
     let globals = data.branch_bend.clone().unwrap_or_default();
-    Some(or_world_gta5::wind::WorldWind::held_under(
+    Some(or_world_gta5::map::wind::WorldWind::held_under(
         stated, cycle_mult, globals,
     ))
 }
@@ -228,7 +228,7 @@ impl RenderBridge {
             let cycle = day
                 .as_ref()?
                 .keyframe
-                .get_or(or_world_gta5::wind::CYCLE_SPEED_MULT, 1.0);
+                .get_or(or_world_gta5::map::wind::CYCLE_SPEED_MULT, 1.0);
             world_wind(&data, name, cycle)
         });
         self.renderer.set_world_wind(wind);

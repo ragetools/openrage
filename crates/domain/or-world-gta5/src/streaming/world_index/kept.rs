@@ -13,7 +13,7 @@ use super::{
     ArchetypeRow, Archive, ArchiveRows, BoundRow, Counted, GroupGate, KeptState, ManifestRow,
     MapFacts, MapRow, Report, Span, Stamp, Switching, TypeFileRow, WorldIndex, WorldSource,
 };
-use crate::tables::NamedBounds;
+use crate::archetypes::tables::NamedBounds;
 
 const MAGIC: [u8; 4] = *b"ORWI";
 /// The version of the bytes this file writes: a change to them takes another.

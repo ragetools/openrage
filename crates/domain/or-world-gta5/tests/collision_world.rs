@@ -6,7 +6,7 @@ use std::sync::Arc;
 use glam::{Affine3A, Vec3};
 use or_io::gta5::{PhBoundAny, PhBoundGeometry};
 use or_world::collision::{BoundCollider, CollisionError, CollisionSet, GroundProbe};
-use or_world_gta5::collision::bound_collider;
+use or_world_gta5::archetypes::collision::bound_collider;
 
 #[path = "support/bounds.rs"]
 mod bounds;

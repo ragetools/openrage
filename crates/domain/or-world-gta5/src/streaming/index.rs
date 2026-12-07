@@ -4,11 +4,11 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use crate::state::Gate as GroupGate;
-use crate::tables::is_txd_relationships;
-use crate::world_forest::read;
-use crate::world_forest::{map_box, request_of, Request};
-use crate::world_index::{self, Kept, Map};
+use crate::archetypes::tables::is_txd_relationships;
+use crate::streaming::state::Gate as GroupGate;
+use crate::streaming::world_forest::read;
+use crate::streaming::world_forest::{map_box, request_of, Request};
+use crate::streaming::world_index::{self, Kept, Map};
 use crate::{InstallTables, WorldIndex, WorldSource};
 use or_io::meta::instance::parse_schemaless;
 use or_io::meta::MetaInstance;
@@ -16,8 +16,8 @@ use or_world::contract::{WorldError, WorldIndexer};
 use or_world::kept::Section;
 use or_world::model::{Gate, Index, MapId, MapRow, PlacementRow, SwitchId, EVERY_HOUR};
 
-use crate::install::Gta5World;
-use crate::source::One;
+use crate::streaming::install::Gta5World;
+use crate::streaming::source::One;
 
 /// The version of what this crate writes in a section, over `world_index`'s own of what a row holds.
 pub const RULES: u32 = 2 << 16 | world_index::VERSION << 8 | world_index::RULES;
@@ -60,7 +60,7 @@ pub struct Linked {
     /// Which texture dictionary each falls through to, as the install's relationship files state it.
     relations: InstallTables,
     /// What a find reads of the mount, made when one is first asked.
-    pub(crate) found: std::sync::OnceLock<crate::find::neutral::Kept>,
+    pub(crate) found: std::sync::OnceLock<crate::streaming::find::neutral::Kept>,
 }
 
 impl Linked {

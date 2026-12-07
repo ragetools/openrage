@@ -23,7 +23,7 @@ pub struct Gta5ShadedMesh {
 /// GTA V lights carried by a model, and the box they are matched against a map's far lights by.
 #[derive(Debug, Clone, Default)]
 pub struct Gta5ShadedModel {
-    pub lights: Arc<[or_world_gta5::lights::ModelLight]>,
+    pub lights: Arc<[or_world_gta5::map::lights::ModelLight]>,
     pub light_box: Option<(Vec3, Vec3)>,
 }
 

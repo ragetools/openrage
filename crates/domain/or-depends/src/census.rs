@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use or_world_gta5::AssetType;
 
 use crate::resolve::{DependencySet, Found};
-use or_world_gta5::catalogue::{Catalogue, Kind};
+use or_world_gta5::archetypes::catalogue::{Catalogue, Kind};
 use or_world_gta5::DependencyReason;
 
 /// A count and what it was out of.
@@ -255,7 +255,7 @@ mod tests {
     use super::*;
     use crate::resolve::Resolver;
     use crate::tests_support::{archetype_types, catalogue_of};
-    use or_world_gta5::tables::InstallTables;
+    use or_world_gta5::archetypes::tables::InstallTables;
     use or_world_gta5::ArchetypeAssetIndex;
     use or_world_gta5::MapTypes;
 

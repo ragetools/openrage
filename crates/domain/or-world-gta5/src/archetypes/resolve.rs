@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use crate::map_types::{Bounds, MapTypes};
+use crate::archetypes::map_types::{Bounds, MapTypes};
 
 /// Archetype bounds by name hash, gathered from any number of `.ytyp`s.
 #[derive(Debug, Default, Clone)]

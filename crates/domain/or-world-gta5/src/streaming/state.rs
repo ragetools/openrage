@@ -16,10 +16,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use or_io::meta::{MetaInstance, Value};
 
-use crate::field;
-use crate::keys;
-use crate::manifest::Manifest;
-use crate::map_data::MapData;
+use crate::map::field;
+use crate::map::keys;
+use crate::map::map_data::MapData;
+use crate::streaming::manifest::Manifest;
 
 /// Bit positions in a group's `Flags`.
 pub mod flags {
@@ -319,7 +319,7 @@ struct Summary {
 
 /// Every group an install declares, and which maps stream by default.
 ///
-/// ⚠ **A summary, not a borrow**, for the reason [`crate::group::MapGroup`]
+/// ⚠ **A summary, not a borrow**, for the reason [`crate::map::group::MapGroup`]
 /// is one: it spans every manifest and every map, and a caller drops each
 /// tree once it is folded in.
 #[derive(Debug, Clone, Default)]

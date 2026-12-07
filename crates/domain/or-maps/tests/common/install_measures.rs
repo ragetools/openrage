@@ -10,7 +10,7 @@ use or_io::gta5::CPathRegion;
 use or_io::meta::MetaInstance;
 use or_source::asset::Source;
 use or_source::textures::Extraction;
-use or_world_gta5::doors::{find, Found, FoundBy, NamePatterns};
+use or_world_gta5::map::doors::{find, Found, FoundBy, NamePatterns};
 use or_world_gta5::{ExtensionKind, MapData, MapTypes};
 
 /// What the searches of doors over a set of maps came to.

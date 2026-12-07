@@ -9,7 +9,7 @@ use glam::{Vec2, Vec3};
 use or_world::contract::Worker;
 use or_world::gizmo::View;
 use or_world::layers::{LayerAsk, LayerId};
-use or_world_gta5::layers::{MAP_BOXES, ROAD_LINKS, ROAD_NODES};
+use or_world_gta5::streaming::layers::{MAP_BOXES, ROAD_LINKS, ROAD_NODES};
 
 use crate::hand_built::layers::{NODES, REGION};
 use crate::state::tests::support::world::{button, frame, moved, session, world, SIZE};
@@ -82,7 +82,10 @@ fn with_no_layer_on_nothing_is_asked_and_a_layer_switched_on_is_answered_about_t
     let (mut state, _folders) = over_the_yard(dir.path());
     polled(&mut state, 30);
     let initial = layers(&mut state);
-    assert_eq!(initial.kinds.len(), or_world_gta5::layers::kinds().len());
+    assert_eq!(
+        initial.kinds.len(),
+        or_world_gta5::streaming::layers::kinds().len()
+    );
     assert!(initial.picture().is_none() && !initial.pending());
     assert_eq!(
         answered(&mut state),
@@ -255,7 +258,7 @@ fn a_click_on_an_item_of_a_layer_that_is_shown_takes_the_item_and_asks_nothing_o
     );
     assert!(matches!(session(&mut state).picking(), Picking::Nothing));
     // The Selection section says what it is and where its file is.
-    let kinds = or_world_gta5::layers::kinds();
+    let kinds = or_world_gta5::streaming::layers::kinds();
     let lines = selection_lines(&picked, &kinds);
     assert_eq!(
         lines[0],
