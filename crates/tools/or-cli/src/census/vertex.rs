@@ -84,57 +84,31 @@ impl Census {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut game: Option<PathBuf> = None;
-    let mut keys: Option<PathBuf> = None;
-    let mut only: Vec<String> = Vec::new();
-    let mut limit = usize::MAX;
-
-    let mut i = 0;
-    while i < args.len() {
-        let arg = args[i].as_str();
-        let (key, inline) = match arg.split_once('=') {
-            Some((k, v)) => (k, Some(v.to_string())),
-            None => (arg, None),
-        };
-        match key {
-            "-h" | "--help" | "help" => {
-                print_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--game" | "--keys" | "--ext" | "--limit" => {
-                let v = match inline {
-                    Some(v) => v,
-                    None => {
-                        i += 1;
-                        match args.get(i) {
-                            Some(v) => v.clone(),
-                            None => {
-                                eprintln!("Error: {key} needs a value");
-                                return ExitCode::from(2);
-                            }
-                        }
-                    }
-                };
-                match key {
-                    "--game" => game = Some(PathBuf::from(v)),
-                    "--keys" => keys = Some(PathBuf::from(v)),
-                    "--ext" => only.push(v.trim_start_matches('.').to_ascii_lowercase()),
-                    _ => match v.parse() {
-                        Ok(n) => limit = n,
-                        Err(_) => {
-                            eprintln!("Error: --limit needs a number");
-                            return ExitCode::from(2);
-                        }
-                    },
-                }
-            }
-            other => {
-                eprintln!("Error: unknown option '{other}'");
-                return ExitCode::from(2);
-            }
-        }
-        i += 1;
+    let parsed = match crate::args::parse(
+        args,
+        &["--game", "--keys", "--ext", "--limit"],
+        &["--help|-h|help"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return crate::usage_error(&e),
+    };
+    if parsed.has("--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
     }
+    if let Some(other) = parsed.positional.first() {
+        return crate::usage_error(&format!("unknown option '{other}'"));
+    }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let only: Vec<String> = (parsed.values("--ext"))
+        .map(|v| v.trim_start_matches('.').to_ascii_lowercase())
+        .collect();
+    let limit = match parsed.value("--limit").map(str::parse) {
+        None => usize::MAX,
+        Some(Ok(n)) => n,
+        Some(Err(_)) => return crate::usage_error("--limit needs a number"),
+    };
 
     let game_root = match resolve_game_root(game) {
         Ok(root) => root,
