@@ -916,61 +916,30 @@ pub(crate) fn dlc_list_text(game: &MountedGame, mode: Option<MapMode>) -> Vec<St
 }
 
 pub fn run_dlc_list(args: &[String]) -> ExitCode {
-    let mut game: Option<PathBuf> = None;
-    let mut keys: Option<PathBuf> = None;
-    let mut dlc: Option<String> = None;
-    let mut level: Option<String> = None;
-    let mut mode: Option<String> = None;
-    let mut json = false;
-    let mut i = 0;
-    while i < args.len() {
-        let arg = &args[i];
-        match arg.as_str() {
-            "-h" | "--help" | "help" => {
-                print_dlc_list_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--json" => json = true,
-            "--game" => match next_value(args, &mut i, "--game") {
-                Ok(v) => game = Some(PathBuf::from(v)),
-                Err(e) => return usage_error(&e),
-            },
-            "--keys" => match next_value(args, &mut i, "--keys") {
-                Ok(v) => keys = Some(PathBuf::from(v)),
-                Err(e) => return usage_error(&e),
-            },
-            "--dlc" => match next_value(args, &mut i, "--dlc") {
-                Ok(v) => dlc = Some(v),
-                Err(e) => return usage_error(&e),
-            },
-            "--level" => match next_value(args, &mut i, "--level") {
-                Ok(v) => level = Some(v),
-                Err(e) => return usage_error(&e),
-            },
-            "--mode" => match next_value(args, &mut i, "--mode") {
-                Ok(v) => mode = Some(v),
-                Err(e) => return usage_error(&e),
-            },
-            other => {
-                if let Some(v) = other.strip_prefix("--game=") {
-                    game = Some(PathBuf::from(v));
-                } else if let Some(v) = other.strip_prefix("--keys=") {
-                    keys = Some(PathBuf::from(v));
-                } else if let Some(v) = other.strip_prefix("--dlc=") {
-                    dlc = Some(v.to_string());
-                } else if let Some(v) = other.strip_prefix("--level=") {
-                    level = Some(v.to_string());
-                } else if let Some(v) = other.strip_prefix("--mode=") {
-                    mode = Some(v.to_string());
-                } else {
-                    return usage_error(&format!("unexpected argument: {other}"));
-                }
-            }
-        }
-        i += 1;
+    let parsed = match crate::args::parse(
+        args,
+        &["--game", "--keys", "--dlc", "--level", "--mode"],
+        &["--help|-h|help", "--json"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage_error(&e),
+    };
+    if parsed.has("--help") {
+        print_dlc_list_usage();
+        return ExitCode::SUCCESS;
     }
-    let (cutoff, options) = match dlc_list_mount(dlc.as_deref(), level.as_deref(), mode.as_deref())
-    {
+    if let Some(other) = parsed.positional.first() {
+        return usage_error(&format!("unexpected argument: {other}"));
+    }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let (dlc, level, mode) = (
+        parsed.value("--dlc"),
+        parsed.value("--level"),
+        parsed.value("--mode"),
+    );
+    let json = parsed.has("--json");
+    let (cutoff, options) = match dlc_list_mount(dlc, level, mode) {
         Ok(asked) => asked,
         Err(e) => return usage_error(&e),
     };
