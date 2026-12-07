@@ -794,5 +794,4 @@ impl RenderBridge {
 }
 
 #[cfg(test)]
-#[path = "gta6_ahead_tests.rs"]
 mod tests;

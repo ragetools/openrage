@@ -319,5 +319,4 @@ impl Occlusion {
 }
 
 #[cfg(test)]
-#[path = "occlusion_tests.rs"]
 mod tests;

@@ -564,7 +564,7 @@ so that what reads that clock draws the same frames in two runs.
 | `model passes` | forgets every pass built of the open GTA VI model's own programs, so that the frames after it build them again with its maps decoded already: the log then says when its first frame and its last surface were drawn by them, and what each prepare cost |
 | `framerecord FILE` | draws one more frame and writes, as JSON in the output folder, the passes it began, by label and in order, and under each the draws that name a game program: the effect, the technique and how many instances (`or_renderer::recorder`) |
 | `compare NAME REFERENCE.png MEAN SHARE` | measures the shot `NAME` against the image at `REFERENCE.png`, which must be of its size: prints the mean absolute difference of red, green and blue in levels of 255 and the share of pixels with a channel more than 16 levels away, and saves `NAME.diff.png` beside the shot; a mean over `MEAN`, or a share over `SHARE` percent, fails the run at its end, so one run judges every comparison, and so does a reference that is not there. A line with one bound is refused: a mean alone lets through a small region that is wholly wrong |
-| `comparedump FILE REFERENCE.json` | holds the `world dump` written as `FILE` to the dump at `REFERENCE.json`, field by field over the list `COMPARED` of `src/self_check/shots/dumps.rs`: the camera, what is switched on, the maps wanted and loaded, the nodes by level, each node that draws with how opaque, the far cards, and how many instances the frame was given and saw; the fields `LEFT_OUT` names there, how long a selection or a read took, how many reads the run made and what the device holds, are not compared. A field that differs, a field neither list names and a reference that is not there each fail the run at its end |
+| `comparedump FILE REFERENCE.json` | holds the `world dump` written as `FILE` to the dump at `REFERENCE.json`, field by field over the list `COMPARED` of `src/self_check/shots/dumps/mod.rs`: the camera, what is switched on, the maps wanted and loaded, the nodes by level, each node that draws with how opaque, the far cards, and how many instances the frame was given and saw; the fields `LEFT_OUT` names there, how long a selection or a read took, how many reads the run made and what the device holds, are not compared. A field that differs, a field neither list names and a reference that is not there each fail the run at its end |
 
 A GTA VI model drawn in Shaded by its own translated programs has one developer
 option, the environment variable `OPENRAGE_GTA6_SHADED`: words separated by
@@ -661,7 +661,7 @@ The first script draws twelve stops (a city block and open country at noon, dusk
 interior at noon and night, the sea, and a view from height in the base game, with every mode on
 and in the rain at dusk), each settled and converged, then shot and dumped. The second draws
 nothing and fails on a shot over either of its bounds, a dump field that differs, a dump field
-neither list of `src/self_check/shots/dumps.rs` names, and a reference that is not there.
+neither list of `src/self_check/shots/dumps/mod.rs` names, and a reference that is not there.
 `every_shot_of_the_reference_is_settled_then_converged_then_dumped` and
 `the_script_that_holds_names_every_shot_and_dump_of_the_script_that_draws_and_draws_nothing` hold
 the two scripts to each other.

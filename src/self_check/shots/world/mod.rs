@@ -696,5 +696,4 @@ impl Shell {
 }
 
 #[cfg(test)]
-#[path = "world_tests.rs"]
 mod tests;

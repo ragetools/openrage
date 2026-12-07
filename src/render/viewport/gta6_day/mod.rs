@@ -477,5 +477,4 @@ pub(super) fn sky(data: &TimecycleData, hours: f32, weather: WeatherState) -> Op
 }
 
 #[cfg(test)]
-#[path = "gta6_day_tests.rs"]
 mod tests;

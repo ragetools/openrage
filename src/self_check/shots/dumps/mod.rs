@@ -207,5 +207,4 @@ pub(super) fn run(compare: &CompareDump, out: &Path) -> Result<(), String> {
 }
 
 #[cfg(test)]
-#[path = "dumps_tests.rs"]
 mod tests;

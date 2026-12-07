@@ -99,5 +99,4 @@ impl RenderBridge {
 }
 
 #[cfg(test)]
-#[path = "gta6_late_maps_tests.rs"]
 mod device_tests;
