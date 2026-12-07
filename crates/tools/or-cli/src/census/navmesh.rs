@@ -540,32 +540,21 @@ impl Census {
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut game: Option<PathBuf> = None;
-    let mut keys: Option<PathBuf> = None;
-    let mut index = false;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-h" | "--help" | "help" => {
-                print_usage();
-                return ExitCode::SUCCESS;
-            }
-            "--index" => index = true,
-            key @ ("--game" | "--keys") => {
-                i += 1;
-                let Some(v) = args.get(i) else {
-                    return crate::usage_error(&format!("{key} needs a value"));
-                };
-                if key == "--game" {
-                    game = Some(PathBuf::from(v));
-                } else {
-                    keys = Some(PathBuf::from(v));
-                }
-            }
-            other => return crate::usage_error(&format!("unknown option '{other}'")),
-        }
-        i += 1;
+    let parsed =
+        match crate::args::parse(args, &["--game", "--keys"], &["--help|-h|help", "--index"]) {
+            Ok(parsed) => parsed,
+            Err(e) => return crate::usage_error(&e),
+        };
+    if parsed.has("--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
     }
+    if let Some(other) = parsed.positional.first() {
+        return crate::usage_error(&format!("unknown option '{other}'"));
+    }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let index = parsed.has("--index");
     let game_root = match resolve_game_root(game) {
         Ok(root) => root,
         Err(message) => return crate::usage_error(&message),
