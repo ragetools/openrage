@@ -60,60 +60,34 @@ pub(crate) fn accepts(args: &[String]) -> Result<(), String> {
 }
 
 fn parse(args: &[String]) -> Result<Options, String> {
-    let mut root = None;
-    let mut glob = None;
-    let mut out = None;
-    let mut keys = None;
-    let mut flat = false;
-    let mut limit = None;
-    let mut i = 0;
-    while i < args.len() {
-        let need = |what: &str| -> Result<&String, String> {
-            args.get(i + 1)
-                .ok_or_else(|| format!("{what} needs a value"))
-        };
-        match args[i].as_str() {
-            "--game" => {
-                root = Some(PathBuf::from(need("--game")?));
-                i += 2;
-            }
-            "--glob" => {
-                glob = Some(need("--glob")?.clone());
-                i += 2;
-            }
-            "--out" => {
-                out = Some(PathBuf::from(need("--out")?));
-                i += 2;
-            }
-            "--keys" => {
-                keys = Some(PathBuf::from(need("--keys")?));
-                i += 2;
-            }
-            "--limit" => {
-                limit = Some(
-                    need("--limit")?
-                        .parse::<usize>()
-                        .map_err(|e| format!("--limit: {e}"))?,
-                );
-                i += 2;
-            }
-            "--flat" => {
-                flat = true;
-                i += 1;
-            }
-            "-h" | "--help" => {
-                print_usage();
-                return Err(String::new());
-            }
-            other => return Err(format!("unknown argument: {other}")),
-        }
+    let parsed = crate::args::parse(
+        args,
+        &["--game", "--glob", "--out", "--keys", "--limit"],
+        &["--flat", "--help|-h"],
+    )?;
+    if parsed.has("--help") {
+        print_usage();
+        return Err(String::new());
     }
+    if let Some(other) = parsed.positional.first() {
+        return Err(format!("unknown argument: {other}"));
+    }
+    let limit = match parsed.value("--limit") {
+        Some(v) => Some(v.parse::<usize>().map_err(|e| format!("--limit: {e}"))?),
+        None => None,
+    };
     Ok(Options {
-        root: root.ok_or_else(|| "missing --game".to_string())?,
-        glob: glob.ok_or_else(|| "missing --glob".to_string())?,
-        out,
-        keys,
-        flat,
+        root: parsed
+            .value("--game")
+            .map(PathBuf::from)
+            .ok_or_else(|| "missing --game".to_string())?,
+        glob: parsed
+            .value("--glob")
+            .map(String::from)
+            .ok_or_else(|| "missing --glob".to_string())?,
+        out: parsed.value("--out").map(PathBuf::from),
+        keys: parsed.value("--keys").map(PathBuf::from),
+        flat: parsed.has("--flat"),
         limit,
     })
 }
