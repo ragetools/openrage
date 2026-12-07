@@ -898,7 +898,7 @@ pub struct FrameEnd {
     /// Whether the frame's texture must be handed to egui again.
     pub dirty: bool,
     /// What the device holds, as the frame began.
-    pub gpu_usage: crate::render::gpu_budget::GpuUsage,
+    pub gpu_usage: crate::state::gpu_usage::GpuUsage,
     /// The stages of the last frame the device timed, with the milliseconds each took.
     pub gpu_stages: Vec<(&'static str, f32)>,
 }

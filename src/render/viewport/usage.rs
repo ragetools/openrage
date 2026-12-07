@@ -1,7 +1,7 @@
 //! What the bridge publishes to the state each frame, for the Statistics panel.
 
 use super::RenderBridge;
-use crate::render::gpu_budget::{DriverObjects, GpuUsage};
+use crate::state::gpu_usage::{DriverObjects, GpuUsage};
 
 impl RenderBridge {
     /// Count the device's objects through `instance`, which made it.

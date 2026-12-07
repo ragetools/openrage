@@ -52,7 +52,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
 const STATE_TO_RENDER: &[(&str, &str)] = &[
-    ("app_clusters.rs", "GpuUsage, whose reader asks wgpu"),
     (
         "cutscene/load.rs",
         "the dressed scene's parts and the mesh tile job",
