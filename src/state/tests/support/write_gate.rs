@@ -55,7 +55,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
          loose file or the overlay, whichever the user chose",
     ),
     (
-        "overlay_copy.rs",
+        "overlay/copy.rs",
         "answer_overlay_copy",
         "copying a shipped archive into the mods overlay",
     ),
@@ -131,7 +131,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "writing what a batch makes of the rows into the folder a picker chose",
     ),
     (
-        "overlay_refresh.rs",
+        "overlay/refresh.rs",
         "refresh_overlay_copy",
         "rebuilding an overlay copy from the patched archive",
     ),

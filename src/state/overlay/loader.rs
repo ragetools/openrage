@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use or_title::game::{check_overlay_loader, registry, GameProfile, OverlayLoaderReport};
 
-use super::{retail, AppState};
+use crate::state::{retail, AppState};
 
 /// What one install's folder said, and whether a write into its overlay has warned about it yet.
 pub struct Reading {
@@ -66,7 +66,7 @@ impl AppState {
     }
 
     /// Warn once per install that a write into its overlay will not be read by the game.
-    pub(super) fn warn_if_overlay_unread(&mut self, target: &Path) {
+    pub(in crate::state) fn warn_if_overlay_unread(&mut self, target: &Path) {
         if retail::classify(target, &self.prefs) != retail::PathClass::Overlay {
             return;
         }

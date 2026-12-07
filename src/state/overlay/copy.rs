@@ -8,9 +8,9 @@ use or_job::{Cancel, Progress};
 use or_project::install::journal::InstallJournal;
 use or_title::{record_file, BaseRecord, RefreshPlan, StaleCopy};
 
-use super::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use super::overlay_refresh::keep_record;
-use super::{retail, AppState, GateOutcome};
+use super::refresh::keep_record;
+use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
+use crate::state::{retail, AppState, GateOutcome};
 
 /// A copy the user has been shown and has not yet answered.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,8 +28,8 @@ pub struct OverlayCopy {
     running: Option<Running>,
     /// Overlay copies whose original the title has since changed.
     pub stale: Vec<StaleCopy>,
-    pub(super) checking: Option<Receiver<(PathBuf, Vec<StaleCopy>)>>,
-    pub(super) weighing: Option<Weighing>,
+    pub(in crate::state) checking: Option<Receiver<(PathBuf, Vec<StaleCopy>)>>,
+    pub(in crate::state) weighing: Option<Weighing>,
 }
 
 struct Running {
@@ -40,10 +40,10 @@ struct Running {
 }
 
 /// A refresh's discards being worked out on a worker.
-pub(super) struct Weighing {
-    pub(super) stale: StaleCopy,
-    pub(super) cancel: Cancel,
-    pub(super) receiver: Receiver<Result<RefreshPlan, String>>,
+pub(in crate::state) struct Weighing {
+    pub(in crate::state) stale: StaleCopy,
+    pub(in crate::state) cancel: Cancel,
+    pub(in crate::state) receiver: Receiver<Result<RefreshPlan, String>>,
 }
 
 impl OverlayCopy {
@@ -98,7 +98,7 @@ impl OverlayCopy {
     }
 
     /// Run `work` as the one copy into the overlay.
-    pub(super) fn start(
+    pub(in crate::state) fn start(
         &mut self,
         offer: OverlayCopyOffer,
         work: impl FnOnce(&Cancel, &Progress) -> Result<(), String> + Send + 'static,
@@ -235,7 +235,7 @@ impl AppState {
     }
 
     /// `path` revealed in the tree of the install open, else its folder opened.
-    pub(super) fn reveal_in_install(&self, path: &Path) -> Then {
+    pub(in crate::state) fn reveal_in_install(&self, path: &Path) -> Then {
         let root = self.prefs.active_game_root();
         match root.and_then(|root| Some((root, path.strip_prefix(root).ok()?))) {
             Some((root, inner)) => Then::Reveal {
@@ -285,7 +285,7 @@ fn copy_into_place(
 }
 
 /// Write `bytes` as the overlay's copy at `dest`, landing as the copy does.
-pub(super) fn write_into_place(dest: &Path, bytes: &[u8]) -> Result<(), String> {
+pub(in crate::state) fn write_into_place(dest: &Path, bytes: &[u8]) -> Result<(), String> {
     into_place(dest, false, None, |part| {
         std::fs::write(part, bytes)
             .map_err(|e| tr!("Write `{part}`: {e}", e = e, part = part.display()))

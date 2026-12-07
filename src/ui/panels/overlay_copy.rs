@@ -3,7 +3,7 @@
 use or_title::{Change, RefreshPlan};
 
 use super::question;
-use crate::state::overlay_copy::OverlayCopyOffer;
+use crate::state::overlay::copy::OverlayCopyOffer;
 use crate::state::AppState;
 use crate::ui::theme;
 

@@ -8,18 +8,18 @@ use or_io::container::RpfCryptoProvider;
 use or_job::Cancel;
 use or_title::{record_file, refresh_plan, stale_copies, BaseRecord};
 
-use super::jobs::{file_name, JobKind, Outcome, Then};
-use super::keys::gta_install_root_from_prefs;
-use super::overlay_copy::{OverlayCopyOffer, Weighing};
-use super::{AppState, DocPayload, GateOutcome};
+use super::copy::{OverlayCopyOffer, Weighing};
+use crate::state::jobs::{file_name, JobKind, Outcome, Then};
+use crate::state::keys::gta_install_root_from_prefs;
+use crate::state::{AppState, DocPayload, GateOutcome};
 
 /// Where what overlay copies were made from is kept; `None` where nothing is remembered.
-pub(super) fn base_records_dir() -> Option<PathBuf> {
-    super::prefs::config_root().map(|root| root.join("overlay_bases"))
+pub(in crate::state) fn base_records_dir() -> Option<PathBuf> {
+    crate::state::prefs::config_root().map(|root| root.join("overlay_bases"))
 }
 
 /// Keep `record` of what a copy was made from at `file`; where there is none, no earlier one is left to call the copy stale.
-pub(super) fn keep_record(
+pub(in crate::state) fn keep_record(
     record: Option<(Result<BaseRecord, or_title::OverlayBaseError>, PathBuf)>,
 ) {
     let Some((record, file)) = record else {
@@ -33,12 +33,12 @@ pub(super) fn keep_record(
 
 impl AppState {
     /// The records' folder and the keys that read an archive's table, or `None` where nothing is remembered.
-    pub(super) fn base_tracking(&self) -> Option<(PathBuf, Arc<dyn RpfCryptoProvider>)> {
+    pub(in crate::state) fn base_tracking(&self) -> Option<(PathBuf, Arc<dyn RpfCryptoProvider>)> {
         Some((base_records_dir()?, self.keys.provider()))
     }
 
     /// Record that the overlay copy at `copy` was made from the install's archive at `base`.
-    pub(super) fn note_overlay_base(&self, base: &Path, copy: &Path) {
+    pub(in crate::state) fn note_overlay_base(&self, base: &Path, copy: &Path) {
         keep_record(
             self.base_tracking().map(|(records, crypto)| {
                 (BaseRecord::of(base, &crypto), record_file(&records, copy))
@@ -221,7 +221,7 @@ impl AppState {
     ///
     /// ⚠ The open session reads the file at the offsets it was planned with: an unsaved edit would be
     /// lost, and an open tab would point into a tree the replacement drops.
-    pub(super) fn overlay_refresh_blocker(&self, copy: &Path) -> Option<String> {
+    pub(in crate::state) fn overlay_refresh_blocker(&self, copy: &Path) -> Option<String> {
         if let Err(reading) = self.no_job_holds(copy, tr!("refresh it")) {
             return Some(reading);
         }
@@ -255,7 +255,7 @@ impl AppState {
     }
 
     /// The copy at `copy` was replaced: forget what the session read from it, and what was indexed of the old one.
-    pub(super) fn refreshed_overlay_copy(&mut self, copy: &Path) {
+    pub(in crate::state) fn refreshed_overlay_copy(&mut self, copy: &Path) {
         self.bg
             .overlay_copy
             .stale

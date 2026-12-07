@@ -15,17 +15,17 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "the worker of extract_rpf_nodes, which asks",
     ),
     (
-        "overlay_copy.rs",
+        "overlay/copy.rs",
         "copy_into_place",
         "lands the overlay copy answer_overlay_copy asked for",
     ),
     (
-        "overlay_copy.rs",
+        "overlay/copy.rs",
         "write_into_place",
         "lands the overlay copy refresh_overlay_copy asked for",
     ),
     (
-        "overlay_copy.rs",
+        "overlay/copy.rs",
         "into_place",
         "the rename that lands an overlay copy already asked for",
     ),

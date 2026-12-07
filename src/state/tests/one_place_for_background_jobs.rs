@@ -87,7 +87,7 @@ fn every_kind_running(scratch: &Path) -> AppState {
         },
     );
     state.bg.overlay_copy.start(
-        crate::state::overlay_copy::OverlayCopyOffer {
+        crate::state::overlay::copy::OverlayCopyOffer {
             source: scratch.join("update.rpf"),
             dest: scratch.join("mods").join("update.rpf"),
             bytes: 2048,

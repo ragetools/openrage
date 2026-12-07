@@ -5491,7 +5491,7 @@ gate refuses to a shipped `.rpf` raises the same prompt while the edit mode perm
 (`an_edit_outside_the_overlay_offers_the_copy`). The prompt states the size before anything is
 written; the copy asks the gate about its destination, runs on a worker and lands under a
 `.rpf.part` name renamed into place, so a half-copied archive never stands in for the install's
-(`src/state/overlay_copy.rs`, `a_shipped_archive_becomes_an_overlay_file_through_the_copy`).
+(`src/state/overlay/copy.rs`, `a_shipped_archive_becomes_an_overlay_file_through_the_copy`).
 `overlay_copy_target` asks `overlay_path_for`, the rule the mount reads through, and an overlay
 copy that exists, even one that appears after the offer, is never overwritten. Saving the mounted
 install and every tree edit (new folder or file, import, rename, move, delete) ask the gate, so a
@@ -5523,7 +5523,7 @@ offers Refresh from the patched archive…: a worker weighs the copy's decoded f
 patched archive's, and the prompt lists the user's edited, added and removed files, with the
 update's own changes counted apart, before anything is written
 (`a_refresh_lists_what_it_discards_and_writes_nothing_until_it_is_answered`, `refresh_plan`, in
-`src/state/overlay_refresh.rs`). The suite's header, `crates/title/or-title/tests/an_overlay_copy_the_title_has_outgrown.rs`,
+`src/state/overlay/refresh.rs`). The suite's header, `crates/title/or-title/tests/an_overlay_copy_the_title_has_outgrown.rs`,
 weighs the four candidates and holds the measured cost over a retail Legacy and Enhanced install.
 ⚠ The table cannot see a patch that changes contents and no size, flag or name
 (`a_patch_that_moves_nothing_in_the_table_is_not_seen`), and only one patch level of each edition was
@@ -8990,7 +8990,7 @@ another thread registered first; `a_setting_the_user_changes_is_written_to_the_p
 (`src/state/plugins/a_plugin_adds_to_the_editor.rs`) failed once in three runs and again with "no
 entry found for key" under load, reads the real preferences file and spawns a release build of a
 plugin inside the test; `a_first_save_into_the_overlay_keeps_what_it_was_made_from`
-(`src/state/overlay_refresh.rs`) failed once under load; and
+(`src/state/overlay/refresh.rs`) failed once under load; and
 `the_find_bar_says_no_results_only_once_a_search_found_nothing` failed once with "Searching…" still
 up after 10 s while other lanes loaded the machine, each passing alone and in the next full run. A
 test that assumes no keys after `AppState::from_prefs(Prefs::default())` can pass alone and fail in
