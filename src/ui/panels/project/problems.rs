@@ -6,17 +6,15 @@
 use super::builds_editor::named_choice;
 use super::{fitted, severity_colour, REFRESH};
 use crate::state::panel_state::PanelState;
-use crate::state::workbench::{
-    problem_about, problem_content, problem_heading, problem_rows, Finding, Fix, Place,
-    ProblemGroup, ProblemRow, ProblemShow, ProblemSort, ProblemView, Scope,
-};
+use crate::state::workbench::problems_view;
+use crate::state::workbench::{Finding, Fix, Place, Scope};
 use crate::state::AppState;
 use crate::ui::theme;
 
 /// What the person asked the list to show, kept while the project is open.
 #[derive(Default)]
 struct Shown {
-    view: ProblemView,
+    view: problems_view::View,
 }
 
 impl PanelState for Shown {
@@ -31,16 +29,21 @@ struct Asked {
     help: bool,
 }
 
-fn toolbar(ui: &mut egui::Ui, state: &AppState, view: &mut ProblemView) -> Asked {
+fn toolbar(ui: &mut egui::Ui, state: &AppState, view: &mut problems_view::View) -> Asked {
     let mut asked = Asked::default();
     toolbar_row(ui, state, view, &mut asked);
     asked
 }
 
 /// ⚠ A row that wraps, so a narrow panel shows every control on a second line and none is cut off; the two lists are as wide in every state, so a longer choice does not move the buttons after them.
-fn toolbar_row(ui: &mut egui::Ui, state: &AppState, view: &mut ProblemView, asked: &mut Asked) {
+fn toolbar_row(
+    ui: &mut egui::Ui,
+    state: &AppState,
+    view: &mut problems_view::View,
+    asked: &mut Asked,
+) {
     ui.horizontal_wrapped(|ui| {
-        for show in ProblemShow::ALL {
+        for show in problems_view::Show::ALL {
             let on = view.show == show;
             if ui
                 .add(egui::Button::new(show.label()).selected(on))
@@ -65,7 +68,7 @@ fn toolbar_row(ui: &mut egui::Ui, state: &AppState, view: &mut ProblemView, aske
             .width(100.0)
             .selected_text(view.group.label())
             .show_ui(ui, |ui| {
-                for group in ProblemGroup::ALL {
+                for group in problems_view::Group::ALL {
                     ui.selectable_value(&mut view.group, group, group.label());
                 }
             });
@@ -77,7 +80,7 @@ fn toolbar_row(ui: &mut egui::Ui, state: &AppState, view: &mut ProblemView, aske
             .width(128.0)
             .selected_text(view.sort.label())
             .show_ui(ui, |ui| {
-                for sort in ProblemSort::ALL {
+                for sort in problems_view::Sort::ALL {
                     ui.selectable_value(&mut view.sort, sort, sort.label());
                 }
             });
@@ -133,10 +136,10 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     let mut shown = state.panels.take::<Shown>();
     let mut asked = toolbar(ui, state, &mut shown.view);
     let container = state.project_carried.container.clone();
-    let rows = problem_rows(&findings, &shown.view, &container);
+    let rows = problems_view::rows(&findings, &shown.view, &container);
     let kept = rows
         .iter()
-        .filter(|row| matches!(row, ProblemRow::Finding(_)))
+        .filter(|row| matches!(row, problems_view::Row::Finding(_)))
         .count();
     let mut said = state.workbench.counts(Scope::Project).said();
     if shown.view.filters() {
@@ -180,7 +183,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                         egui::vec2(width, *height),
                     );
                     match row {
-                        ProblemRow::Heading { .. } => {
+                        problems_view::Row::Heading { .. } => {
                             // ⚠ A band with its count first, so a heading is not one more message.
                             ui.painter()
                                 .rect_filled(rect, theme::RADIUS_SMALL, theme::BG_L2.get());
@@ -189,7 +192,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                                 ui.label(egui::RichText::new(lines).strong());
                             });
                         }
-                        ProblemRow::Finding(finding) => {
+                        problems_view::Row::Finding(finding) => {
                             ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                                 ui.horizontal(|ui| {
                                     ui.label(
@@ -201,20 +204,20 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                                     );
                                     // The content a file or a garment is in, by the name the Content panel gives it, so a row of a project of many contents is not a guess; a heading that says it already, over a list grouped by content, is not said again on every row.
                                     let named = container.modules.len() > 1
-                                        && shown.view.group != ProblemGroup::Content;
+                                        && shown.view.group != problems_view::Group::Content;
                                     if let (
                                         true,
                                         Place::Asset { .. } | Place::Garment { id: Some(_), .. },
                                     ) = (named, &finding.place)
                                     {
                                         ui.label(
-                                            egui::RichText::new(problem_content(
+                                            egui::RichText::new(problems_view::content_of(
                                                 finding, &container,
                                             ))
                                             .color(theme::TEXT_SECONDARY),
                                         );
                                     }
-                                    let about = ui.link(problem_about(finding, &container));
+                                    let about = ui.link(problems_view::about(finding, &container));
                                     if about.clicked() {
                                         match &finding.place {
                                             Place::Build(id) => build = Some(id.clone()),
@@ -303,12 +306,16 @@ impl PanelState for Laid {
 }
 
 impl Laid {
-    fn fit(&mut self, ui: &egui::Ui, rows: &[ProblemRow], width: f32) {
+    fn fit(&mut self, ui: &egui::Ui, rows: &[problems_view::Row], width: f32) {
         let texts: Vec<(bool, String)> = rows
             .iter()
             .map(|row| match row {
-                ProblemRow::Heading { label, counts } => (true, problem_heading(label, *counts)),
-                ProblemRow::Finding(f) => (false, crate::state::front_door::spoken(&f.text)),
+                problems_view::Row::Heading { label, counts } => {
+                    (true, problems_view::heading_words(label, *counts))
+                }
+                problems_view::Row::Finding(f) => {
+                    (false, crate::state::front_door::spoken(&f.text))
+                }
             })
             .collect();
         if (self.width - width).abs() < 0.5 && self.texts == texts {
@@ -343,8 +350,8 @@ mod tests {
     use crate::state::workbench::Counts;
 
     /// A heading over a group of `count` warnings, which is the summary of a rule when the list is grouped by rule.
-    fn heading(label: &str, count: usize) -> ProblemRow<'static> {
-        ProblemRow::Heading {
+    fn heading(label: &str, count: usize) -> problems_view::Row<'static> {
+        problems_view::Row::Heading {
             label: label.to_string(),
             counts: Counts {
                 errors: 0,

@@ -12,9 +12,8 @@ use crate::platform::file_dialogs;
 use crate::state::tests::support::files_view::drop_files;
 use crate::state::tests::support::until;
 use crate::state::tests::support::wardrobe::{garments, opened, C};
-use crate::state::workbench::{
-    ProblemFormat, ProblemGroup, ProblemShow, ProblemView, Question, Severity,
-};
+use crate::state::workbench::problems_view;
+use crate::state::workbench::{Question, Severity};
 use crate::state::AppState;
 
 /// Two jackets of one model, which is what the rule of duplicates finds.
@@ -129,26 +128,26 @@ fn the_problems_the_list_shows_are_written_to_the_file_named_in_the_format_its_e
     idle(&mut state, "the drop");
 
     for (name, format) in [
-        ("problems.csv", ProblemFormat::Csv),
-        ("problems.json", ProblemFormat::Json),
-        ("problems.txt", ProblemFormat::Text),
+        ("problems.csv", problems_view::Format::Csv),
+        ("problems.json", problems_view::Format::Json),
+        ("problems.txt", problems_view::Format::Text),
     ] {
         let to = dir.path().join(name);
         file_dialogs::answer_next(to.clone());
-        state.export_problems(&ProblemView::default());
+        state.export_problems(&problems_view::View::default());
         let written = std::fs::read_to_string(&to).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert!(
             written.contains("duplicate-content") || written.contains("Ships the same model"),
             "{name}: {written}"
         );
         match format {
-            ProblemFormat::Csv => {
+            problems_view::Format::Csv => {
                 assert!(written.starts_with("severity,rule,content,about,text\n"))
             }
-            ProblemFormat::Json => {
+            problems_view::Format::Json => {
                 assert!(serde_json::from_str::<serde_json::Value>(&written).is_ok())
             }
-            ProblemFormat::Text => assert!(
+            problems_view::Format::Text => assert!(
                 written.starts_with("warning: ") || written.starts_with("error: "),
                 "{written}"
             ),
@@ -159,11 +158,11 @@ fn the_problems_the_list_shows_are_written_to_the_file_named_in_the_format_its_e
     let none = dir.path().join("none.txt");
     file_dialogs::answer_next(none.clone());
     state.toasts.clear();
-    state.export_problems(&ProblemView {
+    state.export_problems(&problems_view::View {
         text: "no problem has these words".into(),
-        show: ProblemShow::All,
-        group: ProblemGroup::None,
-        ..ProblemView::default()
+        show: problems_view::Show::All,
+        group: problems_view::Group::None,
+        ..problems_view::View::default()
     });
     assert!(!none.exists());
     assert!(state

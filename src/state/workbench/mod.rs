@@ -20,15 +20,15 @@ mod geometry;
 mod glance;
 mod imports;
 mod links;
-mod maps;
+pub(crate) mod maps;
 mod members;
 mod originals;
 mod output_sizes;
 mod pack_import;
-mod particles;
+pub(crate) mod particles;
 mod power;
 mod problems_actions;
-mod problems_view;
+pub(crate) mod problems_view;
 mod project_history;
 mod read_only;
 mod references;
@@ -39,7 +39,7 @@ mod strip;
 mod tally;
 mod wardrobe;
 mod watch;
-mod weapons;
+pub(crate) mod weapons;
 mod workspace_memory;
 mod world;
 
@@ -69,23 +69,10 @@ pub use game_collections::GameCollections;
 pub use geometry::GeometryWork;
 pub use glance::{Glance, Glimpse, Want};
 pub use imports::{counts, said, ImportReport, ImportWork, NEEDS_A_PROJECT};
-pub use maps::{
-    held_by as maps_held, on_disk as maps_on_disk, pose_of_box, MapsRead, MapsWork, Pick, PickKind,
-    PlanView, Preview,
-};
+pub use maps::{pose_of_box, MapsRead, MapsWork, Pick, PickKind, PlanView, Preview};
 pub use originals::Originals;
-pub use particles::{
-    held_by as particles_held, on_disk as particles_on_disk, EffectRow, ParticlesRead,
-    ParticlesWork,
-};
+pub use particles::{EffectRow, ParticlesRead, ParticlesWork};
 pub use power::{BulkDraft, BulkKind, CreditDraft};
-#[cfg(test)]
-pub use problems_view::Format as ProblemFormat;
-pub use problems_view::{
-    about as problem_about, content_of as problem_content, heading_words as problem_heading,
-    rows as problem_rows, Group as ProblemGroup, Row as ProblemRow, Show as ProblemShow,
-    Sort as ProblemSort, View as ProblemView,
-};
 pub use references::{Choice, Part, Picker, Wanting};
 #[cfg(test)]
 pub use reopen::destination;
@@ -104,7 +91,7 @@ pub use wardrobe::textures::{MapsDraft, TextureDesk};
 pub use wardrobe::{LastGood, Pack, PackRead, WardrobeWork};
 use watch::PackWatch;
 pub use weapons::scene::SceneWork;
-pub use weapons::{held_by as weapons_held, on_disk as weapons_on_disk, WeaponsRead, WeaponsWork};
+pub use weapons::{WeaponsRead, WeaponsWork};
 pub(in crate::state) use workspace_memory::remembered as remembered_workspace;
 #[cfg(test)]
 pub use world::add::COPY_ASIDE;
