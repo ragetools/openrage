@@ -4,6 +4,9 @@ msgstr ""
 "Language-Name: 简体中文\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "(closed #{id})"
+msgstr "(已关闭 #{id})"
+
 msgid "(no effect)"
 msgstr "（无效果）"
 
@@ -30,6 +33,9 @@ msgstr "地图集合显示在“地图”界面上"
 
 msgid "A particle file is shown on the Particle screen"
 msgstr "粒子文件显示在“粒子”界面上"
+
+msgid "A row for each entry the open archives list, with its name and where it reads from"
+msgstr "打开的存档列出的每个条目一行，包含其名称和读取位置"
 
 msgid "A scale is two numbers: one for X and Y together and one for Z. A turn is read as degrees about X, then Y, then Z"
 msgstr "缩放由两个数值组成：一个用于 X 和 Y，另一个用于 Z。旋转按先绕 X、再绕 Y、最后绕 Z 的度数读取"
@@ -91,6 +97,9 @@ msgstr "添加组件"
 msgid "Add map files…"
 msgstr "添加地图文件…"
 
+msgid "Add mesh…"
+msgstr "添加网格…"
+
 msgid "Add particle effects…"
 msgstr "添加粒子效果…"
 
@@ -139,6 +148,9 @@ msgstr "已添加 {made}；{refused} 无法添加：{first}"
 msgid "Aiming and accuracy"
 msgstr "瞄准与精度"
 
+msgid "Allow mismatched skeleton"
+msgstr "允许不匹配的骨架"
+
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "同时列出引擎的内部记录：运行时填入的字、计数、引用计数、填充、地址、二进制格式代码和顶点步长。"
 
@@ -175,6 +187,12 @@ msgstr "{file} 的原型 {index}"
 msgid "Archetype {text}"
 msgstr "原型 {text}"
 
+msgid "Archive tables of contents"
+msgstr "存档目录"
+
+msgid "Archive trees"
+msgstr "存档树"
+
 msgid "Assemble"
 msgstr "组装"
 
@@ -187,11 +205,23 @@ msgstr "资产"
 msgid "Attachment bone"
 msgstr "附着骨骼"
 
+msgid "BINDING"
+msgstr "绑定"
+
+msgid "Bind-pose ghost"
+msgstr "绑定姿势虚影"
+
 msgid "Box maximum"
 msgstr "边界框最大值"
 
 msgid "Box minimum"
 msgstr "边界框最小值"
+
+msgid "CLIP"
+msgstr "剪辑"
+
+msgid "CLIP FIELDS"
+msgstr "剪辑字段"
 
 msgid "Camera cuts"
 msgstr "镜头切换"
@@ -208,6 +238,15 @@ msgstr "已更改 {name}"
 msgid "Character"
 msgstr "角色"
 
+msgid "Choose automatically"
+msgstr "自动选择"
+
+msgid "Chosen automatically: {label} ({percent}% of tags)"
+msgstr "自动选择：{label} (标签的 {percent}%)"
+
+msgid "Chosen by you"
+msgstr "由你选择"
+
 msgid "Clear sky"
 msgstr "晴朗"
 
@@ -222,6 +261,9 @@ msgstr "关闭 (Esc)"
 
 msgid "Cloudy"
 msgstr "多云"
+
+msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion. Playback shows the bind pose."
+msgstr "紧凑(压缩)动画块：可读可写，但没有 crAnimCache 展开就无法解码。播放显示绑定姿势。"
 
 msgid "Component name"
 msgstr "组件名称"
@@ -238,26 +280,68 @@ msgstr "被遮盖"
 msgid "Curves"
 msgstr "曲线"
 
+msgid "DISPLAY"
+msgstr "显示"
+
 msgid "Damage and force"
 msgstr "伤害与力度"
 
 msgid "Declare another archetype in the type file shown, as a copy of the one selected (else the first plain one) under a name nobody holds yet; give it its real name and box in the selection. Undo takes it back"
 msgstr "在显示的类型文件中再声明一个原型，作为所选原型（未选择时为第一个普通原型）的副本，名称为尚无人使用的名称；在所选内容中为其指定真实名称和边界框。“撤消”可将其撤回"
 
+msgid "Decoded previews past this are evicted, least recently used first"
+msgstr "超出此值的已解码预览会被逐出，最久未使用的先逐出"
+
 msgid "Did again: {what}"
 msgstr "已重做：{what}"
+
+msgid "Discard edits"
+msgstr "放弃编辑"
 
 msgid "Display on the HUD"
 msgstr "在 HUD 上显示"
 
+msgid "Documents"
+msgstr "文档"
+
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "拖动以环绕 · Shift+拖动以平移 · 单击以选择 · Alt+单击以选择模型"
+
+msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
+msgstr "以灰色在动画姿势旁绘制绑定姿势。\n这是查看剪辑是否在做什么、做了什么的最快方式。"
+
+msgid "Draw the skeleton as lines over the mesh: at rest until a clip poses it,\nand a click on a line selects its bone"
+msgstr "将骨架绘制为网格上方的线条：在剪辑摆姿势前处于静止，\n点击线条会选中其骨骼"
+
+msgid "Draw the skeleton file's own geometry while no mesh is added, or the meshes added draw nothing.\nA ped's .yft holds only a 25 metre plane, which this hides.\nThe skeleton and every mesh added are drawn either way."
+msgstr "在未添加网格或添加的网格不绘制任何内容时，绘制骨架文件自身的几何体。\nped 的 .yft 只有一个 25 米的平面，此选项会隐藏它。\n骨架和每个添加的网格无论如何都会绘制。"
+
+msgid "Draw the skeleton file's own model"
+msgstr "绘制骨架文件自身的模型"
 
 msgid "Drawable Texture"
 msgstr "Drawable 纹理"
 
 msgid "Drawable dictionary"
 msgstr "Drawable 字典"
+
+msgid "Drawables to skin. A dressed ped needs several — head, upper, lower, feet."
+msgstr "要蒙皮的 drawable。穿衣的 ped 需要多个 — 头部、上身、下身、脚。"
+
+msgid "Driver bind groups"
+msgstr "驱动程序绑定组"
+
+msgid "Driver memory"
+msgstr "驱动程序内存"
+
+msgid "Driver pipelines"
+msgstr "驱动程序管线"
+
+msgid "Driver samplers"
+msgstr "驱动程序采样器"
+
+msgid "Driver shader modules"
+msgstr "驱动程序着色器模块"
 
 msgid "Drivers:"
 msgstr "驱动器："
@@ -277,14 +361,23 @@ msgstr "拖放武器模型、纹理和武器文件：OpenRage 会读取它们的
 msgid "Drop weapons here"
 msgstr "将武器拖放到此处"
 
+msgid "EDITS"
+msgstr "编辑"
+
 msgid "Each .ypt file becomes a source of the pack, its effects as rules and its textures as DDS files"
 msgstr "每个 .ypt 文件都会成为该包的一个源，其效果保存为规则，其纹理保存为 DDS 文件"
+
+msgid "Each archive the trees opened, once: its entries, their names and the tree built over them"
+msgstr "树打开的每个存档各一次：其条目、名称以及在其上构建的树"
 
 msgid "Each file becomes a source of the pack and joins the map set shown"
 msgstr "每个文件都会成为该包的一个源，并加入显示的地图集合"
 
 msgid "Each file becomes a source of the pack, and the weapons a weapon file defines join it"
 msgstr "每个文件都会成为该包的一个源，武器文件定义的武器也会加入该包"
+
+msgid "Edit clip fields"
+msgstr "编辑剪辑字段"
 
 msgid "Effect: {name}"
 msgstr "效果：{name}"
@@ -361,6 +454,9 @@ msgstr "条目"
 msgid "Event Slot"
 msgstr "事件槽位"
 
+msgid "Every path of the install, folder or archive Files shows, which Go to File and the search of every archive read"
+msgstr "“文件”显示的安装、文件夹或存档的每个路径，“转到文件”和每个存档的搜索都读取它们"
+
 msgid "Evolutions"
 msgstr "演化"
 
@@ -369,6 +465,9 @@ msgstr "曝光"
 
 msgid "Exposure:"
 msgstr "曝光："
+
+msgid "File index"
+msgstr "文件索引"
 
 msgid "Filter channels…"
 msgstr "筛选通道…"
@@ -414,6 +513,42 @@ msgstr "聚焦"
 
 msgid "Fog"
 msgstr "雾"
+
+msgid "Frame time"
+msgstr "帧时间"
+
+msgid "Frame time outside the timed phases, mostly waiting for input"
+msgstr "计时阶段之外的帧时间，主要是等待输入"
+
+msgid "GPU default textures"
+msgstr "GPU 默认纹理"
+
+msgid "GPU frame"
+msgstr "GPU 帧"
+
+msgid "GPU gallery thumbnails"
+msgstr "GPU 画廊缩略图"
+
+msgid "GPU line buffers"
+msgstr "GPU 线条缓冲区"
+
+msgid "GPU mesh buffers"
+msgstr "GPU 网格缓冲区"
+
+msgid "GPU particle instance buffers"
+msgstr "GPU 粒子实例缓冲区"
+
+msgid "GPU render targets"
+msgstr "GPU 渲染目标"
+
+msgid "GPU texture budget"
+msgstr "GPU 纹理预算"
+
+msgid "GPU textures"
+msgstr "GPU 纹理"
+
+msgid "GPU uniform and storage buffers"
+msgstr "GPU 统一与存储缓冲区"
 
 msgid "GTA VI's library holds no structure {name}, so the whole document is untyped and kept as text."
 msgstr "GTA VI 的库中没有结构 {name}，因此整个文档无类型，并以文本保留。"
@@ -463,6 +598,9 @@ msgstr "将缩放吸附到步长"
 msgid "Hold turns to a step"
 msgstr "将旋转吸附到步长"
 
+msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
+msgstr "设备绘制上一个视口帧所用的时间，按阶段；上面的 CPU 帧时间与之并行"
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
@@ -508,6 +646,9 @@ msgstr "按哈希将套件保存在配置文件夹中"
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "改为保留签名（修补副本，适用于编辑能放入的情况）…"
 
+msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
+msgstr "让剪辑的移动轨道平移人物。\n关闭时，行走循环在原地播放 — 检查时通常需要这样。"
+
 msgid "Level of detail"
 msgstr "细节层次"
 
@@ -525,6 +666,9 @@ msgstr "降低或升高所选实体，直到其边界框落在下方最高的边
 
 msgid "Lowered"
 msgstr "已降低"
+
+msgid "MESHES"
+msgstr "网格"
 
 msgid "Made of"
 msgstr "组成"
@@ -571,6 +715,9 @@ msgstr "已在平面图上移动实体 {index}"
 msgid "Mute"
 msgstr "静音"
 
+msgid "Name index"
+msgstr "名称索引"
+
 msgid "Named the asset of an archetype {name}"
 msgstr "已将原型的资产命名为 {name}"
 
@@ -603,6 +750,12 @@ msgstr "没有可重新进行的武器更改"
 
 msgid "No character is shown"
 msgstr "未显示角色"
+
+msgid "No clip selected"
+msgstr "未选择剪辑"
+
+msgid "No clip selected."
+msgstr "未选择剪辑。"
 
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "未找到过场动画：剧情包的过场文件夹没有名称"
@@ -640,8 +793,14 @@ msgstr "此项目中没有粒子效果"
 msgid "No ped catalogue was found in this build"
 msgstr "此构建中未找到 ped 目录"
 
+msgid "No pose edits. Edits are additive over the source clip and are baked into channel data only when you save."
+msgstr "没有姿势编辑。编辑叠加在源剪辑上，仅在保存时烘焙进通道数据。"
+
 msgid "No results"
 msgstr "无结果"
+
+msgid "No skeleton available. Open a .yft, .ydr or .ydd that carries one."
+msgstr "没有可用的骨架。请打开带有骨架的 .yft、.ydr 或 .ydd。"
 
 msgid "No type file of this set declares it: its box is drawn one metre wide"
 msgstr "此集合的类型文件中均未声明它：其边界框按 1 米宽绘制"
@@ -660,6 +819,21 @@ msgstr "此包中尚无武器：在此处拖放武器模型、纹理和武器文
 
 msgid "No weapons in this project"
 msgstr "此项目中没有武器"
+
+msgid "None added — the skeleton file's own model is hidden."
+msgstr "未添加 — 骨架文件自身的模型已隐藏。"
+
+msgid "None added — the skeleton's own drawable is shown instead."
+msgstr "未添加 — 改为显示骨架自身的 drawable。"
+
+msgid "None added."
+msgstr "未添加。"
+
+msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
+msgstr "对部分剪辑而言很正常 — 仅面部或仅手部的动画只驱动绑定的一部分。"
+
+msgid "Nothing bound yet."
+msgstr "尚未绑定任何内容。"
 
 msgid "Nothing open"
 msgstr "未打开任何内容"
@@ -699,6 +873,9 @@ msgstr "仅当前所选内容"
 
 msgid "Only weapons content is shown on the Weapons screen"
 msgstr "“武器”界面仅显示武器内容"
+
+msgid "Open a clip dictionary (.ycd) to configure a preview"
+msgstr "打开剪辑字典 (.ycd) 以配置预览"
 
 msgid "Open the animations in Animation"
 msgstr "在“动画”中打开动画"
@@ -760,6 +937,9 @@ msgstr "地图集合的平面图（俯视）"
 msgid "Play (Space)"
 msgstr "播放 (Space)"
 
+msgid "Play a clip whose bone tags barely match this skeleton.\nOff, a mismatch is reported instead of rendered — which is usually\nwhat you want. On, you get CodeWalker's \"any dictionary on any ped\"\nbehaviour, peculiar results included."
+msgstr "播放骨骼标签与此骨架几乎不匹配的剪辑。\n关闭时，不匹配会被报告而不是渲染 — 这通常\n正是你想要的。打开时，你会得到 CodeWalker 的“任何字典用于任何 ped”\n行为，包括奇怪的结果。"
+
 msgid "Play cutscene"
 msgstr "播放过场动画"
 
@@ -798,6 +978,9 @@ msgstr "雨"
 
 msgid "Raised"
 msgstr "已升高"
+
+msgid "Rank the open skeletons against this clip's bone tags and\ntake the best, the way an unpicked preview does."
+msgstr "按此剪辑的骨骼标签为打开的骨架排序，\n并像未选择的预览那样选取最佳者。"
 
 msgid "Rate"
 msgstr "速率"
@@ -867,8 +1050,71 @@ msgstr "替换每个匹配"
 msgid "Replace the active match (then advance)"
 msgstr "替换当前匹配 (然后前进)"
 
+msgid "Revert to the source clip. Undoable."
+msgstr "恢复为源剪辑。可撤销。"
+
+msgid "SKELETON"
+msgstr "骨架"
+
 msgid "Search inside selection only"
 msgstr "仅在选区内搜索"
+
+msgid "Search results"
+msgstr "搜索结果"
+
+msgid "Show bones"
+msgstr "显示骨骼"
+
+msgid "Simulation"
+msgstr "模拟"
+
+msgid "Texture preview budget"
+msgstr "纹理预览预算"
+
+msgid "Texture previews"
+msgstr "纹理预览"
+
+msgid "The 1x1 textures bound where nothing else is"
+msgstr "在没有其他绑定之处绑定的 1x1 纹理"
+
+msgid "The clip drives these bone tags and the skeleton has no bone with them. A long list means the clip was authored for a different rig."
+msgstr "剪辑驱动这些骨骼标签，而骨架中没有带这些标签的骨骼。列表很长说明剪辑是为另一套绑定制作的。"
+
+msgid "The clip's IS_LOOPED flag"
+msgstr "剪辑的 IS_LOOPED 标志"
+
+msgid "The clip's own name. Its atMap key is the hash of the *original* name and does not change, so renaming does not move the clip."
+msgstr "剪辑自身的名称。它的 atMap 键是*原始*名称的哈希，不会改变，因此重命名不会移动剪辑。"
+
+msgid "The effect that plays: its particles, the rules it runs from and the snapshots a seek replays from"
+msgstr "正在播放的效果：它的粒子、运行所依据的规则，以及跳转时重放所依据的快照"
+
+msgid "The font atlas, icons and images egui holds, besides the previews"
+msgstr "除预览外 egui 持有的字体图集、图标和图像"
+
+msgid "The gallery's tiles and the renderer that draws them"
+msgstr "画廊的图块以及绘制它们的渲染器"
+
+msgid "The grid, gizmo and bounds lines"
+msgstr "网格、操纵器和边界的线条"
+
+msgid "The hits of the last search of the install and the matches of each archive's find"
+msgstr "安装的上次搜索结果，以及每个存档查找的匹配"
+
+msgid "The names the pickers offer, the snapshot they read and the hash index over them"
+msgstr "选择列表提供的名称、它们读取的快照，以及其上的哈希索引"
+
+msgid "The particle, trail and model passes' instance and quad buffers"
+msgstr "粒子、拖尾和模型通道的实例与四边形缓冲区"
+
+msgid "The passes' uniforms"
+msgstr "各通道的统一变量"
+
+msgid "The selected clip is no longer in the dictionary."
+msgstr "所选剪辑已不在字典中。"
+
+msgid "The viewport renderer's own targets: sized by the viewport and never evicted"
+msgstr "视口渲染器自身的目标：按视口确定大小，从不逐出"
 
 msgid "Toggle Find ↔ Replace"
 msgstr "在查找和替换之间切换"
@@ -879,8 +1125,53 @@ msgstr "在查找和替换之间切换 ({keys})"
 msgid "Type a query to search across every open .xml/.meta/… document."
 msgstr "输入查询以搜索每个打开的 .xml/.meta/… 文档。"
 
+msgid "Undo history"
+msgstr "撤销历史"
+
+msgid "Viewport textures past this are evicted, least recently used first"
+msgstr "超出此值的视口纹理会被逐出，最久未使用的先逐出"
+
+msgid "Waiting and other"
+msgstr "等待及其他"
+
+msgid "What each open document holds on the CPU: the image it was read from and its contents, a resource's at what its value allocates"
+msgstr "每个打开的文档在 CPU 上占用的内容：读取它的映像及其内容，资源的内容按其值分配的大小计算"
+
+msgid "What every document's steps keep: the images, bytes, rows and textures they swap back"
+msgstr "每个文档的步骤保存的内容：它们换回的映像、字节、行和纹理"
+
+msgid "What the backend's allocator reports for buffers and textures: the GPU lines above are counted from their formats and extents and are checked against it, not added to it"
+msgstr "后端分配器为缓冲区和纹理报告的内容：上面的 GPU 行按其格式和范围计算，并与之核对，而不是加到其中"
+
+msgid "What the first Uses or Placed by read: the install's mount and file catalogue and the placements. The archetype, table and model indexes behind them are not counted"
+msgstr "首次“使用”或“放置位置”读取的内容：安装的挂载和文件目录以及放置。其背后的原型、表和模型索引不计算在内"
+
 msgid "Whole word"
 msgstr "全字匹配"
+
+msgid "bone {index}"
+msgstr "骨骼 {index}"
+
+msgid "discard edits"
+msgstr "放弃编辑"
+
+msgid "egui textures"
+msgstr "egui 纹理"
+
+msgid "m_EndTime — where it ends"
+msgstr "m_EndTime — 终点"
+
+msgid "m_Rate — playback multiplier over the window"
+msgstr "m_Rate — 窗口上的播放倍率"
+
+msgid "m_StartTime — where in the animation this clip begins"
+msgstr "m_StartTime — 此剪辑在动画中的起点"
+
+msgid "no frame yet"
+msgstr "尚无帧"
+
+msgid "not reported by this backend"
+msgstr "此后端不报告"
 
 msgid "replacement"
 msgstr "替换内容"
@@ -891,6 +1182,9 @@ msgstr "替换内容 (可用 $1、$2、{named})"
 msgid "text or pattern"
 msgstr "文本或模式"
 
+msgid "wgpu reports a count for these and no size"
+msgstr "wgpu 只报告这些对象的数量，不报告大小"
+
 msgid "{active} of {total}"
 msgstr "{active} / {total}"
 
@@ -899,6 +1193,16 @@ msgstr "{active} / {total} (正在搜索…)"
 
 msgid "{active} of {total}+"
 msgstr "{active} / {total}+"
+
+msgid "{count} decode problem"
+msgid_plural "{count} decode problems"
+msgstr[0] "{count} 个解码问题"
+msgstr[1] "{count} 个解码问题"
+
+msgid "{count} edited value across {bones}"
+msgid_plural "{count} edited values across {bones}"
+msgstr[0] "{bones}上的 {count} 个已编辑值"
+msgstr[1] "{bones}上的 {count} 个已编辑值"
 
 msgid "{count} far model that stood for nothing else went with it"
 msgid_plural "{count} far models that stood for nothing else went with it"
@@ -12312,6 +12616,11 @@ msgid_plural "{count} shots"
 msgstr[0] "{count} 个镜头"
 msgstr[1] "{count} 个镜头"
 
+msgid "{count} skeleton bone holds its bind pose"
+msgid_plural "{count} skeleton bones hold their bind pose"
+msgstr[0] "{count} 根骨架骨骼保持绑定姿势"
+msgstr[1] "{count} 根骨架骨骼保持绑定姿势"
+
 msgid "{count} source"
 msgid_plural "{count} sources"
 msgstr[0] "{count} 个源"
@@ -12342,6 +12651,11 @@ msgid "{count} texture"
 msgid_plural "{count} textures"
 msgstr[0] "{count} 个纹理"
 msgstr[1] "{count} 个纹理"
+
+msgid "{count} unresolved bone tag"
+msgid_plural "{count} unresolved bone tags"
+msgstr[0] "{count} 个未解析的骨骼标签"
+msgstr[1] "{count} 个未解析的骨骼标签"
 
 msgid "{count} value"
 msgid_plural "{count} values"
@@ -12396,6 +12710,9 @@ msgstr "{done} {n} 个文件；{f} 个失败：{failures}"
 
 msgid "{drop}, or {command}"
 msgstr "{drop}，或 {command}"
+
+msgid "{duration}s · {fps} fps"
+msgstr "{duration} 秒 · {fps} fps"
 
 msgid "{edition}, version {version}"
 msgstr "{edition}，版本 {version}"
@@ -12586,6 +12903,9 @@ msgstr "{garment} 穿戴在 ped 的 {bone} 骨骼处，而 ped 的骨架从游�
 msgid "{garment} now leads to it instead of the file that is missing. Undo brings that back."
 msgstr "{garment} 现在指向它，而不是已缺失的文件。“撤消”可恢复原状。"
 
+msgid "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts"
+msgstr "{groups} 个分布在 {layouts} 个布局中，{pipeline_layouts} 个管线布局"
+
 msgid "{heading}: {added} added, {changed} changed, {moved} moved, {removed} removed"
 msgstr "{heading}：已添加 {added} 项，已更改 {changed} 项，已移动 {moved} 项，已移除 {removed} 项"
 
@@ -12712,6 +13032,11 @@ msgstr "{kind}：{count} 个路径由 {mods} 写入；{winner} 获胜"
 msgid "{kind}{edition}, written to build/{name}"
 msgstr "{kind}{edition}，已写入 build/{name}"
 
+msgid "{label} ({count} bone)"
+msgid_plural "{label} ({count} bones)"
+msgstr[0] "{label} ({count} 根骨骼)"
+msgstr[1] "{label} ({count} 根骨骼)"
+
 msgid "{label} drives {resolved} of its {clip_tags} bones on this ped, so it is for another rig"
 msgstr "{label} 在此 ped 上驱动了其 {clip_tags} 个骨骼中的 {resolved} 个，因此它适用于另一个骨骼绑定"
 
@@ -12723,6 +13048,11 @@ msgstr "{label} 会读取此覆盖层：{there} 位于 {exe} 旁边。"
 
 msgid "{label} will not read this overlay."
 msgstr "{label} 不会读取此覆盖层。"
+
+msgid "{label} · {count} bone · {kind}"
+msgid_plural "{label} · {count} bones · {kind}"
+msgstr[0] "{label} · {count} 根骨骼 · {kind}"
+msgstr[1] "{label} · {count} 根骨骼 · {kind}"
 
 msgid "{lead} named {loader_files} beside {exe}, from one of:"
 msgstr "{lead}，命名为 {loader_files}，放在 {exe} 旁边，取自以下之一："
@@ -12798,6 +13128,9 @@ msgstr "无法读取 {model} 的元数据：{e}"
 
 msgid "{months}mo ago"
 msgstr "{months} 个月前"
+
+msgid "{ms} ms ({fps} fps)"
+msgstr "{ms} ms ({fps} fps)"
 
 msgid "{named} Drop models, textures and cloth anywhere on this panel to add them. {help} A drop of thousands of files shows how far it has got and can be stopped."
 msgstr "{named} 将模型、纹理和布料拖放到此面板的任意位置即可添加它们。{help} 一次拖放数千个文件时，会显示其进度，并且可以停止。"
@@ -13104,6 +13437,9 @@ msgid_plural "{reloaded}, and {count} are a kind of file OpenRage cannot open"
 msgstr[0] "{reloaded}，另有 {count} 个文件的类型是 OpenRage 无法打开的"
 msgstr[1] "{reloaded}，另有 {count} 个文件的类型是 OpenRage 无法打开的"
 
+msgid "{render} render, {compute} compute"
+msgstr "渲染 {render}，计算 {compute}"
+
 msgid "{resolved} of {entries} entries became the ids of textures"
 msgstr "{entries} 个条目中有 {resolved} 个变成了纹理的 ID"
 
@@ -13167,6 +13503,9 @@ msgstr "已显示 {shown} / {total}。{session_counts} {bound_note}"
 msgid "{size} ({n} bytes)"
 msgstr "{size}（{n} 字节）"
 
+msgid "{size} MiB"
+msgstr "{size} MiB"
+
 msgid "{size} in this folder"
 msgstr "此文件夹中共 {size}"
 
@@ -13226,6 +13565,12 @@ msgstr "{triangles} 个三角形，{vertices} 个顶点"
 
 msgid "{t} of {length} s · {live} particles"
 msgstr "{t} / {length} 秒 · {live} 个粒子"
+
+msgid "{used} of {budget} MiB"
+msgstr "{used} / {budget} MiB"
+
+msgid "{used} of {reserved} reserved"
+msgstr "已保留 {reserved}，使用 {used}"
 
 msgid "{verb} of “{step}” changed nothing, and {left}: {why}"
 msgstr "“{step}”的 {verb} 未更改任何内容，并且 {left}：{why}"

@@ -4,6 +4,9 @@ msgstr ""
 "Language-Name: Русский\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
+msgid "(closed #{id})"
+msgstr "(закрыт #{id})"
+
 msgid "(no effect)"
 msgstr "(нет эффекта)"
 
@@ -30,6 +33,9 @@ msgstr "Набор карт показан на экране «Карта»"
 
 msgid "A particle file is shown on the Particle screen"
 msgstr "Файл частиц показан на экране «Частицы»"
+
+msgid "A row for each entry the open archives list, with its name and where it reads from"
+msgstr "Строка для каждой записи открытых архивов, с её именем и местом, откуда она читается"
 
 msgid "A scale is two numbers: one for X and Y together and one for Z. A turn is read as degrees about X, then Y, then Z"
 msgstr "Масштаб задаётся двумя числами: одно для X и Y вместе и одно для Z. Поворот читается как градусы вокруг X, затем Y, затем Z"
@@ -91,6 +97,9 @@ msgstr "Добавить компонент"
 msgid "Add map files…"
 msgstr "Добавить файлы карты…"
 
+msgid "Add mesh…"
+msgstr "Добавить сетку…"
+
 msgid "Add particle effects…"
 msgstr "Добавить эффекты частиц…"
 
@@ -139,6 +148,9 @@ msgstr "Добавлено: {made}; не удалось добавить {refuse
 msgid "Aiming and accuracy"
 msgstr "Прицеливание и точность"
 
+msgid "Allow mismatched skeleton"
+msgstr "Разрешить несовпадающий скелет"
+
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "Показывать также служебные данные движка: слова, которые он заполняет во время работы, счётчики, счётчики ссылок, байты выравнивания, адреса, двоичные коды форматов и шаги вершин."
 
@@ -175,6 +187,12 @@ msgstr "Архетип {index} из {file}"
 msgid "Archetype {text}"
 msgstr "Архетип {text}"
 
+msgid "Archive tables of contents"
+msgstr "Оглавления архивов"
+
+msgid "Archive trees"
+msgstr "Деревья архивов"
+
 msgid "Assemble"
 msgstr "Собрать"
 
@@ -187,11 +205,23 @@ msgstr "Ассет"
 msgid "Attachment bone"
 msgstr "Кость крепления"
 
+msgid "BINDING"
+msgstr "ПРИВЯЗКА"
+
+msgid "Bind-pose ghost"
+msgstr "Призрак позы привязки"
+
 msgid "Box maximum"
 msgstr "Максимум бокса"
 
 msgid "Box minimum"
 msgstr "Минимум бокса"
+
+msgid "CLIP"
+msgstr "КЛИП"
+
+msgid "CLIP FIELDS"
+msgstr "ПОЛЯ КЛИПА"
 
 msgid "Camera cuts"
 msgstr "Смены камеры"
@@ -208,6 +238,15 @@ msgstr "Изменено: {name}"
 msgid "Character"
 msgstr "Персонаж"
 
+msgid "Choose automatically"
+msgstr "Выбрать автоматически"
+
+msgid "Chosen automatically: {label} ({percent}% of tags)"
+msgstr "Выбран автоматически: {label} ({percent}% тегов)"
+
+msgid "Chosen by you"
+msgstr "Выбран вами"
+
 msgid "Clear sky"
 msgstr "Ясно"
 
@@ -222,6 +261,9 @@ msgstr "Закрыть (Esc)"
 
 msgid "Cloudy"
 msgstr "Облачно"
+
+msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion. Playback shows the bind pose."
+msgstr "Компактные (сжатые) блоки анимации: читаются и записываются, но не декодируются без расширения crAnimCache. Воспроизведение показывает позу привязки."
 
 msgid "Component name"
 msgstr "Имя компонента"
@@ -238,26 +280,68 @@ msgstr "Скрыто"
 msgid "Curves"
 msgstr "Кривые"
 
+msgid "DISPLAY"
+msgstr "ОТОБРАЖЕНИЕ"
+
 msgid "Damage and force"
 msgstr "Урон и сила"
 
 msgid "Declare another archetype in the type file shown, as a copy of the one selected (else the first plain one) under a name nobody holds yet; give it its real name and box in the selection. Undo takes it back"
 msgstr "Объявить ещё один архетип в показанном файле типов как копию выбранного (иначе первого простого) под именем, которого пока нет ни у кого; настоящее имя и бокс ему можно задать в выделении. Команда «Отменить» вернёт прежнее состояние"
 
+msgid "Decoded previews past this are evicted, least recently used first"
+msgstr "Декодированные предпросмотры сверх этого вытесняются, начиная с давно не использованных"
+
 msgid "Did again: {what}"
 msgstr "Повторено: {what}"
+
+msgid "Discard edits"
+msgstr "Отменить правки"
 
 msgid "Display on the HUD"
 msgstr "Отображать на HUD"
 
+msgid "Documents"
+msgstr "Документы"
+
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "Перетаскивание — вращение · Shift+перетаскивание — сдвиг · Щелчок — выбор · Alt+щелчок — модель"
+
+msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
+msgstr "Рисовать позу привязки рядом с анимированной, серым.\nСамый быстрый способ увидеть, делает ли клип что-нибудь, и что именно."
+
+msgid "Draw the skeleton as lines over the mesh: at rest until a clip poses it,\nand a click on a line selects its bone"
+msgstr "Рисовать скелет линиями поверх сетки: в покое, пока клип не задаст позу,\nа щелчок по линии выбирает её кость"
+
+msgid "Draw the skeleton file's own geometry while no mesh is added, or the meshes added draw nothing.\nA ped's .yft holds only a 25 metre plane, which this hides.\nThe skeleton and every mesh added are drawn either way."
+msgstr "Рисовать собственную геометрию файла скелета, пока не добавлена ни одна сетка или добавленные сетки ничего не рисуют.\n.yft педа содержит лишь плоскость в 25 метров, которую это скрывает.\nСкелет и каждая добавленная сетка рисуются в любом случае."
+
+msgid "Draw the skeleton file's own model"
+msgstr "Рисовать собственную модель файла скелета"
 
 msgid "Drawable Texture"
 msgstr "Текстура drawable"
 
 msgid "Drawable dictionary"
 msgstr "Словарь drawable"
+
+msgid "Drawables to skin. A dressed ped needs several — head, upper, lower, feet."
+msgstr "Drawable для скиннинга. Одетому педу нужно несколько — голова, верх, низ, ступни."
+
+msgid "Driver bind groups"
+msgstr "Группы привязки драйвера"
+
+msgid "Driver memory"
+msgstr "Память драйвера"
+
+msgid "Driver pipelines"
+msgstr "Конвейеры драйвера"
+
+msgid "Driver samplers"
+msgstr "Сэмплеры драйвера"
+
+msgid "Driver shader modules"
+msgstr "Шейдерные модули драйвера"
 
 msgid "Drivers:"
 msgstr "Драйверы:"
@@ -277,14 +361,23 @@ msgstr "Перетащите модели, текстуры и файлы ору
 msgid "Drop weapons here"
 msgstr "Перетащите сюда оружие"
 
+msgid "EDITS"
+msgstr "ПРАВКИ"
+
 msgid "Each .ypt file becomes a source of the pack, its effects as rules and its textures as DDS files"
 msgstr "Каждый файл .ypt становится источником пака: его эффекты — правилами, а текстуры — файлами DDS"
+
+msgid "Each archive the trees opened, once: its entries, their names and the tree built over them"
+msgstr "Каждый архив, открытый деревьями, один раз: его записи, их имена и построенное над ними дерево"
 
 msgid "Each file becomes a source of the pack and joins the map set shown"
 msgstr "Каждый файл становится источником пака и входит в показанный набор карт"
 
 msgid "Each file becomes a source of the pack, and the weapons a weapon file defines join it"
 msgstr "Каждый файл становится источником пака, а оружие, которое определяет файл оружия, входит в пак"
+
+msgid "Edit clip fields"
+msgstr "Изменить поля клипа"
 
 msgid "Effect: {name}"
 msgstr "Эффект: {name}"
@@ -361,6 +454,9 @@ msgstr "Записи"
 msgid "Event Slot"
 msgstr "Слот события"
 
+msgid "Every path of the install, folder or archive Files shows, which Go to File and the search of every archive read"
+msgstr "Каждый путь установки, папки или архива, который показывает «Файлы»; его читают «Перейти к файлу» и поиск по каждому архиву"
+
 msgid "Evolutions"
 msgstr "Эволюции"
 
@@ -369,6 +465,9 @@ msgstr "Экспозиция"
 
 msgid "Exposure:"
 msgstr "Экспозиция:"
+
+msgid "File index"
+msgstr "Индекс файлов"
 
 msgid "Filter channels…"
 msgstr "Фильтр каналов…"
@@ -414,6 +513,42 @@ msgstr "Фокус"
 
 msgid "Fog"
 msgstr "Туман"
+
+msgid "Frame time"
+msgstr "Время кадра"
+
+msgid "Frame time outside the timed phases, mostly waiting for input"
+msgstr "Время кадра вне измеряемых фаз, в основном ожидание ввода"
+
+msgid "GPU default textures"
+msgstr "Текстуры по умолчанию GPU"
+
+msgid "GPU frame"
+msgstr "Кадр GPU"
+
+msgid "GPU gallery thumbnails"
+msgstr "Миниатюры галереи на GPU"
+
+msgid "GPU line buffers"
+msgstr "Буферы линий GPU"
+
+msgid "GPU mesh buffers"
+msgstr "Буферы сеток GPU"
+
+msgid "GPU particle instance buffers"
+msgstr "Буферы экземпляров частиц GPU"
+
+msgid "GPU render targets"
+msgstr "Цели рендеринга GPU"
+
+msgid "GPU texture budget"
+msgstr "Бюджет текстур GPU"
+
+msgid "GPU textures"
+msgstr "Текстуры GPU"
+
+msgid "GPU uniform and storage buffers"
+msgstr "Буферы uniform и хранения GPU"
 
 msgid "GTA VI's library holds no structure {name}, so the whole document is untyped and kept as text."
 msgstr "В библиотеке GTA VI нет структуры {name}, поэтому весь документ остаётся без типа и сохраняется как текст."
@@ -463,6 +598,9 @@ msgstr "Привязывать масштаб к шагу"
 msgid "Hold turns to a step"
 msgstr "Привязывать повороты к шагу"
 
+msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
+msgstr "Сколько устройство рисовало последний кадр окна просмотра, по стадиям; время кадра CPU выше идёт параллельно"
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
@@ -508,6 +646,9 @@ msgstr "Сохранить комплекты по их хешам в папке
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "Вместо этого сохранить подпись (исправленная копия, где правка умещается)…"
 
+msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
+msgstr "Дать дорожкам перемещения клипа двигать фигуру.\nВыключено — цикл ходьбы играет на месте, что обычно и нужно для осмотра."
+
 msgid "Level of detail"
 msgstr "Уровень детализации"
 
@@ -525,6 +666,9 @@ msgstr "Опустить или поднять выбранную сущност
 
 msgid "Lowered"
 msgstr "Опущено"
+
+msgid "MESHES"
+msgstr "СЕТКИ"
 
 msgid "Made of"
 msgstr "Состоит из"
@@ -571,6 +715,9 @@ msgstr "Сущность {index} перемещена на плане"
 msgid "Mute"
 msgstr "Отключить звук"
 
+msgid "Name index"
+msgstr "Индекс имён"
+
 msgid "Named the asset of an archetype {name}"
 msgstr "Ассету архетипа присвоено имя {name}"
 
@@ -603,6 +750,12 @@ msgstr "Нет отменённых изменений оружия, котор�
 
 msgid "No character is shown"
 msgstr "Персонаж не показан"
+
+msgid "No clip selected"
+msgstr "Клип не выбран"
+
+msgid "No clip selected."
+msgstr "Клип не выбран."
 
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "Катсцены не найдены: у кинематографических папок сюжетных пакетов нет имён"
@@ -640,8 +793,14 @@ msgstr "В этом проекте нет эффектов частиц"
 msgid "No ped catalogue was found in this build"
 msgstr "В этой сборке не найден каталог педов"
 
+msgid "No pose edits. Edits are additive over the source clip and are baked into channel data only when you save."
+msgstr "Правок позы нет. Правки накладываются поверх исходного клипа и запекаются в данные каналов только при сохранении."
+
 msgid "No results"
 msgstr "Нет результатов"
+
+msgid "No skeleton available. Open a .yft, .ydr or .ydd that carries one."
+msgstr "Скелета нет. Откройте .yft, .ydr или .ydd, в котором он есть."
 
 msgid "No type file of this set declares it: its box is drawn one metre wide"
 msgstr "Ни один файл типов этого набора его не объявляет: бокс нарисован шириной в один метр"
@@ -660,6 +819,21 @@ msgstr "В этом паке пока нет оружия: перетащите 
 
 msgid "No weapons in this project"
 msgstr "В этом проекте нет оружия"
+
+msgid "None added — the skeleton file's own model is hidden."
+msgstr "Ничего не добавлено — собственная модель файла скелета скрыта."
+
+msgid "None added — the skeleton's own drawable is shown instead."
+msgstr "Ничего не добавлено — вместо этого показан собственный drawable скелета."
+
+msgid "None added."
+msgstr "Ничего не добавлено."
+
+msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
+msgstr "Нормально для частичного клипа — анимация только лица или рук управляет лишь частью рига."
+
+msgid "Nothing bound yet."
+msgstr "Пока ничего не привязано."
 
 msgid "Nothing open"
 msgstr "Ничего не открыто"
@@ -699,6 +873,9 @@ msgstr "Только текущее выделение"
 
 msgid "Only weapons content is shown on the Weapons screen"
 msgstr "На экране «Оружие» показывается только содержимое «Оружие»"
+
+msgid "Open a clip dictionary (.ycd) to configure a preview"
+msgstr "Откройте словарь клипов (.ycd), чтобы настроить предпросмотр"
 
 msgid "Open the animations in Animation"
 msgstr "Открыть анимации на экране «Анимация»"
@@ -760,6 +937,9 @@ msgstr "План набора карт, вид сверху"
 msgid "Play (Space)"
 msgstr "Воспроизвести (Пробел)"
 
+msgid "Play a clip whose bone tags barely match this skeleton.\nOff, a mismatch is reported instead of rendered — which is usually\nwhat you want. On, you get CodeWalker's \"any dictionary on any ped\"\nbehaviour, peculiar results included."
+msgstr "Воспроизводить клип, теги костей которого едва совпадают с этим скелетом.\nВыключено — несовпадение сообщается, а не рисуется, что обычно\nи нужно. Включено — поведение CodeWalker «любой словарь на любом педе»,\nвключая странные результаты."
+
 msgid "Play cutscene"
 msgstr "Воспроизвести катсцену"
 
@@ -798,6 +978,9 @@ msgstr "Дождь"
 
 msgid "Raised"
 msgstr "Поднято"
+
+msgid "Rank the open skeletons against this clip's bone tags and\ntake the best, the way an unpicked preview does."
+msgstr "Упорядочить открытые скелеты по тегам костей этого клипа и\nвзять лучший, как делает предпросмотр без выбора."
 
 msgid "Rate"
 msgstr "Скорость"
@@ -868,8 +1051,71 @@ msgstr "Заменить каждое совпадение"
 msgid "Replace the active match (then advance)"
 msgstr "Заменить текущее совпадение (и перейти дальше)"
 
+msgid "Revert to the source clip. Undoable."
+msgstr "Вернуться к исходному клипу. Можно отменить."
+
+msgid "SKELETON"
+msgstr "СКЕЛЕТ"
+
 msgid "Search inside selection only"
 msgstr "Искать только в выделенном"
+
+msgid "Search results"
+msgstr "Результаты поиска"
+
+msgid "Show bones"
+msgstr "Показывать кости"
+
+msgid "Simulation"
+msgstr "Симуляция"
+
+msgid "Texture preview budget"
+msgstr "Бюджет предпросмотров текстур"
+
+msgid "Texture previews"
+msgstr "Предпросмотры текстур"
+
+msgid "The 1x1 textures bound where nothing else is"
+msgstr "Текстуры 1x1, привязанные там, где больше ничего нет"
+
+msgid "The clip drives these bone tags and the skeleton has no bone with them. A long list means the clip was authored for a different rig."
+msgstr "Клип управляет этими тегами костей, а у скелета нет костей с ними. Длинный список значит, что клип сделан для другого рига."
+
+msgid "The clip's IS_LOOPED flag"
+msgstr "Флаг IS_LOOPED клипа"
+
+msgid "The clip's own name. Its atMap key is the hash of the *original* name and does not change, so renaming does not move the clip."
+msgstr "Собственное имя клипа. Его ключ atMap — хеш *исходного* имени, и он не меняется, поэтому переименование не перемещает клип."
+
+msgid "The effect that plays: its particles, the rules it runs from and the snapshots a seek replays from"
+msgstr "Воспроизводимый эффект: его частицы, правила, по которым он работает, и снимки, с которых перемотка воспроизводит заново"
+
+msgid "The font atlas, icons and images egui holds, besides the previews"
+msgstr "Атлас шрифтов, значки и изображения, которые egui хранит помимо предпросмотров"
+
+msgid "The gallery's tiles and the renderer that draws them"
+msgstr "Плитки галереи и рендерер, который их рисует"
+
+msgid "The grid, gizmo and bounds lines"
+msgstr "Линии сетки, манипулятора и границ"
+
+msgid "The hits of the last search of the install and the matches of each archive's find"
+msgstr "Результаты последнего поиска по установке и совпадения поиска в каждом архиве"
+
+msgid "The names the pickers offer, the snapshot they read and the hash index over them"
+msgstr "Имена, которые предлагают списки выбора, снимок, из которого они читают, и индекс хешей по ним"
+
+msgid "The particle, trail and model passes' instance and quad buffers"
+msgstr "Буферы экземпляров и квадов проходов частиц, следов и моделей"
+
+msgid "The passes' uniforms"
+msgstr "Uniform-данные проходов"
+
+msgid "The selected clip is no longer in the dictionary."
+msgstr "Выбранного клипа больше нет в словаре."
+
+msgid "The viewport renderer's own targets: sized by the viewport and never evicted"
+msgstr "Собственные цели рендерера окна просмотра: их размер задаёт окно, и они никогда не вытесняются"
 
 msgid "Toggle Find ↔ Replace"
 msgstr "Переключить поиск и замену"
@@ -880,8 +1126,53 @@ msgstr "Переключить поиск и замену ({keys})"
 msgid "Type a query to search across every open .xml/.meta/… document."
 msgstr "Введите запрос, чтобы искать во всех открытых документах .xml/.meta/…."
 
+msgid "Undo history"
+msgstr "История отмены"
+
+msgid "Viewport textures past this are evicted, least recently used first"
+msgstr "Текстуры окна просмотра сверх этого вытесняются, начиная с давно не использованных"
+
+msgid "Waiting and other"
+msgstr "Ожидание и прочее"
+
+msgid "What each open document holds on the CPU: the image it was read from and its contents, a resource's at what its value allocates"
+msgstr "Что каждый открытый документ держит в памяти CPU: образ, из которого он прочитан, и его содержимое; у ресурса — столько, сколько выделяет его значение"
+
+msgid "What every document's steps keep: the images, bytes, rows and textures they swap back"
+msgstr "Что хранят шаги каждого документа: образы, байты, строки и текстуры, которые они возвращают"
+
+msgid "What the backend's allocator reports for buffers and textures: the GPU lines above are counted from their formats and extents and are checked against it, not added to it"
+msgstr "Что сообщает распределитель бэкенда для буферов и текстур: строки GPU выше подсчитаны по их форматам и размерам и сверяются с этим значением, а не прибавляются к нему"
+
+msgid "What the first Uses or Placed by read: the install's mount and file catalogue and the placements. The archetype, table and model indexes behind them are not counted"
+msgstr "Что читает первый запрос «Использует» или «Размещено в»: подключение и каталог файлов установки и размещения. Индексы архетипов, таблиц и моделей за ними не учитываются"
+
 msgid "Whole word"
 msgstr "Слово целиком"
+
+msgid "bone {index}"
+msgstr "кость {index}"
+
+msgid "discard edits"
+msgstr "отмена правок"
+
+msgid "egui textures"
+msgstr "Текстуры egui"
+
+msgid "m_EndTime — where it ends"
+msgstr "m_EndTime — где он заканчивается"
+
+msgid "m_Rate — playback multiplier over the window"
+msgstr "m_Rate — множитель воспроизведения на окне"
+
+msgid "m_StartTime — where in the animation this clip begins"
+msgstr "m_StartTime — где в анимации начинается этот клип"
+
+msgid "no frame yet"
+msgstr "кадров ещё нет"
+
+msgid "not reported by this backend"
+msgstr "этот бэкенд не сообщает"
 
 msgid "replacement"
 msgstr "замена"
@@ -892,6 +1183,9 @@ msgstr "замена (используйте $1, $2, {named})"
 msgid "text or pattern"
 msgstr "текст или шаблон"
 
+msgid "wgpu reports a count for these and no size"
+msgstr "wgpu сообщает для них количество, но не размер"
+
 msgid "{active} of {total}"
 msgstr "{active} из {total}"
 
@@ -900,6 +1194,18 @@ msgstr "{active} из {total} (поиск…)"
 
 msgid "{active} of {total}+"
 msgstr "{active} из {total}+"
+
+msgid "{count} decode problem"
+msgid_plural "{count} decode problems"
+msgstr[0] "{count} ошибка декодирования"
+msgstr[1] "{count} ошибки декодирования"
+msgstr[2] "{count} ошибок декодирования"
+
+msgid "{count} edited value across {bones}"
+msgid_plural "{count} edited values across {bones}"
+msgstr[0] "{count} изменённое значение на {bones}"
+msgstr[1] "{count} изменённых значения на {bones}"
+msgstr[2] "{count} изменённых значений на {bones}"
 
 msgid "{count} far model that stood for nothing else went with it"
 msgid_plural "{count} far models that stood for nothing else went with it"
@@ -12364,6 +12670,12 @@ msgstr[0] "{count} план"
 msgstr[1] "{count} плана"
 msgstr[2] "{count} планов"
 
+msgid "{count} skeleton bone holds its bind pose"
+msgid_plural "{count} skeleton bones hold their bind pose"
+msgstr[0] "{count} кость скелета остаётся в позе привязки"
+msgstr[1] "{count} кости скелета остаются в позе привязки"
+msgstr[2] "{count} костей скелета остаются в позе привязки"
+
 msgid "{count} source"
 msgid_plural "{count} sources"
 msgstr[0] "{count} источник"
@@ -12399,6 +12711,12 @@ msgid_plural "{count} textures"
 msgstr[0] "{count} текстура"
 msgstr[1] "{count} текстуры"
 msgstr[2] "{count} текстур"
+
+msgid "{count} unresolved bone tag"
+msgid_plural "{count} unresolved bone tags"
+msgstr[0] "{count} неразрешённый тег кости"
+msgstr[1] "{count} неразрешённых тега костей"
+msgstr[2] "{count} неразрешённых тегов костей"
 
 msgid "{count} value"
 msgid_plural "{count} values"
@@ -12456,6 +12774,9 @@ msgstr "{done} файлов: {n}; не удалось: {f} ({failures})"
 
 msgid "{drop}, or {command}"
 msgstr "{drop}, или {command}"
+
+msgid "{duration}s · {fps} fps"
+msgstr "{duration} с · {fps} кадр/с"
 
 msgid "{edition}, version {version}"
 msgstr "{edition}, версия {version}"
@@ -12646,6 +12967,9 @@ msgstr "{garment} носится на кости {bone} педа, скелет �
 msgid "{garment} now leads to it instead of the file that is missing. Undo brings that back."
 msgstr "Теперь {garment} указывает на него вместо отсутствующего файла. Команда «Отменить» вернёт прежнее."
 
+msgid "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts"
+msgstr "{groups} в {layouts} макетах, {pipeline_layouts} макетов конвейера"
+
 msgid "{heading}: {added} added, {changed} changed, {moved} moved, {removed} removed"
 msgstr "{heading}: добавлено — {added}, изменено — {changed}, перемещено — {moved}, убрано — {removed}"
 
@@ -12772,6 +13096,12 @@ msgstr "{kind}: путей — {count}, в которые пишут {mods}; п�
 msgid "{kind}{edition}, written to build/{name}"
 msgstr "{kind}{edition}, записано в build/{name}"
 
+msgid "{label} ({count} bone)"
+msgid_plural "{label} ({count} bones)"
+msgstr[0] "{label} ({count} кость)"
+msgstr[1] "{label} ({count} кости)"
+msgstr[2] "{label} ({count} костей)"
+
 msgid "{label} drives {resolved} of its {clip_tags} bones on this ped, so it is for another rig"
 msgstr "{label} управляет костями этого педа: {resolved} из {clip_tags}, поэтому он рассчитан на другой риг"
 
@@ -12783,6 +13113,12 @@ msgstr "{label} читает этот оверлей: {there} находится
 
 msgid "{label} will not read this overlay."
 msgstr "{label} не будет читать этот оверлей."
+
+msgid "{label} · {count} bone · {kind}"
+msgid_plural "{label} · {count} bones · {kind}"
+msgstr[0] "{label} · {count} кость · {kind}"
+msgstr[1] "{label} · {count} кости · {kind}"
+msgstr[2] "{label} · {count} костей · {kind}"
 
 msgid "{lead} named {loader_files} beside {exe}, from one of:"
 msgstr "{lead} с именем {loader_files} рядом с {exe}, из одного из следующих:"
@@ -12858,6 +13194,9 @@ msgstr "Метаданные {model} не читаются: {e}"
 
 msgid "{months}mo ago"
 msgstr "{months} мес. назад"
+
+msgid "{ms} ms ({fps} fps)"
+msgstr "{ms} мс ({fps} кадр/с)"
 
 msgid "{named} Drop models, textures and cloth anywhere on this panel to add them. {help} A drop of thousands of files shows how far it has got and can be stopped."
 msgstr "{named} Перетащите модели, текстуры и cloth в любое место этой панели, чтобы добавить их. {help} При перетаскивании тысяч файлов показывается, как далеко продвинулась обработка, и её можно остановить."
@@ -13165,6 +13504,9 @@ msgstr[0] "{reloaded}, а {count} файл относится к типу, ко�
 msgstr[1] "{reloaded}, а {count} файла относятся к типу, который OpenRage не может открыть"
 msgstr[2] "{reloaded}, а {count} файлов относятся к типу, который OpenRage не может открыть"
 
+msgid "{render} render, {compute} compute"
+msgstr "{render} рендеринга, {compute} вычислений"
+
 msgid "{resolved} of {entries} entries became the ids of textures"
 msgstr "Записей, ставших ID текстур: {resolved} из {entries}"
 
@@ -13228,6 +13570,9 @@ msgstr "Показано {shown} из {total}. {session_counts} {bound_note}"
 msgid "{size} ({n} bytes)"
 msgstr "{size} ({n} байт)"
 
+msgid "{size} MiB"
+msgstr "{size} МиБ"
+
 msgid "{size} in this folder"
 msgstr "{size} в этой папке"
 
@@ -13287,6 +13632,12 @@ msgstr "треугольников — {triangles}, вершин — {vertices}"
 
 msgid "{t} of {length} s · {live} particles"
 msgstr "{t} из {length} с · частиц: {live}"
+
+msgid "{used} of {budget} MiB"
+msgstr "{used} из {budget} МиБ"
+
+msgid "{used} of {reserved} reserved"
+msgstr "{used} из {reserved} зарезервированных"
 
 msgid "{verb} of “{step}” changed nothing, and {left}: {why}"
 msgstr "{verb} («{step}»): ничего не изменено, и {left}: {why}"

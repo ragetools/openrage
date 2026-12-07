@@ -4,6 +4,9 @@ msgstr ""
 "Language-Name: Português (Brasil)\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
+msgid "(closed #{id})"
+msgstr "(fechado #{id})"
+
 msgid "(no effect)"
 msgstr "(nenhum efeito)"
 
@@ -30,6 +33,9 @@ msgstr "Um conjunto de mapas é exibido na tela Mapa"
 
 msgid "A particle file is shown on the Particle screen"
 msgstr "Um arquivo de partículas é exibido na tela Partículas"
+
+msgid "A row for each entry the open archives list, with its name and where it reads from"
+msgstr "Uma linha para cada entrada que os arquivos abertos listam, com seu nome e de onde é lida"
 
 msgid "A scale is two numbers: one for X and Y together and one for Z. A turn is read as degrees about X, then Y, then Z"
 msgstr "Uma escala consiste em dois números: um para X e Y juntos e outro para Z. Uma rotação é lida em graus em torno de X, depois Y e depois Z"
@@ -91,6 +97,9 @@ msgstr "Adicionar componente"
 msgid "Add map files…"
 msgstr "Adicionar arquivos de mapa…"
 
+msgid "Add mesh…"
+msgstr "Adicionar malha…"
+
 msgid "Add particle effects…"
 msgstr "Adicionar efeitos de partículas…"
 
@@ -139,6 +148,9 @@ msgstr "Adicionado: {made}; não foi possível adicionar {refused}: {first}"
 msgid "Aiming and accuracy"
 msgstr "Mira e precisão"
 
+msgid "Allow mismatched skeleton"
+msgstr "Permitir esqueleto incompatível"
+
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "Listar também o controle interno da engine: as palavras que ela preenche em tempo de execução, contagens, contagens de referência, preenchimento, endereços, códigos de formato binário e strides de vértice."
 
@@ -175,6 +187,12 @@ msgstr "Arquétipo {index} de {file}"
 msgid "Archetype {text}"
 msgstr "Arquétipo {text}"
 
+msgid "Archive tables of contents"
+msgstr "Índices dos arquivos"
+
+msgid "Archive trees"
+msgstr "Árvores dos arquivos"
+
 msgid "Assemble"
 msgstr "Montar"
 
@@ -187,11 +205,23 @@ msgstr "Asset"
 msgid "Attachment bone"
 msgstr "Osso de fixação"
 
+msgid "BINDING"
+msgstr "VINCULAÇÃO"
+
+msgid "Bind-pose ghost"
+msgstr "Fantasma da pose de vínculo"
+
 msgid "Box maximum"
 msgstr "Máximo da caixa"
 
 msgid "Box minimum"
 msgstr "Mínimo da caixa"
+
+msgid "CLIP"
+msgstr "CLIPE"
+
+msgid "CLIP FIELDS"
+msgstr "CAMPOS DO CLIPE"
 
 msgid "Camera cuts"
 msgstr "Cortes de câmera"
@@ -208,6 +238,15 @@ msgstr "{name} alterado"
 msgid "Character"
 msgstr "Personagem"
 
+msgid "Choose automatically"
+msgstr "Escolher automaticamente"
+
+msgid "Chosen automatically: {label} ({percent}% of tags)"
+msgstr "Escolhido automaticamente: {label} ({percent}% das etiquetas)"
+
+msgid "Chosen by you"
+msgstr "Escolhido por você"
+
 msgid "Clear sky"
 msgstr "Céu limpo"
 
@@ -222,6 +261,9 @@ msgstr "Fechar (Esc)"
 
 msgid "Cloudy"
 msgstr "Nublado"
+
+msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion. Playback shows the bind pose."
+msgstr "Blocos de animação compactos (comprimidos): legíveis e graváveis, mas não decodificáveis sem a expansão do crAnimCache. A reprodução mostra a pose de vínculo."
 
 msgid "Component name"
 msgstr "Nome do componente"
@@ -238,26 +280,68 @@ msgstr "Coberto"
 msgid "Curves"
 msgstr "Curvas"
 
+msgid "DISPLAY"
+msgstr "EXIBIÇÃO"
+
 msgid "Damage and force"
 msgstr "Dano e força"
 
 msgid "Declare another archetype in the type file shown, as a copy of the one selected (else the first plain one) under a name nobody holds yet; give it its real name and box in the selection. Undo takes it back"
 msgstr "Declarar outro arquétipo no arquivo de tipos exibido, como cópia do selecionado (ou, na falta dele, do primeiro simples) com um nome que ninguém usa ainda; defina o nome e a caixa reais dele na seleção. Desfazer reverte isso"
 
+msgid "Decoded previews past this are evicted, least recently used first"
+msgstr "As pré-visualizações decodificadas além disso são descartadas, as usadas há mais tempo primeiro"
+
 msgid "Did again: {what}"
 msgstr "Refeito: {what}"
+
+msgid "Discard edits"
+msgstr "Descartar edições"
 
 msgid "Display on the HUD"
 msgstr "Exibir no HUD"
 
+msgid "Documents"
+msgstr "Documentos"
+
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "Arraste para orbitar · Shift+arraste para deslocar · Clique para selecionar · Alt+clique para um modelo"
+
+msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
+msgstr "Desenhar a pose de vínculo ao lado da animada, em cinza.\nO jeito mais rápido de ver se um clipe faz algo, e o quê."
+
+msgid "Draw the skeleton as lines over the mesh: at rest until a clip poses it,\nand a click on a line selects its bone"
+msgstr "Desenhar o esqueleto como linhas sobre a malha: em repouso até um clipe posá-lo,\ne um clique numa linha seleciona seu osso"
+
+msgid "Draw the skeleton file's own geometry while no mesh is added, or the meshes added draw nothing.\nA ped's .yft holds only a 25 metre plane, which this hides.\nThe skeleton and every mesh added are drawn either way."
+msgstr "Desenhar a geometria própria do arquivo do esqueleto enquanto nenhuma malha for adicionada, ou as malhas adicionadas não desenharem nada.\nO .yft de um ped só tem um plano de 25 metros, que isto oculta.\nO esqueleto e cada malha adicionada são desenhados de qualquer forma."
+
+msgid "Draw the skeleton file's own model"
+msgstr "Desenhar o modelo próprio do arquivo do esqueleto"
 
 msgid "Drawable Texture"
 msgstr "Textura do drawable"
 
 msgid "Drawable dictionary"
 msgstr "Dicionário de drawables"
+
+msgid "Drawables to skin. A dressed ped needs several — head, upper, lower, feet."
+msgstr "Drawables para vincular. Um ped vestido precisa de vários — cabeça, tronco, pernas, pés."
+
+msgid "Driver bind groups"
+msgstr "Grupos de vínculo do driver"
+
+msgid "Driver memory"
+msgstr "Memória do driver"
+
+msgid "Driver pipelines"
+msgstr "Pipelines do driver"
+
+msgid "Driver samplers"
+msgstr "Amostradores do driver"
+
+msgid "Driver shader modules"
+msgstr "Módulos de shader do driver"
 
 msgid "Drivers:"
 msgstr "Drivers:"
@@ -277,14 +361,23 @@ msgstr "Solte modelos de armas, texturas e arquivos de armas: o OpenRage lê o q
 msgid "Drop weapons here"
 msgstr "Solte armas aqui"
 
+msgid "EDITS"
+msgstr "EDIÇÕES"
+
 msgid "Each .ypt file becomes a source of the pack, its effects as rules and its textures as DDS files"
 msgstr "Cada arquivo .ypt se torna uma fonte do pack, com seus efeitos como regras e suas texturas como arquivos DDS"
+
+msgid "Each archive the trees opened, once: its entries, their names and the tree built over them"
+msgstr "Cada arquivo que as árvores abriram, uma vez: suas entradas, seus nomes e a árvore construída sobre elas"
 
 msgid "Each file becomes a source of the pack and joins the map set shown"
 msgstr "Cada arquivo se torna uma fonte do pack e passa a fazer parte do conjunto de mapas exibido"
 
 msgid "Each file becomes a source of the pack, and the weapons a weapon file defines join it"
 msgstr "Cada arquivo se torna uma fonte do pack, e as armas que um arquivo de armas define passam a fazer parte dele"
+
+msgid "Edit clip fields"
+msgstr "Editar campos do clipe"
 
 msgid "Effect: {name}"
 msgstr "Efeito: {name}"
@@ -361,6 +454,9 @@ msgstr "Entradas"
 msgid "Event Slot"
 msgstr "Slot de evento"
 
+msgid "Every path of the install, folder or archive Files shows, which Go to File and the search of every archive read"
+msgstr "Cada caminho da instalação, pasta ou arquivo que Arquivos mostra, lido por Ir para arquivo e pela pesquisa de cada arquivo"
+
 msgid "Evolutions"
 msgstr "Evoluções"
 
@@ -369,6 +465,9 @@ msgstr "Exposição"
 
 msgid "Exposure:"
 msgstr "Exposição:"
+
+msgid "File index"
+msgstr "Índice de arquivos"
 
 msgid "Filter channels…"
 msgstr "Filtrar canais…"
@@ -414,6 +513,42 @@ msgstr "Focar"
 
 msgid "Fog"
 msgstr "Neblina"
+
+msgid "Frame time"
+msgstr "Tempo de quadro"
+
+msgid "Frame time outside the timed phases, mostly waiting for input"
+msgstr "Tempo de quadro fora das fases medidas, sobretudo esperando entrada"
+
+msgid "GPU default textures"
+msgstr "Texturas padrão da GPU"
+
+msgid "GPU frame"
+msgstr "Quadro da GPU"
+
+msgid "GPU gallery thumbnails"
+msgstr "Miniaturas da galeria na GPU"
+
+msgid "GPU line buffers"
+msgstr "Buffers de linhas da GPU"
+
+msgid "GPU mesh buffers"
+msgstr "Buffers de malha da GPU"
+
+msgid "GPU particle instance buffers"
+msgstr "Buffers de instâncias de partículas da GPU"
+
+msgid "GPU render targets"
+msgstr "Alvos de renderização da GPU"
+
+msgid "GPU texture budget"
+msgstr "Orçamento de texturas da GPU"
+
+msgid "GPU textures"
+msgstr "Texturas da GPU"
+
+msgid "GPU uniform and storage buffers"
+msgstr "Buffers uniformes e de armazenamento da GPU"
 
 msgid "GTA VI's library holds no structure {name}, so the whole document is untyped and kept as text."
 msgstr "A biblioteca do GTA VI não tem nenhuma estrutura {name}, então o documento inteiro fica sem tipo e é mantido como texto."
@@ -463,6 +598,9 @@ msgstr "Alinhar escalas a um incremento"
 msgid "Hold turns to a step"
 msgstr "Alinhar rotações a um incremento"
 
+msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
+msgstr "Quanto o dispositivo levou para desenhar o último quadro da janela de visualização, por etapa; o tempo de quadro da CPU acima corre em paralelo"
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
@@ -508,6 +646,9 @@ msgstr "Guardar os kits, por seus hashes, na pasta de configuração"
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "Manter a assinatura em vez disso (cópia corrigida, onde a edição couber)…"
 
+msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
+msgstr "Deixar as trilhas de movimento do clipe deslocarem a figura.\nDesligado, um ciclo de caminhada toca no lugar — geralmente o que você quer para examiná-lo."
+
 msgid "Level of detail"
 msgstr "Nível de detalhe"
 
@@ -525,6 +666,9 @@ msgstr "Abaixar ou elevar a entidade selecionada até que sua caixa fique sobre 
 
 msgid "Lowered"
 msgstr "Abaixada"
+
+msgid "MESHES"
+msgstr "MALHAS"
 
 msgid "Made of"
 msgstr "Composto de"
@@ -571,6 +715,9 @@ msgstr "Entidade {index} movida na planta"
 msgid "Mute"
 msgstr "Silenciar"
 
+msgid "Name index"
+msgstr "Índice de nomes"
+
 msgid "Named the asset of an archetype {name}"
 msgstr "Asset de um arquétipo nomeado como {name}"
 
@@ -603,6 +750,12 @@ msgstr "Nenhuma alteração em uma arma foi desfeita para refazer"
 
 msgid "No character is shown"
 msgstr "Nenhum personagem é mostrado"
+
+msgid "No clip selected"
+msgstr "Nenhum clipe selecionado"
+
+msgid "No clip selected."
+msgstr "Nenhum clipe selecionado."
 
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "Nenhuma cutscene encontrada: as pastas cinemáticas dos pacotes da história não têm nome"
@@ -640,8 +793,14 @@ msgstr "Nenhum efeito de partículas neste projeto"
 msgid "No ped catalogue was found in this build"
 msgstr "Nenhum catálogo de peds foi encontrado neste build"
 
+msgid "No pose edits. Edits are additive over the source clip and are baked into channel data only when you save."
+msgstr "Nenhuma edição de pose. As edições se somam ao clipe de origem e só são incorporadas aos dados de canal quando você salva."
+
 msgid "No results"
 msgstr "Nenhum resultado"
+
+msgid "No skeleton available. Open a .yft, .ydr or .ydd that carries one."
+msgstr "Nenhum esqueleto disponível. Abra um .yft, .ydr ou .ydd que tenha um."
 
 msgid "No type file of this set declares it: its box is drawn one metre wide"
 msgstr "Nenhum arquivo de tipos deste conjunto o declara: sua caixa é desenhada com um metro de largura"
@@ -660,6 +819,21 @@ msgstr "Ainda não há armas neste pack: solte modelos de armas, texturas e arqu
 
 msgid "No weapons in this project"
 msgstr "Nenhuma arma neste projeto"
+
+msgid "None added — the skeleton file's own model is hidden."
+msgstr "Nenhuma adicionada — o modelo próprio do arquivo do esqueleto está oculto."
+
+msgid "None added — the skeleton's own drawable is shown instead."
+msgstr "Nenhuma adicionada — o drawable próprio do esqueleto é mostrado no lugar."
+
+msgid "None added."
+msgstr "Nenhuma adicionada."
+
+msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
+msgstr "Normal para um clipe parcial — uma animação só do rosto ou das mãos move só parte do rig."
+
+msgid "Nothing bound yet."
+msgstr "Nada vinculado ainda."
 
 msgid "Nothing open"
 msgstr "Nada aberto"
@@ -699,6 +873,9 @@ msgstr "Somente a seleção atual"
 
 msgid "Only weapons content is shown on the Weapons screen"
 msgstr "Somente conteúdo de armas é exibido na tela Armas"
+
+msgid "Open a clip dictionary (.ycd) to configure a preview"
+msgstr "Abra um dicionário de clipes (.ycd) para configurar uma pré-visualização"
 
 msgid "Open the animations in Animation"
 msgstr "Abrir as animações em Animação"
@@ -760,6 +937,9 @@ msgstr "Planta do conjunto de mapas, vista de cima"
 msgid "Play (Space)"
 msgstr "Reproduzir (Espaço)"
 
+msgid "Play a clip whose bone tags barely match this skeleton.\nOff, a mismatch is reported instead of rendered — which is usually\nwhat you want. On, you get CodeWalker's \"any dictionary on any ped\"\nbehaviour, peculiar results included."
+msgstr "Reproduzir um clipe cujas etiquetas de osso mal correspondem a este esqueleto.\nDesligado, uma incompatibilidade é informada em vez de renderizada — que costuma ser\no que você quer. Ligado, você tem o comportamento do CodeWalker \"qualquer dicionário em qualquer ped\",\nresultados estranhos incluídos."
+
 msgid "Play cutscene"
 msgstr "Reproduzir cutscene"
 
@@ -798,6 +978,9 @@ msgstr "Chuva"
 
 msgid "Raised"
 msgstr "Elevada"
+
+msgid "Rank the open skeletons against this clip's bone tags and\ntake the best, the way an unpicked preview does."
+msgstr "Classificar os esqueletos abertos pelas etiquetas de osso deste clipe e\npegar o melhor, como faz uma pré-visualização sem escolha."
 
 msgid "Rate"
 msgstr "Velocidade"
@@ -867,8 +1050,71 @@ msgstr "Substituir cada ocorrência"
 msgid "Replace the active match (then advance)"
 msgstr "Substituir a ocorrência ativa (e avançar)"
 
+msgid "Revert to the source clip. Undoable."
+msgstr "Voltar ao clipe de origem. Pode ser desfeito."
+
+msgid "SKELETON"
+msgstr "ESQUELETO"
+
 msgid "Search inside selection only"
 msgstr "Pesquisar só dentro da seleção"
+
+msgid "Search results"
+msgstr "Resultados da pesquisa"
+
+msgid "Show bones"
+msgstr "Mostrar ossos"
+
+msgid "Simulation"
+msgstr "Simulação"
+
+msgid "Texture preview budget"
+msgstr "Orçamento de pré-visualizações de texturas"
+
+msgid "Texture previews"
+msgstr "Pré-visualizações de texturas"
+
+msgid "The 1x1 textures bound where nothing else is"
+msgstr "As texturas 1x1 vinculadas onde nada mais está"
+
+msgid "The clip drives these bone tags and the skeleton has no bone with them. A long list means the clip was authored for a different rig."
+msgstr "O clipe move estas etiquetas de osso e o esqueleto não tem nenhum osso com elas. Uma lista longa significa que o clipe foi feito para outro rig."
+
+msgid "The clip's IS_LOOPED flag"
+msgstr "O sinalizador IS_LOOPED do clipe"
+
+msgid "The clip's own name. Its atMap key is the hash of the *original* name and does not change, so renaming does not move the clip."
+msgstr "O nome próprio do clipe. Sua chave atMap é o hash do nome *original* e não muda, então renomear não move o clipe."
+
+msgid "The effect that plays: its particles, the rules it runs from and the snapshots a seek replays from"
+msgstr "O efeito que toca: suas partículas, as regras que segue e os instantâneos de onde uma busca reproduz"
+
+msgid "The font atlas, icons and images egui holds, besides the previews"
+msgstr "O atlas de fontes, os ícones e as imagens que o egui guarda, além das pré-visualizações"
+
+msgid "The gallery's tiles and the renderer that draws them"
+msgstr "Os blocos da galeria e o renderizador que os desenha"
+
+msgid "The grid, gizmo and bounds lines"
+msgstr "As linhas da grade, do gizmo e dos limites"
+
+msgid "The hits of the last search of the install and the matches of each archive's find"
+msgstr "Os resultados da última pesquisa na instalação e as ocorrências da busca de cada arquivo"
+
+msgid "The names the pickers offer, the snapshot they read and the hash index over them"
+msgstr "Os nomes que os seletores oferecem, o instantâneo que leem e o índice de hashes sobre eles"
+
+msgid "The particle, trail and model passes' instance and quad buffers"
+msgstr "Os buffers de instâncias e quads das passagens de partículas, rastros e modelos"
+
+msgid "The passes' uniforms"
+msgstr "Os uniformes das passagens"
+
+msgid "The selected clip is no longer in the dictionary."
+msgstr "O clipe selecionado não está mais no dicionário."
+
+msgid "The viewport renderer's own targets: sized by the viewport and never evicted"
+msgstr "Os alvos próprios do renderizador da janela de visualização: dimensionados por ela e nunca descartados"
 
 msgid "Toggle Find ↔ Replace"
 msgstr "Alternar entre Localizar e Substituir"
@@ -879,8 +1125,53 @@ msgstr "Alternar entre Localizar e Substituir ({keys})"
 msgid "Type a query to search across every open .xml/.meta/… document."
 msgstr "Digite uma pesquisa para buscar em cada documento .xml/.meta/… aberto."
 
+msgid "Undo history"
+msgstr "Histórico de desfazer"
+
+msgid "Viewport textures past this are evicted, least recently used first"
+msgstr "As texturas da janela de visualização além disso são descartadas, as usadas há mais tempo primeiro"
+
+msgid "Waiting and other"
+msgstr "Espera e outros"
+
+msgid "What each open document holds on the CPU: the image it was read from and its contents, a resource's at what its value allocates"
+msgstr "O que cada documento aberto ocupa na CPU: a imagem de onde foi lido e seu conteúdo, o de um recurso pelo que seu valor aloca"
+
+msgid "What every document's steps keep: the images, bytes, rows and textures they swap back"
+msgstr "O que os passos de cada documento guardam: as imagens, bytes, linhas e texturas que eles trocam de volta"
+
+msgid "What the backend's allocator reports for buffers and textures: the GPU lines above are counted from their formats and extents and are checked against it, not added to it"
+msgstr "O que o alocador do backend informa para buffers e texturas: as linhas de GPU acima são contadas a partir de seus formatos e extensões e conferidas com isso, não somadas"
+
+msgid "What the first Uses or Placed by read: the install's mount and file catalogue and the placements. The archetype, table and model indexes behind them are not counted"
+msgstr "O que o primeiro Usa ou Posicionado por lê: a montagem e o catálogo de arquivos da instalação e as posições. Os índices de arquétipos, tabelas e modelos por trás não são contados"
+
 msgid "Whole word"
 msgstr "Palavra inteira"
+
+msgid "bone {index}"
+msgstr "osso {index}"
+
+msgid "discard edits"
+msgstr "descartar edições"
+
+msgid "egui textures"
+msgstr "Texturas do egui"
+
+msgid "m_EndTime — where it ends"
+msgstr "m_EndTime — onde termina"
+
+msgid "m_Rate — playback multiplier over the window"
+msgstr "m_Rate — multiplicador de reprodução sobre a janela"
+
+msgid "m_StartTime — where in the animation this clip begins"
+msgstr "m_StartTime — onde na animação este clipe começa"
+
+msgid "no frame yet"
+msgstr "nenhum quadro ainda"
+
+msgid "not reported by this backend"
+msgstr "não informado por este backend"
 
 msgid "replacement"
 msgstr "substituição"
@@ -891,6 +1182,9 @@ msgstr "substituição (use $1, $2, {named})"
 msgid "text or pattern"
 msgstr "texto ou padrão"
 
+msgid "wgpu reports a count for these and no size"
+msgstr "o wgpu informa uma contagem para estes e nenhum tamanho"
+
 msgid "{active} of {total}"
 msgstr "{active} de {total}"
 
@@ -899,6 +1193,16 @@ msgstr "{active} de {total} (pesquisando…)"
 
 msgid "{active} of {total}+"
 msgstr "{active} de {total}+"
+
+msgid "{count} decode problem"
+msgid_plural "{count} decode problems"
+msgstr[0] "{count} problema de decodificação"
+msgstr[1] "{count} problemas de decodificação"
+
+msgid "{count} edited value across {bones}"
+msgid_plural "{count} edited values across {bones}"
+msgstr[0] "{count} valor editado em {bones}"
+msgstr[1] "{count} valores editados em {bones}"
 
 msgid "{count} far model that stood for nothing else went with it"
 msgid_plural "{count} far models that stood for nothing else went with it"
@@ -12312,6 +12616,11 @@ msgid_plural "{count} shots"
 msgstr[0] "{count} plano"
 msgstr[1] "{count} planos"
 
+msgid "{count} skeleton bone holds its bind pose"
+msgid_plural "{count} skeleton bones hold their bind pose"
+msgstr[0] "{count} osso do esqueleto mantém sua pose de vínculo"
+msgstr[1] "{count} ossos do esqueleto mantêm sua pose de vínculo"
+
 msgid "{count} source"
 msgid_plural "{count} sources"
 msgstr[0] "{count} fonte"
@@ -12342,6 +12651,11 @@ msgid "{count} texture"
 msgid_plural "{count} textures"
 msgstr[0] "{count} textura"
 msgstr[1] "{count} texturas"
+
+msgid "{count} unresolved bone tag"
+msgid_plural "{count} unresolved bone tags"
+msgstr[0] "{count} etiqueta de osso não resolvida"
+msgstr[1] "{count} etiquetas de osso não resolvidas"
 
 msgid "{count} value"
 msgid_plural "{count} values"
@@ -12396,6 +12710,9 @@ msgstr "{done} {n} arquivo(s); {f} com falha: {failures}"
 
 msgid "{drop}, or {command}"
 msgstr "{drop}, ou {command}"
+
+msgid "{duration}s · {fps} fps"
+msgstr "{duration} s · {fps} fps"
 
 msgid "{edition}, version {version}"
 msgstr "{edition}, versão {version}"
@@ -12586,6 +12903,9 @@ msgstr "{garment} é vestida no osso {bone} do ped, cujo esqueleto é lido da in
 msgid "{garment} now leads to it instead of the file that is missing. Undo brings that back."
 msgstr "{garment} agora leva a ele em vez do arquivo que está ausente. Desfazer traz isso de volta."
 
+msgid "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts"
+msgstr "{groups} em {layouts} layouts, {pipeline_layouts} layouts de pipeline"
+
 msgid "{heading}: {added} added, {changed} changed, {moved} moved, {removed} removed"
 msgstr "{heading}: {added} adicionados, {changed} alterados, {moved} movidos, {removed} removidos"
 
@@ -12712,6 +13032,11 @@ msgstr "{kind}: {count} caminho(s) gravado(s) por {mods}; {winner} prevalece"
 msgid "{kind}{edition}, written to build/{name}"
 msgstr "{kind}{edition}, gravado em build/{name}"
 
+msgid "{label} ({count} bone)"
+msgid_plural "{label} ({count} bones)"
+msgstr[0] "{label} ({count} osso)"
+msgstr[1] "{label} ({count} ossos)"
+
 msgid "{label} drives {resolved} of its {clip_tags} bones on this ped, so it is for another rig"
 msgstr "{label} controla {resolved} dos {clip_tags} ossos dele neste ped, então é para outro rig"
 
@@ -12723,6 +13048,11 @@ msgstr "{label} lê este overlay: {there} fica ao lado de {exe}."
 
 msgid "{label} will not read this overlay."
 msgstr "{label} não lerá este overlay."
+
+msgid "{label} · {count} bone · {kind}"
+msgid_plural "{label} · {count} bones · {kind}"
+msgstr[0] "{label} · {count} osso · {kind}"
+msgstr[1] "{label} · {count} ossos · {kind}"
 
 msgid "{lead} named {loader_files} beside {exe}, from one of:"
 msgstr "{lead} chamado {loader_files} ao lado de {exe}, de um destes:"
@@ -12798,6 +13128,9 @@ msgstr "Os metadados de {model} não puderam ser lidos: {e}"
 
 msgid "{months}mo ago"
 msgstr "há {months} meses"
+
+msgid "{ms} ms ({fps} fps)"
+msgstr "{ms} ms ({fps} fps)"
 
 msgid "{named} Drop models, textures and cloth anywhere on this panel to add them. {help} A drop of thousands of files shows how far it has got and can be stopped."
 msgstr "{named} Solte modelos, texturas e cloth em qualquer lugar deste painel para adicioná-los. {help} Soltar milhares de arquivos mostra até onde chegou e pode ser interrompido."
@@ -13104,6 +13437,9 @@ msgid_plural "{reloaded}, and {count} are a kind of file OpenRage cannot open"
 msgstr[0] "{reloaded}, e {count} é de um tipo de arquivo que o OpenRage não pode abrir"
 msgstr[1] "{reloaded}, e {count} são de um tipo de arquivo que o OpenRage não pode abrir"
 
+msgid "{render} render, {compute} compute"
+msgstr "{render} de renderização, {compute} de computação"
+
 msgid "{resolved} of {entries} entries became the ids of textures"
 msgstr "{resolved} de {entries} entradas se tornaram IDs de texturas"
 
@@ -13167,6 +13503,9 @@ msgstr "{shown} de {total} exibidos. {session_counts} {bound_note}"
 msgid "{size} ({n} bytes)"
 msgstr "{size} ({n} bytes)"
 
+msgid "{size} MiB"
+msgstr "{size} MiB"
+
 msgid "{size} in this folder"
 msgstr "{size} nesta pasta"
 
@@ -13226,6 +13565,12 @@ msgstr "{triangles} triângulos, {vertices} vértices"
 
 msgid "{t} of {length} s · {live} particles"
 msgstr "{t} de {length} s · {live} partículas"
+
+msgid "{used} of {budget} MiB"
+msgstr "{used} de {budget} MiB"
+
+msgid "{used} of {reserved} reserved"
+msgstr "{used} de {reserved} reservados"
 
 msgid "{verb} of “{step}” changed nothing, and {left}: {why}"
 msgstr "{verb} de “{step}” não alterou nada, e {left}: {why}"
