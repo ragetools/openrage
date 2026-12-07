@@ -138,6 +138,24 @@ fn a_texture_source_and_a_model_source_of_the_pack_are_read_as_the_files_they_be
 }
 
 #[test]
+fn the_credits_list_the_sources_by_the_word_of_their_kind() {
+    let dir = tempfile::tempdir().unwrap();
+    let pack = dir.path().join("clothing");
+    let (model, texture) = (
+        format!("models/{MODEL}.drawables.src"),
+        format!("textures/{TEXTURE}.textures.src"),
+    );
+    model_source(&pack.join("models"));
+    texture_source(&pack.join("textures"));
+    let w = one_garment(&model, &texture);
+
+    let kinds: Vec<String> = (or_wardrobe::shop::credits::entries(&w, &pack).iter())
+        .map(|e| e.kind.to_string())
+        .collect();
+    assert_eq!(kinds, ["drawables", "textures"]);
+}
+
+#[test]
 fn a_reference_leads_a_model_and_a_texture_to_sources_of_the_project_and_follows_a_rename() {
     let dir = tempfile::tempdir().unwrap();
     let pack = dir.path().join("clothing");

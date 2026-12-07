@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use or_source::asset::{set_credit, Credit, Source};
+use or_source::SourceKind;
 
 use crate::intake::facts::{is_source, stays_inside};
 use crate::intake::follow::{follow, Led};
@@ -24,8 +25,7 @@ pub const FILE: &str = "credits.md";
 pub struct Entry {
     /// The asset's own name.
     pub name: String,
-    /// The word for the kind of source, such as `textures`.
-    pub kind: String,
+    pub kind: SourceKind,
     pub id: String,
     /// The garments that name it, by the name a list gives them.
     pub used_by: Vec<String>,
@@ -66,14 +66,15 @@ pub fn entries(wardrobe: &Wardrobe, folder: &Path) -> Vec<Entry> {
             let manifest = Source::open(&dir).ok()?.manifest;
             Some(Entry {
                 name: manifest.name,
-                kind: manifest.kind.as_str().to_string(),
+                kind: manifest.kind,
                 id: manifest.id,
                 used_by,
                 credit: manifest.credit.filter(|c| !c.is_empty()),
             })
         })
         .collect();
-    found.sort_by(|a, b| (&a.kind, &a.name, &a.id).cmp(&(&b.kind, &b.name, &b.id)));
+    // By the kind's word, which is not the order of `SourceKind`'s variants.
+    found.sort_by(|a, b| (a.kind.as_str(), &a.name, &a.id).cmp(&(b.kind.as_str(), &b.name, &b.id)));
     found
 }
 
@@ -97,7 +98,7 @@ pub fn markdown(pack: &str, entries: &[Entry]) -> String {
             text.push_str(&format!(
                 "| {} | {} | {} | {} | {} | {} |\n",
                 cell(&e.name),
-                cell(&e.kind),
+                cell(e.kind.as_str()),
                 cell(&e.used_by.join(", ")),
                 cell(&c.author),
                 cell(&c.licence),
