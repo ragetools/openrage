@@ -18,7 +18,6 @@ pub(crate) mod used;
 use std::collections::HashSet;
 use std::fmt::{Display, Write as _};
 use std::path::{Path, PathBuf};
-#[cfg(not(test))]
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, OnceLock};
 
@@ -40,14 +39,12 @@ const BUILT_IN: &[(&str, &str)] = &[
 static LANGUAGES: OnceLock<Vec<Catalog>> = OnceLock::new();
 /// The folder [`init`] read `LANGUAGES` with; unset when a text was asked for first.
 static READ_FROM: OnceLock<Option<PathBuf>> = OnceLock::new();
-#[cfg(not(test))]
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 
-// A test build keeps the language in use per thread, so tests that run in one process never see each other's; a pin wins over it.
+// A test's pin on its own thread wins over the language in use.
 #[cfg(test)]
 thread_local! {
     static PINNED: std::cell::Cell<Option<usize>> = const { std::cell::Cell::new(None) };
-    static ACTIVE_HERE: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Reads the languages once, with the `.po` files of `folder` laid over the built-in ones; a later call with another folder warns and changes nothing.
@@ -87,7 +84,7 @@ pub fn active() -> &'static Catalog {
     #[cfg(test)]
     let at = PINNED
         .with(std::cell::Cell::get)
-        .unwrap_or_else(|| ACTIVE_HERE.with(std::cell::Cell::get));
+        .unwrap_or_else(|| ACTIVE.load(Ordering::Relaxed));
     #[cfg(not(test))]
     let at = ACTIVE.load(Ordering::Relaxed);
     &all[at.min(all.len() - 1)]
@@ -98,9 +95,6 @@ pub fn set_active(code: &str) -> bool {
     let Some(at) = index_of(code) else {
         return false;
     };
-    #[cfg(test)]
-    ACTIVE_HERE.with(|a| a.set(at));
-    #[cfg(not(test))]
     ACTIVE.store(at, Ordering::Relaxed);
     true
 }

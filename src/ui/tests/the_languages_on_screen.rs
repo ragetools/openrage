@@ -1,11 +1,12 @@
 //! The interface languages as a person meets them: a switch to French redraws the Project and Wardrobe screens, the menus and the palette at once, and the French screens at the smallest window clip, break and overflow nothing the English ones do not.
 //!
-//! The language is the thread's own in these tests (`i18n::pin`), so no other test sees it; a test that switches the setting restores it.
+//! The language is the thread's own in these tests (`i18n::pin`), so no other test sees it; the test that switches the setting, which is the process's, runs in a process of its own.
 
 use egui::epaint::ClippedShape;
 use egui::Shape;
 
 use crate::state::front_door::{NewProject, Step, Template};
+use crate::state::tests::support::scratch::run_with_a_temporary_folder_of_its_own;
 use crate::state::ThemeChoice;
 use crate::ui::commands::{self, Action};
 use crate::ui::dock::Workspace;
@@ -94,18 +95,25 @@ fn drawn_in(shell: &mut Shell, code: &str) -> Faults {
     faults(shell, &shapes)
 }
 
-/// Puts the setting back to the system's, which a test build says is English.
-struct Restored;
-
-impl Drop for Restored {
-    fn drop(&mut self) {
-        crate::i18n::set_active("en");
-    }
-}
+const SWITCHED: &str = "OPENRAGE_I18N_SWITCHED_HERE";
 
 #[test]
 fn switching_to_french_redraws_the_project_the_wardrobe_the_menus_and_the_palette_at_once() {
-    let _restored = Restored;
+    // The language in use is one for the process, so the switch is made where no other test draws.
+    if std::env::var_os(SWITCHED).is_none() {
+        let module = module_path!().split_once("::").map_or("", |(_, rest)| rest);
+        let test = format!(
+            "{module}::switching_to_french_redraws_the_project_the_wardrobe_the_menus_and_the_palette_at_once"
+        );
+        let (ran, _left) = run_with_a_temporary_folder_of_its_own(&[test], &[(SWITCHED, "1")]);
+        let said = String::from_utf8_lossy(&ran.stdout);
+        assert!(
+            ran.status.success() && said.contains("1 passed"),
+            "the switch in a process of its own: {said}{}",
+            String::from_utf8_lossy(&ran.stderr)
+        );
+        return;
+    }
     let dir = tempfile::tempdir().unwrap();
     let mut shell = a_project_shell(dir.path(), ThemeChoice::Dark);
     shell.state.active_workspace = Workspace::Project;

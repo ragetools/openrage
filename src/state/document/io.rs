@@ -14,10 +14,10 @@ use crate::state::prefs::RpfOutputMode;
 use crate::state::rpf::node::RpfNodeBacking;
 use crate::state::rpf::session::{RpfDocument, RpfEditSession};
 
-/// The message the four enumerating matches in this file end with.
+/// The message a kind with no [`kind_io`] row and no payload handler gets.
 ///
-/// ⚠ [`DocumentKind`] has an open variant, so these matches are not
-/// exhaustive and a kind one of them forgets lands here at runtime rather than
+/// ⚠ [`DocumentKind`] has an open variant, so `kind_io`'s match is not
+/// exhaustive and a kind it forgets lands here at runtime rather than
 /// failing to compile. Only kinds with no [`DocumentKind::resource_type`]
 /// should arrive; [`tests::a_named_kind_never_falls_through_these_matches`]
 /// checks that, building its string through this function.
@@ -42,14 +42,9 @@ const READ_ONLY_FXC: &str =
 
 /// Why a document of `kind` is never written, for the kinds that never are: what greys Save and Save as… over one.
 pub fn never_written(kind: DocumentKind) -> Option<&'static str> {
-    match kind {
-        DocumentKind::Fxc => Some(crate::i18n::tr(READ_ONLY_FXC)),
-        DocumentKind::Bik => Some(crate::i18n::tr(READ_ONLY_BIK)),
-        DocumentKind::Rpf9 => Some(crate::i18n::tr(READ_ONLY_RPF9)),
-        DocumentKind::Gta6AudioData => Some(crate::i18n::tr(READ_ONLY_GTA6_AUDIO_DATA)),
-        DocumentKind::Gta6Script => Some(crate::i18n::tr(READ_ONLY_GTA6_SCRIPT)),
-        DocumentKind::Hex => Some(crate::i18n::tr(READ_ONLY_HEX)),
-        _ => None,
+    match kind_io(kind)?.save {
+        Save::Never(why) => Some(crate::i18n::tr(why)),
+        Save::Writes(_) | Save::Elsewhere(_) => None,
     }
 }
 
@@ -147,6 +142,409 @@ const NO_BLANK_REL: &str =
 const NO_BLANK_NAME_TABLE: &str = tr_key!(
     "a .nametable names what its .dat holds; OpenRage opens one and does not author an empty one"
 );
+
+/// What a non-paged kind does at each step of a document's life, one row per kind; a paged kind's is its [`payload_handlers::PayloadHandler`].
+struct KindIo {
+    /// The document a file's bytes hold.
+    open: Step<OpenFn>,
+    save: Save,
+    /// The document File ▸ New opens; `None` where it opens none.
+    blank: Option<fn() -> DocPayload>,
+    /// The bytes New ▸ inside an archive writes.
+    blank_bytes: Step<fn() -> Result<Vec<u8>, String>>,
+}
+
+type OpenFn = fn(&Opening<'_>, &[u8]) -> Result<DocPayload, String>;
+type WriteFn = fn(&DocPayload, &Saving) -> Result<Vec<u8>, String>;
+
+/// A step a kind takes, or the `tr_key!` reason it refuses it.
+enum Step<F> {
+    Runs(F),
+    Refuses(&'static str),
+}
+
+/// How a kind's document becomes bytes.
+enum Save {
+    Writes(WriteFn),
+    /// Never written: Save and Save as… are greyed with this reason, and a save refuses with it.
+    Never(&'static str),
+    /// Written only by its own path, a GTA VI body's save: Save stays offered, and a save of the document's bytes refuses with this reason.
+    Elsewhere(&'static str),
+}
+
+/// What opening a non-paged kind's bytes reads beside them.
+struct Opening<'a> {
+    gta6: &'a crate::state::gta6::session::Gta6Session,
+    path: &'a std::path::Path,
+    crypto: Arc<dyn or_io::container::RpfCryptoProvider>,
+}
+
+/// What writing an archive reads beside its document.
+struct Saving {
+    rpf_mode: RpfOutputMode,
+    crypto: Arc<dyn or_io::container::RpfCryptoProvider>,
+}
+
+/// A [`Save::Writes`] of the payload variant `$variant`.
+macro_rules! writes {
+    ($variant:ident, |$doc:pat_param, $saving:pat_param| $body:expr) => {
+        Save::Writes(|payload, $saving| match payload {
+            DocPayload::$variant($doc) => $body,
+            other => Err(unhandled(other.kind(), "writer")),
+        })
+    };
+}
+
+/// The row of a kind no paged format names, or `None` for a paged or registered kind.
+fn kind_io(kind: DocumentKind) -> Option<KindIo> {
+    use payload_handlers::{parse_error, save_error};
+    use DocumentKind as K;
+    use Step::{Refuses, Runs};
+
+    let read_only = |why| KindIo {
+        open: Refuses(why),
+        save: Save::Never(why),
+        blank: None,
+        blank_bytes: Refuses(why),
+    };
+    let row = match kind {
+        K::Gxt2 => KindIo {
+            open: Runs(|_, data| {
+                Gxt2::from_bytes(data)
+                    .map(DocPayload::Gxt2)
+                    .map_err(parse_error)
+            }),
+            save: writes!(Gxt2, |v, _| v.to_bytes().map_err(save_error)),
+            blank: Some(|| DocPayload::Gxt2(Gxt2::new())),
+            blank_bytes: Runs(|| Gxt2::new().to_bytes().map_err(save_error)),
+        },
+        K::Ypdb => KindIo {
+            open: Runs(|_, data| {
+                (PoseMatcherDatabase::from_bytes(data).map(DocPayload::Ypdb)).map_err(parse_error)
+            }),
+            save: writes!(Ypdb, |v, _| v.to_bytes().map_err(save_error)),
+            blank: Some(|| DocPayload::Ypdb(Default::default())),
+            blank_bytes: Runs(|| {
+                PoseMatcherDatabase::default()
+                    .to_bytes()
+                    .map_err(save_error)
+            }),
+        },
+        K::Fxc => KindIo {
+            open: Runs(|_, data| {
+                or_io::gta5::shaders::fxc::GrcEffect::parse(data)
+                    .map(|effect| {
+                        DocPayload::Fxc(document::FxcDocument {
+                            effect,
+                            bytes: data.to_vec(),
+                        })
+                    })
+                    .map_err(parse_error)
+            }),
+            ..read_only(READ_ONLY_FXC)
+        },
+        K::Rpf => KindIo {
+            open: Runs(|opening, data| {
+                use or_io::container::rpf::RpfArchive;
+                let name = opening.path.file_name().and_then(|n| n.to_str());
+                RpfArchive::from_bytes_with(data.to_vec(), name, Arc::clone(&opening.crypto))
+                    .map_err(|e| e.to_string())
+                    .and_then(RpfDocument::new)
+                    .map(DocPayload::Rpf)
+                    .map_err(parse_error)
+            }),
+            save: Save::Writes(save_tree),
+            blank: Some(|| blank_tree(crate::state::rpf::session::RpfTreeKind::Archive)),
+            blank_bytes: Runs(|| {
+                (or_io::container::RpfBuilder::default().to_bytes()).map_err(save_error)
+            }),
+        },
+        K::GameRoot => KindIo {
+            open: Runs(|_, _| {
+                Err("GameRoot documents are auto-created from the install folder, not loaded from disk"
+                    .to_string())
+            }),
+            save: Save::Writes(save_tree),
+            blank: Some(|| blank_tree(crate::state::rpf::session::RpfTreeKind::GameRoot)),
+            blank_bytes: Runs(|| {
+                Err(
+                    "GameRoot documents have no on-disk byte form; cannot embed in an RPF"
+                        .to_string(),
+                )
+            }),
+        },
+        K::Folder => KindIo {
+            open: Runs(|_, _| {
+                Err("Folder documents are created via File ▸ Open folder…, not loaded from disk as files"
+                    .to_string())
+            }),
+            save: Save::Writes(save_tree),
+            blank: Some(|| blank_tree(crate::state::rpf::session::RpfTreeKind::Folder)),
+            blank_bytes: Runs(|| {
+                Err(
+                    "Folder documents have no on-disk byte form; cannot embed in an RPF"
+                        .to_string(),
+                )
+            }),
+        },
+        K::Bik => KindIo {
+            open: Runs(|_, data| Ok(DocPayload::Bik(crate::video::BikDocument::new(data)))),
+            ..read_only(READ_ONLY_BIK)
+        },
+        K::Awc => KindIo {
+            open: Runs(|_, data| crate::audio::AwcDocument::open(data).map(DocPayload::Awc)),
+            save: writes!(Awc, |awc, _| awc.to_bytes()),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_AWC),
+        },
+        K::HeightMap => KindIo {
+            open: Runs(|_, data| {
+                (or_io::height_map::HeightMap::from_bytes(data).map(DocPayload::HeightMap))
+                    .map_err(parse_error)
+            }),
+            save: writes!(HeightMap, |map, _| map.to_bytes().map_err(save_error)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_WORLD_DAT),
+        },
+        K::DistantLights => KindIo {
+            open: Runs(|_, data| {
+                or_io::gta5::data::distant_lights::DistantLights::from_bytes(data)
+                    .map(DocPayload::DistantLights)
+                    .map_err(parse_error)
+            }),
+            save: writes!(DistantLights, |lights, _| lights
+                .to_bytes()
+                .map_err(save_error)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_WORLD_DAT),
+        },
+        K::WaterMap => KindIo {
+            open: Runs(|_, data| {
+                or_io::gta5::data::water_height::WaterMap::from_bytes(data)
+                    .map(DocPayload::WaterMap)
+                    .map_err(parse_error)
+            }),
+            save: writes!(WaterMap, |map, _| map.to_bytes().map_err(save_error)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_WORLD_DAT),
+        },
+        K::WorldBlanket => KindIo {
+            open: Runs(|_, data| {
+                or_io::gta5::data::world_blanket::WorldBlanket::from_bytes(data)
+                    .map(DocPayload::WorldBlanket)
+                    .map_err(parse_error)
+            }),
+            save: writes!(WorldBlanket, |blanket, _| blanket
+                .to_bytes()
+                .map_err(save_error)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_WORLD_DAT),
+        },
+        K::NavPrecalc => KindIo {
+            open: Runs(|_, data| {
+                or_io::gta5::data::nav_precalc::NavPrecalc::from_bytes(data)
+                    .map(DocPayload::NavPrecalc)
+                    .map_err(parse_error)
+            }),
+            save: writes!(NavPrecalc, |precalc, _| precalc
+                .to_bytes()
+                .map_err(save_error)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_WORLD_DAT),
+        },
+        K::DatTable => KindIo {
+            open: Runs(|opening, data| {
+                document::DatTable::open(opening.path, data).map(DocPayload::DatTable)
+            }),
+            save: writes!(DatTable, |table, _| table.save()),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_DAT_TABLE),
+        },
+        K::Rel => KindIo {
+            open: Runs(|opening, data| {
+                document::RelDocument::open(opening.path, data).map(DocPayload::Rel)
+            }),
+            save: writes!(Rel, |rel, _| rel.to_bytes()),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_REL),
+        },
+        K::NameTable => KindIo {
+            open: Runs(|_, data| document::name_table_text(data).map(DocPayload::NameTable)),
+            save: writes!(NameTable, |text, _| document::name_table_bytes(text)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_NAME_TABLE),
+        },
+        K::Gfx => KindIo {
+            open: Runs(|_, data| {
+                (or_io::gfx::GfxMovie::from_bytes(data).map(DocPayload::Gfx)).map_err(parse_error)
+            }),
+            save: writes!(Gfx, |movie, _| movie.to_bytes().map_err(save_error)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_GFX),
+        },
+        K::MoveNetwork => KindIo {
+            open: Runs(|_, data| {
+                (or_io::mrf::MvNetworkDef::from_bytes(data).map(DocPayload::MoveNetwork))
+                    .map_err(parse_error)
+            }),
+            save: writes!(MoveNetwork, |network, _| network
+                .to_bytes()
+                .map_err(save_error)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_MRF),
+        },
+        K::Dds => KindIo {
+            open: Runs(|opening, data| {
+                or_io::dds::Dds::from_bytes(data)
+                    .map_err(|e| e.to_string())
+                    .and_then(|dds| {
+                        let name = (opening.path.file_stem())
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("texture");
+                        document::dds::open(name, &dds)
+                    })
+                    .map(DocPayload::Dds)
+                    .map_err(parse_error)
+            }),
+            save: writes!(Dds, |texture, _| document::dds::save(texture)),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_DDS),
+        },
+        K::Ttpf => KindIo {
+            open: Refuses(TTPF_FROM_DISK),
+            save: writes!(Ttpf, |ttpf, _| ttpf.save()),
+            blank: None,
+            blank_bytes: Refuses(NO_BLANK_TTPF),
+        },
+        K::Rpf9 => KindIo {
+            open: Refuses(RPF9_FROM_DISK),
+            ..read_only(READ_ONLY_RPF9)
+        },
+        // An edited resource no scan holds, as an audio stream's, saves as the loose resource it is.
+        K::Gta6Anim => KindIo {
+            open: Runs(|_, data| stored_gta6_anim(data)),
+            save: writes!(
+                Gta6Anim,
+                |r, _| match r.sections.as_deref().filter(|_| r.edited) {
+                    Some(sections) => {
+                        or_io::container::rpf::write_rpf9_resource(sections).map_err(save_error)
+                    }
+                    None => Err(crate::i18n::tr(READ_ONLY_GTA6_ANIM).to_string()),
+                }
+            ),
+            blank: None,
+            blank_bytes: Refuses(READ_ONLY_GTA6_ANIM),
+        },
+        K::Gta6Drawable => KindIo {
+            open: Refuses(GTA6_DRAWABLE_FROM_SCAN),
+            save: Save::Elsewhere(READ_ONLY_GTA6_DRAWABLE),
+            blank: None,
+            blank_bytes: Refuses(READ_ONLY_GTA6_DRAWABLE),
+        },
+        K::Gta6Text => KindIo {
+            save: Save::Elsewhere(GTA6_TEXT_SAVE),
+            ..read_only(GTA6_TEXT_SAVE)
+        },
+        K::Gta6AudioData => read_only(READ_ONLY_GTA6_AUDIO_DATA),
+        K::Gta6Expressions => KindIo {
+            save: Save::Elsewhere(EXPRESSIONS_FROM_SCAN),
+            ..read_only(EXPRESSIONS_FROM_SCAN)
+        },
+        K::Gta6Save => KindIo {
+            open: Runs(|opening, data| match save::is_save(data) {
+                true => save::open(&opening.gta6.bodies, data),
+                false => Err(crate::i18n::tr(GTA6_SAVE_FROM_FILE).to_string()),
+            }),
+            save: writes!(Gta6Save, |save, _| save.to_bytes()),
+            blank: None,
+            blank_bytes: Refuses(GTA6_SAVE_FROM_FILE),
+        },
+        K::Gta6Script => KindIo {
+            open: Runs(|opening, data| document::gta6_script::open(&opening.gta6.script, data)),
+            ..read_only(READ_ONLY_GTA6_SCRIPT)
+        },
+        K::Text => KindIo {
+            open: Runs(|opening, data| Ok(text_or_hex(opening.path, data.to_vec()))),
+            save: writes!(Text, |text, _| Ok(text.encode())),
+            blank: Some(|| DocPayload::Text(document::TextDocument::empty())),
+            blank_bytes: Runs(|| Ok(document::TextDocument::empty().encode())),
+        },
+        K::Meta => KindIo {
+            open: Runs(|opening, data| {
+                Ok(DocPayload::Meta(document::MetaDocument::from_bytes_with(
+                    data.to_vec(),
+                    opening.gta6.install.clone(),
+                    opening.gta6.rpf9.clone(),
+                )))
+            }),
+            save: writes!(Meta, |m, _| {
+                crate::state::gta6::bodies::meta_save::meta_bytes(m, || {
+                    crate::state::rpf::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
+                })
+                .map_err(|e| format!("meta serialize: {e}"))
+            }),
+            blank: Some(|| DocPayload::Meta(document::MetaDocument::empty())),
+            blank_bytes: Runs(|| Ok(b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".to_vec())),
+        },
+        K::Hex => KindIo {
+            open: Runs(open_hex),
+            ..read_only(READ_ONLY_HEX)
+        },
+        K::Compare => read_only(NO_FILE_COMPARE),
+        _ => return None,
+    };
+    Some(row)
+}
+
+/// Bytes no name claims: a deciphered GTA VI script, a metadata document, a save, text, else the bytes themselves.
+fn open_hex(opening: &Opening<'_>, data: &[u8]) -> Result<DocPayload, String> {
+    let gta6 = opening.gta6;
+    if let Some(script) = document::gta6_script::sniffed(&gta6.script, data) {
+        return Ok(script);
+    }
+    if or_io::meta::binary::classify(data).is_meta() {
+        return Ok(DocPayload::Meta(document::MetaDocument::from_bytes_with(
+            data.to_vec(),
+            gta6.install.clone(),
+            gta6.rpf9.clone(),
+        )));
+    }
+    if save::is_save(data) {
+        return save::open(&gta6.bodies, data);
+    }
+    if is_text(data) {
+        return Ok(DocPayload::Text(document::TextDocument::decode(data)));
+    }
+    Ok(DocPayload::Hex(document::HexDocument {
+        bytes: data.to_vec(),
+        banner: no_reader(opening.path),
+    }))
+}
+
+/// An archive, a game root or a folder as the archive its edits make.
+fn save_tree(payload: &DocPayload, saving: &Saving) -> Result<Vec<u8>, String> {
+    let DocPayload::Rpf(v) = payload else {
+        return Err(unhandled(payload.kind(), "writer"));
+    };
+    match crate::state::rpf::archive_open::tree_verbs::refused_tree(&v.session) {
+        Some(why) => Err(why),
+        None => serialize_archive_records(
+            v.session.file_records()?,
+            saving.rpf_mode,
+            Arc::clone(&saving.crypto),
+        ),
+    }
+}
+
+fn blank_tree(tree_kind: crate::state::rpf::session::RpfTreeKind) -> DocPayload {
+    DocPayload::Rpf(RpfDocument {
+        session: RpfEditSession::empty(),
+        expanded: std::collections::HashSet::from([0]),
+        focused_node: None,
+        tree_kind,
+        entry_documents: std::collections::HashMap::new(),
+    })
+}
 
 pub(in crate::state) fn resource_image_for(
     kind: DocumentKind,
@@ -312,23 +710,8 @@ pub(in crate::state) fn parse_payload_with(
     data: &[u8],
     crypto: std::sync::Arc<dyn or_io::container::RpfCryptoProvider>,
 ) -> std::result::Result<DocPayload, OpenError> {
-    use or_io::container::rpf::RpfArchive;
-
     if let Some(save) = sniffed_save(&gta6.bodies, data) {
         return Ok(save);
-    }
-    // A deciphered GTA VI script has no extension, so it arrives as a file no name claims.
-    if matches!(kind, DocumentKind::Hex) {
-        if let Some(script) = document::gta6_script::sniffed(&gta6.script, data) {
-            return Ok(script);
-        }
-        if or_io::meta::binary::classify(data).is_meta() {
-            return Ok(DocPayload::Meta(document::MetaDocument::from_bytes_with(
-                data.to_vec(),
-                gta6.install.clone(),
-                gta6.rpf9.clone(),
-            )));
-        }
     }
     if let Some(resource) = kind.resource_type() {
         let target = or_io::gta5::formats::target_of_bytes(resource.extension(), data)
@@ -337,106 +720,11 @@ pub(in crate::state) fn parse_payload_with(
             .ok_or(OpenError::NoReader { resource, target })?;
         return handler.open(path, data).map_err(OpenError::Refused);
     }
-
-    let read = match kind {
-        DocumentKind::Gxt2 => Gxt2::from_bytes(data)
-            .map(DocPayload::Gxt2)
-            .map_err(|e| format!("Parse error: {}", e)),
-        DocumentKind::Ypdb => PoseMatcherDatabase::from_bytes(data)
-            .map(DocPayload::Ypdb)
-            .map_err(|e| format!("Parse error: {}", e)),
-        DocumentKind::Fxc => or_io::gta5::shaders::fxc::GrcEffect::parse(data)
-            .map(|effect| {
-                DocPayload::Fxc(document::FxcDocument {
-                    effect,
-                    bytes: data.to_vec(),
-                })
-            })
-            .map_err(|e| format!("Parse error: {}", e)),
-        DocumentKind::Rpf => {
-            let name = path.file_name().and_then(|n| n.to_str());
-            RpfArchive::from_bytes_with(data.to_vec(), name, crypto)
-                .map_err(|e| e.to_string())
-                .and_then(RpfDocument::new)
-                .map(DocPayload::Rpf)
-                .map_err(|e| format!("Parse error: {e}"))
-        }
-        DocumentKind::GameRoot => Err(
-            "GameRoot documents are auto-created from the install folder, not loaded from disk"
-                .to_string(),
-        ),
-        DocumentKind::Folder => Err(
-            "Folder documents are created via File ▸ Open folder…, not loaded from disk as files"
-                .to_string(),
-        ),
-        DocumentKind::Bik => Ok(DocPayload::Bik(crate::video::BikDocument::new(data))),
-        DocumentKind::Awc => crate::audio::AwcDocument::open(data).map(DocPayload::Awc),
-        DocumentKind::HeightMap => or_io::height_map::HeightMap::from_bytes(data)
-            .map(DocPayload::HeightMap)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::DistantLights => {
-            or_io::gta5::data::distant_lights::DistantLights::from_bytes(data)
-                .map(DocPayload::DistantLights)
-                .map_err(|e| format!("Parse error: {e}"))
-        }
-        DocumentKind::WaterMap => or_io::gta5::data::water_height::WaterMap::from_bytes(data)
-            .map(DocPayload::WaterMap)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::WorldBlanket => {
-            or_io::gta5::data::world_blanket::WorldBlanket::from_bytes(data)
-                .map(DocPayload::WorldBlanket)
-                .map_err(|e| format!("Parse error: {e}"))
-        }
-        DocumentKind::NavPrecalc => or_io::gta5::data::nav_precalc::NavPrecalc::from_bytes(data)
-            .map(DocPayload::NavPrecalc)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::DatTable => document::DatTable::open(path, data).map(DocPayload::DatTable),
-        DocumentKind::Rel => document::RelDocument::open(path, data).map(DocPayload::Rel),
-        DocumentKind::NameTable => document::name_table_text(data).map(DocPayload::NameTable),
-        DocumentKind::Gfx => or_io::gfx::GfxMovie::from_bytes(data)
-            .map(DocPayload::Gfx)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::MoveNetwork => or_io::mrf::MvNetworkDef::from_bytes(data)
-            .map(DocPayload::MoveNetwork)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::Dds => or_io::dds::Dds::from_bytes(data)
-            .map_err(|e| e.to_string())
-            .and_then(|dds| {
-                let name = path
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or("texture");
-                crate::state::document::dds::open(name, &dds)
-            })
-            .map(DocPayload::Dds)
-            .map_err(|e| format!("Parse error: {e}")),
-        DocumentKind::Text => Ok(text_or_hex(path, data.to_vec())),
-        DocumentKind::Meta => Ok(DocPayload::Meta(document::MetaDocument::from_bytes_with(
-            data.to_vec(),
-            gta6.install.clone(),
-            gta6.rpf9.clone(),
-        ))),
-        DocumentKind::Hex | DocumentKind::Gta6Save if save::is_save(data) => {
-            save::open(&gta6.bodies, data)
-        }
-        DocumentKind::Hex if is_text(data) => {
-            Ok(DocPayload::Text(document::TextDocument::decode(data)))
-        }
-        DocumentKind::Hex => Ok(DocPayload::Hex(document::HexDocument {
-            bytes: data.to_vec(),
-            banner: no_reader(path),
-        })),
-        DocumentKind::Compare => Err(crate::i18n::tr(NO_FILE_COMPARE).to_string()),
-        DocumentKind::Ttpf => Err(crate::i18n::tr(TTPF_FROM_DISK).to_string()),
-        DocumentKind::Rpf9 => Err(crate::i18n::tr(RPF9_FROM_DISK).to_string()),
-        DocumentKind::Gta6Anim => stored_gta6_anim(data),
-        DocumentKind::Gta6Drawable => Err(crate::i18n::tr(GTA6_DRAWABLE_FROM_SCAN).to_string()),
-        DocumentKind::Gta6Text => Err(crate::i18n::tr(GTA6_TEXT_SAVE).to_string()),
-        DocumentKind::Gta6AudioData => Err(crate::i18n::tr(READ_ONLY_GTA6_AUDIO_DATA).to_string()),
-        DocumentKind::Gta6Expressions => Err(crate::i18n::tr(EXPRESSIONS_FROM_SCAN).to_string()),
-        DocumentKind::Gta6Save => Err(crate::i18n::tr(GTA6_SAVE_FROM_FILE).to_string()),
-        DocumentKind::Gta6Script => document::gta6_script::open(&gta6.script, data),
-        other => Err(unhandled(other, "reader")),
+    let opening = Opening { gta6, path, crypto };
+    let read = match kind_io(kind).map(|io| io.open) {
+        Some(Step::Runs(open)) => open(&opening, data),
+        Some(Step::Refuses(why)) => Err(crate::i18n::tr(why).to_string()),
+        None => Err(unhandled(kind, "reader")),
     };
     read.map_err(OpenError::Refused)
 }
@@ -528,50 +816,11 @@ pub(in crate::state) fn serialize_payload(
     if let Some(handler) = payload_handlers::handler_for_payload(payload) {
         return handler.save(payload);
     }
-    if let Some(why) = never_written(payload.kind()) {
-        return Err(why.to_string());
-    }
-
-    match payload {
-        DocPayload::Gxt2(v) => v.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::Ypdb(v) => v.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::Awc(awc) => awc.to_bytes(),
-        DocPayload::HeightMap(map) => map.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::DistantLights(lights) => lights.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::WaterMap(map) => map.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::WorldBlanket(blanket) => blanket.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::NavPrecalc(precalc) => precalc.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::DatTable(table) => table.save(),
-        DocPayload::Rel(rel) => rel.to_bytes(),
-        DocPayload::NameTable(text) => document::name_table_bytes(text),
-        DocPayload::Gfx(movie) => movie.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::MoveNetwork(network) => network.to_bytes().map_err(|e| e.to_string()),
-        DocPayload::Dds(texture) => crate::state::document::dds::save(texture),
-        DocPayload::Rpf(v) => {
-            match crate::state::rpf::archive_open::tree_verbs::refused_tree(&v.session) {
-                Some(why) => Err(why),
-                None => serialize_archive_records(v.session.file_records()?, rpf_mode, crypto),
-            }
-        }
-        DocPayload::Text(t) => Ok(t.encode()),
-        DocPayload::Meta(m) => crate::state::gta6::bodies::meta_save::meta_bytes(m, || {
-            crate::state::rpf::rpf9_scan::rpf9_table::keys(&m.rpf9).ok()
-        })
-        .map_err(|e| format!("meta serialize: {e}")),
-        DocPayload::Ttpf(ttpf) => ttpf.save(),
-        // An edited resource no scan holds, as an audio stream's, saves as the loose resource it is.
-        DocPayload::Gta6Anim(r) => match r.sections.as_deref().filter(|_| r.edited) {
-            Some(sections) => {
-                or_io::container::rpf::write_rpf9_resource(sections).map_err(|e| e.to_string())
-            }
-            None => Err(crate::i18n::tr(READ_ONLY_GTA6_ANIM).to_string()),
-        },
-        DocPayload::Gta6Drawable(_) => Err(crate::i18n::tr(READ_ONLY_GTA6_DRAWABLE).to_string()),
-        DocPayload::Gta6Text(_) => Err(crate::i18n::tr(GTA6_TEXT_SAVE).to_string()),
-        DocPayload::Gta6Expressions(_) => Err(crate::i18n::tr(EXPRESSIONS_FROM_SCAN).to_string()),
-        DocPayload::Gta6Save(save) => save.to_bytes(),
-        DocPayload::Compare(_) => Err(crate::i18n::tr(NO_FILE_COMPARE).to_string()),
-        other => Err(unhandled(other.kind(), "writer")),
+    let kind = payload.kind();
+    match kind_io(kind).map(|io| io.save) {
+        Some(Save::Writes(write)) => write(payload, &Saving { rpf_mode, crypto }),
+        Some(Save::Never(why) | Save::Elsewhere(why)) => Err(crate::i18n::tr(why).to_string()),
+        None => Err(unhandled(kind, "writer")),
     }
 }
 
@@ -675,67 +924,20 @@ pub(in crate::state) fn empty_payload_for_kind(kind: DocumentKind) -> Option<Doc
     empty_non_resource_payload(kind)
 }
 
-/// The non-paged kinds, which have no description and so always have a
-/// compiled blank.
+/// The blank of a non-paged kind's row, which logs a kind with no row and is
+/// quiet for a row with no blank, since the menu asks every frame.
 ///
-/// ⚠ `None` rather than a text document for a kind this match does not name:
-/// a text fallback gives `File ▸ New ▸ Whatever` a tab that claims to be a
+/// ⚠ `None` rather than a text document for a kind with no row: a text
+/// fallback gives `File ▸ New ▸ Whatever` a tab that claims to be a
 /// `.whatever` and is a text file.
 fn empty_non_resource_payload(kind: DocumentKind) -> Option<DocPayload> {
-    Some(match kind {
-        DocumentKind::Gxt2 => DocPayload::Gxt2(Gxt2::new()),
-        DocumentKind::Ypdb => DocPayload::Ypdb(Default::default()),
-        // Quietly, unlike the catch-all below, which would log every frame
-        // the menu is drawn.
-        DocumentKind::Fxc
-        | DocumentKind::Bik
-        | DocumentKind::Awc
-        | DocumentKind::HeightMap
-        | DocumentKind::DistantLights
-        | DocumentKind::WaterMap
-        | DocumentKind::WorldBlanket
-        | DocumentKind::NavPrecalc
-        | DocumentKind::DatTable
-        | DocumentKind::Rel
-        | DocumentKind::NameTable
-        | DocumentKind::Gfx
-        | DocumentKind::MoveNetwork
-        | DocumentKind::Dds
-        | DocumentKind::Ttpf
-        | DocumentKind::Rpf9
-        | DocumentKind::Gta6Anim
-        | DocumentKind::Gta6Drawable
-        | DocumentKind::Gta6Text
-        | DocumentKind::Gta6AudioData
-        | DocumentKind::Gta6Expressions
-        | DocumentKind::Gta6Save
-        | DocumentKind::Gta6Script
-        | DocumentKind::Hex
-        | DocumentKind::Compare => return None,
-        DocumentKind::Rpf | DocumentKind::GameRoot | DocumentKind::Folder => {
-            DocPayload::Rpf(RpfDocument {
-                session: RpfEditSession::empty(),
-                expanded: {
-                    let mut s = std::collections::HashSet::new();
-                    s.insert(0);
-                    s
-                },
-                focused_node: None,
-                tree_kind: match kind {
-                    DocumentKind::GameRoot => crate::state::rpf::session::RpfTreeKind::GameRoot,
-                    DocumentKind::Folder => crate::state::rpf::session::RpfTreeKind::Folder,
-                    _ => crate::state::rpf::session::RpfTreeKind::Archive,
-                },
-                entry_documents: std::collections::HashMap::new(),
-            })
+    match kind_io(kind) {
+        Some(io) => io.blank.map(|blank| blank()),
+        None => {
+            tracing::error!("{}", unhandled(kind, "blank payload"));
+            None
         }
-        DocumentKind::Text => DocPayload::Text(document::TextDocument::empty()),
-        DocumentKind::Meta => DocPayload::Meta(document::MetaDocument::empty()),
-        other => {
-            tracing::error!("{}", unhandled(other, "blank payload"));
-            return None;
-        }
-    })
+    }
 }
 
 /// Why this build cannot author a `kind`, or `None` if it can.
@@ -792,54 +994,15 @@ pub(in crate::state) fn empty_file_bytes_for_kind(kind: DocumentKind) -> Result<
 /// The menu's verdict from [`why_not_authorable`] is this function's error, so
 /// this must not ask that function back.
 fn author_blank(kind: DocumentKind) -> Result<Vec<u8>, String> {
-    use or_io::container::RpfBuilder;
-
     if let Some(resource) = kind.resource_type() {
         if let Some(handler) = payload_handlers::handler_for(resource, or_io::Generation::Gen8) {
             return handler.save(&(handler.empty)());
         }
     }
-
-    match kind {
-        DocumentKind::Gxt2 => Gxt2::new().to_bytes().map_err(|e| e.to_string()),
-        DocumentKind::Ypdb => PoseMatcherDatabase::default()
-            .to_bytes()
-            .map_err(|e| e.to_string()),
-        DocumentKind::Fxc => Err(crate::i18n::tr(READ_ONLY_FXC).to_string()),
-        DocumentKind::Bik => Err(crate::i18n::tr(READ_ONLY_BIK).to_string()),
-        DocumentKind::Awc => Err(crate::i18n::tr(NO_BLANK_AWC).to_string()),
-        DocumentKind::HeightMap
-        | DocumentKind::DistantLights
-        | DocumentKind::WaterMap
-        | DocumentKind::WorldBlanket
-        | DocumentKind::NavPrecalc => Err(crate::i18n::tr(NO_BLANK_WORLD_DAT).to_string()),
-        DocumentKind::DatTable => Err(crate::i18n::tr(NO_BLANK_DAT_TABLE).to_string()),
-        DocumentKind::Rel => Err(crate::i18n::tr(NO_BLANK_REL).to_string()),
-        DocumentKind::NameTable => Err(crate::i18n::tr(NO_BLANK_NAME_TABLE).to_string()),
-        DocumentKind::Gfx => Err(crate::i18n::tr(NO_BLANK_GFX).to_string()),
-        DocumentKind::MoveNetwork => Err(crate::i18n::tr(NO_BLANK_MRF).to_string()),
-        DocumentKind::Dds => Err(crate::i18n::tr(NO_BLANK_DDS).to_string()),
-        DocumentKind::Hex => Err(crate::i18n::tr(READ_ONLY_HEX).to_string()),
-        DocumentKind::Ttpf => Err(crate::i18n::tr(NO_BLANK_TTPF).to_string()),
-        DocumentKind::Rpf9 => Err(crate::i18n::tr(READ_ONLY_RPF9).to_string()),
-        DocumentKind::Gta6Anim => Err(crate::i18n::tr(READ_ONLY_GTA6_ANIM).to_string()),
-        DocumentKind::Gta6Drawable => Err(crate::i18n::tr(READ_ONLY_GTA6_DRAWABLE).to_string()),
-        DocumentKind::Gta6Text => Err(crate::i18n::tr(GTA6_TEXT_SAVE).to_string()),
-        DocumentKind::Gta6AudioData => Err(crate::i18n::tr(READ_ONLY_GTA6_AUDIO_DATA).to_string()),
-        DocumentKind::Gta6Expressions => Err(crate::i18n::tr(EXPRESSIONS_FROM_SCAN).to_string()),
-        DocumentKind::Gta6Save => Err(crate::i18n::tr(GTA6_SAVE_FROM_FILE).to_string()),
-        DocumentKind::Gta6Script => Err(crate::i18n::tr(READ_ONLY_GTA6_SCRIPT).to_string()),
-        DocumentKind::Compare => Err(crate::i18n::tr(NO_FILE_COMPARE).to_string()),
-        DocumentKind::Rpf => RpfBuilder::default().to_bytes().map_err(|e| e.to_string()),
-        DocumentKind::GameRoot => {
-            Err("GameRoot documents have no on-disk byte form; cannot embed in an RPF".to_string())
-        }
-        DocumentKind::Folder => {
-            Err("Folder documents have no on-disk byte form; cannot embed in an RPF".to_string())
-        }
-        DocumentKind::Text => Ok(document::TextDocument::empty().encode()),
-        DocumentKind::Meta => Ok(b"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n".to_vec()),
-        other => Err(unhandled(other, "empty byte form")),
+    match kind_io(kind).map(|io| io.blank_bytes) {
+        Some(Step::Runs(blank)) => blank(),
+        Some(Step::Refuses(why)) => Err(crate::i18n::tr(why).to_string()),
+        None => Err(unhandled(kind, "empty byte form")),
     }
 }
 
@@ -986,14 +1149,45 @@ mod tests {
         );
     }
 
-    /// What replaces the compiler's exhaustiveness check on the four matches
-    /// in this file.
+    /// What replaces the compiler's exhaustiveness check on [`kind_io`]'s match.
     ///
     /// ⚠ A new [`DocumentKind`] variant breaks the build only in `document`
     /// (measured: four errors, all four there), never here: it falls into
-    /// each match's catch-all and becomes a format
+    /// the match's catch-all and becomes a format
     /// that is offered in the Open dialog, opens to an error and creates
     /// nothing.
+    /// Save is greyed for a kind exactly when its row has no save, and the save refuses in the same words.
+    #[test]
+    fn a_kind_is_never_written_exactly_when_its_row_has_no_save() {
+        let _english = crate::i18n::pin("en");
+        for &kind in DocumentKind::NAMED {
+            let Some(io) = kind_io(kind) else {
+                assert!(never_written(kind).is_none(), "{kind:?} has no row");
+                continue;
+            };
+            let no_save = match io.save {
+                Save::Never(why) => Some(crate::i18n::tr(why)),
+                Save::Writes(_) | Save::Elsewhere(_) => None,
+            };
+            assert_eq!(
+                never_written(kind),
+                no_save,
+                "{kind:?}: Save is greyed by one answer and the row's save gives another"
+            );
+        }
+        let hex = DocPayload::Hex(document::HexDocument {
+            bytes: vec![0],
+            banner: String::new(),
+        });
+        assert_eq!(
+            serialize_payload(&hex, RpfOutputMode::Open, no_crypto())
+                .err()
+                .as_deref(),
+            never_written(DocumentKind::Hex),
+            "the save refuses in the words that grey Save"
+        );
+    }
+
     #[test]
     fn a_named_kind_never_falls_through_these_matches() {
         for &kind in DocumentKind::NAMED {

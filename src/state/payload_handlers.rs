@@ -282,11 +282,11 @@ fn save_resource(payload: &DocPayload, repair: Repair) -> Result<(Vec<u8>, Vec<S
     }
 }
 
-fn parse_error(e: impl std::fmt::Display) -> String {
+pub(in crate::state) fn parse_error(e: impl std::fmt::Display) -> String {
     format!("Parse error: {e}")
 }
 
-fn save_error(e: impl std::fmt::Display) -> String {
+pub(in crate::state) fn save_error(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
