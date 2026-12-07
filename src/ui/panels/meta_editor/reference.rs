@@ -9,7 +9,7 @@ pub(super) fn draw_index(
     ui: &mut egui::Ui,
     field: &Field,
     names: &[String],
-    noun: &str,
+    missing: fn(u64) -> String,
     value: &mut Value,
     dirty: &mut bool,
 ) {
@@ -21,7 +21,7 @@ pub(super) fn draw_index(
     let label = |i: u64| match names.get(i as usize) {
         Some(name) if !name.is_empty() => format!("{i}: {name}"),
         Some(_) => i.to_string(),
-        None => format!("{i} (no such {noun})"),
+        None => missing(i),
     };
     egui::ComboBox::from_id_salt(("meta_index", field.name.as_str()))
         .selected_text(label(current))

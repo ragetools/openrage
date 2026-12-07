@@ -96,7 +96,7 @@ pub fn array_header(ui: &mut egui::Ui, ctx: &EditorCtx, items: &[Value]) {
         .len();
     if ui
         .small_button(ph::CHECK_SQUARE)
-        .on_hover_text("Select every record")
+        .on_hover_text(tr!("Select every record"))
         .clicked()
     {
         records.push(RecordAction::Select {
@@ -108,34 +108,36 @@ pub fn array_header(ui: &mut egui::Ui, ctx: &EditorCtx, items: &[Value]) {
         return;
     }
     ui.label(
-        egui::RichText::new(format!("{selected} selected"))
+        egui::RichText::new(tr!("{selected} selected", selected = selected))
             .small()
             .color(theme::ACCENT_TEXT),
     );
-    if ui.small_button("None").clicked() {
+    if ui.small_button(tr!("None")).clicked() {
         records.push(RecordAction::Select {
             array: ctx.path.clone(),
             indices: Vec::new(),
         });
     }
     if ui
-        .small_button("Copy")
-        .on_hover_text("Copy the selected records, to paste into this file or another")
+        .small_button(tr!("Copy"))
+        .on_hover_text(tr!(
+            "Copy the selected records, to paste into this file or another"
+        ))
         .clicked()
     {
         records.push(RecordAction::Copy);
     }
     if ui
-        .add_enabled(records.pastes, egui::Button::new("Paste").small())
-        .on_hover_text("Paste the copied records after the last one selected")
-        .on_disabled_hover_text("Copy records first")
+        .add_enabled(records.pastes, egui::Button::new(tr!("Paste")).small())
+        .on_hover_text(tr!("Paste the copied records after the last one selected"))
+        .on_disabled_hover_text(tr!("Copy records first"))
         .clicked()
     {
         records.push(RecordAction::Paste);
     }
-    ui.menu_button(egui::RichText::new("Apply preset").small(), |ui| {
+    ui.menu_button(egui::RichText::new(tr!("Apply preset")).small(), |ui| {
         if records.presets.is_empty() {
-            ui.label("No preset saved yet");
+            ui.label(tr!("No preset saved yet"));
         }
         for (preset, (name, type_name)) in records.presets.iter().enumerate() {
             if ui.button(format!("{name}  ({type_name})")).clicked() {
@@ -181,7 +183,7 @@ pub fn item_controls(ui: &mut egui::Ui, ctx: &EditorCtx, index: usize, item: &Va
     }
     if ui
         .small_button(ph::BOOKMARK_SIMPLE)
-        .on_hover_text("Save fields of this record as a preset")
+        .on_hover_text(tr!("Save fields of this record as a preset"))
         .clicked()
     {
         let dialog = SaveDialog {
@@ -208,42 +210,48 @@ fn save_dialog(ui: &mut egui::Ui, ctx: &EditorCtx, items: &[Value]) {
     };
     let mut open = true;
     let mut done = false;
-    egui::Window::new(format!("Save a {} preset", record.type_name))
-        .open(&mut open)
-        .resizable(true)
-        .default_width(320.0)
-        .show(ui.ctx(), |ui| {
-            ui.add(egui::TextEdit::singleline(&mut dialog.name).hint_text("Preset name"));
-            ui.label(
-                egui::RichText::new("The chosen fields and their values here:")
-                    .small()
-                    .color(theme::TEXT_DIM),
-            );
-            egui::ScrollArea::vertical()
-                .max_height(320.0)
-                .show(ui, |ui| {
-                    for (name, _) in &record.fields {
-                        let mut on = dialog.chosen.contains(name);
-                        if ui.checkbox(&mut on, name).changed() {
-                            if on {
-                                dialog.chosen.push(name.clone());
-                            } else {
-                                dialog.chosen.retain(|n| n != name);
-                            }
+    egui::Window::new(tr!(
+        "Save a {type_name} preset",
+        type_name = record.type_name
+    ))
+    .open(&mut open)
+    .resizable(true)
+    .default_width(320.0)
+    .show(ui.ctx(), |ui| {
+        ui.add(egui::TextEdit::singleline(&mut dialog.name).hint_text(tr!("Preset name")));
+        ui.label(
+            egui::RichText::new(tr!("The chosen fields and their values here:"))
+                .small()
+                .color(theme::TEXT_DIM),
+        );
+        egui::ScrollArea::vertical()
+            .max_height(320.0)
+            .show(ui, |ui| {
+                for (name, _) in &record.fields {
+                    let mut on = dialog.chosen.contains(name);
+                    if ui.checkbox(&mut on, name).changed() {
+                        if on {
+                            dialog.chosen.push(name.clone());
+                        } else {
+                            dialog.chosen.retain(|n| n != name);
                         }
                     }
-                });
-            let ready = !dialog.name.trim().is_empty() && !dialog.chosen.is_empty();
-            if ui.add_enabled(ready, egui::Button::new("Save")).clicked() {
-                ctx.records.push(RecordAction::Save {
-                    array: dialog.array.clone(),
-                    index: dialog.index,
-                    name: dialog.name.trim().to_string(),
-                    fields: dialog.chosen.clone(),
-                });
-                done = true;
-            }
-        });
+                }
+            });
+        let ready = !dialog.name.trim().is_empty() && !dialog.chosen.is_empty();
+        if ui
+            .add_enabled(ready, egui::Button::new(tr!("Save")))
+            .clicked()
+        {
+            ctx.records.push(RecordAction::Save {
+                array: dialog.array.clone(),
+                index: dialog.index,
+                name: dialog.name.trim().to_string(),
+                fields: dialog.chosen.clone(),
+            });
+            done = true;
+        }
+    });
     ui.ctx().data_mut(|d| {
         if open && !done {
             d.insert_temp(dialog_id(), dialog);
@@ -269,31 +277,43 @@ pub fn apply(state: &mut AppState, document: DocumentId, actions: Vec<RecordActi
                 name,
                 fields,
             } => match state.save_preset(document, &array, index, &name, &fields) {
-                Ok(path) => state.show_toast(format!("Saved preset {name} to {}", path.display())),
-                Err(why) => state.show_error_toast(format!("The preset was not saved: {why}")),
+                Ok(path) => state.show_toast(tr!(
+                    "Saved preset {name} to {path}",
+                    name = name,
+                    path = path.display()
+                )),
+                Err(why) => {
+                    state.show_error_toast(tr!("The preset was not saved: {why}", why = why))
+                }
             },
             RecordAction::Apply { preset } => match state.apply_preset(document, preset) {
                 Ok(report) => {
                     for (_, why) in &report.refused {
                         tracing::warn!("preset not applied: {why}");
                     }
-                    let mut message = format!("Applied the preset to {} record(s)", report.applied);
                     if let Some((_, why)) = report.refused.first() {
-                        message.push_str(&format!(
-                            "; {} refused ({why}{}); the log lists each",
-                            report.refused.len(),
-                            if report.refused.len() > 1 {
-                                ", …"
-                            } else {
-                                ""
-                            }
+                        let why = match report.refused.len() > 1 {
+                            true => format!("{why}, …"),
+                            false => why.to_string(),
+                        };
+                        state.show_warning_toast(tr_n!(
+                            "Applied the preset to {count} record; {refused} refused ({why}); the log lists each",
+                            "Applied the preset to {count} records; {refused} refused ({why}); the log lists each",
+                            report.applied,
+                            refused = report.refused.len(),
+                            why = why
                         ));
-                        state.show_warning_toast(message);
                     } else {
-                        state.show_toast(message);
+                        state.show_toast(tr_n!(
+                            "Applied the preset to {count} record",
+                            "Applied the preset to {count} records",
+                            report.applied
+                        ));
                     }
                 }
-                Err(why) => state.show_error_toast(format!("The preset was not applied: {why}")),
+                Err(why) => {
+                    state.show_error_toast(tr!("The preset was not applied: {why}", why = why))
+                }
             },
             RecordAction::Copy | RecordAction::Paste => {
                 let done = match action {

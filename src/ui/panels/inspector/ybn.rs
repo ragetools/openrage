@@ -34,7 +34,7 @@ pub(super) fn draw_ybn(
         bound
     };
 
-    ui.heading("Physics Bound");
+    ui.heading(tr!("Physics Bound"));
     ui.separator();
     draw_bound_grid(ui, "ybn_basic", target);
 }
@@ -44,26 +44,30 @@ pub(super) fn draw_bound_grid(ui: &mut egui::Ui, id: &str, target: &PhBoundAny) 
     grid(ui, id, |ui| {
         row(
             ui,
-            "Type",
+            tr!("Type"),
             &crate::ui::panels::hierarchy::bound_type_name(target),
         );
         row(
             ui,
-            "Radius",
+            tr!("Radius"),
             &format!("{:.4}", header.radius_around_centroid),
         );
         let c = crate::render::bound_meshes::header_centroid(header);
         row(
             ui,
-            "Centroid",
+            tr!("Centroid"),
             &format!("({:.3}, {:.3}, {:.3})", c.x, c.y, c.z),
         );
         if let Some(g) = crate::ui::panels::hierarchy::bound_geometry(target) {
-            row(ui, "Vertices", &g.compressed_vertices.len().to_string());
-            row(ui, "Polygons", &g.polygons.len().to_string());
+            row(
+                ui,
+                tr!("Vertices"),
+                &g.compressed_vertices.len().to_string(),
+            );
+            row(ui, tr!("Polygons"), &g.polygons.len().to_string());
         }
         if let PhBoundAny::PhBoundComposite(c) = target {
-            row(ui, "Children", &c.bounds.len().to_string());
+            row(ui, tr!("Children"), &c.bounds.len().to_string());
         }
     });
 }

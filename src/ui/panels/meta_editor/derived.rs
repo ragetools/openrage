@@ -21,16 +21,22 @@ use or_io::meta::schema::{
 /// ⚠ Each reason names what the value *is*, never "unsupported", which a user
 /// cannot tell from broken.
 pub(super) const READ_ONLY: &[(&str, &str)] = &[
-    ("Mat34", "a 3x4 matrix - edit it in the Text tab"),
-    ("Raw", "an undecoded node - edit it in the Text tab"),
-    ("Null", "absent - the document does not carry this field"),
+    ("Mat34", tr_key!("a 3x4 matrix - edit it in the Text tab")),
+    (
+        "Raw",
+        tr_key!("an undecoded node - edit it in the Text tab"),
+    ),
+    (
+        "Null",
+        tr_key!("absent - the document does not carry this field"),
+    ),
 ];
 
 fn read_only(kind: &str) -> FieldType {
     let reason = READ_ONLY
         .iter()
         .find(|(k, _)| *k == kind)
-        .map(|(_, why)| *why)
+        .map(|&(_, why)| crate::i18n::tr(why))
         .unwrap_or(kind);
     FieldType::Unknown(reason.to_string())
 }

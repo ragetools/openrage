@@ -24,6 +24,6 @@ pub(super) fn draw_yft(
     }
     empty(
         ui,
-        "Selection details reuse the drawable section views above.",
+        tr!("Selection details reuse the drawable section views above."),
     );
 }

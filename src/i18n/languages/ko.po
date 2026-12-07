@@ -4,14 +4,23 @@ msgstr ""
 "Language-Name: 한국어\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "  defines {id}"
+msgstr "  {id} 정의"
+
 msgid "(closed #{id})"
 msgstr "(닫힘 #{id})"
 
 msgid "(drawable has no shader group)"
 msgstr "(drawable에 셰이더 그룹이 없음)"
 
+msgid "(matrix — edit via XML source)"
+msgstr "(행렬 — XML 소스에서 편집하십시오)"
+
 msgid "(no effect)"
 msgstr "(이펙트 없음)"
+
+msgid "(no matching entries)"
+msgstr "(일치하는 항목 없음)"
 
 msgid "(no shader group)"
 msgstr "(셰이더 그룹 없음)"
@@ -19,8 +28,29 @@ msgstr "(셰이더 그룹 없음)"
 msgid "(no skeleton)"
 msgstr "(스켈레톤 없음)"
 
+msgid "(null)"
+msgstr "(null)"
+
+msgid "(padding)"
+msgstr "(패딩)"
+
 msgid "(shader group has no texture dictionary)"
 msgstr "(셰이더 그룹에 텍스처 사전이 없음)"
+
+msgid "(the file holds no array here)"
+msgstr "(파일의 이 위치에 배열이 없습니다)"
+
+msgid "(the file holds no {type_name} here)"
+msgstr "(파일의 이 위치에 {type_name}이(가) 없습니다)"
+
+msgid "(unknown bitset {type_name})"
+msgstr "(알 수 없는 비트셋 {type_name})"
+
+msgid "(unknown enum {type_name})"
+msgstr "(알 수 없는 열거형 {type_name})"
+
+msgid "(unknown: {tag})"
+msgstr "(알 수 없음: {tag})"
 
 msgid "1 to {lines}"
 msgstr "1～{lines}"
@@ -40,6 +70,12 @@ msgstr "맵 세트는 맵 화면에 표시됩니다"
 msgid "A particle file is shown on the Particle screen"
 msgstr "파티클 파일은 파티클 화면에 표시됩니다"
 
+msgid "A rename keeps the bone's id, which is what animations use"
+msgstr "이름을 바꿔도 본의 ID는 유지되며, 애니메이션은 이 ID를 사용합니다"
+
+msgid "A resource"
+msgstr "리소스"
+
 msgid "A row for each entry the open archives list, with its name and where it reads from"
 msgstr "열린 아카이브가 나열하는 각 항목의 행으로, 이름과 읽는 위치를 담습니다"
 
@@ -54,6 +90,9 @@ msgstr "무기는 무기 화면에 표시됩니다"
 
 msgid "A weapon pack: drop weapon models, textures and weapon files to add weapons, change what defines each, and see what needs attention before a build"
 msgstr "무기 팩: 무기 모델, 텍스처, 무기 파일을 놓아 무기를 추가하고, 각 무기를 정의하는 값을 변경하며, 빌드 전에 주의가 필요한 사항을 확인할 수 있습니다"
+
+msgid "Active"
+msgstr "활성"
 
 msgid "Add .ymap and .ytyp files: OpenRage shows what they place, lets you move each thing with a manipulator, checks the pack and builds a FiveM resource."
 msgstr ".ymap 및 .ytyp 파일 추가: OpenRage가 배치되는 항목을 보여 주고, 매니퓰레이터로 각 항목을 이동할 수 있게 하며, 팩을 검사하고 FiveM 리소스를 빌드합니다."
@@ -157,11 +196,17 @@ msgstr "{made}을(를) 파티클에 추가했습니다"
 msgid "Added {made}; {refused} could not be added: {first}"
 msgstr "{made}을(를) 추가했으며, {refused}은(는) 추가할 수 없습니다: {first}"
 
+msgid "After the class id: {bytes}"
+msgstr "클래스 ID 뒤: {bytes}"
+
 msgid "Aiming and accuracy"
 msgstr "조준 및 정확도"
 
 msgid "Allow mismatched skeleton"
 msgstr "일치하지 않는 스켈레톤 허용"
+
+msgid "Along each of the bone's own axes, after its rotation; 1 leaves it as it is, and 0 is refused"
+msgstr "회전 후 본 자신의 각 축을 따라 적용됩니다. 1은 그대로 두고 0은 거부됩니다"
 
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "엔진의 내부 관리 정보도 나열합니다. 실행 중에 엔진이 채우는 워드, 개수, 참조 횟수, 패딩, 주소, 바이너리 형식 코드, 버텍스 스트라이드 등이 해당됩니다."
@@ -184,6 +229,9 @@ msgstr "애니메이션"
 msgid "Another weapon is called {name}: the game resolves a name once"
 msgstr "다른 무기의 이름이 {name}입니다: 게임은 이름을 한 번만 해석합니다"
 
+msgid "Apply preset"
+msgstr "프리셋 적용"
+
 msgid "Archetype"
 msgstr "아키타입"
 
@@ -198,6 +246,9 @@ msgstr "{file}의 아키타입 {index}"
 
 msgid "Archetype {text}"
 msgstr "아키타입 {text}"
+
+msgid "Archive dates"
+msgstr "아카이브 날짜"
 
 msgid "Archive tables of contents"
 msgstr "아카이브 목차"
@@ -214,11 +265,29 @@ msgstr "조립된 무기"
 msgid "Asset"
 msgstr "에셋"
 
+msgid "Asset type"
+msgstr "에셋 유형"
+
 msgid "Attachment bone"
 msgstr "부착 본"
 
+msgid "Audio World Sectors"
+msgstr "오디오 월드 섹터"
+
+msgid "Audio tracks"
+msgstr "오디오 트랙"
+
+msgid "BB max"
+msgstr "BB 최대"
+
+msgid "BB min"
+msgstr "BB 최소"
+
 msgid "BINDING"
 msgstr "바인딩"
+
+msgid "BITS block"
+msgstr "BITS 블록"
 
 msgid "Back to the value this document was loaded or last saved with"
 msgstr "이 문서를 불러오거나 마지막으로 저장했을 때의 값으로 돌아갑니다"
@@ -229,17 +298,50 @@ msgstr "효과가 선언하는 값으로 돌아갑니다"
 msgid "Back to what this material's preset pins"
 msgstr "이 머티리얼의 프리셋이 고정하는 값으로 돌아갑니다"
 
+msgid "Base"
+msgstr "기반"
+
 msgid "Bind-pose ghost"
 msgstr "바인드 포즈 고스트"
+
+msgid "Binding info"
+msgstr "바인딩 정보"
+
+msgid "Block info"
+msgstr "블록 정보"
 
 msgid "Block stride"
 msgstr "블록 스트라이드"
 
+msgid "Body size"
+msgstr "본문 크기"
+
+msgid "Bone IDs"
+msgstr "본 ID"
+
+msgid "Bone id"
+msgstr "본 ID"
+
+msgid "Bone indices"
+msgstr "본 인덱스"
+
 msgid "Bone tag"
+msgstr "본 태그"
+
+msgid "Bone tags"
 msgstr "본 태그"
 
 msgid "Bound (embedded)"
 msgstr "경계(포함됨)"
+
+msgid "Bounds"
+msgstr "바운드"
+
+msgid "Bounds max"
+msgstr "경계 최대"
+
+msgid "Bounds min"
+msgstr "경계 최소"
 
 msgid "Box maximum"
 msgstr "박스 최대값"
@@ -247,11 +349,20 @@ msgstr "박스 최대값"
 msgid "Box minimum"
 msgstr "박스 최소값"
 
+msgid "Buildings"
+msgstr "건물"
+
+msgid "Bytes (decoded)"
+msgstr "바이트 (디코딩 후)"
+
 msgid "CLIP"
 msgstr "클립"
 
 msgid "CLIP FIELDS"
 msgstr "클립 필드"
+
+msgid "Cache File"
+msgstr "캐시 파일"
 
 msgid "Camera cuts"
 msgstr "카메라 컷"
@@ -259,14 +370,32 @@ msgstr "카메라 컷"
 msgid "Cameras"
 msgstr "카메라"
 
+msgid "Cells"
+msgstr "셀"
+
+msgid "Cells with a height"
+msgstr "높이가 있는 셀"
+
+msgid "Cells with entries"
+msgstr "항목이 있는 셀"
+
+msgid "Centre"
+msgstr "중심"
+
 msgid "Changed the box of an archetype"
 msgstr "아키타입 박스 변경"
 
 msgid "Changed {name}"
 msgstr "{name} 변경"
 
+msgid "Channels"
+msgstr "채널"
+
 msgid "Character"
 msgstr "캐릭터"
+
+msgid "Character count"
+msgstr "문자 수"
 
 msgid "Choose automatically"
 msgstr "자동으로 선택"
@@ -283,14 +412,32 @@ msgstr "맑음"
 msgid "Clear the working range (or double-click the ruler)"
 msgstr "작업 범위 지우기(또는 눈금자를 두 번 클릭)"
 
+msgid "Click to copy value"
+msgstr "클릭하여 값 복사"
+
+msgid "Click to copy."
+msgstr "클릭하여 복사합니다."
+
 msgid "Click to unpin"
 msgstr "클릭하여 고정 해제"
 
 msgid "Close (Esc)"
 msgstr "닫기 (Esc)"
 
+msgid "Cloth weight"
+msgstr "클로스 무게"
+
+msgid "Cloud points"
+msgstr "포인트 클라우드 점"
+
 msgid "Cloudy"
 msgstr "흐림"
+
+msgid "Codec"
+msgstr "코덱"
+
+msgid "Compact"
+msgstr "압축형"
 
 msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion. Playback shows the bind pose."
 msgstr "압축된(컴팩트) 애니메이션 블록: 읽고 쓸 수 있지만 crAnimCache 확장 없이는 디코딩할 수 없습니다. 재생은 바인드 포즈를 보여 줍니다."
@@ -301,20 +448,50 @@ msgstr "구성 요소 이름"
 msgid "Components and where they attach"
 msgstr "구성 요소와 부착 위치"
 
+msgid "Constant buffers"
+msgstr "상수 버퍼"
+
+msgid "Consumed"
+msgstr "읽은 양"
+
+msgid "Content flags"
+msgstr "콘텐츠 플래그"
+
+msgid "Controller"
+msgstr "컨트롤러"
+
 msgid "Controller feedback"
 msgstr "컨트롤러 피드백"
 
 msgid "Copies"
 msgstr "사본"
 
+msgid "Copy a field first"
+msgstr "먼저 필드를 복사하세요"
+
+msgid "Copy the selected records, to paste into this file or another"
+msgstr "선택한 레코드를 복사해 이 파일이나 다른 파일에 붙여 넣습니다"
+
+msgid "Copy {name}"
+msgstr "{name} 복사"
+
 msgid "Covered"
 msgstr "가려짐"
+
+msgid "Create an empty payload for this pointer."
+msgstr "이 포인터에 빈 페이로드를 만듭니다."
 
 msgid "Curves"
 msgstr "곡선"
 
+msgid "Custom edges"
+msgstr "사용자 지정 에지"
+
 msgid "DISPLAY"
 msgstr "표시"
+
+msgid "DOFs"
+msgstr "DOF"
 
 msgid "Damage and force"
 msgstr "대미지 및 힘"
@@ -324,6 +501,15 @@ msgstr "표시된 타입 파일에 아키타입을 하나 더 선언합니다. �
 
 msgid "Decoded previews past this are evicted, least recently used first"
 msgstr "이를 넘는 디코딩된 미리 보기는 가장 오래 사용하지 않은 것부터 제거됩니다"
+
+msgid "Defined in"
+msgstr "정의 위치"
+
+msgid "Degrees of freedom ({count})"
+msgstr "자유도 ({count})"
+
+msgid "Delete this item"
+msgstr "이 항목 삭제"
 
 msgid "Did again: {what}"
 msgstr "다시 실행됨: {what}"
@@ -336,6 +522,18 @@ msgstr "HUD에 표시"
 
 msgid "Documents"
 msgstr "문서"
+
+msgid "Download failed: {e}"
+msgstr "다운로드 실패: {e}"
+
+msgid "Download natives database"
+msgstr "네이티브 데이터베이스 다운로드"
+
+msgid "Downloaded {labels}. Reopen the script to name its natives."
+msgstr "{labels}을(를) 다운로드했습니다. 네이티브에 이름을 붙이려면 스크립트를 다시 여세요."
+
+msgid "Downloading the natives database…"
+msgstr "네이티브 데이터베이스를 다운로드하는 중…"
 
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "끌기: 궤도 회전 · Shift+끌기: 이동 · 클릭: 선택 · Alt+클릭: 모델 선택"
@@ -403,6 +601,9 @@ msgstr "무기 모델, 텍스처, 무기 파일을 놓으면 OpenRage가 정의�
 msgid "Drop weapons here"
 msgstr "여기에 무기 놓기"
 
+msgid "Dynamic"
+msgstr "동적"
+
 msgid "EDITS"
 msgstr "편집"
 
@@ -417,6 +618,9 @@ msgstr "각 파일은 팩의 소스가 되어 표시된 맵 세트에 포함됩�
 
 msgid "Each file becomes a source of the pack, and the weapons a weapon file defines join it"
 msgstr "각 파일은 팩의 소스가 되고, 무기 파일에 정의된 무기는 팩에 포함됩니다"
+
+msgid "Edges"
+msgstr "에지"
 
 msgid "Edit clip fields"
 msgstr "클립 필드 편집"
@@ -460,6 +664,12 @@ msgstr "이미터 규칙"
 msgid "Emitters"
 msgstr "이미터"
 
+msgid "Encoding"
+msgstr "인코딩"
+
+msgid "End time"
+msgstr "종료 시간"
+
 msgid "Entity archetype"
 msgstr "엔티티 아키타입"
 
@@ -496,8 +706,14 @@ msgstr "엔티티 {text}"
 msgid "Entries"
 msgstr "항목"
 
+msgid "Euler angles in degrees relative to the parent: a turn about X, then about Y, then about Z, each about the parent's axes. Stored as a unit quaternion."
+msgstr "부모 기준 도 단위 오일러 각입니다. X축, 그다음 Y축, 그다음 Z축 순으로 각각 부모의 축을 기준으로 회전합니다. 단위 쿼터니언으로 저장됩니다."
+
 msgid "Event Slot"
 msgstr "이벤트 슬롯"
+
+msgid "Every field it holds is above, and its samples are listed under it in the tree."
+msgstr "담고 있는 모든 필드는 위에 있고, 샘플은 트리에서 그 아래에 나열됩니다."
 
 msgid "Every path of the install, folder or archive Files shows, which Go to File and the search of every archive read"
 msgstr "파일이 보여 주는 설치, 폴더, 아카이브의 모든 경로로, 파일로 이동과 모든 아카이브 검색이 읽습니다"
@@ -505,14 +721,44 @@ msgstr "파일이 보여 주는 설치, 폴더, 아카이브의 모든 경로로
 msgid "Evolutions"
 msgstr "에볼루션"
 
+msgid "Exit portals"
+msgstr "출구 포털"
+
+msgid "Export Movie as SWF"
+msgstr "무비를 SWF로 내보내기"
+
+msgid "Export Stream as Ogg Opus"
+msgstr "스트림을 Ogg Opus로 내보내기"
+
+msgid "Export Stream as WAV"
+msgstr "스트림을 WAV로 내보내기"
+
+msgid "Export name"
+msgstr "내보내기 이름"
+
 msgid "Exposure"
 msgstr "노출"
 
 msgid "Exposure:"
 msgstr "노출:"
 
+msgid "Extension"
+msgstr "확장자"
+
+msgid "Extra drawables"
+msgstr "추가 드로어블"
+
+msgid "Fetches alloc8or's natives lists and CSY0N's hash crossmap from GitHub into the configuration directory, recording each file's commit. The lists carry no licence, so OpenRage does not bundle them."
+msgstr "alloc8or의 네이티브 목록과 CSY0N의 해시 대응표를 GitHub에서 구성 디렉터리로 가져오고, 각 파일의 커밋을 기록합니다. 목록에는 라이선스가 없으므로 OpenRage는 이를 포함하지 않습니다."
+
+msgid "Fields"
+msgstr "필드"
+
 msgid "File index"
 msgstr "파일 색인"
+
+msgid "File time"
+msgstr "파일 시간"
 
 msgid "Filter channels…"
 msgstr "채널 필터…"
@@ -553,17 +799,26 @@ msgstr "맞춤"
 msgid "Fit the plan to the map"
 msgstr "평면도를 맵에 맞춤"
 
+msgid "Floor"
+msgstr "층"
+
 msgid "Focus"
 msgstr "포커스"
 
 msgid "Fog"
 msgstr "안개"
 
+msgid "Format word"
+msgstr "형식 워드"
+
 msgid "Frame time"
 msgstr "프레임 시간"
 
 msgid "Frame time outside the timed phases, mostly waiting for input"
 msgstr "측정한 단계 밖의 프레임 시간으로, 대부분 입력 대기입니다"
+
+msgid "Frames per chunk"
+msgstr "청크당 프레임"
 
 msgid "GPU default textures"
 msgstr "GPU 기본 텍스처"
@@ -610,6 +865,9 @@ msgstr "프로젝트에 무기를 추가합니다. 별도의 폴더에 만든 �
 msgid "Give the property a keyframe at time and value zero"
 msgstr "시간과 값이 0인 키프레임을 속성에 추가합니다"
 
+msgid "Glass windows"
+msgstr "유리창"
+
 msgid "Go to end (End)"
 msgstr "끝으로 이동 (End)"
 
@@ -628,11 +886,23 @@ msgstr "지면 높이(미터)"
 msgid "Guid"
 msgstr "Guid"
 
+msgid "Has block tags"
+msgstr "블록 태그 있음"
+
+msgid "Header values"
+msgstr "헤더 값"
+
 msgid "Hide"
 msgstr "숨기기"
 
 msgid "Hide (ctrl-click to solo)"
 msgstr "숨기기 (Ctrl+클릭하면 단독 표시)"
+
+msgid "High detail"
+msgstr "높은 디테일"
+
+msgid "Highway nodes"
+msgstr "고속도로 노드"
 
 msgid "Hold positions to the grid"
 msgstr "위치를 격자에 맞춤"
@@ -643,17 +913,26 @@ msgstr "배율을 단계에 맞춤"
 msgid "Hold turns to a step"
 msgstr "회전을 단계에 맞춤"
 
+msgid "Holds"
+msgstr "포함"
+
 msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
 msgstr "장치가 마지막 뷰포트 프레임을 그리는 데 걸린 시간(단계별). 위의 CPU 프레임 시간은 이와 나란히 흐릅니다"
 
 msgid "How the payload is swizzled in graphics memory. Anything but Linear or Auto has no untiling pass, so the preview reports it rather than decoding it."
 msgstr "그래픽 메모리에서 페이로드가 어떻게 재배열되어 있는지. Linear나 Auto가 아니면 타일 해제 과정이 없으므로, 미리 보기는 디코딩하지 않고 보고합니다."
 
+msgid "How the texture pipeline treated this texture when the file was built."
+msgstr "파일을 만들 때 텍스처 파이프라인이 이 텍스처를 어떻게 처리했는지입니다."
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
 msgid "Identity"
 msgstr "식별 정보"
+
+msgid "Imports ({count})"
+msgstr "가져오기({count})"
 
 msgid "Imports into the maps the .ymap, .ytyp, models and textures you pick: each game file is made a source of the pack and joins the map set shown. Dropping them on the Map screen does the same"
 msgstr "선택한 .ymap, .ytyp, 모델, 텍스처를 맵으로 가져옵니다. 각 게임 파일은 팩의 소스가 되어 표시된 맵 세트에 포함됩니다. 맵 화면에 놓아도 같은 결과가 됩니다"
@@ -688,8 +967,17 @@ msgstr "필터 반전"
 msgid "It places an interior"
 msgstr "인테리어를 배치합니다"
 
+msgid "Items shown as bytes: {why}"
+msgstr "항목을 바이트로 표시합니다: {why}"
+
+msgid "Its fields are named as {path} defines them"
+msgstr "필드 이름은 {path}의 정의를 따릅니다"
+
 msgid "Its header and table of contents take {needed} bytes, and the file holds only {found}: it may have been copied in part."
 msgstr "헤더와 목차가 {needed}바이트를 차지하지만 파일에는 {found}만 있습니다. 일부만 복사되었을 수 있습니다."
+
+msgid "Jenkins-1 hash (RAGE atHashString)"
+msgstr "Jenkins-1 해시 (RAGE atHashString)"
 
 msgid "Keep the entity on the ground while it moves"
 msgstr "이동하는 동안 엔티티를 지면에 유지"
@@ -700,8 +988,20 @@ msgstr "키트를 해시로 구성 폴더에 보관"
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "대신 서명 유지(편집이 들어가는 경우 패치된 사본)…"
 
+msgid "Keys are stored as case-insensitive string hashes. Edit values and search the full table in the center panel."
+msgstr "키는 대소문자를 구분하지 않는 문자열 해시로 저장됩니다. 값 편집과 전체 표 검색은 가운데 패널에서 합니다."
+
 msgid "LOD"
 msgstr "LOD"
+
+msgid "Lakes"
+msgstr "호수"
+
+msgid "Lanes"
+msgstr "차로"
+
+msgid "Largest value"
+msgstr "최댓값"
 
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "클립의 이동 트랙이 인물을 옮기게 합니다.\n끄면 걷기 주기가 제자리에서 재생됩니다 — 살펴볼 때는 대개 이것을 원합니다."
@@ -715,11 +1015,26 @@ msgstr "세부 수준(LOD)"
 msgid "Light source"
 msgstr "광원"
 
+msgid "Line endings"
+msgstr "줄 끝"
+
+msgid "Lines"
+msgstr "줄 수"
+
 msgid "Live Evolutions of {name}"
 msgstr "{name}의 라이브 에볼루션"
 
+msgid "Loaded as {format} binary metadata. Saving re-encodes your edits into the same container; an unedited document saves byte-identically."
+msgstr "{format} 바이너리 메타데이터로 불러왔습니다. 저장하면 편집 내용이 같은 컨테이너로 다시 인코딩되며, 편집하지 않은 문서는 바이트 단위로 동일하게 저장됩니다."
+
 msgid "Lock"
 msgstr "잠금"
+
+msgid "Lookup order"
+msgstr "조회 순서"
+
+msgid "Low detail"
+msgstr "낮은 디테일"
 
 msgid "Lower or raise the entity selected until its box stands on the highest box under it, or on the ground height set in the snapping when there is none. Undo takes it back"
 msgstr "선택한 엔티티의 박스가 그 아래에서 가장 높은 박스 위에 놓일 때까지 엔티티를 내리거나 올립니다. 아래에 박스가 없으면 스냅에 설정된 지면 높이에 맞춥니다. 실행 취소로 되돌릴 수 있습니다"
@@ -741,6 +1056,9 @@ msgstr "실행 취소한 무기 변경을 다시 실행합니다"
 
 msgid "Map"
 msgstr "맵"
+
+msgid "Map data"
+msgstr "맵 데이터"
 
 msgid "Map pack"
 msgstr "맵 팩"
@@ -766,14 +1084,47 @@ msgstr "머티리얼(Enhanced)"
 msgid "Material hash"
 msgstr "머티리얼 해시"
 
+msgid "Max"
+msgstr "최대"
+
+msgid "Medium detail"
+msgstr "중간 디테일"
+
 msgid "Mesh"
 msgstr "메시"
+
+msgid "Meta Document"
+msgstr "메타 문서"
+
+msgid "Metres from the parent bone; the bones under this one move with it"
+msgstr "부모 본으로부터의 미터이며, 이 본 아래의 본도 함께 움직입니다"
+
+msgid "Min"
+msgstr "최소"
+
+msgid "Mip chain"
+msgstr "밉 체인"
 
 msgid "Mip levels"
 msgstr "밉 수준"
 
+msgid "Mip levels dropped when the texture was built, for streaming."
+msgstr "스트리밍을 위해 텍스처를 만들 때 버린 밉 수준입니다."
+
+msgid "Mip {level}"
+msgstr "밉 {level}"
+
+msgid "Mips cut"
+msgstr "잘린 밉"
+
+msgid "Mirror"
+msgstr "미러"
+
 msgid "Move a material"
 msgstr "머티리얼 이동"
+
+msgid "Move down"
+msgstr "아래로 이동"
 
 msgid "Move this shader earlier; every geometry keeps its material"
 msgstr "이 셰이더를 앞으로 옮깁니다. 모든 지오메트리는 머티리얼을 유지합니다"
@@ -783,6 +1134,9 @@ msgstr "이 셰이더를 뒤로 옮깁니다. 모든 지오메트리는 머티�
 
 msgid "Move tool: drag an arrow or a square"
 msgstr "이동 도구: 화살표 또는 사각형을 끕니다"
+
+msgid "Move up"
+msgstr "위로 이동"
 
 msgid "Moved entity"
 msgstr "엔티티 이동"
@@ -799,6 +1153,9 @@ msgstr "이름 색인"
 msgid "Named the asset of an archetype {name}"
 msgstr "아키타입 {name}의 에셋 이름 지정"
 
+msgid "Negate force"
+msgstr "힘 반전"
+
 msgid "New weapon"
 msgstr "새 무기"
 
@@ -807,6 +1164,9 @@ msgstr "다음 프레임 (→)"
 
 msgid "Next match (Enter)"
 msgstr "다음 일치 (Enter)"
+
+msgid "Next sibling"
+msgstr "다음 형제"
 
 msgid "No .ypt file was found among those dropped"
 msgstr "놓은 항목에서 .ypt 파일을 찾을 수 없습니다"
@@ -862,6 +1222,9 @@ msgstr "일치하는 항목이 없습니다."
 msgid "No metadata of this weapon defines it, so there is nothing to change"
 msgstr "이 무기를 정의하는 메타데이터가 없으므로 변경할 항목이 없습니다"
 
+msgid "No parsed instance — start typing XML in the Text tab."
+msgstr "구문 분석된 인스턴스가 없습니다. 텍스트 탭에서 XML을 입력하십시오."
+
 msgid "No part at {bone}"
 msgstr "{bone}에 부품 없음"
 
@@ -874,8 +1237,17 @@ msgstr "이 빌드에서 페드 카탈로그를 찾지 못했습니다"
 msgid "No pose edits. Edits are additive over the source clip and are baked into channel data only when you save."
 msgstr "포즈 편집이 없습니다. 편집은 원본 클립 위에 더해지며 저장할 때만 채널 데이터에 구워집니다."
 
+msgid "No preset saved yet"
+msgstr "아직 저장된 프리셋이 없습니다"
+
+msgid "No reader in the game names this file, so each cell's two values, its four groups of four-byte entries and the BITS block are kept as stated."
+msgstr "게임의 어떤 리더도 이 파일을 지목하지 않으므로, 각 셀의 두 값, 4바이트 항목의 네 그룹, BITS 블록은 기록된 그대로 유지됩니다."
+
 msgid "No results"
 msgstr "결과 없음"
+
+msgid "No schema snapshot was found, so field names show as hashes rather than names. Nothing is broken — metadata still reads, edits and saves byte-identically, because the container carries its own type table and the schema only supplies names."
+msgstr "스키마 스냅샷을 찾지 못해 필드 이름이 이름 대신 해시로 표시됩니다. 손상된 것은 없습니다. 컨테이너가 자체 형식 테이블을 가지고 있고 스키마는 이름만 제공하므로, 메타데이터는 여전히 바이트 단위로 동일하게 읽고 편집하고 저장됩니다."
 
 msgid "No shader definition database describes this shader, so its parameters are hashes and nothing can be added. Build one with `or-shader-tool defs build`."
 msgstr "이 셰이더를 설명하는 셰이더 정의 데이터베이스가 없어 매개변수가 해시로 표시되며 아무것도 추가할 수 없습니다. `or-shader-tool defs build`로 만드세요."
@@ -904,6 +1276,15 @@ msgstr "이 팩에는 아직 무기가 없습니다. 여기에 무기 모델, �
 msgid "No weapons in this project"
 msgstr "이 프로젝트에 무기가 없습니다"
 
+msgid "Nodes by kind"
+msgstr "종류별 노드"
+
+msgid "Nodes: {nodes}, requests: {requests}, flags: {flags}"
+msgstr "노드: {nodes}, 요청: {requests}, 플래그: {flags}"
+
+msgid "Non-zero cells"
+msgstr "0이 아닌 셀"
+
 msgid "None added — the skeleton file's own model is hidden."
 msgstr "추가된 것이 없습니다 — 스켈레톤 파일 자체의 모델은 숨겨져 있습니다."
 
@@ -915,6 +1296,9 @@ msgstr "추가된 것이 없습니다."
 
 msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
 msgstr "부분 클립에서는 정상입니다 — 얼굴이나 손만의 애니메이션은 리그의 일부만 움직입니다."
+
+msgid "North-west corner"
+msgstr "북서쪽 모서리"
 
 msgid "Nothing bound yet."
 msgstr "아직 바인딩된 것이 없습니다."
@@ -943,6 +1327,9 @@ msgstr "macOS에서는 릴리스 페이지에서 .dmg를 내려받아 앱을 교
 msgid "On the ground"
 msgstr "지면 위"
 
+msgid "One name per line, in the file's order: the sibling .dat holds each as its hash and may address it by index. Edit them in the center panel."
+msgstr "한 줄에 이름 하나씩, 파일의 순서대로입니다. 옆의 .dat는 각 이름을 해시로 가지며 인덱스로 가리킬 수 있습니다. 편집은 가운데 패널에서 합니다."
+
 msgid "Only channels with animation"
 msgstr "애니메이션이 있는 채널만"
 
@@ -955,8 +1342,14 @@ msgstr "파티클 화면에는 파티클 콘텐츠만 표시됩니다"
 msgid "Only the current selection"
 msgstr "현재 선택 항목만"
 
+msgid "Only the engine's bookkeeping is declared here: Show internals lists it."
+msgstr "여기에는 엔진의 내부 관리 정보만 선언되어 있습니다. '내부 정보 표시'를 켜면 나열됩니다."
+
 msgid "Only weapons content is shown on the Weapons screen"
 msgstr "무기 화면에는 무기 콘텐츠만 표시됩니다"
+
+msgid "Open a .meta, a metadata .xml or a .srl to edit its fields here."
+msgstr ".meta, 메타데이터 .xml 또는 .srl을 열면 여기서 필드를 편집할 수 있습니다."
 
 msgid "Open a clip dictionary (.ycd) to configure a preview"
 msgstr "미리 보기를 설정하려면 클립 사전(.ycd)을 여세요"
@@ -970,11 +1363,26 @@ msgstr "파티클에서 이펙트 열기"
 msgid "Open the sounds in Data"
 msgstr "데이터에서 사운드 열기"
 
+msgid "OpenRage cannot read the fields of this kind of file ({noun})."
+msgstr "OpenRage는 이 종류의 파일({noun})의 필드를 읽을 수 없습니다."
+
+msgid "OpenRage cannot read the fields of this version of this kind of file ({noun})."
+msgstr "OpenRage는 이 종류의 파일({noun}) 중 이 버전의 필드를 읽을 수 없습니다."
+
 msgid "Order {index} of {total}"
 msgstr "순서 {index} / {total}"
 
+msgid "Original positions"
+msgstr "원래 위치"
+
 msgid "Other values"
 msgstr "기타 값"
+
+msgid "Over water"
+msgstr "수면 위"
+
+msgid "Parse error"
+msgstr "구문 분석 오류"
 
 msgid "Part at {bone}"
 msgstr "{bone}의 부품"
@@ -1003,11 +1411,56 @@ msgstr "파티클이 추가되었습니다: 파티클 화면에 .ypt 파일을 �
 msgid "Particles: an empty pack, ready for the .ypt files you drop on it"
 msgstr "파티클: .ypt 파일을 놓을 준비가 된 빈 팩"
 
+msgid "Paste into {name}"
+msgstr "{name}에 붙여넣기"
+
+msgid "Paste the copied records after the last one selected"
+msgstr "복사한 레코드를 마지막으로 선택한 레코드 뒤에 붙여 넣습니다"
+
 msgid "Pause (Space)"
 msgstr "일시 중지 (Space)"
 
+msgid "Physical max"
+msgstr "물리 최대"
+
+msgid "Physical min"
+msgstr "물리 최소"
+
+msgid "Physics parts"
+msgstr "물리 부분"
+
+msgid "Pick a model set the install declares"
+msgstr "설치본이 선언하는 모델 세트 선택"
+
+msgid "Pick a procedural tag the install declares"
+msgstr "설치본이 선언하는 절차적 태그 선택"
+
+msgid "Pick a scenario type the install declares"
+msgstr "설치본이 선언하는 시나리오 유형 선택"
+
+msgid "Pick an archetype this document declares"
+msgstr "이 문서가 선언하는 아키타입 선택"
+
+msgid "Pick an entity set the interior declares"
+msgstr "인테리어가 선언하는 엔티티 세트 선택"
+
+msgid "Pick from indexed game assets"
+msgstr "인덱싱된 게임 에셋에서 선택"
+
+msgid "Pin radius scale"
+msgstr "고정 반경 배율"
+
+msgid "Pin radius threshold"
+msgstr "고정 반경 임계값"
+
 msgid "Pin the current selection so it stays visible while you click around the hierarchy. Click again to unpin."
 msgstr "계층 구조를 탐색하는 동안 보이도록 현재 선택 항목을 고정합니다. 다시 클릭하면 고정이 해제됩니다."
+
+msgid "Pinned document closed — clear the pin to follow the active selection"
+msgstr "고정한 문서가 닫혔습니다. 고정을 해제하면 현재 선택을 따라갑니다"
+
+msgid "Pinned vertices"
+msgstr "고정된 버텍스"
 
 msgid "Pinned:"
 msgstr "고정됨:"
@@ -1017,6 +1470,9 @@ msgstr "선택한 엔티티(없으면 세트의 첫 엔티티)를 하나 더 뷰
 
 msgid "Placed {name} as entity {index}"
 msgstr "엔티티 {index}에 {name} 배치"
+
+msgid "Plain bytes"
+msgstr "일반 바이트"
 
 msgid "Plan of the map set, seen from above"
 msgstr "위에서 본 맵 세트의 평면도"
@@ -1039,14 +1495,35 @@ msgstr "재생 속도 배율"
 msgid "Plays its cast, its camera and its cuts, read from the active install"
 msgstr "활성 설치에서 읽은 출연진, 카메라, 컷을 재생합니다"
 
+msgid "Points"
+msgstr "점"
+
 msgid "Polygon {polygon} is not changed while the bodies of the neighbouring cells {cells} are not open and the archive's table is searched for them: a cell the table holds no navigation row of has no special link into this one. Try again once the search ends."
 msgstr "이웃 셀 {cells}의 본문이 열려 있지 않고 아카이브의 테이블에서 찾는 중이므로 다각형 {polygon}은(는) 변경되지 않습니다. 테이블에 내비게이션 행이 없는 셀은 이 셀로 향하는 특수 링크가 없습니다. 검색이 끝나면 다시 시도하세요."
+
+msgid "Polygons"
+msgstr "폴리곤"
+
+msgid "Pools"
+msgstr "수영장"
+
+msgid "Populated LODs"
+msgstr "내용이 있는 LOD"
 
 msgid "Portal {at}: room {from} to room {to}, {corners} corners, flags {flags}"
 msgstr "포털 {at}: 룸 {from}에서 룸 {to}, 모서리 {corners}개, 플래그 {flags}"
 
+msgid "Poses"
+msgstr "포즈"
+
 msgid "Preset hash"
 msgstr "프리셋 해시"
+
+msgid "Preset name"
+msgstr "프리셋 이름"
+
+msgid "Presets"
+msgstr "프리셋"
 
 msgid "Previous frame (Left)"
 msgstr "이전 프레임 (←)"
@@ -1057,6 +1534,9 @@ msgstr "이전 일치 (Shift+Enter)"
 msgid "Primitive count"
 msgstr "프리미티브 수"
 
+msgid "Programs"
+msgstr "프로그램"
+
 msgid "Project ▸ More ▸ Maps"
 msgstr "프로젝트 ▸ 더 보기 ▸ 맵"
 
@@ -1066,8 +1546,17 @@ msgstr "프로젝트 ▸ 더 보기 ▸ 파티클"
 msgid "Project ▸ More ▸ Weapons"
 msgstr "프로젝트 ▸ 더 보기 ▸ 무기"
 
+msgid "Properties ({count})"
+msgstr "속성 ({count})"
+
+msgid "Proxy"
+msgstr "프록시"
+
 msgid "Put back"
 msgstr "되돌리기"
+
+msgid "Put the most recently removed payload back. Discarded after the next visual edit lands."
+msgstr "가장 최근에 제거한 페이로드를 되돌립니다. 다음 시각적 편집이 적용되면 버려집니다."
 
 msgid "Rain"
 msgstr "비"
@@ -1084,8 +1573,14 @@ msgstr "속도"
 msgid "Re-pointing a texture binding is not an edit this panel can make."
 msgstr "텍스처 바인딩의 대상을 바꾸는 것은 이 패널이 할 수 있는 편집이 아닙니다."
 
+msgid "Read error: {e}"
+msgstr "읽기 오류: {e}"
+
 msgid "Read-only"
 msgstr "읽기 전용"
+
+msgid "Read-only. The programs are fxc.exe's output; OpenRage bakes shaders rather than rewriting them, so a .fxc has no save path."
+msgstr "읽기 전용입니다. 프로그램은 fxc.exe의 출력이며, OpenRage는 셰이더를 다시 쓰지 않고 베이크하므로 .fxc는 저장할 수 없습니다."
 
 msgid "Read-only: {reason}"
 msgstr "읽기 전용: {reason}"
@@ -1135,10 +1630,464 @@ msgstr "아키타입 {index} 제거"
 msgid "Removed entity {index}"
 msgstr "엔티티 {index} 제거"
 
+msgid "Replace Movie from SWF"
+msgstr "SWF에서 무비 교체"
+
+msgid "Replace Stream from WAV"
+msgstr "WAV에서 스트림 교체"
+
+msgid "Replace the movie with an SWF saved from an editor"
+msgstr "편집기에서 저장한 SWF로 무비를 교체합니다"
+
+msgid "Replaced the movie from {path}"
+msgstr "{path}에서 무비를 교체했습니다"
+
+msgid "Revision"
+msgstr "리비전"
+
+msgid "Rivers"
+msgstr "강"
+
+msgid "SWF tag"
+msgstr "SWF 태그"
+
+msgid "Sample rate"
+msgstr "샘플 레이트"
+
+msgid "Samples"
+msgstr "샘플"
+
+msgid "Save a {type_name} preset"
+msgstr "{type_name} 프리셋 저장"
+
+msgid "Save fields of this record as a preset"
+msgstr "이 레코드의 필드를 프리셋으로 저장"
+
+msgid "Saved preset {name} to {path}"
+msgstr "프리셋 {name}을(를) {path}에 저장했습니다"
+
+msgid "Schema type"
+msgstr "스키마 유형"
+
+msgid "Script"
+msgstr "스크립트"
+
+msgid "Search…"
+msgstr "검색…"
+
+msgid "Sectors"
+msgstr "섹터"
+
+msgid "Select every record"
+msgstr "모든 레코드 선택"
+
+msgid "Selection details reuse the drawable section views above."
+msgstr "선택 항목의 세부 정보는 위의 drawable 섹션 보기를 사용합니다."
+
+msgid "Serializer"
+msgstr "직렬화기"
+
+msgid "Set this pointer to null. The current contents are kept aside so you can Restore them with one click."
+msgstr "이 포인터를 null로 설정합니다. 현재 내용은 따로 보관되므로 한 번의 클릭으로 복원할 수 있습니다."
+
+msgid "Skinned"
+msgstr "스키닝됨"
+
+msgid "Social Club Metadata"
+msgstr "Social Club 메타데이터"
+
+msgid "Start time"
+msgstr "시작 시간"
+
+msgid "State machines ({count})"
+msgstr "상태 머신({count})"
+
+msgid "Stream"
+msgstr "스트림"
+
+msgid "Streaming max"
+msgstr "스트리밍 최대"
+
+msgid "Streaming min"
+msgstr "스트리밍 최소"
+
+msgid "Switch to the Text tab to fix the document; the visual editor will reload automatically."
+msgstr "텍스트 탭으로 전환해 문서를 수정하십시오. 시각적 편집기는 자동으로 다시 로드됩니다."
+
+msgid "Tags"
+msgstr "태그"
+
+msgid "Tallest building"
+msgstr "가장 높은 건물"
+
+msgid "Techniques"
+msgstr "테크닉"
+
+msgid "Texture references ({count})"
+msgstr "텍스처 참조({count})"
+
+msgid "The Text tab's XML failed to parse against the installed schema. Fix it there; the visual view will reload automatically."
+msgstr "텍스트 탭의 XML을 설치된 스키마로 구문 분석하지 못했습니다. 그곳에서 수정하십시오. 시각적 보기는 자동으로 다시 로드됩니다."
+
+msgid "The XML in the Text tab failed to parse against the installed schema:"
+msgstr "텍스트 탭의 XML을 설치된 스키마로 구문 분석하지 못했습니다:"
+
+msgid "The chosen fields and their values here:"
+msgstr "선택한 필드와 여기의 값:"
+
+msgid "The file states no side, orientation or meaning for a cell: the grid is the square its length makes, and each cell its stated 16-bit value."
+msgstr "파일은 셀의 변, 방향, 의미를 밝히지 않습니다. 격자는 그 길이가 이루는 정사각형이고, 각 셀은 기록된 16비트 값입니다."
+
+msgid "The file stores no colour: the game draws street lights in one colour and traffic as white headlights and red tail lights, from its visual settings."
+msgstr "파일에는 색이 저장되지 않습니다. 게임은 시각 설정에 따라 가로등을 한 가지 색으로, 차량을 흰색 전조등과 빨간색 후미등으로 그립니다."
+
+msgid "The game passes this file to the Social Club library. Only its header is measured; the body is kept and saved as it was read."
+msgstr "게임은 이 파일을 Social Club 라이브러리에 넘깁니다. 헤더만 측정되었으며, 본문은 읽은 그대로 유지되고 저장됩니다."
+
+msgid "The physics bounds and children of this fragment keep their own matrices: they do not move with the bone."
+msgstr "이 프래그먼트의 물리 바운드와 자식은 자체 행렬을 유지하므로 본과 함께 움직이지 않습니다."
+
+msgid "The preset was not applied: {why}"
+msgstr "프리셋이 적용되지 않았습니다: {why}"
+
+msgid "The preset was not saved: {why}"
+msgstr "프리셋이 저장되지 않았습니다: {why}"
+
+msgid "Third column"
+msgstr "세 번째 열"
+
+msgid "This document will not encode, so saving it would either fail or write something the game cannot read:\n\n{why}\n\nFix the field named above, or edit the document in the Text tab."
+msgstr "이 문서는 인코딩되지 않으므로 저장하면 실패하거나 게임이 읽을 수 없는 내용을 씁니다:\n\n{why}\n\n위에 표시된 필드를 수정하거나 텍스트 탭에서 문서를 편집하십시오."
+
+msgid "This file does not set the field. Add it with its default value."
+msgstr "이 파일은 이 필드를 설정하지 않습니다. 기본값으로 추가하십시오."
+
+msgid "Tile"
+msgstr "타일"
+
+msgid "Trees"
+msgstr "나무"
+
+msgid "Tri indices"
+msgstr "삼각형 인덱스"
+
+msgid "Unknown elements ({count})"
+msgstr "알 수 없는 요소 ({count})"
+
+msgid "Variables"
+msgstr "변수"
+
+msgid "Verlet cloth LOD {lod}"
+msgstr "Verlet 클로스 LOD {lod}"
+
+msgid "Vertex type"
+msgstr "정점 유형"
+
+msgid "Very low detail"
+msgstr "매우 낮은 디테일"
+
+msgid "Water"
+msgstr "물"
+
+msgid "Water mask"
+msgstr "물 마스크"
+
+msgid "Weights"
+msgstr "가중치"
+
+msgid "What an animation addresses this bone by; no edit here changes it"
+msgstr "애니메이션이 이 본을 가리키는 값이며, 여기서 편집해도 바뀌지 않습니다"
+
+msgid "What kind of texture object the header declares this to be."
+msgstr "헤더가 선언하는 텍스처 객체의 종류입니다."
+
+msgid "With collision"
+msgstr "충돌 있음"
+
+msgid "With geometry"
+msgstr "지오메트리 있음"
+
+msgid "Write the movie as a standard SWF for an editor such as JPEXS"
+msgstr "JPEXS 같은 편집기용 표준 SWF로 무비를 씁니다"
+
+msgid "`{name}` decoded to no fields — switch to the Text tab to view the raw document."
+msgstr "`{name}`이(가) 필드 없이 디코딩되었습니다. 텍스트 탭으로 전환하면 원본 문서를 볼 수 있습니다."
+
+msgid "a 3x4 matrix - edit it in the Text tab"
+msgstr "3×4 행렬 — 텍스트 탭에서 편집하십시오"
+
+msgid "absent - the document does not carry this field"
+msgstr "없음 — 문서에 이 필드가 없습니다"
+
+msgid "an undecoded node - edit it in the Text tab"
+msgstr "디코딩되지 않은 노드 — 텍스트 탭에서 편집하십시오"
+
+msgid "animation list"
+msgstr "애니메이션 목록"
+
+msgid "bone {id}, {track}, {format}"
+msgstr "본 {id}, {track}, {format}"
+
+msgid "event {event}"
+msgstr "이벤트 {event}"
+
+msgid "every byte"
+msgstr "모든 바이트"
+
+msgid "flag {flag} not set"
+msgstr "플래그 {flag} 설정 안 됨"
+
+msgid "flag {flag} set"
+msgstr "플래그 {flag} 설정됨"
+
+msgid "movie"
+msgstr "movie"
+
+msgid "no textures"
+msgstr "텍스처 없음"
+
+msgid "not event {event}"
+msgstr "이벤트 {event} 아님"
+
+msgid "not read until it is opened"
+msgstr "열 때까지 읽지 않음"
+
+msgid "not tag {tag}"
+msgstr "태그 {tag} 아님"
+
+msgid "present"
+msgstr "있음"
+
+msgid "processed"
+msgstr "처리됨"
+
+msgid "request {request} not set"
+msgstr "요청 {request} 설정 안 됨"
+
+msgid "request {request} set"
+msgstr "요청 {request} 설정됨"
+
+msgid "single animation"
+msgstr "단일 애니메이션"
+
+msgid "sorted"
+msgstr "정렬됨"
+
+msgid "street lights"
+msgstr "가로등"
+
+msgid "tag {tag}"
+msgstr "태그 {tag}"
+
+msgid "traffic, one way"
+msgstr "차량, 일방향"
+
+msgid "traffic, white and red"
+msgstr "차량, 흰색과 빨간색"
+
+msgid "unknown"
+msgstr "알 수 없음"
+
+msgid "unsorted: the game may not find some entries"
+msgstr "정렬되지 않음: 게임이 일부 항목을 찾지 못할 수 있습니다"
+
+msgid "will not save"
+msgstr "저장되지 않음"
+
+msgid "yes — cannot be decoded"
+msgstr "예 — 디코딩할 수 없음"
+
+msgid "{across} x {across} sectors"
+msgstr "{across} × {across} 섹터"
+
+msgid "{a} and {b}"
+msgstr "{a} 그리고 {b}"
+
+msgid "{cols} x {rows} cells"
+msgstr "{cols} × {rows} 셀"
+
+msgid "{cols} x {rows} tiles"
+msgstr "{cols} × {rows} 타일"
+
+msgid "{edition}, version {version} when saved; the file is version {opened}"
+msgstr "{edition}, 저장하면 버전 {version}. 파일은 버전 {opened}입니다"
+
+msgid "{icon} Add"
+msgstr "{icon} 추가"
+
+msgid "{icon} Add default"
+msgstr "{icon} 기본값 추가"
+
+msgid "{icon} Add {type_name}"
+msgstr "{icon} {type_name} 추가"
+
+msgid "{icon} Export Ogg Opus"
+msgstr "{icon} Ogg Opus 내보내기"
+
+msgid "{icon} Export SWF"
+msgstr "{icon} SWF 내보내기"
+
+msgid "{icon} Export WAV"
+msgstr "{icon} WAV 내보내기"
+
+msgid "{icon} Pause"
+msgstr "{icon} 일시 정지"
+
+msgid "{icon} Play"
+msgstr "{icon} 재생"
+
+msgid "{icon} Remove"
+msgstr "{icon} 제거"
+
+msgid "{icon} Replace"
+msgstr "{icon} 교체"
+
+msgid "{icon} Replace from SWF"
+msgstr "{icon} SWF에서 교체"
+
+msgid "{icon} Restore last value"
+msgstr "{icon} 마지막 값 복원"
+
+msgid "{icon} Stop"
+msgstr "{icon} 정지"
+
+msgid "{index} (no such entity)"
+msgstr "{index} (해당 엔티티 없음)"
+
+msgid "{index} (no such room)"
+msgstr "{index} (해당 방 없음)"
+
+msgid "{index} of {count}"
+msgstr "{count}개 중 {index}"
+
+msgid "{models}, {vertices}, to {distance}"
+msgstr "{models}, {vertices}, {distance}까지"
+
+msgid "{name} (no node at its offset)"
+msgstr "{name}(해당 오프셋에 노드 없음)"
+
+msgid "{selected} selected"
+msgstr "{selected}개 선택됨"
+
+msgid "{side} x {side} cells"
+msgstr "{side} × {side} 셀"
+
+msgid "{size}, starting with the {magic} magic"
+msgstr "{size}, {magic} 매직으로 시작"
+
+msgid "{size}, with no leading magic OpenRage knows"
+msgstr "{size}, OpenRage가 아는 선두 매직 없음"
+
+msgid "{vertices}, to {distance}"
+msgstr "{vertices}, {distance}까지"
+
+msgid "{why} Click to copy."
+msgstr "{why} 클릭하여 복사합니다."
+
+msgid "→ {target}, {duration} {modifier}, always"
+msgstr "→ {target}, {duration} {modifier}, 항상"
+
+msgid "→ {target}, {duration} {modifier}, when {when}"
+msgstr "→ {target}, {duration} {modifier}, 조건 {when}"
+
+msgid "● unsaved"
+msgstr "● 저장 안 됨"
+
+msgid "⚠ no schema"
+msgstr "⚠ 스키마 없음"
+
+msgid "⚠ parse error"
+msgstr "⚠ 구문 분석 오류"
+
+msgid "Applied the preset to {count} record"
+msgid_plural "Applied the preset to {count} records"
+msgstr[0] "{count}개 레코드에 프리셋을 적용했습니다"
+msgstr[1] "{count}개 레코드에 프리셋을 적용했습니다"
+
+msgid "Applied the preset to {count} record; {refused} refused ({why}); the log lists each"
+msgid_plural "Applied the preset to {count} records; {refused} refused ({why}); the log lists each"
+msgstr[0] "{count}개 레코드에 프리셋을 적용했습니다. {refused}개는 거부되었습니다({why}). 로그에 각각 기록됩니다"
+msgstr[1] "{count}개 레코드에 프리셋을 적용했습니다. {refused}개는 거부되었습니다({why}). 로그에 각각 기록됩니다"
+
 msgid "Entity {index} was left: {count} other entity places the same model at the same pose, and a deletion would not know which of them goes"
 msgid_plural "Entity {index} was left: {count} other entities place the same model at the same pose, and a deletion would not know which of them goes"
 msgstr[0] "엔티티 {index}은(는) 남겨 두었습니다: 같은 모델을 같은 포즈로 배치하는 다른 엔티티가 {count}개 있어, 삭제로는 어느 것을 없앨지 알 수 없습니다"
 msgstr[1] "엔티티 {index}은(는) 남겨 두었습니다: 같은 모델을 같은 포즈로 배치하는 다른 엔티티가 {count}개 있어, 삭제로는 어느 것을 없앨지 알 수 없습니다"
+
+msgid "SWF version {version}, uncompressed, {count} tag"
+msgid_plural "SWF version {version}, uncompressed, {count} tags"
+msgstr[0] "SWF 버전 {version}, 압축 안 됨, 태그 {count}개"
+msgstr[1] "SWF 버전 {version}, 압축 안 됨, 태그 {count}개"
+
+msgid "SWF version {version}, zlib-compressed, {count} tag"
+msgid_plural "SWF version {version}, zlib-compressed, {count} tags"
+msgstr[0] "SWF 버전 {version}, zlib 압축, 태그 {count}개"
+msgstr[1] "SWF 버전 {version}, zlib 압축, 태그 {count}개"
+
+msgid "all but {count} byte"
+msgid_plural "all but {count} bytes"
+msgstr[0] "{count}바이트를 제외한 전부"
+msgstr[1] "{count}바이트를 제외한 전부"
+
+msgid "relType {kind} ({taxonomy}): {count} item"
+msgid_plural "relType {kind} ({taxonomy}): {count} items"
+msgstr[0] "relType {kind}({taxonomy}): 항목 {count}개"
+msgstr[1] "relType {kind}({taxonomy}): 항목 {count}개"
+
+msgid "{count} attribute"
+msgid_plural "{count} attributes"
+msgstr[0] "속성 {count}개"
+msgstr[1] "속성 {count}개"
+
+msgid "{count} byte"
+msgid_plural "{count} bytes"
+msgstr[0] "{count}바이트"
+msgstr[1] "{count}바이트"
+
+msgid "{count} vertex"
+msgid_plural "{count} vertices"
+msgstr[0] "정점 {count}개"
+msgstr[1] "정점 {count}개"
+
+msgid "{icon} {name} ({kind}, {count} state)"
+msgid_plural "{icon} {name} ({kind}, {count} states)"
+msgstr[0] "{icon} {name}({kind}, 상태 {count}개)"
+msgstr[1] "{icon} {name}({kind}, 상태 {count}개)"
+
+msgid "{key}  phase {start}..{end}  ({count} attribute)"
+msgid_plural "{key}  phase {start}..{end}  ({count} attributes)"
+msgstr[0] "{key}  단계 {start}..{end}  (속성 {count}개)"
+msgstr[1] "{key}  단계 {start}..{end}  (속성 {count}개)"
+
+msgid "{kind}, {count} part"
+msgid_plural "{kind}, {count} parts"
+msgstr[0] "{kind}, 부분 {count}개"
+msgstr[1] "{kind}, 부분 {count}개"
+
+msgid "{kind}, {count} polygon"
+msgid_plural "{kind}, {count} polygons"
+msgstr[0] "{kind}, 폴리곤 {count}개"
+msgstr[1] "{kind}, 폴리곤 {count}개"
+
+msgid "{lakes} ({count} box)"
+msgid_plural "{lakes} ({count} boxes)"
+msgstr[0] "{lakes} ({count}개 상자)"
+msgstr[1] "{lakes} ({count}개 상자)"
+
+msgid "{name} ({count} transition)"
+msgid_plural "{name} ({count} transitions)"
+msgstr[0] "{name}(전이 {count}개)"
+msgstr[1] "{name}(전이 {count}개)"
+
+msgid "{name} — initial ({count} transition)"
+msgid_plural "{name} — initial ({count} transitions)"
+msgstr[0] "{name} — 초기(전이 {count}개)"
+msgstr[1] "{name} — 초기(전이 {count}개)"
+
+msgid "{rivers} ({count} point)"
+msgid_plural "{rivers} ({count} points)"
+msgstr[0] "{rivers} ({count}개 점)"
+msgstr[1] "{rivers} ({count}개 점)"
 
 msgid "Removed since load"
 msgstr "불러온 뒤 제거됨"

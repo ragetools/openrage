@@ -9,7 +9,7 @@ pub(super) fn draw_ysc(ui: &mut egui::Ui, state: &AppState, doc_id: crate::state
         return;
     };
 
-    ui.heading("Script");
+    ui.heading(tr!("Script"));
     ui.separator();
     ui.label(egui::RichText::new(&script.sentence).color(theme::TEXT_SECONDARY));
     if !script.named {
@@ -39,11 +39,13 @@ fn draw_natives_download(ui: &mut egui::Ui) {
     let slot: Option<DownloadSlot> = ui.data(|d| d.get_temp(id));
     match slot {
         None => {
-            let button = ui.button("Download natives database").on_hover_text(
-                "Fetches alloc8or's natives lists and CSY0N's hash crossmap from GitHub into \
+            let button = ui
+                .button(tr!("Download natives database"))
+                .on_hover_text(tr!(
+                    "Fetches alloc8or's natives lists and CSY0N's hash crossmap from GitHub into \
                      the configuration directory, recording each file's commit. The lists \
-                     carry no licence, so OpenRage does not bundle them.",
-            );
+                     carry no licence, so OpenRage does not bundle them."
+                ));
             if button.clicked() {
                 let Some(dir) = crate::state::natives_dir() else {
                     return;
@@ -77,18 +79,21 @@ fn draw_natives_download(ui: &mut egui::Ui) {
                     .request_repaint_after(std::time::Duration::from_millis(150));
                 ui.horizontal(|ui| {
                     ui.spinner();
-                    ui.label("Downloading the natives database…");
+                    ui.label(tr!("Downloading the natives database…"));
                 });
             }
             Some(Ok(labels)) => {
                 ui.colored_label(
                     theme::SUCCESS,
-                    format!("Downloaded {labels}. Reopen the script to name its natives."),
+                    tr!(
+                        "Downloaded {labels}. Reopen the script to name its natives.",
+                        labels = labels
+                    ),
                 );
             }
             Some(Err(e)) => {
-                ui.colored_label(theme::ERROR, format!("Download failed: {e}"));
-                if ui.button("Try again").clicked() {
+                ui.colored_label(theme::ERROR, tr!("Download failed: {e}", e = e));
+                if ui.button(tr!("Try again")).clicked() {
                     ui.data_mut(|d| d.remove::<DownloadSlot>(id));
                 }
             }

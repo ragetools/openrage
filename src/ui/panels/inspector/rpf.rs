@@ -18,14 +18,18 @@ pub(super) fn draw_rpf(
     ui.separator();
 
     grid(ui, "rpf_archive", |ui| {
-        row(ui, "Files", &session.file_count().to_string());
+        row(ui, tr!("Files"), &session.file_count().to_string());
         row(
             ui,
-            "Folders",
+            tr!("Folders"),
             &session.directory_count().saturating_sub(1).to_string(),
         );
         let dirty = state.document(doc_id).is_some_and(|d| d.dirty);
-        row(ui, "Unsaved changes", if dirty { "yes" } else { "no" });
+        row(
+            ui,
+            tr!("Unsaved changes"),
+            if dirty { tr!("yes") } else { tr!("no") },
+        );
     });
 
     let node_id = selection.and_then(SelectionKey::archive_node);
@@ -45,10 +49,10 @@ pub(super) fn draw_rpf(
     );
     // What the file is, in the app's words; how an archive stores it is for Show internals.
     let kind_label = match (&node.backing, node.kind) {
-        (crate::state::RpfNodeBacking::Archive { .. }, _) => "Archive",
-        (_, crate::state::RpfSessionNodeKind::Directory) => "Folder",
+        (crate::state::RpfNodeBacking::Archive { .. }, _) => tr!("Archive"),
+        (_, crate::state::RpfSessionNodeKind::Directory) => tr!("Folder"),
         _ => DocumentKind::from_path(std::path::Path::new(&node.name))
-            .map_or("File", |kind| kind.info().noun),
+            .map_or(tr!("File"), |kind| kind.info().noun),
     };
     ui.label(
         egui::RichText::new(kind_label)
@@ -59,22 +63,26 @@ pub(super) fn draw_rpf(
 
     let internals = shows_internals(state);
     grid(ui, "rpf_entry", |ui| {
-        row(ui, "Name", &node.name);
+        row(ui, tr!("Name"), &node.name);
         let path = session.path_of(node_id).unwrap_or_default();
-        row(ui, "Path", &format!("/{}", path));
+        row(ui, tr!("Path"), &format!("/{}", path));
         if let Some(size) = session.archive_size(node_id) {
-            row(ui, "Size", &or_job::human_bytes(size));
+            row(ui, tr!("Size"), &or_job::human_bytes(size));
         }
         if unopened {
-            row(ui, "Holds", "not read until it is opened");
+            row(ui, tr!("Holds"), tr!("not read until it is opened"));
             return;
         }
         if node.is_dir() {
-            row(ui, "Holds", &plural(node.children.len(), "item"));
+            row(
+                ui,
+                tr!("Holds"),
+                &tr_n!("{count} item", "{count} items", node.children.len()),
+            );
             return;
         }
         match crate::state::files_view::measured_bytes(session, node_id) {
-            Some(size) => row(ui, "Size", &or_job::human_bytes(size)),
+            Some(size) => row(ui, tr!("Size"), &or_job::human_bytes(size)),
             None => ui
                 .ctx()
                 .request_repaint_after(std::time::Duration::from_millis(30)),
@@ -86,10 +94,10 @@ pub(super) fn draw_rpf(
             )
         {
             let stored = match node.kind {
-                crate::state::RpfSessionNodeKind::ResourceFile => "A resource",
-                _ => "Plain bytes",
+                crate::state::RpfSessionNodeKind::ResourceFile => tr!("A resource"),
+                _ => tr!("Plain bytes"),
             };
-            row(ui, "Stored as", stored);
+            row(ui, tr!("Stored as"), stored);
         }
     });
     super::rpf9_entry::draw(ui, session, &node.backing);

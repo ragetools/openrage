@@ -6,7 +6,7 @@ enum Action {
 }
 
 pub(super) fn draw_gfx(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) {
-    ui.heading("Scaleform Movie");
+    ui.heading(tr!("Scaleform Movie"));
     ui.separator();
     let movie = match state.gfx_movie(doc_id) {
         Ok(movie) => movie,
@@ -16,27 +16,34 @@ pub(super) fn draw_gfx(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         }
     };
     let mut action = None;
-    ui.label(format!(
-        "SWF version {}, {}, {} tags",
-        movie.version,
-        if movie.compressed {
-            "zlib-compressed"
-        } else {
-            "uncompressed"
-        },
-        movie.tags.len()
-    ));
+    ui.label(if movie.compressed {
+        tr_n!(
+            "SWF version {version}, zlib-compressed, {count} tag",
+            "SWF version {version}, zlib-compressed, {count} tags",
+            movie.tags.len(),
+            version = movie.version
+        )
+    } else {
+        tr_n!(
+            "SWF version {version}, uncompressed, {count} tag",
+            "SWF version {version}, uncompressed, {count} tags",
+            movie.tags.len(),
+            version = movie.version
+        )
+    });
     ui.horizontal(|ui| {
         if ui
-            .button(format!("{} Export SWF", ph::EXPORT))
-            .on_hover_text("Write the movie as a standard SWF for an editor such as JPEXS")
+            .button(tr!("{icon} Export SWF", icon = ph::EXPORT))
+            .on_hover_text(tr!(
+                "Write the movie as a standard SWF for an editor such as JPEXS"
+            ))
             .clicked()
         {
             action = Some(Action::Export);
         }
         if ui
-            .button(format!("{} Replace from SWF", ph::SWAP))
-            .on_hover_text("Replace the movie with an SWF saved from an editor")
+            .button(tr!("{icon} Replace from SWF", icon = ph::SWAP))
+            .on_hover_text(tr!("Replace the movie with an SWF saved from an editor"))
             .clicked()
         {
             action = Some(Action::Import);
@@ -44,13 +51,13 @@ pub(super) fn draw_gfx(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
     });
 
     let textures = movie.texture_refs();
-    egui::CollapsingHeader::new(format!("Texture references ({})", textures.len()))
+    egui::CollapsingHeader::new(tr!("Texture references ({count})", count = textures.len()))
         .id_salt("gfx_textures")
         .show(ui, |ui| {
             egui::Grid::new("gfx_texture_grid")
                 .striped(true)
                 .show(ui, |ui| {
-                    for heading in ["Tag", "Id", "File", "Export name"] {
+                    for heading in [tr!("SWF tag"), tr!("Id"), tr!("File"), tr!("Export name")] {
                         ui.strong(heading);
                     }
                     ui.end_row();
@@ -64,13 +71,13 @@ pub(super) fn draw_gfx(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
                 });
         });
     let imports = movie.imports();
-    egui::CollapsingHeader::new(format!("Imports ({})", imports.len()))
+    egui::CollapsingHeader::new(tr!("Imports ({count})", count = imports.len()))
         .id_salt("gfx_imports")
         .show(ui, |ui| {
             egui::Grid::new("gfx_import_grid")
                 .striped(true)
                 .show(ui, |ui| {
-                    for heading in ["Tag", "Id", "Name", "From"] {
+                    for heading in [tr!("SWF tag"), tr!("Id"), tr!("Name"), tr!("From")] {
                         ui.strong(heading);
                     }
                     ui.end_row();
@@ -85,7 +92,7 @@ pub(super) fn draw_gfx(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         });
 
     ui.separator();
-    ui.strong("Tags");
+    ui.strong(tr!("Tags"));
     let row_height = ui.text_style_height(&egui::TextStyle::Monospace);
     egui::ScrollArea::vertical().id_salt("gfx_tags").show_rows(
         ui,
@@ -96,13 +103,13 @@ pub(super) fn draw_gfx(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
                 let tag = &movie.tags[i];
                 let defines = tag
                     .character_id()
-                    .map(|id| format!("  defines {id}"))
+                    .map(|id| tr!("  defines {id}", id = id))
                     .unwrap_or_default();
+                let bytes = tr_n!("{count} byte", "{count} bytes", tag.body.len());
                 ui.monospace(format!(
-                    "{i:>5}  {:>4} {:<28} {:>9} bytes{defines}",
+                    "{i:>5}  {:>4} {:<28} {bytes:>15}{defines}",
                     tag.code,
                     tag.name().unwrap_or("?"),
-                    tag.body.len()
                 ));
             }
         },
@@ -126,8 +133,11 @@ fn export(state: &mut AppState, doc_id: DocumentId) -> Result<Option<String>, St
         .document(doc_id)
         .and_then(|d| d.path.as_ref())
         .and_then(|p| p.file_stem())
-        .map_or_else(|| "movie".to_string(), |s| s.to_string_lossy().into_owned());
-    let Some(path) = crate::platform::file_dialogs::ask("Export Movie as SWF", |dialog| {
+        .map_or_else(
+            || tr!("movie").to_string(),
+            |s| s.to_string_lossy().into_owned(),
+        );
+    let Some(path) = crate::platform::file_dialogs::ask(tr!("Export Movie as SWF"), |dialog| {
         dialog
             .set_file_name(format!("{name}.swf"))
             .add_filter("SWF", &["swf"])
@@ -139,12 +149,15 @@ fn export(state: &mut AppState, doc_id: DocumentId) -> Result<Option<String>, St
 }
 
 fn import(state: &mut AppState, doc_id: DocumentId) -> Result<Option<String>, String> {
-    let Some(path) = crate::platform::file_dialogs::ask("Replace Movie from SWF", |dialog| {
+    let Some(path) = crate::platform::file_dialogs::ask(tr!("Replace Movie from SWF"), |dialog| {
         dialog.add_filter("SWF", &["swf"]).pick_file()
     }) else {
         return Ok(None);
     };
-    let swf = std::fs::read(&path).map_err(|e| format!("Read error: {e}"))?;
+    let swf = std::fs::read(&path).map_err(|e| tr!("Read error: {e}", e = e))?;
     state.gfx_import_swf(doc_id, &swf)?;
-    Ok(Some(format!("Replaced the movie from {}", path.display())))
+    Ok(Some(tr!(
+        "Replaced the movie from {path}",
+        path = path.display()
+    )))
 }

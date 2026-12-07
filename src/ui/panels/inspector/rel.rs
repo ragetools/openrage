@@ -7,16 +7,20 @@ pub(super) fn draw_rel(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
     let Some(DocPayload::Rel(rel)) = state.document(doc_id).map(|d| &d.payload) else {
         return;
     };
-    ui.heading("Audio Metadata");
+    ui.heading(tr!("Audio Metadata"));
     ui.separator();
-    ui.label(format!(
-        "relType {} ({}): {} items",
-        rel.file.rel_type,
-        rel.taxonomy(),
-        rel.item_count()
+    ui.label(tr_n!(
+        "relType {kind} ({taxonomy}): {count} item",
+        "relType {kind} ({taxonomy}): {count} items",
+        rel.item_count(),
+        kind = rel.file.rel_type,
+        taxonomy = rel.taxonomy()
     ));
     if let Err(why) = &rel.typed {
-        ui.colored_label(theme::WARNING, format!("Items shown as bytes: {why}"));
+        ui.colored_label(
+            theme::WARNING,
+            tr!("Items shown as bytes: {why}", why = why),
+        );
     }
 
     let mut picked = None;
@@ -52,7 +56,7 @@ pub(super) fn draw_rel(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         };
         ui.strong(rel.key(i));
         if let Some(bytes) = rel.dat54_bytes.get(i) {
-            ui.label(format!("After the class id: {}", hex(bytes)));
+            ui.label(tr!("After the class id: {bytes}", bytes = hex(bytes)));
         }
         egui::ScrollArea::both()
             .id_salt("rel_item_fields")

@@ -6,19 +6,19 @@ pub(super) fn draw_gxt2(ui: &mut egui::Ui, state: &AppState, doc_id: crate::stat
         _ => return,
     };
 
-    ui.heading("Global Text Table");
+    ui.heading(tr!("Global Text Table"));
     ui.separator();
 
     grid(ui, "gxt2_summary", |ui| {
-        row(ui, "Entries", &table.len().to_string());
+        row(ui, tr!("Entries"), &table.len().to_string());
     });
 
     ui.add_space(crate::ui::theme::SPACING_SNUG);
     ui.label(
-        egui::RichText::new(
+        egui::RichText::new(tr!(
             "Keys are stored as case-insensitive string hashes. Edit values \
-             and search the full table in the center panel.",
-        )
+             and search the full table in the center panel."
+        ))
         .small()
         .color(theme::TEXT_SECONDARY),
     );
@@ -41,28 +41,36 @@ pub(super) fn draw_text(ui: &mut egui::Ui, state: &AppState, doc_id: crate::stat
         return;
     }
 
-    ui.heading("Text Document");
+    ui.heading(tr!("Text Document"));
     ui.separator();
 
     grid(ui, "text_doc_basic", |ui| {
-        row(ui, "Name", &doc.name);
+        row(ui, tr!("Name"), &doc.name);
         if doc.path.is_some() {
             // A GTA VI tree row's document is named by its row, not by its body's key.
             let shown = doc.location();
-            row(ui, "Path", &shown);
+            row(ui, tr!("Path"), &shown);
             if let Some(ext) = std::path::Path::new(&shown)
                 .extension()
                 .and_then(|e| e.to_str())
                 .map(str::to_ascii_uppercase)
             {
-                row(ui, "Extension", &ext);
+                row(ui, tr!("Extension"), &ext);
             }
         }
-        row(ui, "Encoding", text.encoding.label());
-        row(ui, "Line endings", text.line_ending.label());
-        row(ui, "Characters", &text.text.len_chars().to_string());
-        row(ui, "Lines", &text.text.len_lines().to_string());
-        row(ui, "Bytes (decoded)", &text.text.len_bytes().to_string());
+        row(ui, tr!("Encoding"), text.encoding.label());
+        row(ui, tr!("Line endings"), text.line_ending.label());
+        row(
+            ui,
+            tr!("Character count"),
+            &text.text.len_chars().to_string(),
+        );
+        row(ui, tr!("Lines"), &text.text.len_lines().to_string());
+        row(
+            ui,
+            tr!("Bytes (decoded)"),
+            &text.text.len_bytes().to_string(),
+        );
     });
 }
 
@@ -78,13 +86,13 @@ pub(super) fn draw_name_table(
         return;
     };
 
-    ui.heading("Name Table");
+    ui.heading(tr!("Name Table"));
     ui.separator();
 
     grid(ui, "name_table_basic", |ui| {
-        row(ui, "Name", &doc.name);
+        row(ui, tr!("Name"), &doc.name);
         if doc.path.is_some() {
-            row(ui, "Path", &doc.location());
+            row(ui, tr!("Path"), &doc.location());
         }
         let names = text
             .text
@@ -92,15 +100,15 @@ pub(super) fn draw_name_table(
             .lines()
             .filter(|l| !l.is_empty())
             .count();
-        row(ui, "Names", &names.to_string());
+        row(ui, tr!("Names"), &names.to_string());
     });
 
     ui.add_space(crate::ui::theme::SPACING_SNUG);
     ui.label(
-        egui::RichText::new(
+        egui::RichText::new(tr!(
             "One name per line, in the file's order: the sibling .dat holds each \
-             as its hash and may address it by index. Edit them in the center panel.",
-        )
+             as its hash and may address it by index. Edit them in the center panel."
+        ))
         .small()
         .color(theme::TEXT_SECONDARY),
     );
@@ -119,7 +127,7 @@ pub(super) fn draw_meta(
         return;
     };
 
-    ui.heading("Meta Document");
+    ui.heading(tr!("Meta Document"));
     ui.separator();
 
     let lib = meta.schema();
@@ -128,30 +136,30 @@ pub(super) fn draw_meta(
     let internals = shows_internals(state);
 
     grid(ui, "meta_doc_basic", |ui| {
-        row(ui, "Name", &doc.name);
+        row(ui, tr!("Name"), &doc.name);
         if doc.path.is_some() {
-            row(ui, "Path", &doc.location());
+            row(ui, tr!("Path"), &doc.location());
         }
-        row(ui, "Schema type", type_name);
+        row(ui, tr!("Schema type"), type_name);
         if let Some(r) = &resolved {
             if internals {
-                row(ui, "Defined in", &r.def.source_path);
+                row(ui, tr!("Defined in"), &r.def.source_path);
             }
-            row(ui, "Fields", &r.fields.len().to_string());
+            row(ui, tr!("Fields"), &r.fields.len().to_string());
             if let Some(base) = &r.def.base {
-                row(ui, "Base", base);
+                row(ui, tr!("Base"), base);
             }
         }
         row(
             ui,
-            "Size",
+            tr!("Size"),
             &or_job::human_bytes(meta.raw_bytes.len() as u64),
         );
         if internals {
-            row(ui, "Revision", &meta.revision().to_string());
+            row(ui, tr!("Revision"), &meta.revision().to_string());
         }
         if let Some(err) = &meta.parse_error {
-            row(ui, "Parse error", err);
+            row(ui, tr!("Parse error"), err);
         }
     });
     if meta.keeps_a_checksum() {

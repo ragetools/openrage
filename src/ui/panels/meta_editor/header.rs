@@ -2,10 +2,11 @@ use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::theme;
 
 /// What the header's "no schema" mark says on hover.
-const NO_SCHEMA: &str = "No schema snapshot was found, so field names show as hashes rather \
-                         than names. Nothing is broken — metadata still reads, edits and saves \
-                         byte-identically, because the container carries its own type table and \
-                         the schema only supplies names.";
+const NO_SCHEMA: &str = tr_key!(
+    "No schema snapshot was found, so field names show as hashes rather than names. Nothing is \
+     broken — metadata still reads, edits and saves byte-identically, because the container \
+     carries its own type table and the schema only supplies names."
+);
 
 pub fn draw(ui: &mut egui::Ui, state: &AppState, doc_id: DocumentId) {
     let Some(doc) = state.document(doc_id) else {
@@ -26,17 +27,17 @@ pub fn draw(ui: &mut egui::Ui, state: &AppState, doc_id: DocumentId) {
                     .strong()
                     .color(theme::ACCENT_TEXT),
             )
-            .on_hover_text(format!(
-                "Loaded as {} binary metadata. Saving re-encodes your edits into the same \
+            .on_hover_text(tr!(
+                "Loaded as {format} binary metadata. Saving re-encodes your edits into the same \
                  container; an unedited document saves byte-identically.",
-                format.label()
+                format = format.label()
             ));
             ui.separator();
         }
         let type_name = meta.type_name();
         ui.label(
             egui::RichText::new(if type_name.is_empty() {
-                "(unbound)"
+                tr!("(unbound)")
             } else {
                 type_name
             })
@@ -53,27 +54,28 @@ pub fn draw(ui: &mut egui::Ui, state: &AppState, doc_id: DocumentId) {
         }
         if meta.parse_error.is_some() {
             ui.label(
-                egui::RichText::new("⚠ parse error")
+                egui::RichText::new(tr!("⚠ parse error"))
                     .small()
                     .strong()
                     .color(theme::WARNING),
             )
-            .on_hover_text(
+            .on_hover_text(tr!(
                 "The Text tab's XML failed to parse against the installed schema. \
-                 Fix it there; the visual view will reload automatically.",
-            );
+                 Fix it there; the visual view will reload automatically."
+            ));
         }
         if let Some(why) = meta.why_it_will_not_save() {
             // Disabled with the reason rather than hidden: a hidden control
             // reads as a missing feature.
-            ui.add_enabled(false, egui::Button::new("Save").small())
-                .on_disabled_hover_text(format!(
+            ui.add_enabled(false, egui::Button::new(tr!("Save")).small())
+                .on_disabled_hover_text(tr!(
                     "This document will not encode, so saving it would either fail or write \
                      something the game cannot read:\n\n{why}\n\nFix the field named above, \
-                     or edit the document in the Text tab."
+                     or edit the document in the Text tab.",
+                    why = why
                 ));
             ui.label(
-                egui::RichText::new("will not save")
+                egui::RichText::new(tr!("will not save"))
                     .small()
                     .strong()
                     .color(theme::WARNING),
@@ -84,12 +86,12 @@ pub fn draw(ui: &mut egui::Ui, state: &AppState, doc_id: DocumentId) {
         let lib = meta.schema();
         if !or_io::meta::has_default_library() {
             ui.label(
-                egui::RichText::new("⚠ no schema")
+                egui::RichText::new(tr!("⚠ no schema"))
                     .small()
                     .strong()
                     .color(theme::WARNING),
             )
-            .on_hover_text(NO_SCHEMA);
+            .on_hover_text(crate::i18n::tr(NO_SCHEMA));
         }
         if let Some(s) = (lib.resolve_any(type_name).map(|r| r.def)).filter(|_| internals) {
             ui.label(
@@ -97,15 +99,15 @@ pub fn draw(ui: &mut egui::Ui, state: &AppState, doc_id: DocumentId) {
                     .small()
                     .color(theme::TEXT_DIM),
             )
-            .on_hover_text(format!(
-                "Its fields are named as {} defines them",
-                s.source_path
+            .on_hover_text(tr!(
+                "Its fields are named as {path} defines them",
+                path = s.source_path
             ));
         }
         if doc.dirty {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(
-                    egui::RichText::new("● unsaved")
+                    egui::RichText::new(tr!("● unsaved"))
                         .small()
                         .color(theme::ACCENT_TEXT),
                 );

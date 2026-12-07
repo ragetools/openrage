@@ -15,23 +15,23 @@ pub(super) fn draw_ydd(
         };
         let values = || dict.entries.iter().flatten();
         let facts: Facts = vec![
-            ("Drawables".into(), dict.entries.len().to_string()),
+            (tr!("Drawables").into(), dict.entries.len().to_string()),
             (
-                "With geometry".into(),
+                tr!("With geometry").into(),
                 values().filter(|d| has_geometry(d)).count().to_string(),
             ),
             (
-                "Skinned".into(),
+                tr!("Skinned").into(),
                 values()
                     .filter(|d| d.skeleton.is_some())
                     .count()
                     .to_string(),
             ),
             (
-                "With collision".into(),
+                tr!("With collision").into(),
                 values().filter(|d| d.bound.is_some()).count().to_string(),
             ),
-            ("Lookup order".into(), lookup_order(&dict.codes).into()),
+            (tr!("Lookup order").into(), lookup_order(&dict.codes).into()),
         ];
         draw_root_summary(ui, state, doc_id, "ydd_root", facts);
         ui.add_space(crate::ui::theme::SPACING_DEFAULT);
@@ -57,17 +57,21 @@ pub(super) fn draw_ydd(
         return;
     };
 
-    ui.heading("Drawable");
+    ui.heading(tr!("Drawable"));
     ui.separator();
     let code = dict.codes.get(idx).copied().unwrap_or_default();
     let mut facts: Facts = vec![
-        ("Name".into(), drawable.name.clone()),
+        (tr!("Name").into(), drawable.name.clone()),
         (
-            "Entry".into(),
-            format!("{} of {}", idx + 1, dict.entries.len()),
+            tr!("Entry").into(),
+            tr!(
+                "{index} of {count}",
+                index = idx + 1,
+                count = dict.entries.len()
+            ),
         ),
         (
-            "Hash".into(),
+            tr!("Hash").into(),
             hash_text(code, state.install.name_index.name_of(code)),
         ),
     ];
@@ -108,7 +112,7 @@ pub(super) fn draw_ydd(
                 .and_then(|td| td.entries.iter().flatten().nth(sub as usize));
             match texture {
                 Some(tex) => draw_drawable_texture(ui, tex, internals),
-                None => empty(ui, "Selection is no longer valid"),
+                None => empty(ui, tr!("Selection is no longer valid")),
             }
         }
         DictPart::Whole | DictPart::TexturesSection => {}
@@ -118,9 +122,9 @@ pub(super) fn draw_ydd(
 /// Whether a dictionary's codes are in the ascending order the game's lookup assumes.
 pub(super) fn lookup_order(codes: &[u32]) -> &'static str {
     if codes.windows(2).all(|w| w[0] <= w[1]) {
-        "sorted"
+        tr!("sorted")
     } else {
-        "unsorted: the game may not find some entries"
+        tr!("unsorted: the game may not find some entries")
     }
 }
 

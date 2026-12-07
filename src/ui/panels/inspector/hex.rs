@@ -4,13 +4,20 @@ pub(super) fn draw_hex(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
     let Some(DocPayload::Hex(hex)) = state.document(doc_id).map(|d| &d.payload) else {
         return;
     };
-    ui.heading("Bytes");
+    ui.heading(tr!("Bytes"));
     ui.separator();
     ui.colored_label(theme::WARNING, &hex.banner);
     let size = or_job::human_bytes(hex.bytes.len() as u64);
     match hex.magic() {
-        Some(magic) => ui.label(format!("{size}, starting with the {magic} magic")),
-        None => ui.label(format!("{size}, with no leading magic OpenRage knows")),
+        Some(magic) => ui.label(tr!(
+            "{size}, starting with the {magic} magic",
+            size = &size,
+            magic = magic
+        )),
+        None => ui.label(tr!(
+            "{size}, with no leading magic OpenRage knows",
+            size = &size
+        )),
     };
     ui.separator();
 

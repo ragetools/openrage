@@ -10,18 +10,18 @@ use super::*;
 pub(super) type Facts = Vec<(String, String)>;
 
 const DETAIL: [&str; 4] = [
-    "High detail",
-    "Medium detail",
-    "Low detail",
-    "Very low detail",
+    tr_key!("High detail"),
+    tr_key!("Medium detail"),
+    tr_key!("Low detail"),
+    tr_key!("Very low detail"),
 ];
 
 /// The heading, name and edition of `doc`, what its owned value holds, then `extra`.
 pub(super) fn draw_summary(ui: &mut egui::Ui, doc: &crate::state::Document, extra: Facts) {
     ui.heading(doc.kind().info().noun);
     ui.separator();
-    let mut facts = vec![("Name".to_string(), doc.file_name())];
-    facts.extend(edition(doc).map(|e| ("Edition".to_string(), e)));
+    let mut facts = vec![(tr!("Name").to_string(), doc.file_name())];
+    facts.extend(edition(doc).map(|e| (tr!("Edition").to_string(), e)));
     if let DocPayload::Resource(asset) = &doc.payload {
         facts.extend(asset_facts(asset));
     }
@@ -43,7 +43,7 @@ pub(super) fn draw_facts_grid(ui: &mut egui::Ui, id: &str, facts: &Facts) {
             );
             let shown = ui
                 .add(egui::Label::new(value.as_str()).sense(egui::Sense::click()))
-                .on_hover_text("Click to copy.");
+                .on_hover_text(tr!("Click to copy."));
             if shown.clicked() {
                 ui.ctx().copy_text(value.clone());
             }
@@ -64,12 +64,19 @@ pub(super) fn edition(doc: &crate::state::Document) -> Option<String> {
     let version = doc.resource.as_ref()?.seal.version();
     let format = or_io::gta5::formats::format(doc.kind().extension())?;
     let target = format.target_of_version(version).ok()?;
-    let edition = format!("{}, version {version}", target.edition_label());
+    let edition = target.edition_label();
     Some(match doc.opened_version() {
-        Some(opened) if opened != version => {
-            format!("{edition} when saved; the file is version {opened}")
-        }
-        _ => edition,
+        Some(opened) if opened != version => tr!(
+            "{edition}, version {version} when saved; the file is version {opened}",
+            edition = edition,
+            version = version,
+            opened = opened
+        ),
+        _ => tr!(
+            "{edition}, version {version}",
+            edition = edition,
+            version = version
+        ),
     })
 }
 
@@ -86,7 +93,7 @@ fn asset_facts(asset: &or_io::Asset) -> Facts {
         Asset::TextureDictGen9(d) => {
             texture_facts(d.entries.iter().flatten().map(|t| t.pixels.len()))
         }
-        Asset::DrawableDictGen9(d) => vec![("Drawables".into(), d.entries.len().to_string())],
+        Asset::DrawableDictGen9(d) => vec![(tr!("Drawables").into(), d.entries.len().to_string())],
         Asset::Bounds(b) => {
             let header = b.header();
             let (min, max) = (
@@ -94,12 +101,12 @@ fn asset_facts(asset: &or_io::Asset) -> Facts {
                 &header.bounding_box_max_xyz_margin_w,
             );
             vec![
-                ("Collision".into(), bound_words(b)),
+                (tr!("Collision").into(), bound_words(b)),
                 (
-                    "Dimensions".into(),
+                    tr!("Dimensions").into(),
                     size(max.x - min[0], max.y - min[1], max.z - min[2]),
                 ),
-                ("Radius".into(), metres(header.radius_around_centroid)),
+                (tr!("Radius").into(), metres(header.radius_around_centroid)),
             ]
         }
         _ => Vec::new(),
@@ -114,8 +121,8 @@ fn size(x: f32, y: f32, z: f32) -> String {
 fn texture_facts(sizes: impl Iterator<Item = usize>) -> Facts {
     let (count, bytes) = sizes.fold((0, 0), |(n, b), size| (n + 1, b + size));
     vec![
-        ("Textures".into(), count.to_string()),
-        ("Memory".into(), or_job::human_bytes(bytes as u64)),
+        (tr!("Textures").into(), count.to_string()),
+        (tr!("Memory").into(), or_job::human_bytes(bytes as u64)),
     ]
 }
 
@@ -134,26 +141,33 @@ pub(super) fn drawable_facts<T: DrawableTarget>(
                 .flat_map(|m| m.geometries.iter())
                 .map(|g| g.vertex_buffer.vertex_declared())
                 .sum();
-            let models = match lod.models.len() {
-                1 => String::new(),
-                n => format!("{n} models, "),
+            let vertices = tr_n!("{count} vertex", "{count} vertices", vertices);
+            let words = match lod.models.len() {
+                1 => tr!(
+                    "{vertices}, to {distance}",
+                    vertices = vertices,
+                    distance = metres(distance)
+                ),
+                n => tr!(
+                    "{models}, {vertices}, to {distance}",
+                    models = tr_n!("{count} model", "{count} models", n),
+                    vertices = vertices,
+                    distance = metres(distance)
+                ),
             };
-            (
-                detail.to_string(),
-                format!("{models}{vertices} vertices, to {}", metres(distance)),
-            )
+            (crate::i18n::tr(detail).to_string(), words)
         })
         .collect();
 
     let group = drawable.shader_group.as_deref();
     let shaders = group.map_or(&[][..], |g| &g.shaders[..]);
-    facts.push(("Shaders".into(), counted(shaders.len())));
+    facts.push((tr!("Shaders").into(), counted(shaders.len())));
     // A shader, then each texture it samples on a row of its own.
     for shader in shaders {
         let mut label = format!("  {}", shader_name(T::effect_hash(shader)));
         let textures = group.map(|g| T::bound_names(shader, g)).unwrap_or_default();
         if textures.is_empty() {
-            facts.push((label, "no textures".into()));
+            facts.push((label, tr!("no textures").into()));
             continue;
         }
         for texture in textures {
@@ -163,20 +177,27 @@ pub(super) fn drawable_facts<T: DrawableTarget>(
 
     let (min, max) = (&lods.bounds_box.min, &lods.bounds_box.max);
     facts.push((
-        "Dimensions".into(),
+        tr!("Dimensions").into(),
         size(max.x - min.x, max.y - min.y, max.z - min.z),
     ));
     facts.push((
-        "Radius".into(),
+        tr!("Radius").into(),
         metres(lods.bounds_sphere.center_and_radius.w),
     ));
     let bones = drawable.skeleton.as_deref().map_or(0, |s| s.bones.len());
-    facts.push(("Skeleton".into(), counted_as(bones, "bone")));
-    facts.push(("Lights".into(), counted(lights.len())));
-    facts.push(("Collision".into(), bound.map_or("none".into(), bound_words)));
+    let bones = match bones {
+        0 => tr!("none").to_string(),
+        n => tr_n!("{count} bone", "{count} bones", n),
+    };
+    facts.push((tr!("Skeleton").into(), bones));
+    facts.push((tr!("Lights").into(), counted(lights.len())));
+    facts.push((
+        tr!("Collision").into(),
+        bound.map_or(tr!("none").into(), bound_words),
+    ));
     let embedded = (group.and_then(|g| g.texture_dictionary.as_deref()))
         .map_or(0, |d| d.entries.iter().flatten().count());
-    facts.push(("Embedded textures".into(), counted(embedded)));
+    facts.push((tr!("Embedded textures").into(), counted(embedded)));
     facts
 }
 
@@ -184,18 +205,18 @@ pub(super) fn drawable_facts<T: DrawableTarget>(
 fn fragment_facts<T: DrawableTarget>(fragment: &GtaFragType<T>) -> Facts {
     let mut facts = match fragment.common_drawable.as_deref() {
         Some(d) => drawable_facts(&d.base, &fragment.lights, d.bound.as_deref()),
-        None => vec![("Drawable".into(), "none".into())],
+        None => vec![(tr!("Drawable").into(), tr!("none").into())],
     };
     facts.push((
-        "Extra drawables".into(),
+        tr!("Extra drawables").into(),
         counted(fragment.extra_drawables.len()),
     ));
-    facts.push(("Physics parts".into(), counted(fragment.child_count())));
+    facts.push((tr!("Physics parts").into(), counted(fragment.child_count())));
     facts.push((
-        "Glass windows".into(),
+        tr!("Glass windows").into(),
         counted(fragment.glass_pane_model_infos.len()),
     ));
-    facts.push(("Cloth".into(), counted(fragment.env_cloth.len())));
+    facts.push((tr!("Cloth").into(), counted(fragment.env_cloth.len())));
     facts
 }
 
@@ -203,9 +224,19 @@ fn fragment_facts<T: DrawableTarget>(fragment: &GtaFragType<T>) -> Facts {
 pub(super) fn bound_words(bound: &PhBoundAny) -> String {
     let kind = crate::ui::panels::hierarchy::bound_type_name(bound);
     match bound {
-        PhBoundAny::PhBoundComposite(c) => format!("{kind}, {}", plural(c.bounds.len(), "part")),
+        PhBoundAny::PhBoundComposite(c) => tr_n!(
+            "{kind}, {count} part",
+            "{kind}, {count} parts",
+            c.bounds.len(),
+            kind = kind
+        ),
         _ => match crate::ui::panels::hierarchy::bound_geometry(bound) {
-            Some(g) => format!("{kind}, {}", plural(g.polygons.len(), "polygon")),
+            Some(g) => tr_n!(
+                "{kind}, {count} polygon",
+                "{kind}, {count} polygons",
+                g.polygons.len(),
+                kind = kind
+            ),
             None => kind,
         },
     }
@@ -214,18 +245,9 @@ pub(super) fn bound_words(bound: &PhBoundAny) -> String {
 /// `none`, or the number.
 fn counted(n: usize) -> String {
     if n == 0 {
-        "none".into()
+        tr!("none").into()
     } else {
         n.to_string()
-    }
-}
-
-/// `none`, or `n` of `noun`.
-fn counted_as(n: usize, noun: &str) -> String {
-    if n == 0 {
-        "none".into()
-    } else {
-        plural(n, noun)
     }
 }
 

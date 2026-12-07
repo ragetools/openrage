@@ -55,11 +55,15 @@ pub(super) fn draw_dat_table(ui: &mut egui::Ui, state: &AppState, doc_id: Docume
 }
 
 fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::gta5::data::cache_loader::CacheFile) {
-    ui.heading("Cache File");
+    ui.heading(tr!("Cache File"));
     ui.separator();
     grid(ui, "cache_file_summary", |ui| {
-        row(ui, "Version", &cache.version.to_string());
-        row(ui, "Archive dates", &cache.file_dates.len().to_string());
+        row(ui, tr!("Version"), &cache.version.to_string());
+        row(
+            ui,
+            tr!("Archive dates"),
+            &cache.file_dates.len().to_string(),
+        );
     });
     ui.add_space(crate::ui::theme::SPACING_SNUG);
 
@@ -68,7 +72,7 @@ fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::gta5::data::cache_loader::C
         ui,
         "cache_file_dates",
         "fileDates",
-        &["#", "Archive", "File time", "Third column"],
+        &["#", tr!("Archive"), tr!("File time"), tr!("Third column")],
         dates.len(),
         |ui, i| {
             let d = &dates[i];
@@ -84,16 +88,16 @@ fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::gta5::data::cache_loader::C
         "fwMapDataStore",
         &[
             "#",
-            "Name",
-            "Parent",
-            "Content flags",
-            "Streaming min",
-            "Streaming max",
-            "Physical min",
-            "Physical max",
-            "Dynamic",
-            "Block info",
-            "Parent",
+            tr!("Name"),
+            tr!("Parent"),
+            tr!("Content flags"),
+            tr!("Streaming min"),
+            tr!("Streaming max"),
+            tr!("Physical min"),
+            tr!("Physical max"),
+            tr!("Dynamic"),
+            tr!("Block info"),
+            tr!("Parent"),
         ],
         maps.len(),
         |ui, i| {
@@ -117,14 +121,14 @@ fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::gta5::data::cache_loader::C
         "CInteriorProxy",
         &[
             "#",
-            "Proxy",
-            "Map data",
-            "Group",
-            "Floor",
-            "Exit portals",
-            "Position",
-            "Bounds min",
-            "Bounds max",
+            tr!("Proxy"),
+            tr!("Map data"),
+            tr!("Group"),
+            tr!("Floor"),
+            tr!("Exit portals"),
+            tr!("Position"),
+            tr!("Bounds min"),
+            tr!("Bounds max"),
         ],
         proxies.len(),
         |ui, i| {
@@ -144,7 +148,13 @@ fn draw_cache_file(ui: &mut egui::Ui, cache: &or_io::gta5::data::cache_loader::C
         ui,
         "cache_file_bounds",
         "BoundsStore",
-        &["#", "Bounds", "Min", "Max", "Asset type"],
+        &[
+            "#",
+            tr!("Bounds"),
+            tr!("Min"),
+            tr!("Max"),
+            tr!("Asset type"),
+        ],
         bounds.len(),
         |ui, i| {
             let b = &bounds[i];
@@ -160,19 +170,23 @@ fn draw_social_club_metadata(
     ui: &mut egui::Ui,
     metadata: &or_io::gta5::data::social_club_metadata::SocialClubMetadata,
 ) {
-    ui.heading("Social Club Metadata");
+    ui.heading(tr!("Social Club Metadata"));
     ui.separator();
     grid(ui, "social_club_metadata_summary", |ui| {
-        row(ui, "Format word", &metadata.format_word.to_string());
-        row(ui, "Built", &metadata.built);
-        row(ui, "Body", &format!("{} bytes", metadata.body.len()));
+        row(ui, tr!("Format word"), &metadata.format_word.to_string());
+        row(ui, tr!("Built"), &metadata.built);
+        row(
+            ui,
+            tr!("Body size"),
+            &tr_n!("{count} byte", "{count} bytes", metadata.body.len()),
+        );
     });
     ui.add_space(crate::ui::theme::SPACING_SNUG);
     ui.label(
-        egui::RichText::new(
+        egui::RichText::new(tr!(
             "The game passes this file to the Social Club library. Only its header is \
-             measured; the body is kept and saved as it was read.",
-        )
+             measured; the body is kept and saved as it was read."
+        ))
         .small()
         .color(theme::TEXT_SECONDARY),
     );
@@ -183,14 +197,18 @@ fn draw_audio_world_sectors(
     sector_grid: &or_io::gta5::data::audio_world_sectors::AudioWorldSectors,
 ) {
     let sectors = &sector_grid.sectors;
-    ui.heading("Audio World Sectors");
+    ui.heading(tr!("Audio World Sectors"));
     ui.separator();
     let across = or_io::gta5::data::audio_world_sectors::SECTORS_ACROSS;
     grid(ui, "audio_world_sectors_summary", |ui| {
-        row(ui, "Grid", &format!("{across} x {across} sectors"));
         row(
             ui,
-            "Over water",
+            tr!("Grid"),
+            &tr!("{across} x {across} sectors", across = across),
+        );
+        row(
+            ui,
+            tr!("Over water"),
             &sectors
                 .iter()
                 .filter(|s| s.is_water_sector)
@@ -202,16 +220,16 @@ fn draw_audio_world_sectors(
     table(
         ui,
         "audio_world_sectors",
-        "Sectors",
+        tr!("Sectors"),
         &[
             "#",
             "X",
             "Y",
-            "Highway nodes",
-            "Tallest building",
-            "Buildings",
-            "Trees",
-            "Water",
+            tr!("Highway nodes"),
+            tr!("Tallest building"),
+            tr!("Buildings"),
+            tr!("Trees"),
+            tr!("Water"),
         ],
         sectors.len(),
         |ui, i| {

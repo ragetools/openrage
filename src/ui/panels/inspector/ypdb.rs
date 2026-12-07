@@ -10,23 +10,23 @@ pub(super) fn draw_ypdb(
         return;
     };
 
-    ui.heading("Pose Matcher Database");
+    ui.heading(tr!("Pose Matcher Database"));
     ui.separator();
     grid(ui, "ypdb_basic", |ui| {
-        row(ui, "Signature", &format!("{:#010X}", db.signature));
-        row(ui, "Samples", &db.samples.len().to_string());
-        row(ui, "Cloud points", &db.point_count().to_string());
-        row(ui, "Bone tags", &db.bone_tags.len().to_string());
-        row(ui, "Weights", &db.weight_set.len().to_string());
-        row(ui, "Serializer", &db.serializer_version.to_string());
+        row(ui, tr!("Signature"), &format!("{:#010X}", db.signature));
+        row(ui, tr!("Samples"), &db.samples.len().to_string());
+        row(ui, tr!("Cloud points"), &db.point_count().to_string());
+        row(ui, tr!("Bone tags"), &db.bone_tags.len().to_string());
+        row(ui, tr!("Weights"), &db.weight_set.len().to_string());
+        row(ui, tr!("Serializer"), &db.serializer_version.to_string());
     });
 
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new(
+        egui::RichText::new(tr!(
             "Every field it holds is above, and its samples are listed under it \
-             in the tree.",
-        )
+             in the tree."
+        ))
         .small()
         .color(theme::TEXT_SECONDARY),
     );

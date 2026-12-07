@@ -11,7 +11,7 @@ enum Action {
 }
 
 pub(super) fn draw_awc(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) {
-    ui.heading("Audio Wave Container");
+    ui.heading(tr!("Audio Wave Container"));
     ui.separator();
     let rows = match state.awc_streams(doc_id) {
         Ok(rows) => rows,
@@ -57,7 +57,15 @@ pub(super) fn draw_awc(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         .auto_shrink([true, true])
         .show_rows(ui, ui.spacing().interact_size.y, lines.len() + 1, |ui, range| {
             egui::Grid::new("awc_streams").striped(true).show(ui, |ui| {
-                for heading in ["Stream", "Codec", "Channels", "Rate", "Length", ""] {
+                let headings = [
+                    tr!("Stream"),
+                    tr!("Codec"),
+                    tr!("Channels"),
+                    tr!("Sample rate"),
+                    tr!("Duration"),
+                    "",
+                ];
+                for heading in headings {
                     ui.strong(heading);
                 }
                 ui.end_row();
@@ -80,15 +88,15 @@ pub(super) fn draw_awc(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
                     ui.horizontal(|ui| {
                         let opus = row.codec == or_media::Codec::Opus;
                         if playing == Some((doc_id, row.stream)) {
-                            if ui.button(format!("{} Stop", ph::STOP)).clicked() {
+                            if ui.button(tr!("{icon} Stop", icon = ph::STOP)).clicked() {
                                 action = Some(Action::Stop);
                             }
-                        } else if ui.button(format!("{} Play", ph::PLAY)).clicked() {
+                        } else if ui.button(tr!("{icon} Play", icon = ph::PLAY)).clicked() {
                             action = Some(Action::Play(row.stream));
                         }
                         if opus
                             && ui
-                                .button(format!("{} Export Ogg Opus", ph::EXPORT))
+                                .button(tr!("{icon} Export Ogg Opus", icon = ph::EXPORT))
                                 .on_hover_text(tr!(
                                     "Writes this stream's Opus packets, one Ogg Opus file per stream or channel, named for its id, into a folder. Each file states a pre-skip of {skip} samples that is inferred, not stated by the file, and a multi-channel source's files leave out the packets each block repeats from the block before",
                                     skip = or_io::awc::ogg::PRE_SKIP
@@ -97,11 +105,11 @@ pub(super) fn draw_awc(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
                         {
                             action = Some(Action::ExportOgg(row.stream));
                         }
-                        if ui.button(format!("{} Export WAV", ph::EXPORT)).clicked() {
+                        if ui.button(tr!("{icon} Export WAV", icon = ph::EXPORT)).clicked() {
                             action = Some(Action::Export(row.stream, row.name()));
                         }
                         if ui
-                            .button(format!("{} Replace", ph::SWAP))
+                            .button(tr!("{icon} Replace", icon = ph::SWAP))
                             .on_hover_text(tr!("Replaces this stream's samples from a WAV of any rate, depth and channel count, mixed and resampled to the stream's own; a GTA VI stream keeps its own length, the WAV cut or padded with silence, so its archive can save as a patched copy"))
                             .clicked()
                         {
@@ -199,7 +207,7 @@ fn export(
     } else {
         Some(state.awc_wav(doc_id, stream)?)
     };
-    let Some(path) = crate::platform::file_dialogs::ask("Export Stream as WAV", |dialog| {
+    let Some(path) = crate::platform::file_dialogs::ask(tr!("Export Stream as WAV"), |dialog| {
         dialog
             .set_file_name(format!("{name}.wav"))
             .add_filter("WAV", &["wav"])
@@ -221,7 +229,8 @@ fn export_ogg(
     stream: usize,
 ) -> Result<Option<String>, String> {
     let files = state.awc_ogg_opus(doc_id, stream)?;
-    let Some(dir) = crate::platform::file_dialogs::pick_folder("Export Stream as Ogg Opus") else {
+    let Some(dir) = crate::platform::file_dialogs::pick_folder(tr!("Export Stream as Ogg Opus"))
+    else {
         return Ok(None);
     };
     state.export_awc_ogg_to(&files, &dir)
@@ -235,7 +244,7 @@ fn replace(
     doc_id: DocumentId,
     stream: usize,
 ) -> Result<Option<String>, String> {
-    let Some(path) = crate::platform::file_dialogs::ask("Replace Stream from WAV", |dialog| {
+    let Some(path) = crate::platform::file_dialogs::ask(tr!("Replace Stream from WAV"), |dialog| {
         dialog.add_filter("WAV", &["wav"]).pick_file()
     }) else {
         return Ok(None);

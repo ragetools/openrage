@@ -126,7 +126,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                     None => {
                         ui.colored_label(
                             theme::WARNING,
-                            "Pinned document closed — clear the pin to follow the active selection",
+                            tr!("Pinned document closed — clear the pin to follow the active selection"),
                         );
                         return;
                     }
@@ -200,9 +200,9 @@ fn draw_facts(ui: &mut egui::Ui, state: &AppState, doc_id: DocumentId) {
     ui.heading(doc.kind().info().noun);
     ui.separator();
     grid(ui, "document_facts", |ui| {
-        row(ui, "Name", &doc.name);
+        row(ui, tr!("Name"), &doc.name);
         if doc.path.is_some() {
-            row(ui, "Path", &doc.location());
+            row(ui, tr!("Path"), &doc.location());
         }
     });
 }
@@ -238,7 +238,7 @@ fn draw_described_root(ui: &mut egui::Ui, state: &mut AppState, doc_id: crate::s
         (
             summary,
             or_io::gta5::formats::format(doc.kind().extension()).is_some(),
-            doc.kind().info().noun.to_ascii_lowercase(),
+            doc.kind().info().noun,
             selected.map(|p| p.to_string()),
         )
     };
@@ -267,9 +267,15 @@ fn draw_described_root(ui: &mut egui::Ui, state: &mut AppState, doc_id: crate::s
     }
 
     let why = if !described {
-        format!("OpenRage cannot read the fields of a {noun}.")
+        tr!(
+            "OpenRage cannot read the fields of this kind of file ({noun}).",
+            noun = noun
+        )
     } else {
-        format!("OpenRage cannot read the fields of this version of a {noun}.")
+        tr!(
+            "OpenRage cannot read the fields of this version of this kind of file ({noun}).",
+            noun = noun
+        )
     };
     empty(ui, &why);
 }
@@ -834,7 +840,7 @@ fn row_with_note(ui: &mut egui::Ui, label: &str, value: &str, note: Option<&str>
     }
     let value_label = ui
         .add(egui::Label::new(egui::RichText::new(value).monospace()).sense(egui::Sense::click()))
-        .on_hover_text("Click to copy value");
+        .on_hover_text(tr!("Click to copy value"));
     if value_label.clicked() {
         ui.ctx().copy_text(value.to_string());
     }
@@ -850,28 +856,34 @@ fn usage_rows(ui: &mut egui::Ui, resource_type: u8, cut_mip_levels: u8) {
     const USAGE: [&str; 4] = ["Normal", "RenderTarget", "Reference", "DictionaryReference"];
     row_with_note(
         ui,
-        "Usage",
+        tr!("Usage"),
         USAGE[usize::from(resource_type & 0x03)],
-        Some("What kind of texture object the header declares this to be."),
+        Some(tr!(
+            "What kind of texture object the header declares this to be."
+        )),
     );
 
     let conversion = conversion_flags(resource_type);
     row_with_note(
         ui,
-        "Conversion",
+        tr!("Conversion"),
         if conversion.is_empty() {
-            "processed"
+            tr!("processed")
         } else {
             &conversion
         },
-        Some("How the texture pipeline treated this texture when the file was built."),
+        Some(tr!(
+            "How the texture pipeline treated this texture when the file was built."
+        )),
     );
 
     row_with_note(
         ui,
-        "Mips cut",
+        tr!("Mips cut"),
         &cut_mip_levels.to_string(),
-        Some("Mip levels dropped when the texture was built, for streaming."),
+        Some(tr!(
+            "Mip levels dropped when the texture was built, for streaming."
+        )),
     );
 }
 
