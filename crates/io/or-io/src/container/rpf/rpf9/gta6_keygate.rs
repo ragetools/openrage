@@ -13,6 +13,7 @@
 use sha2::{Digest, Sha256};
 
 use super::gta6_image::{is_self, self_map};
+use crate::bytes::le::{u16_at, u32_at, u64_at};
 use crate::error::{Error, Result};
 
 /// The masked snapshot for an Xbox build that `bundled-keys` embeds: inert until the user's own
@@ -133,24 +134,6 @@ fn pe_read(exe: &[u8], va: u64, len: usize) -> Option<&[u8]> {
         }
     }
     None
-}
-
-fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
-    bytes
-        .get(at..at.checked_add(2)?)
-        .map(|b| u16::from_le_bytes([b[0], b[1]]))
-}
-
-fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
-    bytes
-        .get(at..at.checked_add(4)?)
-        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-}
-
-fn u64_at(bytes: &[u8], at: usize) -> Option<u64> {
-    bytes
-        .get(at..at.checked_add(8)?)
-        .map(|b| u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]))
 }
 
 #[cfg(test)]

@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 use super::data::{AudioData, AudioDataError, AudioDataKind, AudioItem};
+use crate::bytes::le::{u16_at, u32_at};
 
 mod tables;
 
@@ -139,16 +140,6 @@ pub enum SpeechForm {
     },
     /// u32, u32, u8 n, {u32, u32, u32}[n].
     HeadedTriples { head: [u32; 2], rows: Vec<[u32; 3]> },
-}
-
-fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
-    let b = bytes.get(at..at.checked_add(4)?)?;
-    Some(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-}
-
-fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
-    let b = bytes.get(at..at.checked_add(2)?)?;
-    Some(u16::from_le_bytes([b[0], b[1]]))
 }
 
 /// The layout of `item` of `data`, where one is measured and its bytes to the next item hold to it.

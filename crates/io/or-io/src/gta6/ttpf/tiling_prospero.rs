@@ -4,9 +4,9 @@
 //! ⚠ A range runs to the next entry's page and is padded, so a texture's length comes from its
 //! entry, never from its range.
 
-use super::bcpack;
-use super::tiling::{chain, chain_lengths, volume_levels, Layout, Tile};
-use super::ttpf::{
+use super::super::bcpack;
+use super::super::tiling::{chain, chain_lengths, volume_levels, Layout, Tile};
+use super::{
     malformed, row_code_pages, smallest_row_holding, Entry, Format, Texture, TexturePack,
     TtpfError, TEXTURE_LIMIT,
 };

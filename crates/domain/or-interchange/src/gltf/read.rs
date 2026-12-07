@@ -15,25 +15,14 @@ use serde_json::Value;
 use super::json::{component, Document};
 use super::BASIS_ROTATION;
 use crate::scene::{Bone, Dropped, LodSlot, Mesh, Object, Primitive, Scene};
+use crate::InterchangeError;
 
 pub mod animation;
 
-/// Why a glTF document could not be read as a mesh.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ReadError(pub String);
-
-impl std::fmt::Display for ReadError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(&self.0)
-    }
-}
-
-impl std::error::Error for ReadError {}
-
-type Read<T> = std::result::Result<T, ReadError>;
+type Read<T> = std::result::Result<T, InterchangeError>;
 
 fn fail<T>(message: impl Into<String>) -> Read<T> {
-    Err(ReadError(message.into()))
+    Err(InterchangeError::Model(message.into()))
 }
 
 const GLB_MAGIC: u32 = 0x4654_6C67;
@@ -199,7 +188,7 @@ fn load_glb(bytes: &[u8]) -> Read<Loaded> {
             .checked_add(length)
             .filter(|e| *e <= bytes.len())
             .ok_or_else(|| {
-                ReadError(format!(
+                InterchangeError::Model(format!(
                     "a chunk at {at} declares {length} bytes and runs past the file"
                 ))
             })?;
@@ -216,10 +205,10 @@ fn load_glb(bytes: &[u8]) -> Read<Loaded> {
         return fail("the glTF binary carries no JSON chunk");
     };
     let text = std::str::from_utf8(json)
-        .map_err(|_| ReadError("the JSON chunk is not UTF-8".to_string()))?;
+        .map_err(|_| InterchangeError::Model("the JSON chunk is not UTF-8".to_string()))?;
     let text = text.trim_end_matches(['\0', ' ']);
     let document: Document = serde_json::from_str(text)
-        .map_err(|e| ReadError(format!("the JSON chunk does not parse: {e}")))?;
+        .map_err(|e| InterchangeError::Model(format!("the JSON chunk does not parse: {e}")))?;
 
     Ok(Loaded {
         document,
@@ -229,10 +218,10 @@ fn load_glb(bytes: &[u8]) -> Read<Loaded> {
 }
 
 fn load_gltf(path: &Path, bytes: &[u8]) -> Read<Loaded> {
-    let text =
-        std::str::from_utf8(bytes).map_err(|_| ReadError("the .gltf is not UTF-8".to_string()))?;
+    let text = std::str::from_utf8(bytes)
+        .map_err(|_| InterchangeError::Model("the .gltf is not UTF-8".to_string()))?;
     let document: Document = serde_json::from_str(text)
-        .map_err(|e| ReadError(format!("the .gltf does not parse: {e}")))?;
+        .map_err(|e| InterchangeError::Model(format!("the .gltf does not parse: {e}")))?;
 
     let directory = path.parent().unwrap_or(Path::new("."));
     let mut buffers = Vec::with_capacity(document.buffers.len());
@@ -253,7 +242,7 @@ fn load_gltf(path: &Path, bytes: &[u8]) -> Read<Loaded> {
             Some(uri) => {
                 let at = directory.join(uri);
                 let held = std::fs::read(&at).map_err(|e| {
-                    ReadError(format!(
+                    InterchangeError::Model(format!(
                         "buffer {index} names `{uri}`, which did not read: {e}"
                     ))
                 })?;

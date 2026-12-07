@@ -7,6 +7,7 @@
 //! correctly and every later one from the wrong offset. The major version is
 //! in the chunk header and is what selects it.
 
+use crate::bytes::le;
 use crate::error::{Error, Result};
 
 /// What a resource binding is.
@@ -291,14 +292,13 @@ fn byte_at(bytes: &[u8], at: usize) -> Result<&u8> {
 }
 
 fn u32_at(bytes: &[u8], at: usize) -> Result<u32> {
-    let slice = bytes.get(at..at + 4).ok_or_else(|| Error::Invalid {
+    le::u32_at(bytes, at).ok_or_else(|| Error::Invalid {
         what: "Invalid data".into(),
         why: format!(
             "RDEF is {} bytes and a word at {at} was wanted",
             bytes.len()
         ),
-    })?;
-    Ok(u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]))
+    })
 }
 
 /// A NUL-terminated name at a chunk-relative offset.

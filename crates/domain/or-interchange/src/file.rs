@@ -12,7 +12,7 @@ use or_io::Generation;
 use crate::extract::Extracted;
 use crate::{Destination, ExtractOptions, ImportOptions, SceneBuilder};
 
-/// Why a drawable file is not exported, or a scene's geometry not put back into it.
+/// Why a drawable file is not exported, a glTF or FBX file not read as a scene, or a scene's geometry not put back.
 #[derive(Debug, thiserror::Error)]
 pub enum InterchangeError {
     #[error("cannot read {name}: {source}")]
@@ -25,6 +25,9 @@ pub enum InterchangeError {
     NoGeometry { name: String },
     #[error(transparent)]
     Replace(or_io::error::Error),
+    /// A glTF or FBX file that does not read as a scene, and what in it was refused.
+    #[error("{0}")]
+    Model(String),
 }
 
 /// A drawable file as `mesh export` exports it.

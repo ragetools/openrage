@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::LazyLock;
 
+use crate::bytes::le::u32_at;
 use crate::gta6::audio::data::{AudioData, AudioDataKind};
 
 /// One line per class: schema word, class byte, byte +1 (`-` for a kind keyed by its class alone),
@@ -400,11 +401,6 @@ fn regions(rule: Rule, x: &[u8]) -> Option<(usize, Vec<usize>, Places)> {
             Some((length, vec![n1, n2], out))
         }
     }
-}
-
-fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
-    let b = bytes.get(at..at.checked_add(4)?)?;
-    Some(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
 }
 
 /// The layout of item `bytes`, to the next item, at data offset `start` of `data`; `None` where

@@ -3282,6 +3282,7 @@ name = "or-kraken"
 version = "0.2.0"
 dependencies = [
  "oozextract",
+ "thiserror 2.0.18",
 ]
 
 [[package]]

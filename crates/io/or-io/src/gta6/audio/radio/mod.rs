@@ -12,6 +12,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::data::{AudioData, AudioDataKind, AudioItem};
 use super::links::{layout, ItemLayout};
+use crate::bytes::le::u32_at;
 use crate::gta6::hash::name_hash32;
 
 /// The class of a music body's station items.
@@ -190,11 +191,6 @@ impl StreamedSound {
     pub fn streams(&self) -> impl Iterator<Item = u32> + '_ {
         self.channels.iter().filter_map(|c| c.1)
     }
-}
-
-fn u32_at(bytes: &[u8], at: usize) -> Option<u32> {
-    let b = bytes.get(at..at.checked_add(4)?)?;
-    Some(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
 }
 
 /// The index key the reference field at `at` of `item` names; `None` where no field is there.

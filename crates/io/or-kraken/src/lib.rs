@@ -13,17 +13,34 @@
 
 const QUANTUM: usize = 0x40000;
 
+/// Why a Kraken stream was not decoded.
+#[derive(Debug, thiserror::Error)]
+pub enum KrakenError {
+    #[error("the stream ends early")]
+    EndsEarly,
+    #[error("not a block header: {0:02x} {1:02x}")]
+    NotABlockHeader(u8, u8),
+    #[error("a block with checksums")]
+    Checksums,
+    #[error("a quantum header that is neither compressed nor a fill")]
+    NeitherCompressedNorFill,
+    #[error("the Kraken decoder gave up on this stream")]
+    GaveUp,
+    #[error("{0:?}")]
+    Port(#[source] oozextract::OozError),
+    #[error("Kraken gave {got} bytes of the {want} a quantum holds")]
+    ShortQuantum { got: usize, want: usize },
+}
+
 /// A Kraken stream of exactly `wanted` bytes, or why it could not be read.
-pub fn decode(stream: &[u8], wanted: usize) -> Result<Vec<u8>, String> {
+pub fn decode(stream: &[u8], wanted: usize) -> Result<Vec<u8>, KrakenError> {
     let mut out = Vec::with_capacity(wanted);
     let mut at = 0usize;
     while out.len() < wanted {
         let want = (wanted - out.len()).min(QUANTUM);
         let rest = stream.get(at..).unwrap_or_default();
         let length = quantum_length(rest, want)?;
-        let piece = rest
-            .get(..length)
-            .ok_or_else(|| "the stream ends early".to_string())?;
+        let piece = rest.get(..length).ok_or(KrakenError::EndsEarly)?;
         out.extend_from_slice(&quantum(piece, want)?);
         at += length;
     }
@@ -31,48 +48,46 @@ pub fn decode(stream: &[u8], wanted: usize) -> Result<Vec<u8>, String> {
 }
 
 /// How many bytes of `stream` the next quantum takes: its block header, its size and its body.
-fn quantum_length(stream: &[u8], want: usize) -> Result<usize, String> {
+fn quantum_length(stream: &[u8], want: usize) -> Result<usize, KrakenError> {
     let [b0, b1, rest @ ..] = stream else {
-        return Err("the stream ends early".into());
+        return Err(KrakenError::EndsEarly);
     };
     if b0 & 0xF != 0xC || (b0 >> 4) & 3 != 0 {
-        return Err(format!("not a block header: {b0:02x} {b1:02x}"));
+        return Err(KrakenError::NotABlockHeader(*b0, *b1));
     }
     if b1 & 0x80 != 0 {
-        return Err("a block with checksums".into());
+        return Err(KrakenError::Checksums);
     }
     if b0 & 0x40 != 0 {
         return Ok(2 + want);
     }
     let [s0, s1, s2, ..] = rest else {
-        return Err("the stream ends early".into());
+        return Err(KrakenError::EndsEarly);
     };
     let v = usize::from(*s0) << 16 | usize::from(*s1) << 8 | usize::from(*s2);
     match v & 0x3FFFF {
         0x3FFFF if v >> 18 == 1 => Ok(2 + 3 + 1),
-        0x3FFFF => Err("a quantum header that is neither compressed nor a fill".into()),
+        0x3FFFF => Err(KrakenError::NeitherCompressedNorFill),
         size => Ok(2 + 3 + size + 1),
     }
 }
 
-fn quantum(piece: &[u8], want: usize) -> Result<Vec<u8>, String> {
+fn quantum(piece: &[u8], want: usize) -> Result<Vec<u8>, KrakenError> {
     let mut out = vec![0u8; want];
     let decoded = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         oozextract::Extractor::new().read_from_slice(piece, &mut out)
     }))
-    .map_err(|_| "the Kraken decoder gave up on this stream".to_string())?;
-    let got = decoded.map_err(|e| format!("{e:?}"))?;
+    .map_err(|_| KrakenError::GaveUp)?;
+    let got = decoded.map_err(KrakenError::Port)?;
     if got != want {
-        return Err(format!(
-            "Kraken gave {got} bytes of the {want} a quantum holds"
-        ));
+        return Err(KrakenError::ShortQuantum { got, want });
     }
     Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::decode;
+    use super::{decode, KrakenError};
 
     #[test]
     fn a_stream_that_is_not_kraken_is_refused_and_never_panics() {
@@ -112,9 +127,6 @@ mod tests {
     fn a_compressed_quantum_that_states_more_than_the_stream_holds_is_refused() {
         // A size of 0x1000 compressed bytes, and three of them in the stream.
         let stream = [0x8C, 0x06, 0x00, 0x10, 0x00, 1, 2, 3];
-        assert_eq!(
-            decode(&stream, 4096),
-            Err("the stream ends early".to_string())
-        );
+        assert!(matches!(decode(&stream, 4096), Err(KrakenError::EndsEarly)));
     }
 }

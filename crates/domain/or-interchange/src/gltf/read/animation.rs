@@ -9,7 +9,8 @@ use std::path::Path;
 use glam::Quat;
 use serde::Deserialize;
 
-use super::{fail, floats, load_glb, load_gltf, u32_at, Loaded, Read, ReadError, GLB_MAGIC};
+use super::{fail, floats, load_glb, load_gltf, u32_at, Loaded, Read, GLB_MAGIC};
+use crate::InterchangeError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Property {
@@ -88,7 +89,7 @@ pub fn load_animations(path: &Path, bytes: &[u8]) -> Read<Vec<Animation>> {
     let mut out = Vec::with_capacity(loaded.beyond.animations.len());
     for (a, value) in loaded.beyond.animations.iter().enumerate() {
         let json: AnimationJson = serde_json::from_value(value.clone())
-            .map_err(|e| ReadError(format!("animation {a} does not parse: {e}")))?;
+            .map_err(|e| InterchangeError::Model(format!("animation {a} does not parse: {e}")))?;
         out.push(animation(&loaded, a, json)?);
     }
     Ok(out)

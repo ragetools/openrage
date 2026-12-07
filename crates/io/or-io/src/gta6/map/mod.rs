@@ -4,6 +4,7 @@
 //! ⚠ A member a reader uses is checked against the body's own class table first: a class whose
 //! member sits at another offset or type would read the wrong bytes, so the body is refused.
 
+use crate::bytes::le;
 use crate::hash::literal_string_hash as lit;
 use crate::meta::binary::rbm::schema::{RbmDataBlock, RbmModel};
 
@@ -594,7 +595,7 @@ impl<'m> Blocks<'m> {
 }
 
 fn field<const N: usize>(bytes: &[u8], at: usize) -> Result<[u8; N]> {
-    (bytes.get(at..at + N).and_then(|b| b.try_into().ok())).ok_or_else(|| {
+    le::array_at(bytes, at).ok_or_else(|| {
         broken(
             format!("the field at {at:#X}"),
             format!("it runs past the {}-byte record", bytes.len()),

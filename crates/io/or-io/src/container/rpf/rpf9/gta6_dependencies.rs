@@ -91,17 +91,11 @@ fn bad(why: String) -> Error {
 }
 
 fn u16_at(bytes: &[u8], at: usize) -> Result<u16> {
-    bytes
-        .get(at..at + 2)
-        .map(le::read_u16)
-        .ok_or_else(|| bad(format!("the table ends before {at:#x}")))
+    le::u16_at(bytes, at).ok_or_else(|| bad(format!("the table ends before {at:#x}")))
 }
 
 fn u32_at(bytes: &[u8], at: usize) -> Result<u32> {
-    bytes
-        .get(at..at + 4)
-        .map(le::read_u32)
-        .ok_or_else(|| bad(format!("the table ends before {at:#x}")))
+    le::u32_at(bytes, at).ok_or_else(|| bad(format!("the table ends before {at:#x}")))
 }
 
 fn round16(x: usize) -> usize {

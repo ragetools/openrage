@@ -265,7 +265,7 @@ pub(super) fn resave(subject: Subject, input: &[u8]) -> Result<Vec<u8>, String> 
     };
     let label = subject.label();
     let asset =
-        or_io::from_bytes_as(input, ext).map_err(|e| format!("Failed to parse {label}: {e}"))?;
+        or_io::from_bytes_as(ext, input).map_err(|e| format!("Failed to parse {label}: {e}"))?;
     tracing::info!(ext, edition = asset.target().edition_label(), "Parsed");
     asset
         .to_bytes()

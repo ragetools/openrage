@@ -17,13 +17,13 @@ use fbxcel::tree::any::AnyTree;
 use fbxcel::tree::v7400::NodeHandle;
 use glam::{DMat3, DMat4, DVec3};
 
-use crate::gltf::read::ReadError;
 use crate::scene::{Bone, Dropped, LodSlot, Mesh, Object, Primitive, Scene};
+use crate::InterchangeError;
 
-type Read<T> = std::result::Result<T, ReadError>;
+type Read<T> = std::result::Result<T, InterchangeError>;
 
 fn fail<T>(message: impl Into<String>) -> Read<T> {
-    Err(ReadError(message.into()))
+    Err(InterchangeError::Model(message.into()))
 }
 
 /// Binary FBX opens with this and then the version as a little-endian word.
@@ -537,7 +537,7 @@ fn polygons_of(geometry: NodeHandle<'_>, control_points: usize, name: &str) -> R
             .ok()
             .filter(|p| *p < control_points)
             .ok_or_else(|| {
-                ReadError(format!(
+                InterchangeError::Model(format!(
                     "the mesh {name:?} names control point {point} of {control_points}"
                 ))
             })?;

@@ -3,6 +3,8 @@
 //! that header's bytes lie in the file. Only the mapping a static read needs is implemented: never
 //! decryption, never compression.
 
+use crate::bytes::le::{u16_at, u32_at, u64_at};
+
 /// The magic a PS5 certified file (SELF) opens with.
 pub const SELF_MAGIC: [u8; 4] = [0x54, 0x14, 0xF5, 0xEE];
 
@@ -84,36 +86,16 @@ fn phdr_at(
         return None;
     }
     let at = phdrs.checked_add(index.checked_mul(56)?)?;
-    let le = |bytes: &[u8], at: usize, n: usize| -> Option<u64> {
-        let slice = bytes.get(at..at.checked_add(n)?)?;
-        let mut raw = [0u8; 8];
-        raw[..n].copy_from_slice(slice);
-        Some(u64::from_le_bytes(raw))
-    };
-    let kind = u32::try_from(le(bytes, at, 4)?).ok()?;
-    let flags = u32::try_from(le(bytes, at + 4, 4)?).ok()?;
     Some((
-        kind,
-        flags,
-        le(bytes, at + 8, 8)?,
-        le(bytes, at + 16, 8)?,
-        le(bytes, at + 24, 8)?,
-        le(bytes, at + 32, 8)?,
-        le(bytes, at + 40, 8)?,
-        le(bytes, at + 48, 8)?,
+        u32_at(bytes, at)?,
+        u32_at(bytes, at + 4)?,
+        u64_at(bytes, at + 8)?,
+        u64_at(bytes, at + 16)?,
+        u64_at(bytes, at + 24)?,
+        u64_at(bytes, at + 32)?,
+        u64_at(bytes, at + 40)?,
+        u64_at(bytes, at + 48)?,
     ))
-}
-
-fn u16_at(bytes: &[u8], at: usize) -> Option<u16> {
-    bytes
-        .get(at..at.checked_add(2)?)
-        .map(|b| u16::from_le_bytes([b[0], b[1]]))
-}
-
-fn u64_at(bytes: &[u8], at: usize) -> Option<u64> {
-    bytes
-        .get(at..at.checked_add(8)?)
-        .map(|b| u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]]))
 }
 
 #[cfg(test)]

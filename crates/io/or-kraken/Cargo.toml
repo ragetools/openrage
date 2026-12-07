@@ -12,3 +12,4 @@ publish.workspace = true
 
 [dependencies]
 oozextract = { path = "oozextract", features = ["verbose_errors"] }
+thiserror.workspace = true

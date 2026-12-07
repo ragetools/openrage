@@ -11,7 +11,7 @@ use std::fs::File;
 use std::io::Write;
 
 use super::super::tiling::{Level, Tile};
-use super::super::tiling_prospero;
+use super::tiling_prospero;
 use super::{
     read_at, row_code_pages, Envelope, Plan, Row, TexturePack, TtpfError, HEADER_LEN, KIND_ZLIB,
 };

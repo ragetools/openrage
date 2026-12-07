@@ -27,7 +27,7 @@ use crate::format_summary::{
 use crate::texture::Listing;
 use crate::usage_error;
 
-fn get_files_by_ext(dir: &Path, ext: &str) -> Vec<std::path::PathBuf> {
+fn files_of(dir: &Path, resource: ResourceType) -> Vec<std::path::PathBuf> {
     if !dir.exists() {
         return Vec::new();
     }
@@ -37,16 +37,30 @@ fn get_files_by_ext(dir: &Path, ext: &str) -> Vec<std::path::PathBuf> {
             entries
                 .filter_map(|e| e.ok())
                 .map(|e| e.path())
-                .filter(|p| has_ext(p, ext))
+                .filter(|p| resource_of(p) == Some(resource))
                 .collect()
         })
         .unwrap_or_default()
 }
 
-fn has_ext(path: &Path, ext: &str) -> bool {
-    path.extension()
-        .and_then(OsStr::to_str)
-        .is_some_and(|e| e.eq_ignore_ascii_case(ext))
+/// The resource a path names by its extension, in any case.
+fn resource_of(path: &Path) -> Option<ResourceType> {
+    (path.extension().and_then(OsStr::to_str)).and_then(ResourceType::from_extension)
+}
+
+/// The refusal of a file whose extension a command does not read; `accepted` is what it reads.
+fn unsupported(accepted: &[ResourceType]) -> String {
+    let named: Vec<String> = (accepted.iter())
+        .map(|r| format!(".{}", r.extension()))
+        .collect();
+    match named.as_slice() {
+        [one] => format!("Unsupported file type. Use a {one} file."),
+        [rest @ .., last] => format!(
+            "Unsupported file type. Use {} or {last} files.",
+            rest.join(", ")
+        ),
+        [] => "Unsupported file type.".to_string(),
+    }
 }
 
 fn yes_no(value: bool) -> &'static str {
@@ -109,16 +123,16 @@ impl Totals {
 /// One format's part of `inspect stats`: a file added to the totals, and the rows printed of it.
 type Stats = fn(&Path, &[u8], &mut Totals) -> Result<Vec<String>, String>;
 
-/// Each extension `inspect stats` reads, in the order it reports them.
-const STATS: [(&str, Stats); 8] = [
-    ("ypt", ypt_stats),
-    ("ytd", ytd_stats),
-    ("ydr", ydr_stats),
-    ("ydd", ydd_stats),
-    ("yft", yft_stats),
-    ("yld", yld_stats),
-    ("ycd", ycd_stats),
-    ("ybn", ybn_stats),
+/// Each resource `inspect stats` reads, in the order it reports them.
+const STATS: [(ResourceType, Stats); 8] = [
+    (ResourceType::Ypt, ypt_stats),
+    (ResourceType::Ytd, ytd_stats),
+    (ResourceType::Ydr, ydr_stats),
+    (ResourceType::Ydd, ydd_stats),
+    (ResourceType::Yft, yft_stats),
+    (ResourceType::Yld, yld_stats),
+    (ResourceType::Ycd, ycd_stats),
+    (ResourceType::Ybn, ybn_stats),
 ];
 
 fn ypt_stats(path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<String>, String> {
@@ -416,7 +430,7 @@ fn ybn_stats(_path: &Path, data: &[u8], totals: &mut Totals) -> Result<Vec<Strin
 
 fn cmd_stats(dir: &Path) -> Result<(), String> {
     let found: Vec<(Stats, Vec<std::path::PathBuf>)> = (STATS.iter())
-        .map(|&(ext, stats)| (stats, get_files_by_ext(dir, ext)))
+        .map(|&(resource, stats)| (stats, files_of(dir, resource)))
         .collect();
     if found.iter().all(|(_, files)| files.is_empty()) {
         return Err(format!("No resource files found in {}", dir.display()));
@@ -589,62 +603,64 @@ fn cmd_textures(path: &Path) -> Result<(), String> {
 
     let mut all_textures: Vec<(String, u16, u16, String, usize)> = Vec::new();
 
-    if has_ext(path, "ypt") {
-        let failed = |e: or_io::Error| format!("Failed to parse YPT: {}", e);
-        let found = if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
-            PtxFxList::<Gen9>::from_bytes(&data)
-                .map_err(failed)?
-                .texture_dict
-                .map(|dict| {
-                    (dict.entries.iter().flatten())
-                        .map(|t| {
-                            (
-                                t.name.clone(),
-                                t.width,
-                                t.height,
-                                t.pixel_format(),
-                                t.pixels.len(),
-                            )
-                        })
-                        .collect::<Vec<_>>()
-                })
-        } else {
-            PtxFxList::<Gen8>::from_bytes(&data)
-                .map_err(failed)?
-                .texture_dict
-                .map(|dict| {
-                    (dict.entries.iter().flatten())
-                        .map(|t| {
-                            let bytes = t.backing_store.len();
-                            (t.name.clone(), t.width, t.height, t.pixel_format(), bytes)
-                        })
-                        .collect::<Vec<_>>()
-                })
-        };
+    match resource_of(path) {
+        Some(ResourceType::Ypt) => {
+            let failed = |e: or_io::Error| format!("Failed to parse YPT: {}", e);
+            let found = if or_io::gta5::formats::target_of_path(path, &data).is_gen9() {
+                PtxFxList::<Gen9>::from_bytes(&data)
+                    .map_err(failed)?
+                    .texture_dict
+                    .map(|dict| {
+                        (dict.entries.iter().flatten())
+                            .map(|t| {
+                                (
+                                    t.name.clone(),
+                                    t.width,
+                                    t.height,
+                                    t.pixel_format(),
+                                    t.pixels.len(),
+                                )
+                            })
+                            .collect::<Vec<_>>()
+                    })
+            } else {
+                PtxFxList::<Gen8>::from_bytes(&data)
+                    .map_err(failed)?
+                    .texture_dict
+                    .map(|dict| {
+                        (dict.entries.iter().flatten())
+                            .map(|t| {
+                                let bytes = t.backing_store.len();
+                                (t.name.clone(), t.width, t.height, t.pixel_format(), bytes)
+                            })
+                            .collect::<Vec<_>>()
+                    })
+            };
 
-        if let Some(textures) = found {
-            for (name, width, height, format, bytes) in textures {
-                all_textures.push((name, width, height, format!("{:?}", format), bytes));
+            if let Some(textures) = found {
+                for (name, width, height, format, bytes) in textures {
+                    all_textures.push((name, width, height, format!("{:?}", format), bytes));
+                }
+            } else {
+                println!("No texture dictionary found in YPT file.");
+                return Ok(());
             }
-        } else {
-            println!("No texture dictionary found in YPT file.");
-            return Ok(());
         }
-    } else if has_ext(path, "ytd") {
-        let dict =
-            Listing::from_bytes(&data).map_err(|e| format!("Failed to parse textures: {}", e))?;
+        Some(ResourceType::Ytd) => {
+            let dict = Listing::from_bytes(&data)
+                .map_err(|e| format!("Failed to parse textures: {}", e))?;
 
-        for texture in dict.textures() {
-            all_textures.push((
-                texture.name.to_string(),
-                texture.width,
-                texture.height,
-                format!("{:?}", texture.pixels.pixel_format()),
-                texture.pixels.payload().len(),
-            ));
+            for texture in dict.textures() {
+                all_textures.push((
+                    texture.name.to_string(),
+                    texture.width,
+                    texture.height,
+                    format!("{:?}", texture.pixels.pixel_format()),
+                    texture.pixels.payload().len(),
+                ));
+            }
         }
-    } else {
-        return Err("Unsupported file type. Use .ypt or .ytd files.".to_string());
+        _ => return Err(unsupported(&[ResourceType::Ypt, ResourceType::Ytd])),
     }
 
     if all_textures.is_empty() {
@@ -759,56 +775,67 @@ where
 {
     let mut all_drawables = Vec::new();
 
-    if has_ext(path, "ypt") {
-        let list =
-            PtxFxList::<T>::from_bytes(data).map_err(|e| format!("Failed to parse YPT: {}", e))?;
+    match resource_of(path) {
+        Some(ResourceType::Ypt) => {
+            let list = PtxFxList::<T>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse YPT: {}", e))?;
 
-        let Some(dict) = list.model_dict.as_deref() else {
-            return Ok(None);
-        };
-        // A model's name, where its drawable carries none, is the one a particle rule draws it by.
-        let rule_names: HashMap<u32, &str> = (list.particle_rule_dict.iter())
-            .flat_map(|d| d.entries.iter().flatten())
-            .flat_map(|rule| rule.drawables.iter())
-            .map(|d| (d.hash_name.get(), d.name.as_str()))
-            .collect();
-        for (hash, drawable) in dict.codes.iter().zip(&dict.entries) {
-            let Some(drawable) = drawable else { continue };
-            let mut info = drawable_info(drawable);
-            if info.0.is_empty() {
-                info.0 = match rule_names.get(hash) {
-                    Some(name) if !name.is_empty() => name.to_string(),
-                    _ => format!("model #{:08X}", hash),
-                };
+            let Some(dict) = list.model_dict.as_deref() else {
+                return Ok(None);
+            };
+            // A model's name, where its drawable carries none, is the one a particle rule draws it by.
+            let rule_names: HashMap<u32, &str> = (list.particle_rule_dict.iter())
+                .flat_map(|d| d.entries.iter().flatten())
+                .flat_map(|rule| rule.drawables.iter())
+                .map(|d| (d.hash_name.get(), d.name.as_str()))
+                .collect();
+            for (hash, drawable) in dict.codes.iter().zip(&dict.entries) {
+                let Some(drawable) = drawable else { continue };
+                let mut info = drawable_info(drawable);
+                if info.0.is_empty() {
+                    info.0 = match rule_names.get(hash) {
+                        Some(name) if !name.is_empty() => name.to_string(),
+                        _ => format!("model #{:08X}", hash),
+                    };
+                }
+                all_drawables.push(info);
             }
-            all_drawables.push(info);
         }
-    } else if has_ext(path, "ydr") {
-        let d = GtaDrawable::<T>::from_bytes(data)
-            .map_err(|e| format!("Failed to parse drawable: {}", e))?;
-        all_drawables.push(drawable_info(&d));
-    } else if has_ext(path, "ydd") {
-        let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(data)
-            .map_err(|e| format!("Failed to parse drawable dictionary: {}", e))?;
-        for (hash, d) in entries_of(&dict) {
-            let mut info = drawable_info(d);
-            if info.0.is_empty() {
-                info.0 = format!("drawable #{hash:08X}");
+        Some(ResourceType::Ydr) => {
+            let d = GtaDrawable::<T>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse drawable: {}", e))?;
+            all_drawables.push(drawable_info(&d));
+        }
+        Some(ResourceType::Ydd) => {
+            let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse drawable dictionary: {}", e))?;
+            for (hash, d) in entries_of(&dict) {
+                let mut info = drawable_info(d);
+                if info.0.is_empty() {
+                    info.0 = format!("drawable #{hash:08X}");
+                }
+                all_drawables.push(info);
             }
-            all_drawables.push(info);
         }
-    } else if has_ext(path, "yft") {
-        let frag = GtaFragType::<T>::from_bytes(data)
-            .map_err(|e| format!("Failed to parse fragment: {}", e))?;
-        for (i, d) in frag.drawables().into_iter().enumerate() {
-            let mut info = drawable_info(d);
-            if info.0.is_empty() {
-                info.0 = format!("frag drawable #{i}");
+        Some(ResourceType::Yft) => {
+            let frag = GtaFragType::<T>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse fragment: {}", e))?;
+            for (i, d) in frag.drawables().into_iter().enumerate() {
+                let mut info = drawable_info(d);
+                if info.0.is_empty() {
+                    info.0 = format!("frag drawable #{i}");
+                }
+                all_drawables.push(info);
             }
-            all_drawables.push(info);
         }
-    } else {
-        return Err("Unsupported file type. Use .ypt, .ydr, .ydd or .yft files.".to_string());
+        _ => {
+            return Err(unsupported(&[
+                ResourceType::Ypt,
+                ResourceType::Ydr,
+                ResourceType::Ydd,
+                ResourceType::Yft,
+            ]))
+        }
     }
 
     Ok(Some(all_drawables))
@@ -885,117 +912,130 @@ where
     PgDictionary<GtaDrawable<T>>: File,
     GtaFragType<T>: File,
 {
-    if has_ext(path, "ybn") {
-        let bound =
-            PhBoundAny::from_bytes(data).map_err(|e| format!("Failed to parse YBN: {}", e))?;
-        print_owned_bound(&bound, 0);
-    } else if has_ext(path, "ydr") {
-        let drawable = GtaDrawable::<T>::from_bytes(data)
-            .map_err(|e| format!("Failed to parse drawable: {}", e))?;
-        if let Some(bound) = drawable.bound.as_deref() {
-            print_owned_bound(bound, 0);
-        } else {
-            println!("No collision bound in this drawable.");
+    match resource_of(path) {
+        Some(ResourceType::Ybn) => {
+            let bound =
+                PhBoundAny::from_bytes(data).map_err(|e| format!("Failed to parse YBN: {}", e))?;
+            print_owned_bound(&bound, 0);
         }
-    } else if has_ext(path, "ydd") {
-        let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(data)
-            .map_err(|e| format!("Failed to parse drawable dictionary: {}", e))?;
-        let mut found = 0usize;
-        for (hash, drawable) in entries_of(&dict) {
-            let Some(bound) = drawable.bound.as_deref() else {
-                continue;
-            };
-            found += 1;
-            let label = if drawable.name.is_empty() {
-                format!("#{hash:08X}")
+        Some(ResourceType::Ydr) => {
+            let drawable = GtaDrawable::<T>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse drawable: {}", e))?;
+            if let Some(bound) = drawable.bound.as_deref() {
+                print_owned_bound(bound, 0);
             } else {
-                drawable.name.clone()
-            };
-            println!("[{label}]");
-            print_owned_bound(bound, 1);
+                println!("No collision bound in this drawable.");
+            }
         }
-        if found == 0 {
-            println!(
-                "No collision bounds across {} drawable(s) in this dictionary.",
-                entries_of(&dict).count()
-            );
-        }
-    } else if has_ext(path, "yld") {
-        let dict = PgDictionary::<CharacterCloth>::from_bytes(data)
-            .map_err(|e| format!("Failed to parse YLD: {}", e))?;
-        let mut found = 0usize;
-        for (hash, cloth) in dict.codes.iter().zip(dict.entries.iter()) {
-            let Some(cloth) = cloth else { continue };
-            let name = cloth
-                .cloth_controller
-                .as_ref()
-                .and_then(|c| std::str::from_utf8(c.base.name()).ok())
-                .unwrap_or("");
-            let label = if name.is_empty() {
-                format!("#{hash:08X}")
-            } else {
-                name.to_string()
-            };
-            if let Some(ref bound) = cloth.bound_composite {
+        Some(ResourceType::Ydd) => {
+            let dict = PgDictionary::<GtaDrawable<T>>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse drawable dictionary: {}", e))?;
+            let mut found = 0usize;
+            for (hash, drawable) in entries_of(&dict) {
+                let Some(bound) = drawable.bound.as_deref() else {
+                    continue;
+                };
                 found += 1;
-                println!("[{label}] m_BoundComposite");
-                print_owned_composite(bound, 1);
+                let label = if drawable.name.is_empty() {
+                    format!("#{hash:08X}")
+                } else {
+                    drawable.name.clone()
+                };
+                println!("[{label}]");
+                print_owned_bound(bound, 1);
             }
-            if let Some(ref controller) = cloth.cloth_controller {
-                for (lod, verlet) in controller.base.cloth().into_iter().enumerate() {
-                    let Some(verlet) = verlet else { continue };
-                    if let Some(ref bound) = verlet.custom_bound {
-                        found += 1;
-                        println!("[{label}] LOD {lod} m_CustomBound");
-                        print_owned_bound(bound, 1);
-                    }
-                    if let Some(ref bound) = verlet.virtual_bound {
-                        found += 1;
-                        println!("[{label}] LOD {lod} m_VirtualBound");
-                        print_owned_bound(bound, 1);
-                    }
-                }
+            if found == 0 {
+                println!(
+                    "No collision bounds across {} drawable(s) in this dictionary.",
+                    entries_of(&dict).count()
+                );
             }
         }
-        if found == 0 {
-            println!(
-                "No collision bounds across {} cloth entry/entries in this dictionary.",
-                dict.entries.len()
-            );
-        }
-    } else if has_ext(path, "yft") {
-        let frag = GtaFragType::<T>::from_bytes(data)
-            .map_err(|e| format!("Failed to parse YFT: {}", e))?;
-        let mut found = 0usize;
-        for (i, drawable) in frag.drawables().into_iter().enumerate() {
-            let Some(bound) = drawable.bound.as_deref() else {
-                continue;
-            };
-            found += 1;
-            let label = if drawable.name.is_empty() {
-                format!("drawable #{i}")
-            } else {
-                drawable.name.clone()
-            };
-            println!("[{label}]");
-            print_owned_bound(bound, 1);
-        }
-        if let Some(group) = frag.physics_lod_group.as_deref() {
-            let slots = [&group.high_lod, &group.medium_lod, &group.low_lod];
-            for (lod_i, lod) in slots.into_iter().enumerate() {
-                let Some(lod) = lod.as_deref() else { continue };
-                if let Some(bound) = lod.composite_bounds.as_deref() {
+        Some(ResourceType::Yld) => {
+            let dict = PgDictionary::<CharacterCloth>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse YLD: {}", e))?;
+            let mut found = 0usize;
+            for (hash, cloth) in dict.codes.iter().zip(dict.entries.iter()) {
+                let Some(cloth) = cloth else { continue };
+                let name = cloth
+                    .cloth_controller
+                    .as_ref()
+                    .and_then(|c| std::str::from_utf8(c.base.name()).ok())
+                    .unwrap_or("");
+                let label = if name.is_empty() {
+                    format!("#{hash:08X}")
+                } else {
+                    name.to_string()
+                };
+                if let Some(ref bound) = cloth.bound_composite {
                     found += 1;
-                    println!("[physics LOD {lod_i}] m_CompositeBounds");
-                    print_owned_bound(bound, 1);
+                    println!("[{label}] m_BoundComposite");
+                    print_owned_composite(bound, 1);
+                }
+                if let Some(ref controller) = cloth.cloth_controller {
+                    for (lod, verlet) in controller.base.cloth().into_iter().enumerate() {
+                        let Some(verlet) = verlet else { continue };
+                        if let Some(ref bound) = verlet.custom_bound {
+                            found += 1;
+                            println!("[{label}] LOD {lod} m_CustomBound");
+                            print_owned_bound(bound, 1);
+                        }
+                        if let Some(ref bound) = verlet.virtual_bound {
+                            found += 1;
+                            println!("[{label}] LOD {lod} m_VirtualBound");
+                            print_owned_bound(bound, 1);
+                        }
+                    }
                 }
             }
+            if found == 0 {
+                println!(
+                    "No collision bounds across {} cloth entry/entries in this dictionary.",
+                    dict.entries.len()
+                );
+            }
         }
-        if found == 0 {
-            println!("No collision bounds in this fragment.");
+        Some(ResourceType::Yft) => {
+            let frag = GtaFragType::<T>::from_bytes(data)
+                .map_err(|e| format!("Failed to parse YFT: {}", e))?;
+            let mut found = 0usize;
+            for (i, drawable) in frag.drawables().into_iter().enumerate() {
+                let Some(bound) = drawable.bound.as_deref() else {
+                    continue;
+                };
+                found += 1;
+                let label = if drawable.name.is_empty() {
+                    format!("drawable #{i}")
+                } else {
+                    drawable.name.clone()
+                };
+                println!("[{label}]");
+                print_owned_bound(bound, 1);
+            }
+            if let Some(group) = frag.physics_lod_group.as_deref() {
+                let slots = [&group.high_lod, &group.medium_lod, &group.low_lod];
+                for (lod_i, lod) in slots.into_iter().enumerate() {
+                    let Some(lod) = lod.as_deref() else { continue };
+                    if let Some(bound) = lod.composite_bounds.as_deref() {
+                        found += 1;
+                        println!("[physics LOD {lod_i}] m_CompositeBounds");
+                        print_owned_bound(bound, 1);
+                    }
+                }
+            }
+            if found == 0 {
+                println!("No collision bounds in this fragment.");
+            }
         }
-    } else {
-        return Err("Unsupported file type. Use .ybn, .ydr, .ydd, .yft or .yld files.".to_string());
+        _ => {
+            return Err(unsupported(&[
+                ResourceType::Ybn,
+                ResourceType::Ydr,
+                ResourceType::Ydd,
+                ResourceType::Yft,
+                ResourceType::Yld,
+            ]))
+        }
     }
     Ok(())
 }
@@ -1052,8 +1092,11 @@ fn cmd_skeleton(path: &Path) -> Result<(), String> {
 
     println!("\n=== SKELETON IN {} ===\n", path.display());
 
-    if !has_ext(path, "yft") && !has_ext(path, "ydr") {
-        return Err("Unsupported file type. Use a .yft or .ydr file.".to_string());
+    if !matches!(
+        resource_of(path),
+        Some(ResourceType::Yft | ResourceType::Ydr)
+    ) {
+        return Err(unsupported(&[ResourceType::Yft, ResourceType::Ydr]));
     }
     let skeleton = read_skeleton(path, &data)?;
 
@@ -1121,7 +1164,7 @@ fn cmd_anim(args: &[String]) -> Result<(), String> {
         }
     }
 
-    if !has_ext(clip_path, "ycd") {
+    if resource_of(clip_path) != Some(ResourceType::Ycd) {
         return Err("First argument must be a .ycd file".to_string());
     }
     let clip_data = fs::read(clip_path).map_err(|e| format!("Failed to read clip: {e}"))?;
@@ -1288,8 +1331,8 @@ fn clip_ref_counts(data: &[u8]) -> Result<HashMap<u32, u32>, String> {
 }
 
 fn cmd_clips(path: &Path) -> Result<(), String> {
-    if !has_ext(path, "ycd") {
-        return Err("Unsupported file type. Use a .ycd file.".to_string());
+    if resource_of(path) != Some(ResourceType::Ycd) {
+        return Err(unsupported(&[ResourceType::Ycd]));
     }
 
     let data = crate::read_input(path)?;
@@ -1471,8 +1514,8 @@ fn stated_levels(data: &[u8]) -> Result<Vec<[Option<StatedLevel>; 4]>, String> {
 }
 
 fn cmd_cloth(path: &Path) -> Result<(), String> {
-    if !has_ext(path, "yld") {
-        return Err("Unsupported file type. Use a .yld file.".to_string());
+    if resource_of(path) != Some(ResourceType::Yld) {
+        return Err(unsupported(&[ResourceType::Yld]));
     }
 
     let data = crate::read_input(path)?;
@@ -1689,34 +1732,30 @@ fn cmd_pointers(path: &Path) -> Result<(), String> {
         println!("│  {label}: {value}");
     }
 
-    let gen9 = or_io::gta5::formats::target_of_path(path, &data).is_gen9();
-    if has_ext(path, "ypt") && gen9 {
-        cmd_pointers_ypt::<Gen9>(&data)?;
-    } else if has_ext(path, "ypt") {
-        cmd_pointers_ypt::<Gen8>(&data)?;
-    } else if has_ext(path, "ytd") {
-        cmd_pointers_ytd(path, &data)?;
-    } else if has_ext(path, "ydr") && gen9 {
-        cmd_pointers_ydr::<Gen9>(&data)?;
-    } else if has_ext(path, "ydr") {
-        cmd_pointers_ydr::<Gen8>(&data)?;
-    } else if has_ext(path, "ydd") && gen9 {
-        cmd_pointers_ydd::<Gen9>(path, &data)?;
-    } else if has_ext(path, "ydd") {
-        cmd_pointers_ydd::<Gen8>(path, &data)?;
-    } else if has_ext(path, "yft") && gen9 {
-        cmd_pointers_yft::<Gen9>(path, &data)?;
-    } else if has_ext(path, "yft") {
-        cmd_pointers_yft::<Gen8>(path, &data)?;
-    } else if has_ext(path, "ybn") {
-        cmd_pointers_ybn(&data)?;
-    } else if has_ext(path, "yld") {
-        cmd_pointers_yld(path, &data)?;
-    } else {
-        return Err(
-            "Unsupported file type. Use .ypt, .ytd, .ydr, .ydd, .yft, .ybn or .yld files."
-                .to_string(),
-        );
+    let target = or_io::gta5::formats::target_of_path(path, &data);
+    match (resource_of(path), target) {
+        (Some(ResourceType::Ypt), Generation::Gen9) => cmd_pointers_ypt::<Gen9>(&data)?,
+        (Some(ResourceType::Ypt), _) => cmd_pointers_ypt::<Gen8>(&data)?,
+        (Some(ResourceType::Ytd), _) => cmd_pointers_ytd(path, &data)?,
+        (Some(ResourceType::Ydr), Generation::Gen9) => cmd_pointers_ydr::<Gen9>(&data)?,
+        (Some(ResourceType::Ydr), _) => cmd_pointers_ydr::<Gen8>(&data)?,
+        (Some(ResourceType::Ydd), Generation::Gen9) => cmd_pointers_ydd::<Gen9>(path, &data)?,
+        (Some(ResourceType::Ydd), _) => cmd_pointers_ydd::<Gen8>(path, &data)?,
+        (Some(ResourceType::Yft), Generation::Gen9) => cmd_pointers_yft::<Gen9>(path, &data)?,
+        (Some(ResourceType::Yft), _) => cmd_pointers_yft::<Gen8>(path, &data)?,
+        (Some(ResourceType::Ybn), _) => cmd_pointers_ybn(&data)?,
+        (Some(ResourceType::Yld), _) => cmd_pointers_yld(path, &data)?,
+        _ => {
+            return Err(unsupported(&[
+                ResourceType::Ypt,
+                ResourceType::Ytd,
+                ResourceType::Ydr,
+                ResourceType::Ydd,
+                ResourceType::Yft,
+                ResourceType::Ybn,
+                ResourceType::Yld,
+            ]))
+        }
     }
 
     println!("└────────────────────────────────────────\n");
@@ -2434,7 +2473,9 @@ fn layout_lines(path: &Path, data: &[u8]) -> Result<Vec<String>, String> {
 }
 
 fn cmd_fxc(path: &Path) -> Result<(), String> {
-    if !has_ext(path, "fxc") {
+    let is_fxc =
+        (path.extension().and_then(OsStr::to_str)).is_some_and(|e| e.eq_ignore_ascii_case("fxc"));
+    if !is_fxc {
         return Err("Unsupported file type. Use .fxc files.".to_string());
     }
 
@@ -2659,9 +2700,38 @@ mod tests {
     fn an_extension_is_matched_whatever_its_case() {
         let dir = tempfile::tempdir().expect("temp dir");
         fs::write(dir.path().join("A.YDR"), b"").expect("written");
-        assert!(has_ext(Path::new("A.YDR"), "ydr"));
-        assert!(!has_ext(Path::new("A.YDD"), "ydr"));
-        assert_eq!(get_files_by_ext(dir.path(), "ydr").len(), 1);
+        assert_eq!(resource_of(Path::new("A.YDR")), Some(ResourceType::Ydr));
+        assert_eq!(resource_of(Path::new("A.YDD")), Some(ResourceType::Ydd));
+        assert_eq!(files_of(dir.path(), ResourceType::Ydr).len(), 1);
+    }
+
+    /// ⚠ Each command reads a resource by its extension in any case, as `inspect skeleton` always did.
+    #[test]
+    fn a_command_reads_an_upper_and_a_lower_case_extension_alike() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let bytes = GtaDrawable::<Gen8>::default().to_bytes().expect("saves");
+        for name in ["UPPER.YDR", "lower.ydr"] {
+            let path = dir.path().join(name);
+            fs::write(&path, &bytes).expect("written");
+            let path = path.to_string_lossy().into_owned();
+            for verb in ["drawables", "bounds"] {
+                let args = [verb.to_string(), path.clone()];
+                assert!(run(&args) == ExitCode::SUCCESS, "{verb} {name}");
+            }
+        }
+    }
+
+    /// One refusal names what a command reads, in the words each command printed before.
+    #[test]
+    fn a_refusal_names_what_the_command_reads() {
+        assert_eq!(
+            unsupported(&[ResourceType::Ycd]),
+            "Unsupported file type. Use a .ycd file."
+        );
+        assert_eq!(
+            unsupported(&[ResourceType::Ypt, ResourceType::Ydr, ResourceType::Ydd]),
+            "Unsupported file type. Use .ypt, .ydr or .ydd files."
+        );
     }
 
     /// ⚠ An Enhanced file laid out at the Legacy declaration reads as nonsense, so each target's own is used.
