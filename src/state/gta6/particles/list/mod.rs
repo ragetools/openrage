@@ -62,7 +62,7 @@ pub(in crate::state) fn opened(
         .insert(path.to_path_buf(), Arc::new(lines(&list)));
     sprites::keep(particles, path, &list);
     spawners::keep(particles, path, &list);
-    crate::state::gta6::particles::gta6_particle_models::keep(particles, path, &list);
+    crate::state::gta6::particles::particle_models::keep(particles, path, &list);
     Some(DocPayload::Resource(or_io::Asset::Particles(ypt)))
 }
 

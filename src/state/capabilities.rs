@@ -154,7 +154,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         skeleton_data: None,
         // `None` for a GTA V list: only a GTA VI list a scan opened is written in place, and an
         // edit with no GTA VI field to land in refuses the save by name.
-        edited_sections: Some(super::gta6::particles::gta6_particles_save::edited_save),
+        edited_sections: Some(super::gta6::particles::particles_save::edited_save),
     },
     FormatCapabilities {
         kind: DocumentKind::Ytd,

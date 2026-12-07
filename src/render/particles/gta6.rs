@@ -12,8 +12,8 @@ use or_renderer::game_shaders::mesh::Image;
 use super::{infer_uv_atlas, ParticleTextureCache};
 use crate::render::gta6::drawable::{meshes_at, srgb_key};
 use crate::state::gta6::bodies::gta6_resource::{drawable_lines_stamp, texture_name};
-use crate::state::gta6::particles::gta6_particle_models::{found_count, found_drawable};
-use crate::state::gta6::particles::gta6_particles::sprites::{self, Sprite, SHAPE_SLOT};
+use crate::state::gta6::particles::list::sprites::{self, Sprite, SHAPE_SLOT};
+use crate::state::gta6::particles::particle_models::{found_count, found_drawable};
 use crate::state::textures::resolution;
 use crate::state::{AppState, DocumentId};
 
@@ -137,7 +137,7 @@ fn model_textures(
     earlier: HashMap<u32, Vec<Option<String>>>,
 ) -> HashMap<u32, Vec<Option<String>>> {
     let Some(named) =
-        crate::state::gta6::particles::gta6_particle_models::kept(&state.gta6.particles, path)
+        crate::state::gta6::particles::particle_models::kept(&state.gta6.particles, path)
     else {
         return HashMap::new();
     };

@@ -1,7 +1,7 @@
 //! A GTA VI colour's maximum drawn where its count of colours in use enables it, an edit of the
 //! enable saved as that count, and what is not known of the rest said.
 
-use crate::state::gta6::particles::gta6_particles_save::from_ypt;
+use crate::state::gta6::particles::particles_save::from_ypt;
 
 use super::*;
 

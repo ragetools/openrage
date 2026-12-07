@@ -4,7 +4,7 @@
 use or_particle_model::list::{canonical, effect_rules_mut, events_mut, remove_emitter_rule};
 
 use super::*;
-use crate::state::gta6::particles::gta6_particles_save::{from_ypt, remove::removals};
+use crate::state::gta6::particles::particles_save::{from_ypt, remove::removals};
 
 fn shown(list: &ParticleEffects) -> PtxFxList {
     let mut ypt = as_ypt(list);

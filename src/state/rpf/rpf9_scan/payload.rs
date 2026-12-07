@@ -6,8 +6,8 @@ use crate::state::{
     document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::dialogue,
     gta6::audio::text, gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource,
     gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
-    gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool,
-    gta6::particles::gta6_particles, ttpf_document,
+    gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool, gta6::particles::list,
+    ttpf_document,
 };
 
 /// What `bytes`, the body `find` of `archive`, open as under `path`: its view's read, else its bytes.
@@ -118,9 +118,7 @@ pub(super) fn body_payload(
             {
                 return Ok(DocPayload::Resource(or_io::Asset::NavMesh(mesh)));
             }
-            if let Some(p) =
-                gta6_particles::opened(&gta6.particles, path, signature, &resource, &bytes)
-            {
+            if let Some(p) = list::opened(&gta6.particles, path, signature, &resource, &bytes) {
                 return Ok(p);
             }
             gta6_resource::facts(&gta6.bodies, &gta6.install, &resource, signature, &bytes)

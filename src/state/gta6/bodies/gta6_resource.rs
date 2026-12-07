@@ -125,7 +125,7 @@ pub(in crate::state) fn facts(
         Resource::KeyedBlobDescriptor(d) => crate::state::gta6::install::gta6_small::descriptor_lines(&d, &mut lines),
         Resource::AssetIndex(a) => crate::state::gta6::install::gta6_small::index_lines(install, &a, &mut lines),
         Resource::NeighbourTable(n) => crate::state::gta6::install::gta6_small::neighbour_lines(&n, &mut lines),
-        Resource::ParticleEffects(list) => lines.extend(crate::state::gta6::particles::gta6_particles::lines(&list)),
+        Resource::ParticleEffects(list) => lines.extend(crate::state::gta6::particles::list::lines(&list)),
     }
     Ok(lines.join("\n"))
 }

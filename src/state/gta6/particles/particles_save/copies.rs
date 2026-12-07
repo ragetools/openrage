@@ -16,7 +16,7 @@ use or_particle_model::list::{
     effect_rules, emitter_rules, events, particle_rules, particle_rules_mut,
 };
 
-use crate::state::gta6::particles::gta6_particles::behaviour;
+use crate::state::gta6::particles::list::behaviour;
 
 fn read(s: &Rpf9Sections) -> Result<ParticleEffects, String> {
     read_particle_effects(&s.virtual_section, None).map_err(|e| e.to_string())

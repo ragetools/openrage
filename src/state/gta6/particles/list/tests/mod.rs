@@ -165,13 +165,13 @@ fn an_unedited_gta_v_form_gives_the_gta_vi_list_back() {
     let stored = list();
     let mut ypt = as_ypt(&stored);
     or_particle_model::list::canonical(&mut ypt);
-    let back = crate::state::gta6::particles::gta6_particles_save::from_ypt(&stored, &ypt);
+    let back = crate::state::gta6::particles::particles_save::from_ypt(&stored, &ypt);
     assert_eq!(back, Ok(stored));
 }
 
 #[test]
 fn edits_of_the_shared_values_reach_the_gta_vi_list_and_any_other_is_refused() {
-    use crate::state::gta6::particles::gta6_particles_save::from_ypt;
+    use crate::state::gta6::particles::particles_save::from_ypt;
     use or_particle_model::list::{
         effect_rules_mut, emitter_rules_mut, events_mut, particle_rules_mut,
     };
