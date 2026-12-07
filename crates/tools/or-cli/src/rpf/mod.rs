@@ -2392,23 +2392,14 @@ fn cmd_defrag(args: &[String]) -> Result<(), String> {
 }
 
 pub(crate) fn cmd_extract_keys(args: &[String]) -> Result<(), String> {
-    let mut positional: Vec<&String> = Vec::new();
-    let mut mode = ExtractionMode::Full;
-    let mut magic: Option<PathBuf> = None;
-    let mut iter = args.iter();
-    while let Some(arg) = iter.next() {
-        match arg.as_str() {
-            "--aes-only" => mode = ExtractionMode::AesOnly,
-            "--magic" => {
-                let p = iter
-                    .next()
-                    .ok_or_else(|| "--magic needs a path".to_string())?;
-                magic = Some(PathBuf::from(p));
-            }
-            other if other.starts_with("--") => return Err(format!("unknown option: {other}")),
-            _ => positional.push(arg),
-        }
-    }
+    let parsed = crate::args::parse(args, &["--magic"], &["--aes-only"])?;
+    let mode = if parsed.has("--aes-only") {
+        ExtractionMode::AesOnly
+    } else {
+        ExtractionMode::Full
+    };
+    let magic = parsed.value("--magic").map(PathBuf::from);
+    let positional = &parsed.positional;
     if magic.is_some() && mode == ExtractionMode::AesOnly {
         return Err(
             "--aes-only and --magic are mutually exclusive (--magic already implies AES + decode)"

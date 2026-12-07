@@ -1171,26 +1171,22 @@ fn config_dir() -> Option<PathBuf> {
 }
 
 fn cmd_snapshot(args: &[String]) -> Result<ExitCode, String> {
-    let mut psc_root = None;
-    let mut out = None;
-    let mut status = false;
-    let (mut par_tree, mut store) = (None, None);
-    let mut iter = args.iter();
-    while let Some(arg) = iter.next() {
-        let mut value = || {
-            iter.next()
-                .map(PathBuf::from)
-                .ok_or_else(|| format!("{arg} expects a value"))
-        };
-        match arg.as_str() {
-            "--psc-root" => psc_root = Some(value()?),
-            "--out" => out = Some(value()?),
-            "--par-tree" => par_tree = Some(value()?),
-            "--store" => store = Some(value()?),
-            "--status" => status = true,
-            other => return Err(format!("unknown argument '{other}'")),
-        }
+    let parsed = crate::args::parse(
+        args,
+        &["--psc-root", "--out", "--par-tree", "--store"],
+        &["--status"],
+    )?;
+    if let Some(other) = parsed.positional.first() {
+        return Err(format!("unknown argument '{other}'"));
     }
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (psc_root, out, par_tree, store) = (
+        path("--psc-root"),
+        path("--out"),
+        path("--par-tree"),
+        path("--store"),
+    );
+    let status = parsed.has("--status");
     if status {
         snapshot_status();
         return Ok(ExitCode::SUCCESS);

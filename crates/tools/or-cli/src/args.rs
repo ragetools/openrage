@@ -7,6 +7,7 @@ pub(crate) struct Parsed {
     pub(crate) positional: Vec<String>,
     /// Every flag that took a value, under its first spelling, with its value, in the order given.
     pub(crate) values: Vec<(String, String)>,
+    pairs: Vec<(String, [String; 2])>,
     switches: Vec<String>,
 }
 
@@ -25,6 +26,16 @@ impl Parsed {
             .map(|(_, value)| value.as_str())
     }
 
+    /// The two words each time `flag` was given, in order.
+    pub(crate) fn pairs<'a>(
+        &'a self,
+        flag: &'a str,
+    ) -> impl Iterator<Item = (&'a str, &'a str)> + 'a {
+        (self.pairs.iter())
+            .filter(move |(name, _)| name == flag)
+            .map(|(_, [first, second])| (first.as_str(), second.as_str()))
+    }
+
     /// Whether the switch `name` was given, by its first spelling.
     pub(crate) fn has(&self, name: &str) -> bool {
         self.switches.iter().any(|s| s == name)
@@ -40,11 +51,28 @@ fn spelled<'a>(specs: &[&'a str], word: &str) -> Option<&'a str> {
 
 /// Read `args`: a flag in `takes` takes the next word or what follows its `=`, one in `switches` takes nothing, and any other word that starts with `--` is refused.
 pub(crate) fn parse(args: &[String], takes: &[&str], switches: &[&str]) -> Result<Parsed, String> {
+    parse_with_pairs(args, takes, &[], switches)
+}
+
+/// Read `args` as [`parse`] does, where a flag in `pairs` takes the next two words.
+pub(crate) fn parse_with_pairs(
+    args: &[String],
+    takes: &[&str],
+    pairs: &[&str],
+    switches: &[&str],
+) -> Result<Parsed, String> {
     let mut parsed = Parsed::default();
     let mut args = args.iter();
     while let Some(arg) = args.next() {
         if let Some(switch) = spelled(switches, arg) {
             parsed.switches.push(switch.to_string());
+            continue;
+        }
+        if let Some(flag) = spelled(pairs, arg) {
+            let (Some(first), Some(second)) = (args.next(), args.next()) else {
+                return Err(format!("{arg} needs two values"));
+            };
+            (parsed.pairs).push((flag.to_string(), [first.clone(), second.clone()]));
             continue;
         }
         let (word, inline) = match arg.split_once('=') {
@@ -68,7 +96,7 @@ pub(crate) fn parse(args: &[String], takes: &[&str], switches: &[&str]) -> Resul
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
+    use super::{parse, parse_with_pairs};
 
     fn words(line: &str) -> Vec<String> {
         line.split_whitespace().map(String::from).collect()
@@ -101,5 +129,24 @@ mod tests {
         assert_eq!(refused("--json=1"), "unknown option --json=1");
         assert_eq!(refused("a --game"), "--game needs a value");
         assert_eq!(refused("-t"), "-t needs a value");
+    }
+
+    #[test]
+    fn a_flag_of_two_values_takes_the_next_two_words() {
+        let parsed = parse_with_pairs(
+            &words("a --on x 1 b --game g --on y 2"),
+            TAKES,
+            &["--on"],
+            SWITCHES,
+        )
+        .expect("it parses");
+        assert_eq!(parsed.positional, ["a", "b"]);
+        assert_eq!(
+            parsed.pairs("--on").collect::<Vec<_>>(),
+            [("x", "1"), ("y", "2")]
+        );
+        assert_eq!(parsed.value("--game"), Some("g"));
+        let refused = parse_with_pairs(&words("a --on x"), TAKES, &["--on"], SWITCHES);
+        assert_eq!(refused.unwrap_err(), "--on needs two values");
     }
 }

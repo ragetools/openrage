@@ -13,7 +13,7 @@ use or_io::container::rpf::RPF9_HEADER_SIZE;
 use or_io::container::rpf::{open_at, Gta6Mount, GtaViKeys, NameResolver};
 
 use super::patch::PATCHED;
-use super::{load_resolver, take_common, usage, Common};
+use super::{load_resolver, parse, usage};
 
 /// What the verdict adds when a table span differs.
 const REBUILT: &str = " A copy whose table differs is a rebuilt archive, which the game refuses \
@@ -23,20 +23,11 @@ because only its maker can sign the table.";
 const BLOCK: usize = 1 << 20;
 
 pub(super) fn run(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let mut files: Vec<PathBuf> = Vec::new();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        if arg.starts_with("--") {
-            return usage(&format!("unknown option {arg}"));
-        }
-        files.push(PathBuf::from(arg));
-    }
+    let (common, parsed) = match parse(args, &[], &[]) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let files: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     let [source, copy] = &files[..] else {
         return usage("give the source archive, then the copy");
     };

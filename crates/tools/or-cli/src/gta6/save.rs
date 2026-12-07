@@ -34,18 +34,11 @@ const USAGE: &str = "usage: gta6-save info <file | slot> [--exe <exe>]\n       \
      name, a key as the file writes it ($0x..., $x) or an array index, from inside the block";
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut exe = None;
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match arg.as_str() {
-            "--exe" => match it.next() {
-                Some(path) => exe = Some(path.as_str()),
-                None => return crate::usage_error(USAGE),
-            },
-            _ => rest.push(arg.clone()),
-        }
-    }
+    let parsed = match crate::args::parse(args, &["--exe"], &[]) {
+        Ok(parsed) => parsed,
+        Err(e) => return crate::usage_error(&e),
+    };
+    let (exe, rest) = (parsed.value("--exe"), &parsed.positional);
     let done = match rest.split_first() {
         Some((verb, [file])) if verb == "info" => info(file, exe),
         Some((verb, [file, block, path])) if verb == "get" => get(file, block, path, exe),

@@ -43,28 +43,18 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
     let Some((verb, rest)) = args.split_first() else {
         return usage("give a verb");
     };
-    let mut positionals = Vec::new();
-    let (mut mods, mut out) = (None, None);
-    let (mut keys, mut exe, mut names) = (None, None, None);
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        let slot = match arg.as_str() {
-            "--mods" => &mut mods,
-            "--out" => &mut out,
-            "--keys" => &mut keys,
-            "--exe" => &mut exe,
-            "--names" => &mut names,
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                positionals.push(PathBuf::from(other));
-                continue;
-            }
-        };
-        match it.next() {
-            Some(value) => *slot = Some(PathBuf::from(value)),
-            None => return usage(&format!("{arg} needs a value")),
-        }
-    }
+    let parsed = match crate::args::parse(
+        rest,
+        &["--mods", "--out", "--keys", "--exe", "--names"],
+        &[],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (mods, out) = (path("--mods"), path("--out"));
+    let (keys, exe, names) = (path("--keys"), path("--exe"), path("--names"));
+    let positionals: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     let Some(root) = positionals.first() else {
         return usage(&format!("{verb} takes a build root"));
     };

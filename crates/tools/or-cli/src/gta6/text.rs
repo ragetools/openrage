@@ -163,27 +163,23 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let mut options = Options::default();
-    let mut words: Vec<&str> = Vec::new();
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        let slot = match arg.as_str() {
-            "--keys" => &mut options.keys,
-            "--exe" => &mut options.exe,
-            "--names" => &mut options.names,
-            "--entry" => &mut options.entry,
-            "--out" => &mut options.out,
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                words.push(other);
-                continue;
-            }
-        };
-        match it.next() {
-            Some(value) => *slot = Some(PathBuf::from(value)),
-            None => return usage(&format!("{arg} needs a value")),
-        }
-    }
+    let parsed = match crate::args::parse(
+        rest,
+        &["--keys", "--exe", "--names", "--entry", "--out"],
+        &[],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let options = Options {
+        keys: path("--keys"),
+        exe: path("--exe"),
+        names: path("--names"),
+        entry: path("--entry"),
+        out: path("--out"),
+    };
+    let words: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let done = match (verb.as_str(), words.as_slice()) {
         ("find", [root, query @ ..]) if !query.is_empty() => {
             find(Path::new(root), &query.join(" "), &options)

@@ -22,35 +22,27 @@ usage:
   openrage-cli rpf9 diff --installed <install> [--keys <snapshot>] [--exe <game.exe>] [--names <dir>] [--archive NAME] [--rows] [<package folder>...]";
 
 pub(crate) fn run(args: &[String]) -> ExitCode {
-    let (mut install, mut keys, mut exe, mut names, mut only) = (None, None, None, None, None);
-    let (mut rows, mut folders) = (false, Vec::new());
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        let slot: &mut Option<String> = match arg.as_str() {
-            "--rows" => {
-                rows = true;
-                continue;
-            }
-            "--installed" => &mut install,
-            "--keys" => &mut keys,
-            "--exe" => &mut exe,
-            "--names" => &mut names,
-            "--archive" => &mut only,
-            "-h" | "--help" => {
-                println!("{USAGE}");
-                return ExitCode::SUCCESS;
-            }
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                folders.push(PathBuf::from(other));
-                continue;
-            }
-        };
-        match it.next() {
-            Some(value) => *slot = Some(value.clone()),
-            None => return usage(&format!("{arg} needs a value")),
-        }
+    let parsed = match crate::args::parse(
+        args,
+        &["--installed", "--keys", "--exe", "--names", "--archive"],
+        &["--rows", "--help|-h"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    if parsed.has("--help") {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
     }
+    let value = |flag: &str| parsed.value(flag).map(String::from);
+    let (install, keys, exe, names) = (
+        value("--installed"),
+        value("--keys"),
+        value("--exe"),
+        value("--names"),
+    );
+    let (only, rows) = (value("--archive"), parsed.has("--rows"));
+    let folders: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     let Some(install) = install.map(PathBuf::from) else {
         return usage("--installed needs the install folder");
     };

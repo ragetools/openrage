@@ -30,35 +30,27 @@ struct Options {
 }
 
 fn parse(args: &[String]) -> Result<Options, String> {
+    let parsed = crate::args::parse(
+        args,
+        &["--depth", "--index", "--keys", "--exe", "--names"],
+        &["--used-by"],
+    )?;
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
     let mut options = Options {
+        used_by: parsed.has("--used-by"),
         depth: 1,
+        index: path("--index"),
+        keys: path("--keys"),
+        exe: path("--exe"),
+        names: path("--names"),
         ..Options::default()
     };
-    let mut positionals = Vec::new();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        let mut value = |what: &str| {
-            it.next()
-                .cloned()
-                .ok_or_else(|| format!("{arg} needs {what}"))
-        };
-        match arg.as_str() {
-            "--used-by" => options.used_by = true,
-            "--depth" => {
-                let depth = value("a count")?;
-                options.depth = (depth.parse::<usize>().ok())
-                    .filter(|&d| d > 0)
-                    .ok_or_else(|| format!("--depth {depth:?} is not a count above 0"))?;
-            }
-            "--index" => options.index = Some(PathBuf::from(value("a file")?)),
-            "--keys" => options.keys = Some(PathBuf::from(value("a snapshot file")?)),
-            "--exe" => options.exe = Some(PathBuf::from(value("the GTA VI executable")?)),
-            "--names" => options.names = Some(PathBuf::from(value("a folder")?)),
-            other if other.starts_with("--") => return Err(format!("unknown option {other}")),
-            other => positionals.push(other.to_string()),
-        }
+    if let Some(depth) = parsed.value("--depth") {
+        options.depth = (depth.parse::<usize>().ok())
+            .filter(|&d| d > 0)
+            .ok_or_else(|| format!("--depth {depth:?} is not a count above 0"))?;
     }
-    let [install, file] = positionals.as_slice() else {
+    let [install, file] = parsed.positional.as_slice() else {
         return Err("give the install folder and one file".to_string());
     };
     options.install = PathBuf::from(install);

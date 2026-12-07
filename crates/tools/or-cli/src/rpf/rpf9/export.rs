@@ -7,62 +7,50 @@ use std::process::ExitCode;
 use or_gta6_interchange::bulk::{roots_of, run, BulkExport, BulkSummary};
 use or_job::Progress;
 
-use super::{load_keys, load_resolver, take_common, usage, Common};
+use super::{load_keys, load_resolver, parse, usage};
 
 pub(super) fn cmd_export(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let mut root: Option<&str> = None;
-    let mut under: Option<String> = None;
-    let mut out: Option<PathBuf> = None;
+    let (common, parsed) = match parse(
+        args,
+        &["--out", "--kind", "--under", "--as", "--jobs", "--memory"],
+        &["--dds", "--overwrite", "--dry-run"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
     let mut ask = BulkExport {
         open: true,
         jobs: or_job::workers(),
+        kinds: parsed.values("--kind").map(String::from).collect(),
+        dds: parsed.has("--dds"),
+        overwrite: parsed.has("--overwrite"),
+        dry_run: parsed.has("--dry-run"),
         ..BulkExport::default()
     };
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            "--out" => match it.next() {
-                Some(v) => out = Some(PathBuf::from(v)),
-                None => return usage("--out needs a folder"),
-            },
-            "--kind" => match it.next() {
-                Some(v) => ask.kinds.push(v.clone()),
-                None => return usage("--kind needs a kind label or a class byte"),
-            },
-            "--under" => match it.next() {
-                Some(v) => under = Some(v.clone()),
-                None => return usage("--under needs a path"),
-            },
-            "--as" => match it.next().map(String::as_str) {
-                Some("open") => ask.open = true,
-                Some("native") => ask.open = false,
-                _ => return usage("--as takes native or open"),
-            },
-            "--jobs" => match it.next().and_then(|v| v.parse::<usize>().ok()) {
-                Some(n) if n > 0 => ask.jobs = n,
-                _ => return usage("--jobs needs a number of 1 or more"),
-            },
-            "--memory" => match it.next().and_then(|v| v.parse::<u64>().ok()) {
-                Some(mib) if mib > 0 => ask.memory = Some(mib.saturating_mul(1 << 20)),
-                _ => return usage("--memory needs a number of MiB of 1 or more"),
-            },
-            "--dds" => ask.dds = true,
-            "--overwrite" => ask.overwrite = true,
-            "--dry-run" => ask.dry_run = true,
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                if root.replace(other).is_some() {
-                    return usage("give one archive or install folder");
-                }
-            }
+    match parsed.value("--as") {
+        None | Some("open") => ask.open = true,
+        Some("native") => ask.open = false,
+        Some(_) => return usage("--as takes native or open"),
+    }
+    if let Some(jobs) = parsed.value("--jobs") {
+        match jobs.parse::<usize>() {
+            Ok(n) if n > 0 => ask.jobs = n,
+            _ => return usage("--jobs needs a number of 1 or more"),
         }
     }
+    if let Some(memory) = parsed.value("--memory") {
+        match memory.parse::<u64>() {
+            Ok(mib) if mib > 0 => ask.memory = Some(mib.saturating_mul(1 << 20)),
+            _ => return usage("--memory needs a number of MiB of 1 or more"),
+        }
+    }
+    let under = parsed.value("--under").map(String::from);
+    let out = parsed.value("--out").map(PathBuf::from);
+    let root = match parsed.positional.as_slice() {
+        [] => None,
+        [root] => Some(root.as_str()),
+        _ => return usage("give one archive or install folder"),
+    };
     let Some(root) = root else {
         return usage("give an archive or an install folder to export");
     };

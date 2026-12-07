@@ -39,9 +39,7 @@ use or_gta6_interchange::bulk::{
 };
 
 use super::export::{in_a_game_folder, lies_in};
-use super::{
-    load_keys, load_resolver, sanitize_component, take_common, usage, Common, CENSUS_MAX_DEPTH,
-};
+use super::{load_keys, load_resolver, parse, sanitize_component, usage, CENSUS_MAX_DEPTH};
 
 /// The most one body inflates to before it is refused, as the export refuses it.
 const LIMIT: u64 = 1 << 30;
@@ -102,38 +100,25 @@ pub(crate) struct Import<'a> {
 }
 
 pub(super) fn run(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let (mut source, mut from, mut out): (Option<PathBuf>, Option<PathBuf>, Option<PathBuf>) =
-        (None, None, None);
-    let (mut dry_run, mut skip_unfit, mut quiet) = (false, false, false);
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            "--dry-run" => dry_run = true,
-            "--skip-unfit" => skip_unfit = true,
-            "--quiet" => quiet = true,
-            "--from" | "--out" => {
-                let Some(value) = it.next() else {
-                    return usage(&format!("{arg} needs a folder"));
-                };
-                match arg.as_str() {
-                    "--from" => from = Some(PathBuf::from(value)),
-                    _ => out = Some(PathBuf::from(value)),
-                }
-            }
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                if source.replace(PathBuf::from(other)).is_some() {
-                    return usage("give one archive or install folder");
-                }
-            }
-        }
-    }
+    let (common, parsed) = match parse(
+        args,
+        &["--from", "--out"],
+        &["--dry-run", "--skip-unfit", "--quiet"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let (from, out) = (
+        parsed.value("--from").map(PathBuf::from),
+        parsed.value("--out").map(PathBuf::from),
+    );
+    let (dry_run, skip_unfit) = (parsed.has("--dry-run"), parsed.has("--skip-unfit"));
+    let quiet = parsed.has("--quiet");
+    let source = match parsed.positional.as_slice() {
+        [] => None,
+        [source] => Some(PathBuf::from(source)),
+        _ => return usage("give one archive or install folder"),
+    };
     let Some(source) = source else {
         return usage("give the archive or install folder the export was made from");
     };

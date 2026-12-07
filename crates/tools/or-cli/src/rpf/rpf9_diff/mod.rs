@@ -32,32 +32,22 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
     if args.iter().any(|arg| arg == "--installed") {
         return installed::run(args);
     }
-    let (mut names_dir, mut keys_path, mut json) = (None::<PathBuf>, None::<PathBuf>, false);
-    let mut exe_path = None::<PathBuf>;
-    let mut positionals: Vec<&str> = Vec::new();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match arg.as_str() {
-            "--names" | "--keys" | "--exe" => {
-                let Some(value) = it.next() else {
-                    return usage(&format!("{arg} needs a value"));
-                };
-                let slot = match arg.as_str() {
-                    "--names" => &mut names_dir,
-                    "--keys" => &mut keys_path,
-                    _ => &mut exe_path,
-                };
-                *slot = Some(PathBuf::from(value));
-            }
-            "--json" => json = true,
-            "-h" | "--help" => {
-                println!("{USAGE}");
-                return ExitCode::SUCCESS;
-            }
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => positionals.push(other),
-        }
+    let parsed = match crate::args::parse(
+        args,
+        &["--names", "--keys", "--exe"],
+        &["--json", "--help|-h"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    if parsed.has("--help") {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
     }
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (names_dir, keys_path, exe_path) = (path("--names"), path("--keys"), path("--exe"));
+    let json = parsed.has("--json");
+    let positionals: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let [a, b] = positionals.as_slice() else {
         return usage("give two archives to compare");
     };

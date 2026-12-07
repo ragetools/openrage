@@ -17,7 +17,8 @@ use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::{File as _, GtaDrawable, GtaFragType, PgDictionary};
 use or_world_gta5::{DependencyReason, PlacementIndex};
 
-use super::world::{flag_value, limit_of, name_or_hash};
+use super::world::name_or_hash;
+use crate::args::Parsed;
 
 pub fn run(args: &[String]) -> ExitCode {
     let Some(sub) = args.first() else {
@@ -25,12 +26,19 @@ pub fn run(args: &[String]) -> ExitCode {
         return ExitCode::from(2);
     };
     let rest = &args[1..];
+    let parsed = |cmd: fn(&Parsed) -> ExitCode| match crate::args::parse(rest, VALUED_FLAGS, &[]) {
+        Ok(parsed) => cmd(&parsed),
+        Err(e) => {
+            eprintln!("Error: {e}");
+            ExitCode::from(2)
+        }
+    };
     match sub.as_str() {
-        "of" => cmd_of(rest),
-        "placements" => cmd_placements(rest),
-        "census" => cmd_census(rest),
-        "textures" => cmd_textures(rest),
-        "export" => cmd_export(rest),
+        "of" => parsed(cmd_of),
+        "placements" => parsed(cmd_placements),
+        "census" => parsed(cmd_census),
+        "textures" => parsed(cmd_textures),
+        "export" => parsed(cmd_export),
         "rules" => cmd_rules(),
         "-h" | "--help" | "help" => {
             print_usage();
@@ -44,33 +52,8 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 }
 
-/// Flags that take a value, so the value is not mistaken for the subject.
-///
-/// ⚠ **Not cosmetic.** A bare "first argument that does not start with a
-/// dash" reads `--game <path>` as the subject and hashes the install path,
-/// which answers confidently about an archetype nothing declares.
+/// The flags the subcommands take, each with a value.
 const VALUED_FLAGS: &[&str] = &["--game", "--keys", "--limit", "--sample", "--out"];
-
-/// The arguments that are not a flag and not a flag's value.
-fn subjects(args: &[String]) -> Vec<&str> {
-    let mut out = Vec::new();
-    let mut skip = false;
-    for arg in args {
-        if skip {
-            skip = false;
-            continue;
-        }
-        if VALUED_FLAGS.contains(&arg.as_str()) {
-            skip = true;
-            continue;
-        }
-        if arg.starts_with('-') {
-            continue;
-        }
-        out.push(arg.as_str());
-    }
-    out
-}
 
 /// Mount the install at `game_root`, then read what a resolver needs from it.
 pub(crate) fn load(game_root: &Path, keys: Option<&str>) -> Result<DependencyIndex, String> {
@@ -81,12 +64,12 @@ pub(crate) fn load(game_root: &Path, keys: Option<&str>) -> Result<DependencyInd
     }))
 }
 
-fn cmd_of(args: &[String]) -> ExitCode {
-    let (Some(game), Some(&target)) = (flag_value(args, "--game"), subjects(args).first()) else {
+fn cmd_of(parsed: &Parsed) -> ExitCode {
+    let (Some(game), Some(target)) = (parsed.value("--game"), parsed.positional.first()) else {
         eprintln!("Error: depends of --game <dir> <archetype-name|0xHASH|asset-path|map.ymap>");
         return ExitCode::from(2);
     };
-    let loaded = match load(Path::new(game), flag_value(args, "--keys")) {
+    let loaded = match load(Path::new(game), parsed.value("--keys")) {
         Ok(l) => l,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -167,12 +150,12 @@ fn cmd_of(args: &[String]) -> ExitCode {
     }
 }
 
-fn cmd_placements(args: &[String]) -> ExitCode {
-    let (Some(game), Some(&target)) = (flag_value(args, "--game"), subjects(args).first()) else {
+fn cmd_placements(parsed: &Parsed) -> ExitCode {
+    let (Some(game), Some(target)) = (parsed.value("--game"), parsed.positional.first()) else {
         eprintln!("Error: depends placements --game <dir> <model-name|0xHASH>");
         return ExitCode::from(2);
     };
-    let loaded = match load(Path::new(game), flag_value(args, "--keys")) {
+    let loaded = match load(Path::new(game), parsed.value("--keys")) {
         Ok(l) => l,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -185,7 +168,7 @@ fn cmd_placements(args: &[String]) -> ExitCode {
     // install is tens of megabytes for an answer about one model, and the
     // denominator — every placement walked — is kept either way.
     let mut index = PlacementIndex::watching([name]);
-    let limit = limit_of(args);
+    let limit = parsed.value("--limit").and_then(|n| n.parse().ok());
     let read = loaded.place(&mut index, |read| limit.is_some_and(|n| read >= n));
 
     let hits = index.of(name);
@@ -210,12 +193,12 @@ fn cmd_placements(args: &[String]) -> ExitCode {
 }
 
 /// Resolve every archetype the install declares, and report the coverage.
-fn cmd_census(args: &[String]) -> ExitCode {
-    let Some(game) = flag_value(args, "--game") else {
+fn cmd_census(parsed: &Parsed) -> ExitCode {
+    let Some(game) = parsed.value("--game") else {
         eprintln!("Error: depends census --game <dir>");
         return ExitCode::from(2);
     };
-    let mut loaded = match load(Path::new(game), flag_value(args, "--keys")) {
+    let mut loaded = match load(Path::new(game), parsed.value("--keys")) {
         Ok(l) => l,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -410,15 +393,16 @@ fn cmd_census(args: &[String]) -> ExitCode {
 /// dictionary behind it, both of them paged resources. Over 159,153
 /// archetypes that is the shape of run that has already taken a machine down,
 /// so the cap is stated and the denominator printed.
-fn cmd_textures(args: &[String]) -> ExitCode {
-    let Some(game) = flag_value(args, "--game") else {
+fn cmd_textures(parsed: &Parsed) -> ExitCode {
+    let Some(game) = parsed.value("--game") else {
         eprintln!("Error: depends textures --game <dir> [--sample <n>]");
         return ExitCode::from(2);
     };
-    let sample: usize = flag_value(args, "--sample")
+    let sample: usize = parsed
+        .value("--sample")
         .and_then(|s| s.parse().ok())
         .unwrap_or(500);
-    let loaded = match load(Path::new(game), flag_value(args, "--keys")) {
+    let loaded = match load(Path::new(game), parsed.value("--keys")) {
         Ok(l) => l,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -598,16 +582,16 @@ fn cmd_textures(args: &[String]) -> ExitCode {
 }
 
 /// Copy an asset and its whole dependency set into a folder, or nothing.
-fn cmd_export(args: &[String]) -> ExitCode {
-    let (Some(game), Some(out), Some(&target)) = (
-        flag_value(args, "--game"),
-        flag_value(args, "--out"),
-        subjects(args).first(),
+fn cmd_export(parsed: &Parsed) -> ExitCode {
+    let (Some(game), Some(out), Some(target)) = (
+        parsed.value("--game"),
+        parsed.value("--out"),
+        parsed.positional.first(),
     ) else {
         eprintln!("Error: depends export --game <dir> --out <dir> <name|asset-path|0xHASH>");
         return ExitCode::from(2);
     };
-    let loaded = match load(Path::new(game), flag_value(args, "--keys")) {
+    let loaded = match load(Path::new(game), parsed.value("--keys")) {
         Ok(l) => l,
         Err(e) => {
             eprintln!("Error: {e}");

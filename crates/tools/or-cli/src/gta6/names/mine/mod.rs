@@ -1032,68 +1032,63 @@ struct Options {
 }
 
 fn parse(args: &[String]) -> Result<Options, String> {
-    let (mut install, mut out, mut names, mut keys, mut exe) = (None, None, None, None, None);
-    let mut listings = None;
-    let mut range = DEFAULT_RANGE;
+    let parsed = crate::args::parse(
+        args,
+        &[
+            "--out",
+            "--names",
+            "--keys",
+            "--exe",
+            "--listings",
+            BODIES_FLAG,
+            ARCHIVE_FLAG,
+            "--rule",
+            TOTAL_FLAG,
+            "--range",
+        ],
+        &[],
+    )?;
     let mut bodies = Cap::new(DEFAULT_BODIES, CapUnit::Count("bodies"));
-    let mut total = Cap::new(0, CapUnit::Count("bodies")).lifted();
-    let mut chosen = BTreeSet::new();
-    let mut rule = None;
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        if let Some(v) = arg.strip_prefix("--max-bodies=") {
-            bodies = bodies.parse(BODIES_FLAG, v)?;
-            continue;
-        }
-        if let Some(v) = arg.strip_prefix("--max-total=") {
-            total = total.parse(TOTAL_FLAG, v)?;
-            continue;
-        }
-        let mut value = |what: &str| {
-            (it.next().map(PathBuf::from)).ok_or_else(|| format!("{arg} needs {what}"))
-        };
-        match arg.as_str() {
-            "--out" => out = Some(value("a file")?),
-            "--names" => names = Some(value("a folder")?),
-            "--keys" => keys = Some(value("a snapshot file")?),
-            "--exe" => exe = Some(value("the executable")?),
-            "--listings" => listings = Some(value("a folder")?),
-            BODIES_FLAG => {
-                let v = value("a count")?;
-                bodies = bodies.parse(BODIES_FLAG, &v.to_string_lossy())?;
-            }
-            ARCHIVE_FLAG => {
-                let place = value("a place in walk order")?;
-                let place = (place.to_str().and_then(|p| p.parse().ok()))
-                    .filter(|n: &usize| *n > 0)
-                    .ok_or("--archive needs a place in walk order, from 1")?;
-                chosen.insert(place);
-            }
-            "--rule" => {
-                let name = value("a rule's name")?;
-                let name = name.to_string_lossy();
-                rule = Some(named::rule(&name).ok_or_else(|| {
-                    let names: Vec<&str> = named::RULES.iter().map(|r| r.name).collect();
-                    format!("no rule {name}: the rules are {}", names.join(", "))
-                })?);
-            }
-            TOTAL_FLAG => {
-                let v = value("a count")?;
-                total = total.parse(TOTAL_FLAG, &v.to_string_lossy())?;
-            }
-            "--range" => {
-                let count = value("a count")?;
-                range = (count
-                    .to_str()
-                    .and_then(|c| c.parse().ok())
-                    .filter(|n| *n > 0))
-                .ok_or("--range needs a count")?;
-            }
-            other if other.starts_with("--") => return Err(format!("unknown option {other}")),
-            other if install.is_none() => install = Some(PathBuf::from(other)),
-            _ => return Err("give one install".to_string()),
-        }
+    if let Some(v) = parsed.value(BODIES_FLAG) {
+        bodies = bodies.parse(BODIES_FLAG, v)?;
     }
+    let mut total = Cap::new(0, CapUnit::Count("bodies")).lifted();
+    if let Some(v) = parsed.value(TOTAL_FLAG) {
+        total = total.parse(TOTAL_FLAG, v)?;
+    }
+    let chosen = (parsed.values(ARCHIVE_FLAG))
+        .map(|place| {
+            (place.parse().ok())
+                .filter(|n: &usize| *n > 0)
+                .ok_or("--archive needs a place in walk order, from 1")
+        })
+        .collect::<Result<BTreeSet<usize>, _>>()?;
+    let rule = match parsed.value("--rule") {
+        Some(name) => Some(named::rule(name).ok_or_else(|| {
+            let names: Vec<&str> = named::RULES.iter().map(|r| r.name).collect();
+            format!("no rule {name}: the rules are {}", names.join(", "))
+        })?),
+        None => None,
+    };
+    let range = match parsed.value("--range") {
+        Some(count) => (count.parse().ok())
+            .filter(|n| *n > 0)
+            .ok_or("--range needs a count")?,
+        None => DEFAULT_RANGE,
+    };
+    let install = match parsed.positional.as_slice() {
+        [] => None,
+        [install] => Some(PathBuf::from(install)),
+        _ => return Err("give one install".to_string()),
+    };
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (out, names, keys, exe) = (
+        path("--out"),
+        path("--names"),
+        path("--keys"),
+        path("--exe"),
+    );
+    let listings = path("--listings");
     Ok(Options {
         install: install.ok_or("give an install folder or an archive")?,
         out: out.ok_or("give --out, the file the names are written to")?,

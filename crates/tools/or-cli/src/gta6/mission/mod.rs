@@ -17,23 +17,16 @@ fn said32(vocabulary: &Vocabulary, hash: u32) -> String {
 const USAGE: &str = "usage: gta6-mission <inflated_body_file> [--name STATE]...";
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut names: HashMap<u32, &str> = HashMap::new();
-    let mut file: Option<&str> = None;
-    let mut rest = args.iter();
-    while let Some(arg) = rest.next() {
-        match arg.as_str() {
-            "--name" | "-n" => match rest.next() {
-                Some(name) => {
-                    names.insert(state_key(name), name);
-                }
-                None => return crate::usage_error("--name needs a value"),
-            },
-            path if file.is_none() && !path.starts_with('-') => file = Some(path),
-            _ => return crate::usage_error(USAGE),
-        }
-    }
-    let Some(file) = file else {
-        return crate::usage_error(USAGE);
+    let parsed = match crate::args::parse(args, &["--name|-n"], &[]) {
+        Ok(parsed) => parsed,
+        Err(e) => return crate::usage_error(&e),
+    };
+    let names: HashMap<u32, &str> = (parsed.values("--name"))
+        .map(|name| (state_key(name), name))
+        .collect();
+    let file = match parsed.positional.as_slice() {
+        [file] if !file.starts_with('-') => file,
+        _ => return crate::usage_error(USAGE),
     };
     let read = std::fs::read(file)
         .map_err(|e| e.to_string())

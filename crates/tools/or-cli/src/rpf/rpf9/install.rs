@@ -17,7 +17,7 @@ use or_title::gta6_mount::table::{Entry, Table};
 use or_title::gta6_mount::{read_documents_by_table, Document, Registry};
 use or_title::install::gta6_files;
 
-use super::{counts, load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH};
+use super::{counts, load_keys, load_resolver, parse, usage, Common, CENSUS_MAX_DEPTH};
 
 /// The archive that gives a path (its place in [`Tree::archives`]), the path's kind and real size,
 /// and how many archives mounted before it at the same device also name the path.
@@ -53,7 +53,7 @@ pub(super) fn tree_install(args: &[String]) -> ExitCode {
         Ok(loaded) => loaded,
         Err(code) => return code,
     };
-    let root = Path::new(root);
+    let root = root.as_path();
     match cmd_tree_install(root, &keys, &resolver) {
         Ok(tree) => {
             for line in tree_lines(root, &tree) {
@@ -103,7 +103,7 @@ pub(super) fn pack(args: &[String]) -> ExitCode {
         Ok(loaded) => loaded,
         Err(code) => return code,
     };
-    match pack_lines(Path::new(archive), &keys, &resolver) {
+    match pack_lines(&archive, &keys, &resolver) {
         Ok(lines) => {
             for line in lines {
                 println!("{line}");
@@ -118,22 +118,13 @@ pub(super) fn pack(args: &[String]) -> ExitCode {
 }
 
 /// The shared options and the one positional a verb takes.
-fn one_target<'a>(args: &'a [String], what: &str) -> Result<(Common, &'a str), ExitCode> {
-    let mut common = Common::default();
-    let mut target = None;
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        if take_common(&mut common, arg, &mut it)? {
-            continue;
-        }
-        if arg.starts_with("--") {
-            return Err(usage(&format!("unknown option {arg}")));
-        }
-        if target.replace(arg.as_str()).is_some() {
-            return Err(usage(&format!("give only {what}")));
-        }
-    }
-    let target = target.ok_or_else(|| usage(&format!("give {what}")))?;
+fn one_target(args: &[String], what: &str) -> Result<(Common, PathBuf), ExitCode> {
+    let (common, parsed) = parse(args, &[], &[])?;
+    let target = match parsed.positional.as_slice() {
+        [] => return Err(usage(&format!("give {what}"))),
+        [target] => PathBuf::from(target),
+        _ => return Err(usage(&format!("give only {what}"))),
+    };
     Ok((common, target))
 }
 

@@ -20,7 +20,7 @@ use or_io::gta6::ped_catalogue::{self, PedCatalogue, SetKit};
 use or_io::meta::binary::hash_index::default_hash_index;
 use or_title::install::gta6_files;
 
-use super::{load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH};
+use super::{load_keys, load_resolver, parse, usage, CENSUS_MAX_DEPTH};
 
 /// The most a body inflates to before it is passed over, counted as unread.
 const MOST_BODY: u64 = 64 << 20;
@@ -74,20 +74,11 @@ struct Tally {
 }
 
 pub(super) fn run(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let mut given: Vec<&str> = Vec::new();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => given.push(other),
-        }
-    }
+    let (common, parsed) = match parse(args, &[], &[]) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let given: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let [what, root] = given[..] else {
         return usage("give archetypes, clips or peds, then an install folder");
     };

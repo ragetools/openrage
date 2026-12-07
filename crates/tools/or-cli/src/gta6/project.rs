@@ -28,26 +28,18 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
     let Some((verb, rest)) = args.split_first() else {
         return usage("give a verb");
     };
-    let mut positionals = Vec::new();
-    let (mut install, mut out, mut keys, mut exe) = (None, None, None, None);
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        let slot = match arg.as_str() {
-            "--install" => &mut install,
-            "--out" => &mut out,
-            "--keys" => &mut keys,
-            "--exe" => &mut exe,
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                positionals.push(PathBuf::from(other));
-                continue;
-            }
-        };
-        match it.next() {
-            Some(value) => *slot = Some(PathBuf::from(value)),
-            None => return usage(&format!("{arg} needs a value")),
-        }
-    }
+    let parsed = match crate::args::parse(rest, &["--install", "--out", "--keys", "--exe"], &[]) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (install, out, keys, exe) = (
+        path("--install"),
+        path("--out"),
+        path("--keys"),
+        path("--exe"),
+    );
+    let positionals: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     let done = match verb.as_str() {
         "build" => match (positionals.as_slice(), install, out) {
             ([project], Some(install), Some(out)) => {

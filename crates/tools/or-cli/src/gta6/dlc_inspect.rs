@@ -2,7 +2,7 @@
 //! an RPF9 archive's own table hold, each known by its root element, printed typed.
 
 use std::fs::File;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use or_io::container::rpf::gta6_chunk_table::entry_chunks;
 use or_io::container::rpf::{Gta6Kind, Gta6Mount, GtaViKeys};
@@ -22,15 +22,11 @@ struct Inspected {
 
 /// `dlc inspect` of the GTA VI archive at `path`, `snapshot` being `--keys` and `rest` the arguments after the path.
 pub(crate) fn run(path: &Path, snapshot: Option<&Path>, rest: &[String]) -> Result<(), String> {
-    let mut exe = None;
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        match arg.as_str() {
-            "--exe" => exe = Some(PathBuf::from(it.next().ok_or("--exe needs a path")?)),
-            other => return Err(format!("unknown argument {other:?} for a GTA VI pack")),
-        }
+    let parsed = crate::args::parse(rest, &["--exe"], &[])?;
+    if let Some(other) = parsed.positional.first() {
+        return Err(format!("unknown argument {other:?} for a GTA VI pack"));
     }
-    let keys = crate::gta6::keys::load(snapshot, exe.as_deref())?;
+    let keys = crate::gta6::keys::load(snapshot, parsed.value("--exe").map(Path::new))?;
     let inspected = inspect(path, &keys)?;
     print(path, &inspected)
 }
@@ -162,6 +158,8 @@ fn set_lines(path: &Path, inspected: &Inspected) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use or_io::container::rpf::{GTA6_EXE_ENV, GTA6_SNAPSHOT_ENV};
 
     use super::*;
