@@ -2757,6 +2757,13 @@ fn explains_why_a_field_is_untyped() {
         .filter_map(|path| std::fs::read(path).ok())
         .collect();
     let tables = index::tables(bodies.iter().map(Vec::as_slice));
+    // The names lists an export reads, comma-separated, where OPENRAGE_EXPLAIN_LISTS gives them.
+    let mut names = crate::Names::default();
+    let lists = std::env::var("OPENRAGE_EXPLAIN_LISTS").unwrap_or_default();
+    for list in lists.split(',').filter(|list| !list.is_empty()) {
+        let text = std::fs::read_to_string(list).expect("the list reads");
+        names.read_list(list, &text).expect("the list is one");
+    }
     let threads = std::thread::available_parallelism().map_or(1, usize::from);
     let project = crate::par::pooled(threads, || {
         let parts = index::parts(&paths);
@@ -2765,7 +2772,7 @@ fn explains_why_a_field_is_untyped() {
             let typed = {
                 let reading = index::for_reading(&project);
                 crate::par::map(bodies.iter().collect(), |body: &Vec<u8>| {
-                    index::typed_part(body, &tables, &reading).ok()
+                    index::typed_part_with(body, &tables, &reading, &project, &names).ok()
                 })
             };
             index::refine(&mut project, typed.into_iter().flatten().collect());
@@ -2873,4 +2880,194 @@ fn explains_why_a_field_is_untyped() {
             eprintln!("EXPLAIN: {line}");
         }
     }
+}
+
+#[test]
+fn a_field_compared_with_or_stored_a_value_of_one_script_enum_is_of_that_enum() {
+    use crate::ir::VarInfo;
+    const ENUM: TypeKey = TypeKey(0x2497_35A3_C425_1485);
+    let mut project = Project::default();
+    let made_facts = TypeFacts {
+        byte_size: 32,
+        ..TypeFacts::default()
+    };
+    // A value type that is no struct and that no compiler made: an enum of four bytes.
+    let values = TypeFacts {
+        byte_size: 4,
+        flags: 0x08,
+        constants: vec![0, 1, 2, 3],
+        ..TypeFacts::default()
+    };
+    project.types.insert(MADE, made_facts);
+    project.types.insert(ENUM, values);
+    let of_enum = Kind::Value {
+        ty: ENUM.to_string(),
+        cells: 1,
+    };
+    let kinded = |kind: Kind| {
+        let mut info = VarInfo::new(Width::Cell);
+        info.kind = kind;
+        info
+    };
+    let element = Expr::Call {
+        callee: Callee::Intrinsic {
+            name: "array_get_i32".to_owned(),
+            ty: None,
+            wrapper: None,
+        },
+        args: vec![local(1), local(2)],
+        returns: Some(1),
+    };
+    let equal = |l: Expr, r: Expr| Expr::Binary {
+        op: BinOp::Eq,
+        at: Kind::I32,
+        l: Box::new(l),
+        r: Box::new(r),
+    };
+    let read = |f: &Function| {
+        let mut part = Project::default();
+        of_typed_function(&mut part, f, &project);
+        let mut whole = project.clone();
+        absorb(&mut whole, &mut part);
+        settle(&mut whole);
+        whole.fields.get(&MADE).cloned().unwrap_or_default()
+    };
+    let typed = |stmts: Vec<Stmt>| {
+        let mut f = function(0x20, stmts);
+        let vars = [
+            (Var::Local(0), kinded(Kind::Object(MADE.to_string()))),
+            (
+                Var::Local(1),
+                kinded(Kind::Array(Box::new(of_enum.clone()))),
+            ),
+            (Var::Local(3), kinded(of_enum.clone())),
+        ];
+        f.head.vars.extend(vars);
+        f
+    };
+    let compared = equal(element.clone(), load(Scalar::I32, local(0), 8));
+    let stored = store(StoreKind::I32, local(0), 0xC, local(3));
+    let cleared = store(StoreKind::I32, local(0), 8, int(4));
+    let f = typed(vec![
+        set(Var::Local(2), int(0)),
+        Stmt::Eval(compared.clone()),
+        stored.clone(),
+        cleared,
+    ]);
+    assert_eq!(
+        read(&f),
+        vec![field(8, 4, of_enum.clone()), field(0xC, 4, of_enum.clone())]
+    );
+
+    // An element read under a cast of its width, and the field under one, compare as they lie.
+    let cast = equal(
+        Expr::cast(Scalar::I32, element),
+        Expr::cast(Scalar::I32, load(Scalar::U32, local(0), 8)),
+    );
+    assert_eq!(
+        read(&typed(vec![Stmt::Eval(cast)])),
+        vec![field(8, 4, of_enum.clone())]
+    );
+
+    // An equality with a constant, and arithmetic, are listed signed whatever the field holds.
+    let one = equal(load(Scalar::I32, local(0), 8), int(1));
+    let added = Expr::Binary {
+        op: BinOp::Add,
+        at: Kind::I32,
+        l: Box::new(load(Scalar::I32, local(0), 8)),
+        r: Box::new(int(1)),
+    };
+    let listed = vec![
+        Stmt::Eval(compared.clone()),
+        Stmt::Eval(one),
+        Stmt::Eval(added),
+    ];
+    assert_eq!(read(&typed(listed)), vec![field(8, 4, of_enum.clone())]);
+    // ⚠ A hash stored there is no value of the enum: the field is then of no one kind.
+    let hashed = |f: &mut Function| {
+        f.head.vars.insert(Var::Local(2), kinded(Kind::Hash));
+    };
+    let mut both = typed(vec![
+        Stmt::Eval(compared),
+        store(StoreKind::I32, local(0), 8, local(2)),
+    ]);
+    hashed(&mut both);
+    assert_eq!(read(&both), vec![field(8, 4, Kind::Unknown)]);
+    // A field compared with an integer variable is of the integer's sign, as before.
+    let int_var = typed(vec![Stmt::Eval(equal(
+        local(2),
+        load(Scalar::I32, local(0), 8),
+    ))]);
+    assert_eq!(read(&int_var), vec![field(8, 4, Kind::I32)]);
+
+    // A local a runtime dictionary fills through `out` holds its value type argument: the address
+    // reaches that local alone, whatever the kinds pass reads of it.
+    const DICTIONARY: TypeKey = TypeKey(0x8000_004A);
+    const MAP: TypeKey = TypeKey(0x0000_0007_0000_0003);
+    let mut names = crate::Names::default();
+    let generic = "System.Collections.Generic.Dictionary_2".to_owned();
+    names.types.insert(DICTIONARY.0, generic);
+    names
+        .methods
+        .insert((DICTIONARY, 27), "TryGetValue".to_owned());
+    let map = TypeFacts {
+        generic: Some((DICTIONARY, vec![ENUM, MADE])),
+        ..TypeFacts::default()
+    };
+    project.types.insert(MAP, map);
+    let got = |var: Var, cell: u32| {
+        let callee = Callee::Virtual {
+            class: MAP.to_string(),
+            method: "Method_27".to_owned(),
+            ty: MAP.to_string(),
+            slot: 27,
+        };
+        let args = vec![param(1), int(3), Expr::AddrOf { var, cell }];
+        let call = Expr::Call {
+            callee,
+            args,
+            returns: Some(1),
+        };
+        set(Var::Local(2), call)
+    };
+    let filled = |stmts: Vec<Stmt>, lists: Option<&crate::Names>| {
+        let mut f = function(0x20, stmts);
+        f.head.vars.insert(Var::Local(3), kinded(of_enum.clone()));
+        let mut part = Project::default();
+        of_typed_function_with(&mut part, &f, &project, lists);
+        let mut whole = project.clone();
+        absorb(&mut whole, &mut part);
+        settle(&mut whole);
+        whole.fields.get(&MADE).cloned().unwrap_or_default()
+    };
+    let compared = || Stmt::Eval(equal(local(3), load(Scalar::U32, local(0), 8)));
+    let null = set(Var::Local(0), int(0));
+    let through = vec![null.clone(), got(Var::Local(0), 0), compared()];
+    let seen = vec![field(8, 4, of_enum.clone())];
+    assert_eq!(filled(through.clone(), Some(&names)), seen);
+    // Read with no lists, the call is no dictionary's.
+    assert_eq!(filled(through, None), vec![]);
+    // ⚠ Not where code assigns the local anything else, nor through an address of a later cell.
+    let given = vec![
+        set(Var::Local(0), param(0)),
+        got(Var::Local(0), 0),
+        compared(),
+    ];
+    assert_eq!(filled(given, Some(&names)), vec![]);
+    let later = vec![got(Var::Local(0), 1), compared()];
+    assert_eq!(filled(later, Some(&names)), vec![]);
+    // The address of a local before one the kinds pass types reaches that one no more.
+    let read_after = Stmt::Eval(equal(local(3), load(Scalar::U32, local(1), 8)));
+    let mut typed_before = function(0x20, vec![null, got(Var::Local(0), 0), read_after]);
+    let vars = [
+        (Var::Local(1), kinded(Kind::Object(MADE.to_string()))),
+        (Var::Local(3), kinded(of_enum.clone())),
+    ];
+    typed_before.head.vars.extend(vars);
+    let mut part = Project::default();
+    of_typed_function_with(&mut part, &typed_before, &project, Some(&names));
+    assert!(part.fields.contains_key(&MADE));
+    let mut part = Project::default();
+    of_typed_function_with(&mut part, &typed_before, &project, None);
+    assert!(!part.fields.contains_key(&MADE));
 }

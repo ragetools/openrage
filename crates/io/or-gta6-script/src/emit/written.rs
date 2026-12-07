@@ -280,7 +280,10 @@ pub(super) fn written_source(
                         );
                         let reserved_indexer_accessor = is_indexer_accessor
                             && (emitted_indexer || has_indexer || implements_indexed_iface);
-                        if (seen_sigs.contains(&sig) || reserved_indexer_accessor) && can_qualify {
+                        // The later of two overloads a cell's argument ties takes another name, as
+                        // the later of two alike does.
+                        let taken = seen_sigs.contains(&sig) || ties_a_seen(&sig, &seen_sigs);
+                        if (taken || reserved_indexer_accessor) && can_qualify {
                             let fallback = (!reserved_indexer_accessor)
                                 .then(|| {
                                     fallback_explicit_interface(

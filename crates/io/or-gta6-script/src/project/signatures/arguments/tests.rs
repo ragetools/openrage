@@ -3373,3 +3373,121 @@ fn a_typed_head_types_a_reference_of_no_type_as_its_object_and_no_plain_kind_ove
         .collect();
     assert_eq!(kinds, [object(0xC1), object(0xC1), Kind::Pointer, array]);
 }
+
+#[test]
+fn a_reference_compared_with_an_object_parameter_is_an_object_with_its_line() {
+    let compares = "if (((as_u64(p0) == as_u64(p1)))) { return 1; } return 0;";
+    let numbers = "if (((as_i32(p0) == as_i32(p1)))) { return 1; } return 0;";
+    let functions = [
+        function("VmValue", 0x10, 2, compares),
+        function("VmValue", 0x20, 2, compares),
+        function("VmValue", 0x30, 2, numbers),
+    ];
+    let mut project = parts(&functions);
+    settle(&mut project);
+    let runtime = Kind::Object(super::super::OBJECT.to_owned());
+    for at in [0x10, 0x20, 0x30] {
+        let held = project.signatures.get_mut(&key(at)).expect("a signature");
+        held.params[0].kind = Kind::Pointer;
+        held.params[1].kind = runtime.clone();
+    }
+    // Two lines: `func_000040` beside `func_000010` reads nothing of its cells, and
+    // `func_000060` and `func_000070` hold the first as the runtime's object by each of its
+    // names; `func_000050` beside `func_000020` holds the first as an `int`.
+    let mut other = |at: u32, first: Kind| {
+        let mut held = project.signatures[&key(0x10)].clone();
+        held.params[0].kind = first;
+        held.params[1].kind = Kind::Unknown;
+        project.signatures.insert(key(at), held);
+    };
+    other(0x40, Kind::Unknown);
+    other(0x50, Kind::I32);
+    other(0x60, Kind::Object(OBJECT_TYPE.to_string()));
+    other(0x70, runtime.clone());
+    project.arguments.slot_families = BTreeMap::from([
+        (key(0x10), vec![key(0x10), key(0x40), key(0x60), key(0x70)]),
+        (key(0x20), vec![key(0x20), key(0x50)]),
+    ]);
+    apply_param_hints(&mut project, BTreeMap::new(), BTreeMap::new());
+    assert_eq!(param(&project, 0x10, 0), runtime);
+    assert_eq!(param(&project, 0x40, 0), runtime);
+    // C# declares a line alike: one that holds the cell as another kind is left as it is.
+    assert_eq!(param(&project, 0x20, 0), Kind::Pointer);
+    assert_eq!(param(&project, 0x50, 0), Kind::I32);
+    // Two numbers compared say nothing of a reference.
+    assert_eq!(param(&project, 0x30, 0), Kind::Pointer);
+    // Taken back before the calls type the cells again, as every hint is.
+    revert_param_hints(&mut project);
+    assert_eq!(param(&project, 0x10, 0), Kind::Unknown);
+}
+
+#[test]
+fn a_cell_most_calls_hand_one_kind_of_array_is_likely_of_it_beside_another() {
+    // `func_02A0DD` of program 48391B87 takes an array of any element: a thousand callers hand it
+    // hashes, one an array of `int`.
+    let (hashes, objects) = (made_array(0xE1), made_array(0xC1));
+    // Each call from a function of its own: one function's calls hand a cell what they hand once.
+    let mut functions = vec![takes(0x10, 1), takes(0x20, 1)];
+    let handing = [
+        (0x10, &hashes, 4),
+        (0x10, &objects, 1),
+        (0x20, &hashes, 3),
+        (0x20, &objects, 1),
+    ];
+    let mut at = 0x100;
+    for (callee, array, many) in handing {
+        for _ in 0..many {
+            let body = format!("func_{callee:06X}({array}); return;");
+            functions.push(function("void", at, 0, &body));
+            at += 0x10;
+        }
+    }
+    functions.push(format!(
+        "    public static class Operations\n    {{\n{}{}    }}\n",
+        array_of(0xE1, 4, 0x0000_0108),
+        array_of(0xC1, 8, 0x0000_0100)
+    ));
+    let mut project = parts(&functions);
+    classes(&mut project, &[(0xC1, None)]);
+    let project = solved(&mut project);
+    let hash = Kind::Value {
+        ty: invented(0xE1).to_string(),
+        cells: 1,
+    };
+    assert!(!matches!(param(project, 0x10, 0), Kind::Array(_)));
+    assert_eq!(likely(project, 0x10, 0), Some(Kind::Array(Box::new(hash))));
+    // Fewer than four times as many as hand another.
+    assert_eq!(likely(project, 0x20, 0), None);
+}
+
+#[test]
+fn a_cell_the_calls_leave_untyped_hands_on_the_object_its_own_head_proves() {
+    // `func_00BD02` of billionairefun: every caller hands it its own parameter, which no call
+    // types and its own code reads as `type_94E1A0545218483E`.
+    let functions = [
+        takes(0x10, 1),
+        function(
+            "void",
+            0x30,
+            1,
+            "func_000010(p0); Native.DEMO.USE(p0); return;",
+        ),
+    ];
+    let typed = |hinted: bool| {
+        let mut project = parts(&functions);
+        classes(&mut project, &[(0xC1, None)]);
+        settle(&mut project);
+        if hinted {
+            let hints = &mut project.arguments.proved_param_hints;
+            hints.insert((key(0x30), 0), object(0xC1));
+        }
+        by_calls(&mut project);
+        project
+    };
+    assert_ne!(param(&typed(false), 0x10, 0), object(0xC1));
+    let project = typed(true);
+    assert_eq!(param(&project, 0x10, 0), object(0xC1));
+    assert_eq!(handed(&project, 0x10), BTreeSet::from([0]));
+    // The cell itself is the hint's to type, after the calls.
+    assert!(handed(&project, 0x30).is_empty());
+}

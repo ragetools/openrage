@@ -40,7 +40,7 @@ fn object_named(project: &Project, name: &str) -> Option<Kind> {
 
 /// A reference to an object of the builtin type `key`, where the runtime's table states the type's flags and they say its values are not held in place.
 // ⚠ Flags of 0 are what no program states: such a type may be a value type.
-fn builtin_object(key: TypeKey) -> Option<Kind> {
+pub(super) fn builtin_object(key: TypeKey) -> Option<Kind> {
     let index = key.builtin()? & 0x7FFF_FFFF;
     let (_, flags) = opcode::builtin_type(index)?;
     (flags != 0 && flags & VALUE == 0).then(|| Kind::Object(key.to_string()))
@@ -210,15 +210,26 @@ impl Around<'_> {
         Some((*var, kind))
     }
 
-    /// What a cast to a script object type yields, where `kinds` is on: a reference to that type.
+    /// What a cast to a script object type, or to an array of a script type, yields, where `kinds` is on: a reference to that type or array.
     // ⚠ Either cast yields the object it is given or null, so an object of the type or of one
-    // derived from it; a cast of any other mode keeps its mode in its name and is not read.
+    // derived from it.
     pub(super) fn cast_yields(&self, callee: &Callee) -> Option<Lat> {
         let Callee::Intrinsic { name, .. } = callee else {
             return None;
         };
         if !self.kinds {
             return None;
+        }
+        if let Some((ty, _)) = crate::print::array_cast(name, self.options) {
+            let key = TypeKey::of_name(ty)?;
+            let element = match self.project.types.get(&key) {
+                Some(facts) if facts.is_value() && key.builtin().is_none() => Kind::Value {
+                    ty: ty.to_owned(),
+                    cells: facts.byte_size.div_ceil(8).max(1),
+                },
+                _ => object_of(self.project, key)?,
+            };
+            return Some(Lat::Is(Kind::Array(Box::new(element))));
         }
         let ty = CASTS.iter().find_map(|stem| name.strip_prefix(stem))?;
         let ty = ty.strip_suffix('>')?;

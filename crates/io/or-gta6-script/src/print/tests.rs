@@ -5788,3 +5788,161 @@ fn a_cell_converted_by_the_runtime_is_handed_as_an_object_and_reads_back() {
     reparse::agrees_source_with(&f, &text, cx.options, false, &project)
         .expect("a cell converted by the runtime reads back");
 }
+
+#[test]
+fn a_complement_read_as_unsigned_is_the_unsigned_constant_and_reads_back() {
+    use crate::reparse;
+    let complement = |n: i32| Expr::Unary {
+        op: UnOp::BitNot,
+        e: Box::new(int(n)),
+    };
+    let names = Names::default();
+    let cx = at(&names, Level::Source);
+    let source = |e: &Expr| sharp_in(&head(), &cx, e);
+    // `(uint)~4` is an int below zero cast to no sign, which C# refuses of a constant.
+    assert_eq!(source(&Expr::cast(Scalar::U32, complement(4))), "~4U");
+    assert_eq!(source(&Expr::cast(Scalar::U64, complement(4))), "~4UL");
+    // A signed reading takes the int it is.
+    assert!(!source(&Expr::cast(Scalar::I32, complement(4))).contains('U'));
+    let mut h = kinds(&[(Var::Local(0), Kind::U32)]);
+    h.locals = 1;
+    let masked = Expr::binary(
+        BinOp::And,
+        local(0),
+        Expr::cast(Scalar::U32, complement(0x1000)),
+    );
+    let f = function_of(h, vec![simple(assign(Var::Local(0), masked))]);
+    let text = written_in(&f, &cx);
+    assert!(text.contains("local_0 & ~4096U;"), "{text}");
+    reparse::agrees_source(&f, &text, cx.options, false)
+        .expect("an unsigned complement reads back");
+}
+
+#[test]
+fn a_cast_to_an_array_of_a_type_is_written_as_one_and_reads_back() {
+    use crate::project::TypeFacts;
+    use crate::reparse;
+    let key = TypeKey(0xAB);
+    let ty = key.to_string();
+    let mut project = Project::default();
+    project.types.insert(
+        key,
+        TypeFacts {
+            byte_size: 16,
+            ..TypeFacts::default()
+        },
+    );
+    let mut h = kinds(&[(Var::Param(0), Kind::Object(ty.clone()))]);
+    h.params = 1;
+    h.locals = 2;
+    let f = function_of(
+        h,
+        vec![
+            simple(assign(
+                Var::Local(0),
+                intrinsic(&format!("cast_mode_2<{ty}>"), vec![param(0)]),
+            )),
+            simple(assign(
+                Var::Local(1),
+                intrinsic(&format!("cast_mode_3<{ty}>"), vec![param(0)]),
+            )),
+        ],
+    );
+    let names = Names::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    // An object of a class is an array only through `object`.
+    assert!(text.contains(&format!("((object)p0) as {ty}[];")), "{text}");
+    assert!(text.contains(&format!("({ty}[])((object)p0);")), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a cast to an array reads back");
+    // The reading is a likely one: `exact` keeps the cast's mode in its name.
+    let exact = Options::default().profiled(crate::Profile::Exact);
+    let cx = Context::new(&names, &project, exact);
+    let text = written_in(&f, &cx);
+    assert!(text.contains(&format!("cast_mode_2<{ty}>(")), "{text}");
+    assert!(text.contains(&format!("cast_mode_3<{ty}>(")), "{text}");
+    assert!(!text.contains(&format!("{ty}[]")), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("a cast of its mode reads back");
+}
+
+#[test]
+fn a_cell_read_out_of_an_enum_boxed_by_the_runtime_is_unboxed_and_reads_back() {
+    use crate::project::TypeFacts;
+    use crate::reparse;
+    let key = TypeKey(0xE1);
+    let ty = key.to_string();
+    let mut project = Project::default();
+    project.types.insert(
+        key,
+        TypeFacts {
+            byte_size: 4,
+            flags: 0x08,
+            constants: vec![1, 0xFFFF_FFFB],
+            ..TypeFacts::default()
+        },
+    );
+    let token = Expr::Call {
+        callee: Callee::Intrinsic {
+            name: TYPE_TOKEN.to_owned(),
+            ty: Some(VmType {
+                name: ty.clone(),
+                byte_size: 4,
+                id: 0xE1,
+                flags: 0x08,
+            }),
+            wrapper: None,
+        },
+        args: Vec::new(),
+        returns: Some(1),
+    };
+    let builtin = |path: &str, args: Vec<Expr>| Expr::Call {
+        callee: Callee::Builtin {
+            path: path.to_owned(),
+            ty: 0x29,
+            method: 10,
+        },
+        args,
+        returns: Some(1),
+    };
+    let boxed = builtin(
+        ENUM_TO_OBJECT,
+        vec![
+            builtin(TYPE_OF, vec![token]),
+            Expr::cast(Scalar::I32, param(0)),
+        ],
+    );
+    let mut h = kinds(&[]);
+    h.params = 1;
+    h.locals = 2;
+    let f = function_of(
+        h,
+        vec![
+            simple(assign(Var::Local(0), load(Scalar::U64, boxed.clone(), 8))),
+            simple(assign(
+                Var::Local(1),
+                Expr::cast(Scalar::I32, load(Scalar::U64, boxed, 8)),
+            )),
+        ],
+    );
+    let names = Names::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let text = written_in(&f, &cx);
+    assert!(
+        text.contains("local_0 = (uint)System.Enum.ToObject("),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!("(typeof({ty}), (int)p0);")),
+        "{text}"
+    );
+    // Read as an integer, the box is unboxed as that integer.
+    assert!(
+        text.contains("local_1 = (int)System.Enum.ToObject("),
+        "{text}"
+    );
+    assert!(!text.contains("->f_8"), "{text}");
+    reparse::agrees_source_with(&f, &text, cx.options, false, &project)
+        .expect("an unboxed enum reads back");
+}

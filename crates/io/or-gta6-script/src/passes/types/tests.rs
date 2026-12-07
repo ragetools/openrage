@@ -1883,6 +1883,28 @@ fn a_local_a_dictionary_fills_through_out_is_of_the_type_argument_it_fills_it_wi
     // ⚠ An address handed anywhere else may give the local another value.
     let f = read(vec![tried(address(1)), used(vec![address(1)])]);
     assert_ne!(kind_of(&f, Var::Local(1)), object(&HELD.to_string()));
+    // Nought assigned first is the `null` any reference may hold; any other value is not.
+    let f = read(vec![
+        set(1, int(0)),
+        tried(address(1)),
+        used(vec![load(Scalar::U64, local(1), 8)]),
+    ]);
+    assert_eq!(kind_of(&f, Var::Local(1)), object(&HELD.to_string()));
+    let f = read(vec![set(1, int(5)), tried(address(1))]);
+    assert_ne!(kind_of(&f, Var::Local(1)), object(&HELD.to_string()));
+}
+
+#[test]
+fn a_local_a_dictionary_fills_with_a_runtime_class_through_out_is_of_that_class() {
+    let (names, mut project) = dictionaries();
+    // A class of the runtime: its flags say its values are not held in place.
+    let text = TypeKey(0x8000_0014);
+    if let Some(map) = project.types.get_mut(&MAP) {
+        map.generic = Some((DICTIONARY, vec![KEYED, text]));
+    }
+    let mut f = function(vec![tried(address(1))]);
+    run_in(&mut f, &kinded(&names, &project), &mut Stats::default());
+    assert_eq!(kind_of(&f, Var::Local(1)), object(&text.to_string()));
 }
 
 #[test]

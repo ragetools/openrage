@@ -682,7 +682,9 @@ impl Writer<'_> {
         let cast = matches!(
             inner,
             Expr::Call { callee: Callee::Intrinsic { name, .. }, .. }
-                if name.starts_with("try_cast<") || name.starts_with("cast<")
+                if name.starts_with("try_cast<")
+                    || name.starts_with("cast<")
+                    || (self.sharp && super::array_cast(name, self.options).is_some())
         );
         cast || matches!(
             self.kind_of(e),

@@ -644,7 +644,16 @@ fn numeric(ty: &str) -> String {
         out,
         "    public static bool operator false({ty} a) => default;"
     );
-    out.push_str("    public Cell this[Cell i] { get => default; set { } }\n");
+    // ⚠ A call of an indexer's accessor stays a call where its receiver's type is not proved,
+    // `x.get_Item(i)`, and C# refuses to call an indexer's accessor by name (`CS0571`): the
+    // indexer goes by another name, and its accessors' names are methods of their own.
+    out.push_str(
+        "    [System.Runtime.CompilerServices.IndexerName(\"At\")]\n    \
+         public Cell this[Cell i] { get => default; set { } }\n    \
+         public Cell get_Item(Cell i) => default;\n    \
+         public void set_Item(Cell i, Cell v) { }\n    \
+         public void set_Item(Cell i, object v) { }\n",
+    );
     out.push_str("    public override bool Equals(object o) => default;\n");
     out.push_str("    public override int GetHashCode() => default;\n");
     out

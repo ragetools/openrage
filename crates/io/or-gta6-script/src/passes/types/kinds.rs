@@ -3,6 +3,7 @@
 
 use crate::ir::{Callee, Const, Expr, Kind, Scalar};
 use crate::names::{NativeSignature, NativeType};
+use crate::Options;
 
 /// The .NET root reference type for a managed heap reference of no concrete class.
 pub(super) const OBJECT: &str = "System.Object";
@@ -463,8 +464,8 @@ pub(super) fn array_scalar(name: &str) -> Option<(Scalar, bool)> {
     }
 }
 
-/// Whether an intrinsic yields a managed heap reference (`box<T>`, `box_at`, `weak_reference`, `try_cast<T>`, `cast<T>`).
-pub(super) fn managed_yield(callee: &Callee, returns: Option<u32>) -> bool {
+/// Whether an intrinsic yields a managed heap reference (`box<T>`, `box_at`, `weak_reference`, `try_cast<T>`, `cast<T>`, a cast to an array).
+pub(super) fn managed_yield(callee: &Callee, returns: Option<u32>, options: Options) -> bool {
     if returns != Some(1) {
         return false;
     }
@@ -477,6 +478,7 @@ pub(super) fn managed_yield(callee: &Callee, returns: Option<u32>) -> bool {
         || name == "weak_reference"
         || (name.starts_with("try_cast<") && name.ends_with('>'))
         || (name.starts_with("cast<") && name.ends_with('>'))
+        || crate::print::array_cast(name, options).is_some()
 }
 
 /// Whether an intrinsic yields a raw address rather than a managed heap reference.

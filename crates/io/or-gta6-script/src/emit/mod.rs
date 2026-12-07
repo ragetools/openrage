@@ -34,8 +34,8 @@ use declared_globals::globals;
 pub(crate) use declared_globals::held;
 use member_sigs::{
     disambiguate_member_sig, emitted_sig, fallback_explicit_interface, matching_open,
-    param_type_key, rename_emitted_member, split_top_level, strip_override, trailing_member_name,
-    MemberSig,
+    param_type_key, rename_emitted_member, split_top_level, strip_override, ties_a_seen,
+    trailing_member_name, MemberSig,
 };
 use operators::emit_synthetic_operators;
 use overrides::{

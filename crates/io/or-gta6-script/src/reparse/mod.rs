@@ -3041,6 +3041,11 @@ impl Held<'_> {
     }
 
     /// Whether the text is true C#, as the printer asks it of its own options.
+    /// The element type a cast of `name` to an array of it names, and whether it must hold, where the printer writes it as such a cast.
+    fn array_cast<'n>(&self, name: &'n str) -> Option<(&'n str, bool)> {
+        crate::print::array_cast(name, self.sharp?)
+    }
+
     fn true_sharp(&self) -> bool {
         self.sharp.is_some_and(|options| true_csharp(&options))
     }
@@ -3520,7 +3525,9 @@ impl Held<'_> {
         let cast = matches!(
             inner,
             Expr::Call { callee: Callee::Intrinsic { name, .. }, .. }
-                if name.starts_with("try_cast<") || name.starts_with("cast<")
+                if name.starts_with("try_cast<")
+                    || name.starts_with("cast<")
+                    || self.array_cast(name).is_some()
         );
         let refers = match under_wide(l) {
             // What a global holds is the project's to say.
@@ -3689,7 +3696,9 @@ impl Held<'_> {
                         "load_bytes",
                         vec![self.sk(addr, d)?, num(*offset), num(ty.bytes())],
                     );
-                    Sk::Op(EITHER, vec![place, loaded])
+                    let mut either = vec![place, loaded];
+                    either.extend(self.unboxed_enum(addr, *offset, ty.bytes(), d)?);
+                    Sk::Op(EITHER, either)
                 } else {
                     place
                 }
@@ -3705,7 +3714,9 @@ impl Held<'_> {
                         "load_bytes",
                         vec![self.sk(addr, d)?, num(*offset), num(*bytes)],
                     );
-                    Sk::Op(EITHER, vec![place, loaded])
+                    let mut either = vec![place, loaded];
+                    either.extend(self.unboxed_enum(addr, *offset, *bytes, d)?);
+                    Sk::Op(EITHER, either)
                 } else {
                     place
                 }
@@ -4118,6 +4129,21 @@ impl Held<'_> {
         })
     }
 
+    /// The box `Enum.ToObject(typeof(E), v)` a whole cell is read from past its header, which true C# writes unboxed: `(uint)Enum.ToObject(typeof(E), v)`.
+    fn unboxed_enum(
+        &self,
+        addr: &Expr,
+        offset: u32,
+        bytes: u32,
+        d: u32,
+    ) -> Result<Option<Sk>, ReparseError> {
+        let unboxed = offset == 8 && bytes == 8 && crate::print::enum_boxed(addr).is_some();
+        match unboxed {
+            true => Ok(Some(self.sk(addr, d)?)),
+            false => Ok(None),
+        }
+    }
+
     fn element(&self, array: &Expr, index: &Expr, d: u32) -> Result<Sk, ReparseError> {
         Ok(index_of(self.sk(array, d)?, self.sk(index, d)?))
     }
@@ -4139,6 +4165,14 @@ impl Held<'_> {
             [array] if name == "array_length" => member(self.sk(array, d)?, "Length"),
             // A cast that must hold, `(T)value`: what it states of the value is no operand.
             [value] if name.starts_with("cast<") && name.ends_with('>') => self.sk(value, d)?,
+            // An array cast that must hold, `(T[])value`, and one that may not, `value as T[]`.
+            [value] if self.array_cast(name).is_some() => match self.array_cast(name) {
+                Some((ty, false)) => {
+                    let to = format!("{}[]", self.type_name(ty));
+                    Sk::Op("as", vec![self.sk(value, d)?, Sk::Name(to)])
+                }
+                _ => self.sk(value, d)?,
+            },
             [value] => match name
                 .strip_prefix("try_cast<")
                 .and_then(|t| t.strip_suffix('>'))

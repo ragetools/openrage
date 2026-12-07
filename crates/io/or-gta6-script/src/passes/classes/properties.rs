@@ -207,7 +207,13 @@ pub(super) fn each_standing_mut(stmt: &mut Stmt, f: &mut impl FnMut(&mut Expr, S
 pub(super) fn standing(stmt: &Stmt) -> Stands {
     match stmt {
         Stmt::Simple(ir::Stmt::Eval(_)) => Stands::Alone,
-        Stmt::Simple(ir::Stmt::Assign { .. } | ir::Stmt::Store { .. })
+        Stmt::Simple(
+            ir::Stmt::Assign { .. }
+            | ir::Stmt::AssignMany { .. }
+            | ir::Stmt::Store { .. }
+            | ir::Stmt::StoreBytes { .. }
+            | ir::Stmt::StoreF32Slots { .. },
+        )
         | Stmt::If { .. }
         | Stmt::While { .. }
         | Stmt::DoWhile { .. }
@@ -765,4 +771,76 @@ fn direct(
         other => std::mem::replace(other, Expr::GuidEmpty),
     };
     *e = Expr::sugar(ExprSugar::Property, read);
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeMap;
+
+    use crate::ir::{self, Callee, Const, Expr, ExprSugar, Head, Returns, TypeKey, Var};
+    use crate::project::TypeFacts;
+    use crate::tree::{self, Stmt};
+    use crate::{Context, Names, Options, Pass, Project, Stats};
+
+    #[test]
+    fn a_getter_whose_value_of_several_cells_is_stored_or_assigned_reads_as_the_use_of_its_indexer()
+    {
+        let (class, base) = (TypeKey(0x22 << 40), TypeKey(0x8000_0000));
+        let mut project = Project::default();
+        let facts = TypeFacts {
+            base: Some(base),
+            ..TypeFacts::default()
+        };
+        project.types.insert(class, facts);
+        let mut names = Names::default();
+        names.methods.insert((class, 3), "get_Item".to_owned());
+        let got = Expr::Call {
+            callee: Callee::Virtual {
+                class: class.to_string(),
+                method: "Method_3".to_owned(),
+                ty: class.to_string(),
+                slot: 3,
+            },
+            args: vec![Expr::Var(Var::Param(1)), Expr::Const(Const::i32(0))],
+            returns: Some(6),
+        };
+        let body = |value: Expr| {
+            vec![
+                Stmt::Simple(ir::Stmt::StoreBytes {
+                    addr: Expr::Var(Var::Param(0)),
+                    offset: 0x10,
+                    bytes: 48,
+                    value: value.clone(),
+                }),
+                Stmt::Simple(ir::Stmt::AssignMany {
+                    targets: vec![Var::Local(0)],
+                    values: vec![value],
+                }),
+            ]
+        };
+        let read = |options: Options| {
+            let cx = Context::new(&names, &project, options);
+            let head = Head {
+                value_types: Default::default(),
+                program: 7,
+                at: 0x100,
+                name: "func_000100".to_owned(),
+                returns: Returns::Void,
+                params: 2,
+                locals: 1,
+                vars: BTreeMap::new(),
+                incomplete: None,
+            };
+            let mut f = tree::Function {
+                head,
+                body: body(got.clone()),
+            };
+            super::super::run(&mut f, &cx, &mut Stats::default());
+            f.body
+        };
+        let used = body(Expr::sugar(ExprSugar::Property, got.clone()));
+        assert_eq!(read(Options::default()), used);
+        let called = body(Expr::sugar(ExprSugar::Method, got.clone()));
+        assert_eq!(read(Options::default().without(Pass::Properties)), called);
+    }
 }

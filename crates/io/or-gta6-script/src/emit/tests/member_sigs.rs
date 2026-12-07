@@ -342,3 +342,47 @@ fn duplicate_interface_methods_qualify_explicitly_without_modifiers_and_reparse(
     assert!(holds_pointer("        zero_bytes(addr(ref Global_0), 16);"));
     assert!(!holds_pointer("        my_addr(x);"));
 }
+
+#[test]
+fn two_overloads_a_cell_ties_keep_the_first_name_alone() {
+    let cls_key = TypeKey(0xBB00_0000_0000_0013);
+    let mut project = Project::default();
+    project.types.insert(cls_key, TypeFacts::default());
+    let mut names = Names::default();
+    names.methods.insert((cls_key, 1), "CopyTo".to_owned());
+    names.methods.insert((cls_key, 10), "CopyTo".to_owned());
+    // `CopyTo(void* p1, int p2)` and `CopyTo(object p1, int p2)`: a cell reaches both.
+    let copy = |at: u32, slot: u32, first: Kind| {
+        let mut f = function(at, 3, Returns::Void, vec![]);
+        for (n, kind) in [(1, first), (2, Kind::I32)] {
+            let mut info = VarInfo::new(Width::Cell);
+            info.kind = kind;
+            f.head.vars.insert(Var::Param(n), info);
+        }
+        Method {
+            slot: Some(slot),
+            ..member(Role::Method, false, f)
+        }
+    };
+    let mut cls = class(cls_key.0, ClassKind::Class);
+    cls.methods = vec![
+        copy(0x100, 1, Kind::Pointer),
+        copy(0x110, 10, Kind::Object("System.Object".to_owned())),
+    ];
+    let unit = Unit {
+        program: PROGRAM,
+        imports: Vec::new(),
+        classes: vec![cls],
+        functions: Vec::new(),
+        front: None,
+    };
+    let text = file(&unit, &names, &project, Options::default()).text;
+    assert!(
+        text.contains("\n    public virtual void CopyTo(void* p1, int p2) // func_000100\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("\n    public virtual void CopyTo_10(object p1, int p2) // func_000110\n"),
+        "{text}"
+    );
+}
