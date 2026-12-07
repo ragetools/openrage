@@ -327,7 +327,10 @@ impl RenderBridge {
     }
 
     /// The dressed ped for the game's own passes when the mode draws them, and again when what is worn changes; the ped stands at rest.
-    pub fn refresh_dressed_game(&mut self, scene: Option<&crate::render::dressed::DressedScene>) {
+    pub fn refresh_dressed_game(
+        &mut self,
+        scene: Option<&crate::state::workbench::dressed::scene::DressedScene>,
+    ) {
         if self.frame.mode != ShadingMode::Shaded {
             if self.dressed.held.game_key.take().is_some() {
                 self.drop_game_scene();

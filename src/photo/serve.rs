@@ -33,9 +33,9 @@ use crate::photo::{
     decal_picture, framing, garment_camera, neutral_maps, posed, save, shrink, Look, DECAL,
     SUPERSAMPLE,
 };
-use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::render::viewport::Alpha;
 use crate::render::RenderBridge;
+use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::state::{AppState, DocumentKind};
 
 /// How long a picture of a prop waits for the install to give the ped's skeleton.

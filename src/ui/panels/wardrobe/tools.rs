@@ -9,7 +9,7 @@ use egui_phosphor::regular as icon;
 
 use super::kit::{combo, combo_with, menu, tip};
 use crate::platform::file_dialogs;
-use crate::render::dressed::{level_name, LEVELS};
+use crate::state::workbench::dressed::scene::{level_name, LEVELS};
 use crate::state::workbench::{ViewMode, PRESETS, TINTS, TURNS};
 use crate::state::{AppState, GamePackStatus};
 use crate::ui::theme;

@@ -7,9 +7,7 @@
 
 use or_renderer::game_shaders::mesh::{Image, Material, Surface};
 
-pub use crate::state::workbench::dressed::scene::{
-    level_name, Aux, Diffuse, DressedScene, Geometry, ScenePart, LEVELS,
-};
+use crate::state::workbench::dressed::scene::{Aux, DressedScene};
 
 impl Aux {
     /// The colours of the channel `channel` names, none for a mesh that lacks it or a channel these views do not show.
@@ -102,6 +100,7 @@ mod tint_tests {
     use std::sync::Arc;
 
     use super::*;
+    use crate::state::workbench::dressed::scene::{Diffuse, ScenePart};
 
     fn linear(byte: u8) -> f32 {
         let c = f32::from(byte) / 255.0;

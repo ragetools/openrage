@@ -16,8 +16,8 @@ use or_title::vfs::{build_mounted_game_with, DlcCutoff, MountedGame};
 use or_title::GtaInstall;
 
 use super::{CastModel, CastPart};
-use crate::render::dressed::{Diffuse, Geometry};
 use crate::state::textures::{self, Texture};
+use crate::state::workbench::dressed::scene::{Diffuse, Geometry};
 use crate::state::{DocPayload, SelectionKey};
 
 /// What the worker hands over, in the order it reads.

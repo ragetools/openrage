@@ -28,11 +28,7 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
 const STATE_TO_RENDER: &[(&str, &str)] = &[
-    (
-        "cutscene/load.rs",
-        "the dressed scene's parts and the mesh tile job",
-    ),
-    ("cutscene/mod.rs", "the dressed scene's parts"),
+    ("cutscene/load.rs", "the mesh tile job"),
     (
         "gta6/cutscene/cast.rs",
         "meshes_at, skinned_parts and MeshUpload",

@@ -8,8 +8,8 @@ use wgpu::util::DeviceExt;
 
 use super::texture_upload::upload_rgba;
 use super::RenderBridge;
-use crate::render::dressed::{Aux, DressedScene, ScenePart};
 use crate::state::debug_channel::DebugChannel;
+use crate::state::workbench::dressed::scene::{Aux, DressedScene, ScenePart};
 
 /// What the bridge keeps of the dressed ped besides the draws it made of it.
 #[derive(Default)]
@@ -279,7 +279,7 @@ mod tests {
     use super::*;
     use or_renderer::{OrbitCamera, ShadingMode};
 
-    use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
+    use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
     use or_renderer::game_shaders::mesh::bone_palette;
 
     const PX: u32 = 128;

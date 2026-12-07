@@ -8,13 +8,13 @@ use std::time::{Duration, Instant};
 
 use std::sync::Arc;
 
-use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::render::thumbnails::{camera_for, geometry_for_with, TILE_YAW};
 use crate::render::viewport::timing;
 use crate::render::RenderBridge;
 use crate::state::front_door::{NewProject, Template};
 use crate::state::models::{models_in, ModelListing};
 use crate::state::textures::resolution::wanted_dictionaries;
+use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::state::AppState;
 use crate::ui::dock::Workspace;
 use or_renderer::game_shaders::mesh::{Image, Material as GameMaterial, Surface};

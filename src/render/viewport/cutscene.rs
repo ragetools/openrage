@@ -4,7 +4,7 @@
 use or_renderer::MeshVertex;
 
 use super::RenderBridge;
-use crate::render::dressed::DressedScene;
+use crate::state::workbench::dressed::scene::DressedScene;
 
 impl RenderBridge {
     /// Draw `scene` with part `i`'s vertices `posed[i]`, written again when the scene was uploaded anew or `revision` moved since `written`.
