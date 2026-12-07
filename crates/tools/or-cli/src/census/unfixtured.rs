@@ -552,49 +552,33 @@ fn scan_install(
 }
 
 pub fn run(args: &[String]) -> ExitCode {
-    let mut game: Option<PathBuf> = None;
-    let mut keys_path: Option<PathBuf> = None;
-    let mut limit: Option<usize> = None;
-    let mut stage: Option<PathBuf> = None;
-    let mut only: Option<String> = None;
-    let mut verbose = false;
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--game" => {
-                i += 1;
-                game = args.get(i).map(PathBuf::from);
-            }
-            "--keys" => {
-                i += 1;
-                keys_path = args.get(i).map(PathBuf::from);
-            }
-            "--limit" => {
-                i += 1;
-                limit = args.get(i).and_then(|v| v.parse().ok());
-            }
-            "--stage" => {
-                i += 1;
-                stage = args.get(i).map(PathBuf::from);
-            }
-            "--only" => {
-                i += 1;
-                only = args.get(i).cloned();
-            }
-            "-v" | "--verbose" => verbose = true,
-            "-h" | "--help" => {
-                print_usage();
-                return ExitCode::SUCCESS;
-            }
-            other => {
-                eprintln!("Error: unexpected argument '{other}'");
-                print_usage();
-                return ExitCode::from(2);
-            }
+    let parsed = match crate::args::parse(
+        args,
+        &["--game", "--keys", "--limit", "--stage", "--only"],
+        &["--verbose|-v", "--help|-h"],
+    ) {
+        Ok(parsed) if parsed.positional.is_empty() => parsed,
+        Ok(parsed) => {
+            eprintln!("Error: unexpected argument '{}'", parsed.positional[0]);
+            print_usage();
+            return ExitCode::from(2);
         }
-        i += 1;
+        Err(e) => {
+            eprintln!("Error: {e}");
+            print_usage();
+            return ExitCode::from(2);
+        }
+    };
+    if parsed.has("--help") {
+        print_usage();
+        return ExitCode::SUCCESS;
     }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys_path = parsed.value("--keys").map(PathBuf::from);
+    let limit: Option<usize> = parsed.value("--limit").and_then(|v| v.parse().ok());
+    let stage = parsed.value("--stage").map(PathBuf::from);
+    let only = parsed.value("--only").map(String::from);
+    let verbose = parsed.has("--verbose");
 
     let Some(game) = game else {
         print_usage();
