@@ -392,5 +392,4 @@ fn rebind_draw(
 }
 
 #[cfg(test)]
-#[path = "shared_tests.rs"]
 mod tests;
