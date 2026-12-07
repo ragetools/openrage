@@ -432,6 +432,48 @@ impl Children {
     }
 }
 
+/// What the files of one set declare and place, which the rules over its maps and its models read: built once for the set.
+struct SetIndex<'f> {
+    /// What to call the set in a sentence.
+    who: String,
+    /// The archetypes the set's type files declare, by hash, with where each is.
+    declared: BTreeMap<u32, Vec<(&'f str, usize, &'f ArchetypeFact)>>,
+    /// The asset name and the name of each archetype the set's type files declare.
+    asset_names: Vec<u32>,
+    /// The archetype of each entity the set's maps place.
+    placed_assets: Vec<u32>,
+}
+
+impl<'f> SetIndex<'f> {
+    fn of(set: &'f MapSet, facts: &'f Facts) -> Self {
+        let mut declared: BTreeMap<u32, Vec<(&str, usize, &ArchetypeFact)>> = BTreeMap::new();
+        let mut asset_names: Vec<u32> = Vec::new();
+        for (path, source) in of_role(set, facts, Role::Types) {
+            let Some(types) = source.types() else {
+                continue;
+            };
+            for (index, archetype) in types.archetypes.iter().enumerate() {
+                declared
+                    .entry(archetype.name.hash)
+                    .or_default()
+                    .push((path, index, archetype));
+                asset_names.push(archetype.asset_name.hash);
+                asset_names.push(archetype.name.hash);
+            }
+        }
+        let placed_assets = (of_role(set, facts, Role::Map))
+            .filter_map(|(_, source)| source.map())
+            .flat_map(|map| map.entities.iter().map(|entity| entity.archetype.hash))
+            .collect();
+        Self {
+            who: name_of(set),
+            declared,
+            asset_names,
+            placed_assets,
+        }
+    }
+}
+
 /// The rules that read inside the files of one set.
 fn check_set(
     set: &MapSet,
@@ -441,21 +483,27 @@ fn check_set(
     children: &Children,
     say: &mut impl FnMut(&'static str, Option<&MapSet>, Place, String),
 ) {
-    let who = name_of(set);
-    // The archetypes the set's type files declare, by hash, with where each is.
-    let mut declared: BTreeMap<u32, Vec<(&str, usize, &ArchetypeFact)>> = BTreeMap::new();
-    let mut asset_names: Vec<u32> = Vec::new();
+    let mut say = |code, place, message| say(code, Some(set), place, message);
+    let index = SetIndex::of(set, facts);
+    check_types(set, facts, &index, &mut say);
+    for (path, source) in of_role(set, facts, Role::Map) {
+        check_map(path, source, &index, known, held, children, &mut say);
+    }
+    check_models(set, facts, &index, &mut say);
+}
+
+/// The rules over the archetypes the type files of a set declare.
+fn check_types(
+    set: &MapSet,
+    facts: &Facts,
+    index: &SetIndex<'_>,
+    say: &mut impl FnMut(&'static str, Place, String),
+) {
     for (path, source) in of_role(set, facts, Role::Types) {
         let Some(types) = source.types() else {
             continue;
         };
-        for (index, archetype) in types.archetypes.iter().enumerate() {
-            declared
-                .entry(archetype.name.hash)
-                .or_default()
-                .push((path, index, archetype));
-            asset_names.push(archetype.asset_name.hash);
-            asset_names.push(archetype.name.hash);
+        for (at, archetype) in types.archetypes.iter().enumerate() {
             if archetype
                 .bb_min
                 .iter()
@@ -464,8 +512,7 @@ fn check_set(
             {
                 say(
                     "bounds-inverted",
-                    Some(set),
-                    at_archetype(path, index),
+                    at_archetype(path, at),
                     format!(
                         "the archetype `{}` of `{path}` has a bounding box whose minimum is above its maximum",
                         archetype.name.shown()
@@ -478,8 +525,7 @@ fn check_set(
                 for (code, said) in broken.chain(found) {
                     say(
                         code,
-                        Some(set),
-                        at_archetype(path, index),
+                        at_archetype(path, at),
                         format!(
                             "the interior `{}` of `{path}`: {said}",
                             archetype.name.shown()
@@ -489,16 +535,16 @@ fn check_set(
             }
         }
     }
-    for held in declared.values().filter(|held| held.len() > 1) {
-        let (path, index, archetype) = held[0];
+    for held in index.declared.values().filter(|held| held.len() > 1) {
+        let (path, at, archetype) = held[0];
         say(
             "archetype-twice",
-            Some(set),
-            at_archetype(path, index),
+            at_archetype(path, at),
             format!(
-                "the archetype `{}` is declared {} times in {who}: {}",
+                "the archetype `{}` is declared {} times in {}: {}",
                 archetype.name.shown(),
                 held.len(),
+                index.who,
                 held.iter()
                     .map(|(p, i, _)| format!("`{p}` #{i}"))
                     .collect::<Vec<_>>()
@@ -506,193 +552,185 @@ fn check_set(
             ),
         );
     }
+}
 
-    let mut placed_assets: Vec<u32> = Vec::new();
-    for (path, source) in of_role(set, facts, Role::Map) {
-        let Some(map) = source.map() else {
-            continue;
+/// The rules over one map file of a set, `source` at `path`.
+fn check_map(
+    path: &str,
+    source: &SourceFact,
+    index: &SetIndex<'_>,
+    known: Known<'_>,
+    held: &BTreeMap<u32, Held>,
+    children: &Children,
+    say: &mut impl FnMut(&'static str, Place, String),
+) {
+    let Some(map) = source.map() else {
+        return;
+    };
+    let who = &index.who;
+    for problem in &map.problems {
+        say(
+            "hierarchy-broken",
+            at_source(path),
+            format!("`{path}`: {problem}"),
+        );
+    }
+    for problem in &map.record_problems {
+        say(
+            "records-broken",
+            at_source(path),
+            format!("`{path}`: {problem}"),
+        );
+    }
+    // ⚠ Only a file that holds entities: 473 map files of each install state the name of another, and none of them holds one.
+    if !map.entities.is_empty() && map.name.hash != map_name(&source.name) {
+        say(
+            "map-named-otherwise",
+            at_source(path),
+            format!(
+                "`{path}` cooks to {}, and the map inside states the name `{}`: a map is found by its file, as the map a map under it names as parent is, so the name stated says nothing of where the links into it lead",
+                source.file_name(),
+                map.name.shown()
+            ),
+        );
+    }
+    // ⚠ An entity whose `flags` bit 3 is set indexes the entities of the parent map, so an entity taken out of that map leaves
+    // the link past its end or on another entity; only the first is something the files can show.
+    let parent_holds = held.get(&map.parent.hash).filter(|_| map.parent.hash != 0);
+    // ⚠ A far light and its distant light are one light under one subscript, in two files: a pair out of step reads past the
+    // shorter, and a save of one file cannot see it.
+    if let Some(parent) =
+        parent_holds.filter(|p| map.far_lights > 0 && p.distant_lights != map.far_lights)
+    {
+        say(
+            "far-lights-out-of-step",
+            at_source(path),
+            format!(
+                "`{path}` holds {} far lights and its parent map `{}` holds {} distant ones in the pack: the two run under one subscript, a light to each",
+                map.far_lights,
+                map.parent.shown(),
+                parent.distant_lights
+            ),
+        );
+    }
+    let past = parent_holds.and_then(|parent| {
+        let len = &parent.entities;
+        let past = |e: &crate::facts::EntityFact| {
+            e.flags & (1 << 3) != 0 && usize::try_from(e.parent_index).is_ok_and(|p| p >= *len)
         };
-        for problem in &map.problems {
-            say(
-                "hierarchy-broken",
-                Some(set),
-                at_source(path),
-                format!("`{path}`: {problem}"),
-            );
+        let first = map.entities.iter().position(past)?;
+        Some((first, map.entities.iter().filter(|e| past(e)).count(), *len))
+    });
+    if let Some((first, count, len)) = past {
+        say(
+            "parent-link-broken",
+            at_entity(path, first),
+            format!(
+                "{count} entities of `{path}` name a LOD parent in the parent map `{}` past the {len} entities it holds, the first #{first} naming entity {}",
+                map.parent.shown(),
+                map.entities[first].parent_index
+            ),
+        );
+    }
+    // ⚠ A link that is not past the end names another entity once an entity before it is taken out of the parent map alone,
+    // which the counts show: a pack whose counts held before has one too low after it, or a link past the end.
+    let file = map_name(&source.name);
+    if let [(first, stated, named), rest @ ..] = children.uncounted(file, map).as_slice() {
+        say(
+            "lod-children-uncounted",
+            at_entity(path, *first),
+            format!(
+                "{} entities of `{path}` count fewer LOD children than name them among the map files of the pack, the first #{first} counting {stated} where {named} name it: a removal alone in a parent map leaves the links into it on other entities, and `openrage-cli maps delete` plans one with its links",
+                rest.len() + 1
+            ),
+        );
+    }
+    let mut guids: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
+    let mut placements: BTreeMap<(u32, [u32; 3], [u32; 4]), Vec<usize>> = BTreeMap::new();
+    let mut undeclared: BTreeMap<u32, (usize, String)> = BTreeMap::new();
+    for (at, entity) in map.entities.iter().enumerate() {
+        if entity.guid != 0 {
+            guids.entry(entity.guid).or_default().push(at);
         }
-        for problem in &map.record_problems {
-            say(
-                "records-broken",
-                Some(set),
-                at_source(path),
-                format!("`{path}`: {problem}"),
-            );
-        }
-        // ⚠ Only a file that holds entities: 473 map files of each install state the name of another, and none of them holds one.
-        if !map.entities.is_empty() && map.name.hash != map_name(&source.name) {
-            say(
-                "map-named-otherwise",
-                Some(set),
-                at_source(path),
-                format!(
-                    "`{path}` cooks to {}, and the map inside states the name `{}`: a map is found by its file, as the map a map under it names as parent is, so the name stated says nothing of where the links into it lead",
-                    source.file_name(),
-                    map.name.shown()
-                ),
-            );
-        }
-        // ⚠ An entity whose `flags` bit 3 is set indexes the entities of the parent map, so an entity taken out of that map leaves
-        // the link past its end or on another entity; only the first is something the files can show.
-        let parent_holds = held.get(&map.parent.hash).filter(|_| map.parent.hash != 0);
-        // ⚠ A far light and its distant light are one light under one subscript, in two files: a pair out of step reads past the
-        // shorter, and a save of one file cannot see it.
-        if let Some(parent) =
-            parent_holds.filter(|p| map.far_lights > 0 && p.distant_lights != map.far_lights)
-        {
-            say(
-                "far-lights-out-of-step",
-                Some(set),
-                at_source(path),
-                format!(
-                    "`{path}` holds {} far lights and its parent map `{}` holds {} distant ones in the pack: the two run under one subscript, a light to each",
-                    map.far_lights,
-                    map.parent.shown(),
-                    parent.distant_lights
-                ),
-            );
-        }
-        let past = parent_holds.and_then(|parent| {
-            let len = &parent.entities;
-            let past = |e: &crate::facts::EntityFact| {
-                e.flags & (1 << 3) != 0 && usize::try_from(e.parent_index).is_ok_and(|p| p >= *len)
-            };
-            let first = map.entities.iter().position(past)?;
-            Some((first, map.entities.iter().filter(|e| past(e)).count(), *len))
-        });
-        if let Some((first, count, len)) = past {
-            say(
-                "parent-link-broken",
-                Some(set),
-                Place {
-                    source: Some(path.to_string()),
-                    entity: Some(first),
-                    ..Place::default()
-                },
-                format!(
-                    "{count} entities of `{path}` name a LOD parent in the parent map `{}` past the {len} entities it holds, the first #{first} naming entity {}",
-                    map.parent.shown(),
-                    map.entities[first].parent_index
-                ),
-            );
-        }
-        // ⚠ A link that is not past the end names another entity once an entity before it is taken out of the parent map alone,
-        // which the counts show: a pack whose counts held before has one too low after it, or a link past the end.
-        let file = map_name(&source.name);
-        if let [(first, stated, named), rest @ ..] = children.uncounted(file, map).as_slice() {
-            say(
-                "lod-children-uncounted",
-                Some(set),
-                Place {
-                    source: Some(path.to_string()),
-                    entity: Some(*first),
-                    ..Place::default()
-                },
-                format!(
-                    "{} entities of `{path}` count fewer LOD children than name them among the map files of the pack, the first #{first} counting {stated} where {named} name it: a removal alone in a parent map leaves the links into it on other entities, and `openrage-cli maps delete` plans one with its links",
-                    rest.len() + 1
-                ),
-            );
-        }
-        let mut guids: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
-        let mut placements: BTreeMap<(u32, [u32; 3], [u32; 4]), Vec<usize>> = BTreeMap::new();
-        let mut undeclared: BTreeMap<u32, (usize, String)> = BTreeMap::new();
-        for (index, entity) in map.entities.iter().enumerate() {
-            placed_assets.push(entity.archetype.hash);
-            if entity.guid != 0 {
-                guids.entry(entity.guid).or_default().push(index);
-            }
-            placements
-                .entry((
-                    entity.archetype.hash,
-                    entity.position.map(f32::to_bits),
-                    entity.rotation.map(f32::to_bits),
-                ))
-                .or_default()
-                .push(index);
-            if !declared.contains_key(&entity.archetype.hash) {
-                undeclared
-                    .entry(entity.archetype.hash)
-                    .or_insert_with(|| (index, entity.archetype.shown()));
-            }
-        }
-        let on_entity = |index: usize| Place {
-            source: Some(path.to_string()),
-            entity: Some(index),
-            ..Place::default()
-        };
-        for (guid, held) in guids.iter().filter(|(_, held)| held.len() > 1) {
-            say(
-                "guid-twice",
-                Some(set),
-                on_entity(held[1]),
-                format!(
-                    "{} entities of `{path}` state the guid {guid}: {}",
-                    held.len(),
-                    numbers(held)
-                ),
-            );
-        }
-        for held in placements.values().filter(|held| held.len() > 1) {
-            let archetype = map.entities[held[0]].archetype.shown();
-            say(
-                "entity-twice",
-                Some(set),
-                on_entity(held[1]),
-                format!(
-                    "{} entities of `{path}` place `{archetype}` at one position and one rotation: {}",
-                    held.len(),
-                    numbers(held)
-                ),
-            );
-        }
-        for (hash, (index, shown)) in &undeclared {
-            match known {
-                Some(game_knows) if game_knows(*hash) => {}
-                Some(_) => say(
-                    "archetype-missing",
-                    Some(set),
-                    on_entity(*index),
-                    format!(
-                        "`{path}` places `{shown}`, which no type file of {who} declares and the game does not know"
-                    ),
-                ),
-                None => say(
-                    "archetype-undeclared",
-                    Some(set),
-                    on_entity(*index),
-                    format!("`{path}` places `{shown}`, which no type file of {who} declares"),
-                ),
-            }
-        }
-        if let Some((short, at_least)) = extents_short(map, &declared) {
-            let at_least = if at_least { "at least " } else { "" };
-            say(
-                "extents-short",
-                Some(set),
-                at_source(path),
-                format!(
-                    "the extents `{path}` states fall {at_least}{short:.1} short of the entities it places"
-                ),
-            );
+        placements
+            .entry((
+                entity.archetype.hash,
+                entity.position.map(f32::to_bits),
+                entity.rotation.map(f32::to_bits),
+            ))
+            .or_default()
+            .push(at);
+        if !index.declared.contains_key(&entity.archetype.hash) {
+            undeclared
+                .entry(entity.archetype.hash)
+                .or_insert_with(|| (at, entity.archetype.shown()));
         }
     }
+    for (guid, held) in guids.iter().filter(|(_, held)| held.len() > 1) {
+        say(
+            "guid-twice",
+            at_entity(path, held[1]),
+            format!(
+                "{} entities of `{path}` state the guid {guid}: {}",
+                held.len(),
+                numbers(held)
+            ),
+        );
+    }
+    for held in placements.values().filter(|held| held.len() > 1) {
+        let archetype = map.entities[held[0]].archetype.shown();
+        say(
+            "entity-twice",
+            at_entity(path, held[1]),
+            format!(
+                "{} entities of `{path}` place `{archetype}` at one position and one rotation: {}",
+                held.len(),
+                numbers(held)
+            ),
+        );
+    }
+    for (hash, (at, shown)) in &undeclared {
+        match known {
+            Some(game_knows) if game_knows(*hash) => {}
+            Some(_) => say(
+                "archetype-missing",
+                at_entity(path, *at),
+                format!(
+                    "`{path}` places `{shown}`, which no type file of {who} declares and the game does not know"
+                ),
+            ),
+            None => say(
+                "archetype-undeclared",
+                at_entity(path, *at),
+                format!("`{path}` places `{shown}`, which no type file of {who} declares"),
+            ),
+        }
+    }
+    if let Some((short, at_least)) = extents_short(map, &index.declared) {
+        let at_least = if at_least { "at least " } else { "" };
+        say(
+            "extents-short",
+            at_source(path),
+            format!(
+                "the extents `{path}` states fall {at_least}{short:.1} short of the entities it places"
+            ),
+        );
+    }
+}
 
+/// The rules over the models of a set: each the asset of an archetype or placed by name, and each archetype's asset held.
+fn check_models(
+    set: &MapSet,
+    facts: &Facts,
+    index: &SetIndex<'_>,
+    say: &mut impl FnMut(&'static str, Place, String),
+) {
+    let who = &index.who;
     for (path, source) in of_role(set, facts, Role::Model) {
         let name = or_io::string_hash(source.name.to_ascii_lowercase().as_bytes());
-        if !asset_names.contains(&name) && !placed_assets.contains(&name) {
+        if !index.asset_names.contains(&name) && !index.placed_assets.contains(&name) {
             say(
                 "model-unused",
-                Some(set),
                 at_source(path),
                 format!(
                     "`{path}` of {who} is the asset of no archetype of its type files, and no entity places it by name"
@@ -703,8 +741,8 @@ fn check_set(
     let models: Vec<u32> = of_role(set, facts, Role::Model)
         .map(|(_, s)| or_io::string_hash(s.name.to_ascii_lowercase().as_bytes()))
         .collect();
-    for (hash, held) in &declared {
-        let (path, index, archetype) = held[0];
+    for (hash, held) in &index.declared {
+        let (path, at, archetype) = held[0];
         let asset = if archetype.asset_name.is_empty() {
             *hash
         } else {
@@ -714,8 +752,7 @@ fn check_set(
         if !models.contains(&asset) && !(dictionary != 0 && models.contains(&dictionary)) {
             say(
                 "archetype-without-model",
-                Some(set),
-                at_archetype(path, index),
+                at_archetype(path, at),
                 format!(
                     "the archetype `{}` of `{path}` names the asset `{}`, which no model of {who} holds",
                     archetype.name.shown(),
@@ -740,6 +777,13 @@ fn at_source(path: &str) -> Place {
 fn at_archetype(path: &str, index: usize) -> Place {
     Place {
         archetype: Some(index),
+        ..at_source(path)
+    }
+}
+
+fn at_entity(path: &str, index: usize) -> Place {
+    Place {
+        entity: Some(index),
         ..at_source(path)
     }
 }
@@ -987,5 +1031,142 @@ mod tests {
         assert_eq!(findings(3, true), Vec::<String>::new());
         // A parent the pack does not hold is the game's, which no rule of a pack reads.
         assert_eq!(findings(2, false), Vec::<String>::new());
+    }
+
+    /// A set built to break the rules over its type files, its maps and its models: a fact of each file, named `<name>.<role>`.
+    fn broken_set() -> (Maps, Facts) {
+        use crate::sample::{child_map_file, map_file, types_file, Archetype, Entity};
+        const CRATE: &str = "prop_crate_a";
+        let parented = |parent: i32, in_parent_map: bool| Entity {
+            parent,
+            in_parent_map,
+            ..Entity::at(CRATE, [0.0; 3], 11)
+        };
+        let unit = ([-1.0; 3], [1.0; 3]);
+        let types = [
+            (
+                "harbour_types",
+                types_file(
+                    "harbour_types",
+                    &[Archetype::new(CRATE, [-1.0; 3], [1.0; 3])],
+                ),
+            ),
+            (
+                "twice",
+                types_file(
+                    "twice",
+                    &[
+                        Archetype::new(CRATE, [-1.0; 3], [1.0; 3]),
+                        Archetype::new("prop_upside_down", [1.0; 3], [-1.0; 3]),
+                    ],
+                ),
+            ),
+        ];
+        let maps = [
+            (
+                "harbour",
+                map_file("harbour", &[Entity::at(CRATE, [0.0; 3], 1)], unit),
+            ),
+            (
+                "duplicates",
+                map_file(
+                    "duplicates",
+                    &[
+                        Entity::at(CRATE, [0.0; 3], 7),
+                        Entity::at(CRATE, [0.0; 3], 7),
+                        Entity::at("prop_ghost", [0.5, 0.0, 0.0], 9),
+                    ],
+                    unit,
+                ),
+            ),
+            (
+                "wide",
+                map_file("wide", &[Entity::at(CRATE, [500.0, 0.0, 0.0], 1)], unit),
+            ),
+            ("orphan", map_file("orphan", &[parented(9, false)], unit)),
+            (
+                "misnamed",
+                map_file("otherwise", &[Entity::at(CRATE, [0.0; 3], 3)], unit),
+            ),
+            (
+                "child",
+                child_map_file(
+                    "child",
+                    "harbour",
+                    &[parented(0, true), parented(4, true)],
+                    unit,
+                ),
+            ),
+        ];
+        let mut set = MapSet::new("yard");
+        let mut facts = Facts::default();
+        let mut add = |name: &str, kind: &str, extension: &str, inside| {
+            let path = format!("{name}.{extension}.src");
+            set.sources.push(path.clone());
+            let fact = SourceFact {
+                kind: kind.into(),
+                name: name.into(),
+                extension: extension.into(),
+                bytes: 0,
+                game: Vec::new(),
+                digest: None,
+                inside,
+            };
+            facts.insert(&path, Fact::Source(Box::new(fact)));
+        };
+        for (name, bytes) in &types {
+            add(
+                name,
+                "metadata",
+                "ytyp",
+                Some(inside_of(bytes, "ytyp", None).map_err(|e| e.to_string())),
+            );
+        }
+        for (name, bytes) in &maps {
+            add(
+                name,
+                "metadata",
+                "ymap",
+                Some(inside_of(bytes, "ymap", None).map_err(|e| e.to_string())),
+            );
+        }
+        for name in [CRATE, "prop_stray"] {
+            add(name, "drawable", "ydr", None);
+        }
+        let mut model = Maps::new();
+        model.maps.push(set);
+        (model, facts)
+    }
+
+    #[test]
+    fn a_set_that_breaks_the_rules_is_met_with_each_finding_in_the_order_of_its_files() {
+        let (model, facts) = broken_set();
+        let found: Vec<String> = (check(&model, &facts, None).iter())
+            .map(|f| {
+                let at = &f.place;
+                let source = at.source.as_deref().unwrap_or("");
+                format!(
+                    "{} {source} {:?} {:?}: {}",
+                    f.code, at.entity, at.archetype, f.message
+                )
+            })
+            .collect();
+        let expected = [
+            "bounds-inverted twice.ytyp.src None Some(1): the archetype `hash_3EA35415` of `twice.ytyp.src` has a bounding box whose minimum is above its maximum",
+            "archetype-twice harbour_types.ytyp.src None Some(0): the archetype `hash_62A51808` is declared 2 times in `yard`: `harbour_types.ytyp.src` #0, `twice.ytyp.src` #0",
+            "lod-children-uncounted harbour.ymap.src Some(0) None: 1 entities of `harbour.ymap.src` count fewer LOD children than name them among the map files of the pack, the first #0 counting 0 where 1 name it: a removal alone in a parent map leaves the links into it on other entities, and `openrage-cli maps delete` plans one with its links",
+            "guid-twice duplicates.ymap.src Some(1) None: 2 entities of `duplicates.ymap.src` state the guid 7: #0, #1",
+            "entity-twice duplicates.ymap.src Some(1) None: 2 entities of `duplicates.ymap.src` place `hash_62A51808` at one position and one rotation: #0, #1",
+            "archetype-undeclared duplicates.ymap.src Some(2) None: `duplicates.ymap.src` places `hash_98767E44`, which no type file of `yard` declares",
+            "extents-short wide.ymap.src None None: the extents `wide.ymap.src` states fall 500.0 short of the entities it places",
+            "hierarchy-broken orphan.ymap.src None None: `orphan.ymap.src`: entity 0 names LOD parent 9, past the 1 entities in this map",
+            "map-named-otherwise misnamed.ymap.src None None: `misnamed.ymap.src` cooks to misnamed.ymap, and the map inside states the name `hash_CCFDFC62`: a map is found by its file, as the map a map under it names as parent is, so the name stated says nothing of where the links into it lead",
+            "parent-link-broken child.ymap.src Some(1) None: 1 entities of `child.ymap.src` name a LOD parent in the parent map `hash_17623836` past the 1 entities it holds, the first #1 naming entity 4",
+            "guid-twice child.ymap.src Some(1) None: 2 entities of `child.ymap.src` state the guid 11: #0, #1",
+            "entity-twice child.ymap.src Some(1) None: 2 entities of `child.ymap.src` place `hash_62A51808` at one position and one rotation: #0, #1",
+            "model-unused prop_stray.ydr.src None None: `prop_stray.ydr.src` of `yard` is the asset of no archetype of its type files, and no entity places it by name",
+            "archetype-without-model twice.ytyp.src None Some(1): the archetype `hash_3EA35415` of `twice.ytyp.src` names the asset `hash_3EA35415`, which no model of `yard` holds",
+        ];
+        assert_eq!(found, expected);
     }
 }
