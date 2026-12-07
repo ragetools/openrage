@@ -81,45 +81,41 @@ fn usage(msg: &str) -> ExitCode {
 }
 
 pub(crate) fn run(verb: &str, args: &[String]) -> ExitCode {
-    let mut options = Options::default();
-    let mut positionals: Vec<&str> = Vec::new();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        let slot = match arg.as_str() {
-            "--out" => &mut options.out,
-            "--with" => &mut options.with,
-            "--key-from" => &mut options.key_from,
-            "--names" => &mut options.names_dir,
-            "--keys" => &mut options.keys_path,
-            "--exe" => &mut options.exe_path,
-            "--resource" => {
-                options.resource = true;
-                continue;
-            }
-            "--entry" | "--name" | "--type" | "--dependencies" => {
-                let Some(value) = it.next() else {
-                    return usage(&format!("{arg} needs a value"));
-                };
-                let field = match arg.as_str() {
-                    "--entry" => &mut options.entry,
-                    "--name" => &mut options.name,
-                    "--type" => &mut options.type_code,
-                    _ => &mut options.dependencies,
-                };
-                *field = Some(value.clone());
-                continue;
-            }
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                positionals.push(other);
-                continue;
-            }
-        };
-        match it.next() {
-            Some(value) => *slot = Some(PathBuf::from(value)),
-            None => return usage(&format!("{arg} needs a value")),
-        }
-    }
+    let parsed = match crate::args::parse(
+        args,
+        &[
+            "--out",
+            "--with",
+            "--key-from",
+            "--names",
+            "--keys",
+            "--exe",
+            "--entry",
+            "--name",
+            "--type",
+            "--dependencies",
+        ],
+        &["--resource"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let text = |flag: &str| parsed.value(flag).map(String::from);
+    let options = Options {
+        out: path("--out"),
+        entry: text("--entry"),
+        with: path("--with"),
+        name: text("--name"),
+        type_code: text("--type"),
+        dependencies: text("--dependencies"),
+        resource: parsed.has("--resource"),
+        key_from: path("--key-from"),
+        names_dir: path("--names"),
+        keys_path: path("--keys"),
+        exe_path: path("--exe"),
+    };
+    let positionals: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let Some((&source, inner)) = positionals.split_first() else {
         return usage(if verb == "build" {
             "give a folder to build from"
