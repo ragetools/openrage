@@ -32,7 +32,7 @@ use or_io::container::rpf::{
 };
 use or_job::Cancel;
 
-use super::{find_entry, load_resolver, take_common, usage, Common};
+use super::{find_entry, load_resolver, parse, usage};
 
 /// What `patch` and `fits` say of a patched copy.
 pub(crate) const PATCHED: &str = "A patched copy keeps every table byte-identical to the \
@@ -55,40 +55,26 @@ type Pair = (String, PathBuf);
 type Planned = (BodyPatch, Result<PatchPlan, PatchRefusal>);
 
 pub(super) fn run(verb: &str, args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let (mut entries, mut withs) = (Vec::new(), Vec::new());
-    let (mut out, mut archive): (Option<PathBuf>, Option<PathBuf>) = (None, None);
-    let (mut from, mut skip_unfit): (Option<PathBuf>, bool) = (None, false);
-    let mut quiet = false;
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            "--skip-unfit" => skip_unfit = true,
-            "--quiet" => quiet = true,
-            "--entry" | "--with" | "--out" | "--from" => {
-                let Some(value) = it.next() else {
-                    return usage(&format!("{arg} needs a value"));
-                };
-                match arg.as_str() {
-                    "--entry" => entries.push(value.clone()),
-                    "--with" => withs.push(PathBuf::from(value)),
-                    "--from" => from = Some(PathBuf::from(value)),
-                    _ => out = Some(PathBuf::from(value)),
-                }
-            }
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                if archive.replace(PathBuf::from(other)).is_some() {
-                    return usage("give one archive");
-                }
-            }
-        }
-    }
+    let (common, parsed) = match parse(
+        args,
+        &["--entry", "--with", "--out", "--from"],
+        &["--skip-unfit", "--quiet"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let entries: Vec<String> = parsed.values("--entry").map(String::from).collect();
+    let withs: Vec<PathBuf> = parsed.values("--with").map(PathBuf::from).collect();
+    let (out, from) = (
+        parsed.value("--out").map(PathBuf::from),
+        parsed.value("--from").map(PathBuf::from),
+    );
+    let (skip_unfit, quiet) = (parsed.has("--skip-unfit"), parsed.has("--quiet"));
+    let archive = match parsed.positional.as_slice() {
+        [] => None,
+        [archive] => Some(PathBuf::from(archive)),
+        _ => return usage("give one archive"),
+    };
     let Some(archive) = archive else {
         return usage(&format!("give an archive to {verb}"));
     };

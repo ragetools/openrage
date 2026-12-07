@@ -10,7 +10,7 @@ pub(super) use or_io::container::rpf::gta6_query::{matches, parse_kind, Kind, Qu
 use or_io::container::rpf::{Gta6Mount, GtaViKeys, NameResolver};
 use or_title::install::gta6_files;
 
-use super::{load_keys, load_resolver, take_common, usage, Common, CENSUS_MAX_DEPTH};
+use super::{load_keys, load_resolver, parse, usage, CENSUS_MAX_DEPTH};
 
 /// One matching entry: the archive file, the nested archives walked to reach it, the entry's name
 /// and its real size where the row states one.
@@ -32,39 +32,28 @@ pub(super) struct Found {
 }
 
 pub(super) fn run(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let mut root: Option<&str> = None;
-    let mut query = Query::default();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            "--name" => match it.next() {
-                Some(v) => query.name = Some(v.to_ascii_lowercase()),
-                None => return usage("--name needs a substring"),
-            },
-            "--hash" => match it.next().map(|v| parse_hash(v)) {
-                Some(Ok(hash)) => query.hash = Some(hash),
-                Some(Err(e)) => return usage(&e),
-                None => return usage("--hash needs a hex value"),
-            },
-            "--kind" => match it.next().map(|v| parse_kind(v)) {
-                Some(Ok(kind)) => query.kind = Some(kind),
-                Some(Err(e)) => return usage(&e),
-                None => return usage("--kind needs archive, a kind label or a class byte"),
-            },
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                if root.replace(other).is_some() {
-                    return usage("give one install folder");
-                }
-            }
-        }
-    }
+    let (common, parsed) = match parse(args, &["--name", "--hash", "--kind"], &[]) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let hash = match parsed.value("--hash").map(parse_hash).transpose() {
+        Ok(hash) => hash,
+        Err(e) => return usage(&e),
+    };
+    let kind = match parsed.value("--kind").map(parse_kind).transpose() {
+        Ok(kind) => kind,
+        Err(e) => return usage(&e),
+    };
+    let query = Query {
+        name: parsed.value("--name").map(str::to_ascii_lowercase),
+        hash,
+        kind,
+    };
+    let root = match parsed.positional.as_slice() {
+        [] => None,
+        [root] => Some(root.as_str()),
+        _ => return usage("give one install folder"),
+    };
     let Some(root) = root else {
         return usage("give an install folder to search");
     };

@@ -122,37 +122,27 @@ fn usage(msg: &str) -> ExitCode {
 
 /// The options every verb shares: the names folder, the key snapshot override and the executable a
 /// masked snapshot opens with.
-#[derive(Default)]
 struct Common {
     names_dir: Option<PathBuf>,
     keys_path: Option<PathBuf>,
     exe_path: Option<PathBuf>,
 }
 
-/// Consume a `--names`/`--keys`/`--exe` option from `arg`, reading its value from `it`; `Ok(true)`
-/// when it was one of them, `Ok(false)` when `arg` is for the caller to handle, `Err` on a missing
-/// value.
-fn take_common<'a>(
-    common: &mut Common,
-    arg: &str,
-    it: &mut impl Iterator<Item = &'a String>,
-) -> Result<bool, ExitCode> {
-    match arg {
-        "--names" => match it.next() {
-            Some(dir) => common.names_dir = Some(PathBuf::from(dir)),
-            None => return Err(usage("--names needs a folder")),
-        },
-        "--keys" => match it.next() {
-            Some(path) => common.keys_path = Some(PathBuf::from(path)),
-            None => return Err(usage("--keys needs a snapshot file")),
-        },
-        "--exe" => match it.next() {
-            Some(path) => common.exe_path = Some(PathBuf::from(path)),
-            None => return Err(usage("--exe needs the GTA VI executable")),
-        },
-        _ => return Ok(false),
-    }
-    Ok(true)
+/// Read `args` with the shared options beside a verb's own `takes` and `switches`; a usage error on a refusal.
+fn parse(
+    args: &[String],
+    takes: &[&str],
+    switches: &[&str],
+) -> Result<(Common, crate::args::Parsed), ExitCode> {
+    let takes = [&["--names", "--keys", "--exe"][..], takes].concat();
+    let parsed = crate::args::parse(args, &takes, switches).map_err(|e| usage(&e))?;
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let common = Common {
+        names_dir: path("--names"),
+        keys_path: path("--keys"),
+        exe_path: path("--exe"),
+    };
+    Ok((common, parsed))
 }
 
 /// The keys every GTA VI verb reads with, of either build: the one loader, in `gta6_keys`.
@@ -223,26 +213,14 @@ pub(crate) fn entry_matches(entry: &Gta6Entry, file_name: &str, selector: &str) 
 // --- list -------------------------------------------------------------------
 
 fn list(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let mut positionals: Vec<&str> = Vec::new();
-    let (mut show_groups, mut nested, mut json) = (false, false, false);
-    let mut strings = false;
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            "--groups" => show_groups = true,
-            "--nested" => nested = true,
-            "--json" => json = true,
-            "--strings" => strings = true,
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => positionals.push(other),
-        }
-    }
+    let (common, parsed) = match parse(args, &[], &["--groups", "--nested", "--json", "--strings"])
+    {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let (show_groups, nested) = (parsed.has("--groups"), parsed.has("--nested"));
+    let (json, strings) = (parsed.has("--json"), parsed.has("--strings"));
+    let positionals: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let Some((&archive, inner)) = positionals.split_first() else {
         return usage("give an archive to list");
     };
@@ -506,39 +484,26 @@ fn entry_json(entry: &Gta6Entry) -> serde_json::Value {
 // --- extract ----------------------------------------------------------------
 
 fn extract(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let mut positionals: Vec<&str> = Vec::new();
-    let (mut entry_sel, mut filter): (Option<String>, Option<String>) = (None, None);
-    let (mut decrypt, mut strings) = (false, false);
-    let mut scope = Scope::default();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            "--strings" => strings = true,
-            "--dry-run" => scope.dry_run = true,
-            "--kind" => match it.next().map(|v| find::parse_kind(v)) {
-                Some(Ok(kind)) => scope.kind = Some(kind),
-                Some(Err(e)) => return usage(&e),
-                None => return usage("--kind needs archive, a kind label or a class byte"),
-            },
-            "--entry" => match it.next() {
-                Some(v) => entry_sel = Some(v.clone()),
-                None => return usage("--entry needs a selector"),
-            },
-            "--filter" => match it.next() {
-                Some(v) => filter = Some(v.clone()),
-                None => return usage("--filter needs a substring"),
-            },
-            "--decrypt" => decrypt = true,
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => positionals.push(other),
-        }
-    }
+    let (common, parsed) = match parse(
+        args,
+        &["--kind", "--entry", "--filter"],
+        &["--strings", "--dry-run", "--decrypt"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let kind = match parsed.value("--kind").map(find::parse_kind).transpose() {
+        Ok(kind) => kind,
+        Err(e) => return usage(&e),
+    };
+    let scope = Scope {
+        kind,
+        dry_run: parsed.has("--dry-run"),
+    };
+    let entry_sel = parsed.value("--entry").map(String::from);
+    let filter = parsed.value("--filter").map(String::from);
+    let (decrypt, strings) = (parsed.has("--decrypt"), parsed.has("--strings"));
+    let positionals: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let [archive, dest, inner @ ..] = positionals.as_slice() else {
         return usage("give an archive and a destination directory");
     };
@@ -846,31 +811,19 @@ fn is_text_head(body: &[u8]) -> bool {
 }
 
 fn census(args: &[String]) -> ExitCode {
-    let mut common = Common::default();
-    let mut root: Option<&str> = None;
-    let mut out: Option<PathBuf> = None;
-    let mut top_only = false;
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        match take_common(&mut common, arg, &mut it) {
-            Ok(true) => continue,
-            Err(code) => return code,
-            Ok(false) => {}
-        }
-        match arg.as_str() {
-            "--out" => match it.next() {
-                Some(dir) => out = Some(PathBuf::from(dir)),
-                None => return usage("--out needs a folder"),
-            },
-            "--top-only" => top_only = true,
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => {
-                if root.replace(other).is_some() {
-                    return usage("give one build root");
-                }
-            }
-        }
-    }
+    let (common, parsed) = match parse(args, &["--out"], &["--top-only"]) {
+        Ok(parsed) => parsed,
+        Err(code) => return code,
+    };
+    let (out, top_only) = (
+        parsed.value("--out").map(PathBuf::from),
+        parsed.has("--top-only"),
+    );
+    let root = match parsed.positional.as_slice() {
+        [] => None,
+        [root] => Some(root.as_str()),
+        _ => return usage("give one build root"),
+    };
     let Some(root) = root else {
         return usage("give a build root to census");
     };
