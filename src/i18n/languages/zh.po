@@ -43,6 +43,9 @@ msgstr "（文件在此处不包含数组）"
 msgid "(the file holds no {type_name} here)"
 msgstr "（文件在此处不包含 {type_name}）"
 
+msgid "(undecodable)"
+msgstr "（无法解码）"
+
 msgid "(unknown bitset {type_name})"
 msgstr "（未知位集 {type_name}）"
 
@@ -58,6 +61,12 @@ msgstr "1 到 {lines}"
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "GTA VI 主体不属于任何 GTA V 版本，因此不会转换"
 
+msgid "A fixed-width integer per frame, scaled and offset."
+msgstr "每帧一个定宽整数，经缩放和偏移。"
+
+msgid "A full f32 per frame — the densest encoding."
+msgstr "每帧一个完整的 f32——最密集的编码。"
+
 msgid "A map for the game: add .ymap and .ytyp files, and OpenRage shows what they place, lets you move, turn and scale each thing with a manipulator, checks the pack and makes a FiveM resource."
 msgstr "游戏地图：添加 .ymap 和 .ytyp 文件，OpenRage 会显示它们放置的内容，可用操纵器移动、旋转和缩放每个对象，检查该包并生成 FiveM 资源。"
 
@@ -69,6 +78,9 @@ msgstr "地图集合显示在“地图”界面上"
 
 msgid "A particle file is shown on the Particle screen"
 msgstr "粒子文件显示在“粒子”界面上"
+
+msgid "A per-frame index into a shared value table."
+msgstr "每帧一个指向共享值表的索引。"
 
 msgid "A rename keeps the bone's id, which is what animations use"
 msgstr "重命名会保留骨骼的 ID，动画使用的正是它"
@@ -150,6 +162,9 @@ msgstr "从 {total} 个已声明的中添加一个…"
 
 msgid "Add particle effects…"
 msgstr "添加粒子效果…"
+
+msgid "Add texture from image"
+msgstr "从图像添加纹理"
 
 msgid "Add the slot again with the value it had at load"
 msgstr "以加载时的值重新添加此槽"
@@ -268,6 +283,15 @@ msgstr "资产"
 msgid "Asset type"
 msgstr "资源类型"
 
+msgid "Attach .ytd…"
+msgstr "附加 .ytd…"
+
+msgid "Attached dictionaries"
+msgstr "已附加的字典"
+
+msgid "Attached {path}"
+msgstr "已附加 {path}"
+
 msgid "Attachment bone"
 msgstr "附着骨骼"
 
@@ -288,6 +312,9 @@ msgstr "绑定"
 
 msgid "BITS block"
 msgstr "BITS 块"
+
+msgid "Back to Auto"
+msgstr "恢复为自动"
 
 msgid "Back to the value this document was loaded or last saved with"
 msgstr "恢复为此文档加载或上次保存时的值"
@@ -388,6 +415,12 @@ msgstr "已更改原型的边界框"
 msgid "Changed {name}"
 msgstr "已更改 {name}"
 
+msgid "Channel encoding {name} (DOF {dof}). {explanation}"
+msgstr "通道编码 {name}（DOF {dof}）。{explanation}"
+
+msgid "Channel encodings"
+msgstr "通道编码"
+
 msgid "Channels"
 msgstr "声道"
 
@@ -439,8 +472,14 @@ msgstr "编解码器"
 msgid "Compact"
 msgstr "紧凑"
 
+msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion."
+msgstr "紧凑（压缩）动画块：可读可写，但没有 crAnimCache 展开就无法解码。"
+
 msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion. Playback shows the bind pose."
 msgstr "紧凑(压缩)动画块：可读可写，但没有 crAnimCache 展开就无法解码。播放显示绑定姿势。"
+
+msgid "Compared {summary}"
+msgstr "比较方式：{summary}"
 
 msgid "Component name"
 msgstr "组件名称"
@@ -448,8 +487,14 @@ msgstr "组件名称"
 msgid "Components and where they attach"
 msgstr "组件及其附着位置"
 
+msgid "Compressed block: readable and writable, but not decodable without crAnimCache expansion"
+msgstr "压缩块：可读可写，但没有 crAnimCache 展开就无法解码"
+
 msgid "Constant buffers"
 msgstr "常量缓冲区"
+
+msgid "Consult one dictionary for every document's textures. Right-click a .ytd inside an open archive to attach that one instead."
+msgstr "为每个文档的纹理查阅一个字典。在打开的归档中右键单击某个 .ytd 可改为附加它。"
 
 msgid "Consumed"
 msgstr "已读取"
@@ -508,11 +553,23 @@ msgstr "定义于"
 msgid "Degrees of freedom ({count})"
 msgstr "自由度（{count}）"
 
+msgid "Delete polygon"
+msgstr "删除多边形"
+
 msgid "Delete this item"
 msgstr "删除此项"
 
+msgid "Detach and close it again"
+msgstr "分离并重新关闭它"
+
+msgid "Detach it. The document stays open."
+msgstr "分离它。文档保持打开。"
+
 msgid "Did again: {what}"
 msgstr "已重做：{what}"
+
+msgid "Disable polygon"
+msgstr "禁用多边形"
 
 msgid "Discard edits"
 msgstr "放弃编辑"
@@ -664,6 +721,9 @@ msgstr "发射器规则"
 msgid "Emitters"
 msgstr "发射器"
 
+msgid "Encode a {formats} file into this dictionary as a new entry. The entry is named after the file, and its format is chosen from the pixels."
+msgstr "将 {formats} 文件编码为此字典中的新条目。条目以文件命名，其格式根据像素选择。"
+
 msgid "Encoding"
 msgstr "编码"
 
@@ -712,6 +772,9 @@ msgstr "相对父级的欧拉角（度）：先绕 X 轴，再绕 Y 轴，再绕
 msgid "Event Slot"
 msgstr "事件槽位"
 
+msgid "Every edge into and out of it leads nowhere"
+msgstr "进出它的每条边都不通向任何地方"
+
 msgid "Every field it holds is above, and its samples are listed under it in the tree."
 msgstr "它包含的每个字段都在上方，其样本列在树中它的下方。"
 
@@ -759,6 +822,9 @@ msgstr "文件索引"
 
 msgid "File time"
 msgstr "文件时间"
+
+msgid "Filter by name, key (hex) or encoding…"
+msgstr "按名称、键（十六进制）或编码筛选…"
 
 msgid "Filter channels…"
 msgstr "筛选通道…"
@@ -955,6 +1021,9 @@ msgstr "索引"
 msgid "Index count"
 msgstr "索引数"
 
+msgid "Insert a key at the playhead on the selected rows, holding their current posed value"
+msgstr "在所选行的播放头处插入一个键，保持其当前姿势值"
+
 msgid "Intensity"
 msgstr "强度"
 
@@ -1023,6 +1092,9 @@ msgstr "行数"
 
 msgid "Live Evolutions of {name}"
 msgstr "{name} 的实时演化"
+
+msgid "Load the plugin"
+msgstr "加载插件"
 
 msgid "Loaded as {format} binary metadata. Saving re-encodes your edits into the same container; an unedited document saves byte-identically."
 msgstr "已作为 {format} 二进制元数据加载。保存时会将您的编辑重新编码到同一容器中；未编辑的文档按字节一致地保存。"
@@ -1189,14 +1261,23 @@ msgstr "没有可重新进行的武器更改"
 msgid "No character is shown"
 msgstr "未显示角色"
 
+msgid "No clip dictionary open"
+msgstr "未打开剪辑字典"
+
 msgid "No clip selected"
 msgstr "未选择剪辑"
 
 msgid "No clip selected."
 msgstr "未选择剪辑。"
 
+msgid "No clips match the filter."
+msgstr "没有与筛选条件匹配的剪辑。"
+
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "未找到过场动画：剧情包的过场文件夹没有名称"
+
+msgid "No edge leads into or out of it"
+msgstr "没有边进出它"
 
 msgid "No effect is called like that"
 msgstr "没有同名的效果"
@@ -1239,6 +1320,9 @@ msgstr "没有姿势编辑。编辑叠加在源剪辑上，仅在保存时烘焙
 
 msgid "No preset saved yet"
 msgstr "尚未保存任何预设"
+
+msgid "No quadtree"
+msgstr "无四叉树"
 
 msgid "No reader in the game names this file, so each cell's two values, its four groups of four-byte entries and the BITS block are kept as stated."
 msgstr "游戏中没有读取器指明此文件，因此每个单元格的两个值、其四组四字节条目以及 BITS 块都按原样保留。"
@@ -1327,6 +1411,9 @@ msgstr "在 macOS 上，请从发布页面下载 .dmg 并替换应用。"
 msgid "On the ground"
 msgstr "在地面上"
 
+msgid "One constant float for the whole block."
+msgstr "整个块使用一个常量浮点数。"
+
 msgid "One name per line, in the file's order: the sibling .dat holds each as its hash and may address it by index. Edit them in the center panel."
 msgstr "每行一个名称，按文件顺序排列：同级的 .dat 以哈希保存每个名称，并可按索引引用。请在中央面板中编辑。"
 
@@ -1354,6 +1441,9 @@ msgstr "打开 .meta、元数据 .xml 或 .srl 即可在此编辑其字段。"
 msgid "Open a clip dictionary (.ycd) to configure a preview"
 msgstr "打开剪辑字典 (.ycd) 以配置预览"
 
+msgid "Open a clip dictionary (.ycd) to see its timeline"
+msgstr "打开剪辑字典 (.ycd) 以查看其时间线"
+
 msgid "Open the animations in Animation"
 msgstr "在“动画”中打开动画"
 
@@ -1368,6 +1458,9 @@ msgstr "OpenRage 无法读取此类文件（{noun}）的字段。"
 
 msgid "OpenRage cannot read the fields of this version of this kind of file ({noun})."
 msgstr "OpenRage 无法读取此类文件（{noun}）这一版本的字段。"
+
+msgid "OpenRage reads a resource by part and field, metadata by record and field, a texture dictionary by texture, an archive by entry and text by line; it compares any other file by its bytes."
+msgstr "OpenRage 按部件和字段读取资源，按记录和字段读取元数据，按纹理读取纹理字典，按条目读取归档，按行读取文本；其他文件则按字节比较。"
 
 msgid "Order {index} of {total}"
 msgstr "顺序 {index} / {total}"
@@ -1438,6 +1531,9 @@ msgstr "选择安装中声明的程序化标签"
 msgid "Pick a scenario type the install declares"
 msgstr "选择安装中声明的场景类型"
 
+msgid "Pick a skeleton in the Preview tab to play this clip"
+msgstr "在“预览”标签页中选择一个骨架以播放此剪辑"
+
 msgid "Pick an archetype this document declares"
 msgstr "选择此文档声明的原型"
 
@@ -1446,6 +1542,9 @@ msgstr "选择室内声明的实体集"
 
 msgid "Pick from indexed game assets"
 msgstr "从已索引的游戏资源中选择"
+
+msgid "Pin a dictionary"
+msgstr "固定字典"
 
 msgid "Pin radius scale"
 msgstr "固定半径缩放"
@@ -1498,11 +1597,17 @@ msgstr "播放从当前安装中读取的演员、相机和镜头切换"
 msgid "Points"
 msgstr "点"
 
+msgid "Polygon {index}"
+msgstr "多边形 {index}"
+
 msgid "Polygon {polygon} is not changed while the bodies of the neighbouring cells {cells} are not open and the archive's table is searched for them: a cell the table holds no navigation row of has no special link into this one. Try again once the search ends."
 msgstr "在相邻单元格 {cells} 的主体未打开、且正在归档的表中查找它们时，多边形 {polygon} 不会被更改：表中没有导航行的单元格不会有指向此单元格的特殊链接。搜索结束后请重试。"
 
 msgid "Polygons"
 msgstr "多边形"
+
+msgid "Polygons ({count})"
+msgstr "多边形（{count}）"
 
 msgid "Pools"
 msgstr "水池"
@@ -1515,6 +1620,12 @@ msgstr "门户 {at}：房间 {from} 至房间 {to}，{corners} 个角点，标�
 
 msgid "Poses"
 msgstr "姿势"
+
+msgid "Post-pass computing a quaternion's missing component."
+msgstr "计算四元数缺失分量的后处理步骤。"
+
+msgid "Post-pass normalizing a quaternion."
+msgstr "将四元数归一化的后处理步骤。"
 
 msgid "Preset hash"
 msgstr "预设哈希"
@@ -1603,6 +1714,9 @@ msgstr "重做地图更改"
 msgid "Redo weapon change"
 msgstr "重做武器更改"
 
+msgid "Refused, naming what it would break"
+msgstr "会被拒绝，并指出会破坏什么"
+
 msgid "Regex"
 msgstr "正则表达式"
 
@@ -1617,6 +1731,9 @@ msgstr "移除组件"
 
 msgid "Remove entity"
 msgstr "移除实体"
+
+msgid "Remove the key at the playhead on the selected rows"
+msgstr "移除所选行在播放头处的键"
 
 msgid "Remove weapon"
 msgstr "移除武器"
@@ -1641,6 +1758,9 @@ msgstr "用编辑器保存的 SWF 替换影片"
 
 msgid "Replaced the movie from {path}"
 msgstr "已从 {path} 替换影片"
+
+msgid "Resolved from {origin}.\nPin a dictionary below to decide this explicitly."
+msgstr "从 {origin} 解析。\n在下方固定一个字典即可明确决定。"
 
 msgid "Revision"
 msgstr "修订"
@@ -1675,8 +1795,17 @@ msgstr "脚本"
 msgid "Search…"
 msgstr "搜索…"
 
+msgid "Sector"
+msgstr "扇区"
+
 msgid "Sectors"
 msgstr "区块"
+
+msgid "Segmented linear prediction with Rice-coded deltas."
+msgstr "带 Rice 编码增量的分段线性预测。"
+
+msgid "Select a clip in {name} to play it"
+msgstr "在 {name} 中选择一个剪辑以播放"
 
 msgid "Select every record"
 msgstr "选择所有记录"
@@ -1689,6 +1818,9 @@ msgstr "序列化器"
 
 msgid "Set this pointer to null. The current contents are kept aside so you can Restore them with one click."
 msgstr "将此指针设为空。当前内容会被保留，一键即可恢复。"
+
+msgid "Showing {shown} of {total}"
+msgstr "显示 {total} 项中的 {shown} 项"
 
 msgid "Skinned"
 msgstr "已蒙皮"
@@ -1716,6 +1848,9 @@ msgstr "请切换到“文本”标签页修正文档；可视编辑器会自动
 
 msgid "Tags"
 msgstr "标签"
+
+msgid "Tags / Props"
+msgstr "标签 / 属性"
 
 msgid "Tallest building"
 msgstr "最高建筑"
@@ -1753,8 +1888,14 @@ msgstr "预设未应用：{why}"
 msgid "The preset was not saved: {why}"
 msgstr "预设未保存：{why}"
 
+msgid "The selected clip is no longer in the dictionary"
+msgstr "所选剪辑已不在字典中"
+
 msgid "Third column"
 msgstr "第三列"
+
+msgid "This clip dictionary is empty."
+msgstr "此剪辑字典为空。"
 
 msgid "This document will not encode, so saving it would either fail or write something the game cannot read:\n\n{why}\n\nFix the field named above, or edit the document in the Text tab."
 msgstr "此文档无法编码，因此保存要么失败，要么写入游戏无法读取的内容：\n\n{why}\n\n请修正上面指出的字段，或在“文本”标签页中编辑文档。"
@@ -1762,8 +1903,20 @@ msgstr "此文档无法编码，因此保存要么失败，要么写入游戏无
 msgid "This file does not set the field. Add it with its default value."
 msgstr "此文件未设置该字段。请以默认值添加它。"
 
+msgid "This plugin's panel is not running"
+msgstr "此插件的面板未在运行"
+
+msgid "Three constant floats for the whole block."
+msgstr "整个块使用三个常量浮点数。"
+
+msgid "Three constant floats, fourth component reconstructed."
+msgstr "三个常量浮点数，第四个分量由重建得到。"
+
 msgid "Tile"
 msgstr "图块"
+
+msgid "Timeline available when a clip dictionary is active"
+msgstr "剪辑字典处于活动状态时可使用时间线"
 
 msgid "Trees"
 msgstr "树木"
@@ -1801,6 +1954,12 @@ msgstr "动画用它来指向此骨骼；此处的编辑不会更改它"
 msgid "What kind of texture object the header declares this to be."
 msgstr "文件头声明的纹理对象类型。"
 
+msgid "Where the viewport's material textures came from.\nClick for the per-texture breakdown."
+msgstr "视口的材质纹理来自何处。\n单击查看每个纹理的明细。"
+
+msgid "Which of translation / rotation / scale this clip drives"
+msgstr "此剪辑驱动平移 / 旋转 / 缩放中的哪些"
+
 msgid "With collision"
 msgstr "有碰撞"
 
@@ -1825,8 +1984,26 @@ msgstr "未解码的节点 — 请在“文本”标签页中编辑"
 msgid "animation list"
 msgstr "动画列表"
 
+msgid "bone {bone}"
+msgstr "骨骼 {bone}"
+
 msgid "bone {id}, {track}, {format}"
 msgstr "骨骼 {id}，{track}，{format}"
+
+msgid "clear key"
+msgstr "清除键"
+
+msgid "compact"
+msgstr "紧凑"
+
+msgid "compact (compressed) blocks cannot be decoded, so their keys cannot be edited"
+msgstr "紧凑（压缩）块无法解码，因此无法编辑其键"
+
+msgid "disabled"
+msgstr "已禁用"
+
+msgid "empty"
+msgstr "空"
 
 msgid "event {event}"
 msgstr "事件 {event}"
@@ -1840,11 +2017,26 @@ msgstr "标志 {flag} 未设置"
 msgid "flag {flag} set"
 msgstr "标志 {flag} 已设置"
 
+msgid "insert key"
+msgstr "插入键"
+
 msgid "movie"
 msgstr "movie"
 
+msgid "no animation"
+msgstr "无动画"
+
+msgid "no source"
+msgstr "无来源"
+
+msgid "no texture dictionary open"
+msgstr "没有打开的纹理字典"
+
 msgid "no textures"
 msgstr "无纹理"
+
+msgid "none attached"
+msgstr "未附加任何字典"
 
 msgid "not event {event}"
 msgstr "非事件 {event}"
@@ -1867,17 +2059,35 @@ msgstr "请求 {request} 未设置"
 msgid "request {request} set"
 msgstr "请求 {request} 已设置"
 
+msgid "select a bone track to key it"
+msgstr "选择一个骨骼轨道以为其设置键"
+
 msgid "single animation"
 msgstr "单个动画"
 
 msgid "sorted"
 msgstr "已排序"
 
+msgid "source  Auto → {origin}"
+msgstr "来源  自动 → {origin}"
+
+msgid "source  Pinned → {origin}"
+msgstr "来源  已固定 → {origin}"
+
+msgid "source  nothing open supplies these"
+msgstr "来源  没有打开的内容提供这些"
+
 msgid "street lights"
 msgstr "路灯"
 
 msgid "tag {tag}"
 msgstr "标签 {tag}"
+
+msgid "this clip references no animation"
+msgstr "此剪辑未引用任何动画"
+
+msgid "tracks: {tracks}"
+msgstr "轨道：{tracks}"
 
 msgid "traffic, one way"
 msgstr "车流，单向"
@@ -1900,8 +2110,20 @@ msgstr "是 — 无法解码"
 msgid "{across} x {across} sectors"
 msgstr "{across} × {across} 个区块"
 
+msgid "{animations} animations · {buckets} hash buckets"
+msgstr "{animations} 个动画 · {buckets} 个哈希桶"
+
+msgid "{at} of {count}"
+msgstr "第 {at} 处，共 {count} 处"
+
 msgid "{a} and {b}"
 msgstr "{a} 且 {b}"
+
+msgid "{bones} bones · {dofs} DOFs · {frames} frames · {blocks} blocks"
+msgstr "{bones} 个骨骼 · {dofs} 个 DOF · {frames} 帧 · {blocks} 个块"
+
+msgid "{bones} bones · {dofs} DOFs · {frames} frames · {blocks} blocks · compact"
+msgstr "{bones} 个骨骼 · {dofs} 个 DOF · {frames} 帧 · {blocks} 个块 · 紧凑"
 
 msgid "{cols} x {rows} cells"
 msgstr "{cols} × {rows} 个单元格"
@@ -1930,11 +2152,17 @@ msgstr "{icon} 导出 SWF"
 msgid "{icon} Export WAV"
 msgstr "{icon} 导出 WAV"
 
+msgid "{icon} Next difference"
+msgstr "{icon} 下一处差异"
+
 msgid "{icon} Pause"
 msgstr "{icon} 暂停"
 
 msgid "{icon} Play"
 msgstr "{icon} 播放"
+
+msgid "{icon} Previous difference"
+msgstr "{icon} 上一处差异"
 
 msgid "{icon} Remove"
 msgstr "{icon} 移除"
@@ -1999,6 +2227,12 @@ msgstr "⚠ 无架构"
 msgid "⚠ parse error"
 msgstr "⚠ 解析错误"
 
+msgid "⚠ {name}   also in {others}"
+msgstr "⚠ {name}   也在 {others} 中"
+
+msgid "✖ {name}   not found"
+msgstr "✖ {name}   未找到"
+
 msgid "Applied the preset to {count} record"
 msgid_plural "Applied the preset to {count} records"
 msgstr[0] "已将预设应用到 {count} 条记录"
@@ -2044,6 +2278,26 @@ msgid_plural "{count} bytes"
 msgstr[0] "{count} 字节"
 msgstr[1] "{count} 字节"
 
+msgid "{count} corner"
+msgid_plural "{count} corners"
+msgstr[0] "{count} 个角"
+msgstr[1] "{count} 个角"
+
+msgid "{count} cover point"
+msgid_plural "{count} cover points"
+msgstr[0] "{count} 个掩护点"
+msgstr[1] "{count} 个掩护点"
+
+msgid "{count} polygon"
+msgid_plural "{count} polygons"
+msgstr[0] "{count} 个多边形"
+msgstr[1] "{count} 个多边形"
+
+msgid "{count} special link"
+msgid_plural "{count} special links"
+msgstr[0] "{count} 个特殊链接"
+msgstr[1] "{count} 个特殊链接"
+
 msgid "{count} vertex"
 msgid_plural "{count} vertices"
 msgstr[0] "{count} 个顶点"
@@ -2088,6 +2342,11 @@ msgid "{rivers} ({count} point)"
 msgid_plural "{rivers} ({count} points)"
 msgstr[0] "{rivers}（{count} 个点）"
 msgstr[1] "{rivers}（{count} 个点）"
+
+msgid "{visible} of {count} texture matches"
+msgid_plural "{visible} of {count} textures match"
+msgstr[0] "{count} 个纹理中有 {visible} 个匹配"
+msgstr[1] "{count} 个纹理中有 {visible} 个匹配"
 
 msgid "Removed since load"
 msgstr "加载后已移除"

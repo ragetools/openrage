@@ -31,16 +31,16 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     let stops = compared.stops();
     sides(ui, "comparison_sides", compared);
     ui.horizontal(|ui| {
-        ui.label(format!("Compared {}", compared.summary()));
+        ui.label(tr!("Compared {summary}", summary = compared.summary()));
         ui.add_enabled_ui(!stops.is_empty(), |ui| {
             if ui
-                .button(format!("{} Previous difference", ph::ARROW_UP))
+                .button(tr!("{icon} Previous difference", icon = ph::ARROW_UP))
                 .clicked()
             {
                 step(&mut stepped, stops.len(), false);
             }
             if ui
-                .button(format!("{} Next difference", ph::ARROW_DOWN))
+                .button(tr!("{icon} Next difference", icon = ph::ARROW_DOWN))
                 .clicked()
             {
                 step(&mut stepped, stops.len(), true);
@@ -48,7 +48,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         });
         if let Some(at) = stepped.at {
             ui.label(
-                egui::RichText::new(format!("{} of {}", at + 1, stops.len()))
+                egui::RichText::new(tr!("{at} of {count}", at = at + 1, count = stops.len()))
                     .color(theme::TEXT_SECONDARY),
             );
         }
@@ -64,11 +64,11 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         Found::Lines(lines) => side_by_side(ui, doc, compared, lines, current, scroll),
         Found::Bytes { .. } => {
             ui.label(
-                egui::RichText::new(
+                egui::RichText::new(tr!(
                     "OpenRage reads a resource by part and field, metadata by record and field, a \
                      texture dictionary by texture, an archive by entry and text by line; it \
-                     compares any other file by its bytes.",
-                )
+                     compares any other file by its bytes."
+                ))
                 .color(theme::TEXT_SECONDARY),
             );
         }
@@ -87,10 +87,10 @@ pub fn facts(
     let Some(DocPayload::Compare(compared)) = state.document(doc).map(|d| &d.payload) else {
         return;
     };
-    ui.heading("Comparison");
+    ui.heading(tr!("Comparison"));
     ui.separator();
     sides(ui, "comparison_facts", compared);
-    ui.label(format!("Compared {}", compared.summary()));
+    ui.label(tr!("Compared {summary}", summary = compared.summary()));
     unread(ui, compared);
 }
 

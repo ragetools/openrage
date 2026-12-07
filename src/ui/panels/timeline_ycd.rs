@@ -27,28 +27,31 @@ pub fn draw(ui: &mut egui::Ui, state: &mut crate::state::AppState) {
     use crate::state::DocPayload;
 
     let Some(doc_id) = state.active_document else {
-        timeline::draw_placeholder(ui, "Open a clip dictionary (.ycd) to see its timeline");
+        timeline::draw_placeholder(ui, tr!("Open a clip dictionary (.ycd) to see its timeline"));
         return;
     };
     if !matches!(
         state.document(doc_id).map(|d| &d.payload),
         Some(DocPayload::Resource(or_io::Asset::Clips(_)))
     ) {
-        timeline::draw_placeholder(ui, "Timeline available when a clip dictionary is active");
+        timeline::draw_placeholder(
+            ui,
+            tr!("Timeline available when a clip dictionary is active"),
+        );
         return;
     }
 
     let source = {
         let Some(binding) = state.animation.session.binding.as_ref() else {
             let message = match state.preview_scene.clip {
-                None => format!(
-                    "Select a clip in {} to play it",
-                    state
+                None => tr!(
+                    "Select a clip in {name} to play it",
+                    name = state
                         .document(doc_id)
                         .map(|d| d.file_name())
                         .unwrap_or_default()
                 ),
-                Some(_) => "Pick a skeleton in the Preview tab to play this clip".to_string(),
+                Some(_) => tr!("Pick a skeleton in the Preview tab to play this clip").to_string(),
             };
             timeline::draw_placeholder(ui, &message);
             return;
@@ -69,7 +72,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut crate::state::AppState) {
                 ))
             });
         let Some((dictionary, clip)) = found else {
-            timeline::draw_placeholder(ui, "The selected clip is no longer in the dictionary");
+            timeline::draw_placeholder(ui, tr!("The selected clip is no longer in the dictionary"));
             return;
         };
 
@@ -148,7 +151,7 @@ fn draw_key_controls(
 
     ui.horizontal(|ui| {
         ui.label(
-            egui::RichText::new(format!("frame {frame}"))
+            egui::RichText::new(tr!("frame {frame}", frame = frame))
                 .small()
                 .monospace()
                 .color(theme::TEXT_SECONDARY),
@@ -156,11 +159,10 @@ fn draw_key_controls(
 
         ui.add_enabled_ui(!selected.is_empty(), |ui| {
             if ui
-                .small_button("Key")
-                .on_hover_text(
-                    "Insert a key at the playhead on the selected rows, holding their \
-                     current posed value",
-                )
+                .small_button(tr!("Insert key"))
+                .on_hover_text(tr!(
+                    "Insert a key at the playhead on the selected rows, holding their current posed value"
+                ))
                 .clicked()
             {
                 let before = state.animation.edits.clone();
@@ -169,13 +171,13 @@ fn draw_key_controls(
                     applied |= insert_key(state, *bone, *track, time);
                 }
                 if applied {
-                    state.push_anim_edit("insert key", before);
+                    state.push_anim_edit(tr!("insert key"), before);
                     state.animation.session.invalidate();
                 }
             }
             if ui
-                .small_button("Clear key")
-                .on_hover_text("Remove the key at the playhead on the selected rows")
+                .small_button(tr!("Clear key"))
+                .on_hover_text(tr!("Remove the key at the playhead on the selected rows"))
                 .clicked()
             {
                 let before = state.animation.edits.clone();
@@ -188,7 +190,7 @@ fn draw_key_controls(
                     });
                 }
                 if applied {
-                    state.push_anim_edit("clear key", before);
+                    state.push_anim_edit(tr!("clear key"), before);
                     state.animation.session.invalidate();
                 }
             }
@@ -196,7 +198,7 @@ fn draw_key_controls(
 
         if selected.is_empty() {
             ui.label(
-                egui::RichText::new("select a bone track to key it")
+                egui::RichText::new(tr!("select a bone track to key it"))
                     .small()
                     .color(theme::TEXT_SECONDARY),
             );
@@ -274,7 +276,7 @@ impl YcdTimelineSource {
             rows.push(
                 ChannelRow::group(
                     RowId::new(KIND_TAG, 0, 0),
-                    format!("Tags ({})", tag_spans.len()),
+                    tr!("Tags ({count})", count = tag_spans.len()),
                 )
                 .with_colour(TAG_SPAN),
             );
@@ -285,7 +287,7 @@ impl YcdTimelineSource {
             let name = skeleton
                 .bone(bone)
                 .map(|b| b.name.clone())
-                .unwrap_or_else(|| format!("bone {bone}"));
+                .unwrap_or_else(|| tr!("bone {bone}", bone = bone));
             let bone_row_id = RowId::new(KIND_BONE, bone as u32, 0);
             let depth = skeleton.depth_of(bone).min(6) as u8;
             let is_expanded = expanded(bone_row_id);
@@ -322,29 +324,36 @@ impl YcdTimelineSource {
 
         let compact = animation.is_some_and(or_anim::clip::is_compact);
         let summary = match animation {
-            Some(animation) => format!(
-                "{} bones · {} DOFs · {} frames · {} blocks{}",
-                by_bone_count(&tracks),
-                animation.dofs.len(),
-                animation.num_frames,
-                animation.blocks.len(),
-                if compact { " · compact" } else { "" }
+            Some(animation) if compact => tr!(
+                "{bones} bones · {dofs} DOFs · {frames} frames · {blocks} blocks · compact",
+                bones = by_bone_count(&tracks),
+                dofs = animation.dofs.len(),
+                frames = animation.num_frames,
+                blocks = animation.blocks.len()
             ),
-            None => "no animation".to_string(),
+            Some(animation) => tr!(
+                "{bones} bones · {dofs} DOFs · {frames} frames · {blocks} blocks",
+                bones = by_bone_count(&tracks),
+                dofs = animation.dofs.len(),
+                frames = animation.num_frames,
+                blocks = animation.blocks.len()
+            ),
+            None => tr!("no animation").to_string(),
         };
 
         // Stated up front: a view that looks editable and silently refuses
         // changes leaves no way to find out why.
-        let read_only_reason = if animation.is_none() {
-            Some("this clip references no animation".to_string())
-        } else if compact {
-            Some(
-                "compact (compressed) blocks cannot be decoded, so their keys cannot be edited"
+        let read_only_reason =
+            if animation.is_none() {
+                Some(tr!("this clip references no animation").to_string())
+            } else if compact {
+                Some(
+                tr!("compact (compressed) blocks cannot be decoded, so their keys cannot be edited")
                     .to_string(),
             )
-        } else {
-            None
-        };
+            } else {
+                None
+            };
 
         Self {
             rows,
@@ -605,29 +614,30 @@ fn bone_badge(tracks: &[TrackRow], indices: &[usize]) -> Option<RowBadge> {
     Some(RowBadge {
         text: marks,
         colour: theme::TEXT_SECONDARY.get(),
-        tooltip: "Which of translation / rotation / scale this clip drives".to_string(),
+        tooltip: tr!("Which of translation / rotation / scale this clip drives").to_string(),
     })
 }
 
 fn format_badge(track: &TrackRow) -> Option<RowBadge> {
     if track.undecodable {
         return Some(RowBadge {
-            text: "compact".to_string(),
+            text: tr!("compact").to_string(),
             colour: theme::WARNING.get(),
-            tooltip: "Compressed block: readable and writable, but not decodable without \
-                      crAnimCache expansion"
-                .to_string(),
+            tooltip: tr!(
+                "Compressed block: readable and writable, but not decodable without crAnimCache expansion"
+            )
+            .to_string(),
         });
     }
     let format = track.format?;
     Some(RowBadge {
         text: format.engine_name().trim_start_matches('k').to_string(),
         colour: format_colour(format),
-        tooltip: format!(
-            "Channel encoding {} (DOF {}). {}",
-            format.engine_name(),
-            track.dof,
-            format_explanation(format)
+        tooltip: tr!(
+            "Channel encoding {name} (DOF {dof}). {explanation}",
+            name = format.engine_name(),
+            dof = track.dof,
+            explanation = format_explanation(format)
         ),
     })
 }
@@ -648,14 +658,16 @@ pub(crate) fn format_colour(format: ChannelFormat) -> Color32 {
 
 fn format_explanation(format: ChannelFormat) -> &'static str {
     match format {
-        ChannelFormat::ConstantQuat => "Three constant floats, fourth component reconstructed.",
-        ChannelFormat::ConstantVec => "Three constant floats for the whole block.",
-        ChannelFormat::Constant => "One constant float for the whole block.",
-        ChannelFormat::Raw => "A full f32 per frame — the densest encoding.",
-        ChannelFormat::Quantize => "A fixed-width integer per frame, scaled and offset.",
-        ChannelFormat::Indirect => "A per-frame index into a shared value table.",
-        ChannelFormat::Linear => "Segmented linear prediction with Rice-coded deltas.",
-        ChannelFormat::Reconstruct => "Post-pass computing a quaternion's missing component.",
-        ChannelFormat::Normalize => "Post-pass normalizing a quaternion.",
+        ChannelFormat::ConstantQuat => {
+            tr!("Three constant floats, fourth component reconstructed.")
+        }
+        ChannelFormat::ConstantVec => tr!("Three constant floats for the whole block."),
+        ChannelFormat::Constant => tr!("One constant float for the whole block."),
+        ChannelFormat::Raw => tr!("A full f32 per frame — the densest encoding."),
+        ChannelFormat::Quantize => tr!("A fixed-width integer per frame, scaled and offset."),
+        ChannelFormat::Indirect => tr!("A per-frame index into a shared value table."),
+        ChannelFormat::Linear => tr!("Segmented linear prediction with Rice-coded deltas."),
+        ChannelFormat::Reconstruct => tr!("Post-pass computing a quaternion's missing component."),
+        ChannelFormat::Normalize => tr!("Post-pass normalizing a quaternion."),
     }
 }

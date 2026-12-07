@@ -1,5 +1,4 @@
 use super::*;
-use crate::ui::panels::inspector::plural;
 
 pub(super) fn draw_ytd(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) {
     let Some(textures) = state
@@ -13,7 +12,7 @@ pub(super) fn draw_ytd(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
     draw_import_button(ui, state, doc_id);
 
     if textures.is_empty() {
-        empty_centered(ui, "No textures in this dictionary");
+        empty_centered(ui, tr!("No textures in this dictionary"));
         return;
     }
 
@@ -28,9 +27,14 @@ pub(super) fn draw_ytd(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         textures.len()
     };
     let count_text = if filter_active {
-        format!("{} of {} textures match", visible_count, textures.len())
+        tr_n!(
+            "{visible} of {count} texture matches",
+            "{visible} of {count} textures match",
+            textures.len(),
+            visible = visible_count
+        )
     } else {
-        plural(textures.len(), "texture")
+        tr_n!("{count} texture", "{count} textures", textures.len())
     };
     ui.label(egui::RichText::new(count_text).color(theme::TEXT_SECONDARY));
     ui.add_space(crate::ui::theme::SPACING_HAIR);
@@ -81,11 +85,11 @@ fn collect_textures(
 /// one a user needs to put a texture into.
 pub(super) fn draw_import_button(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) {
     let clicked = ui
-        .button("Add texture from image\u{2026}")
-        .on_hover_text(format!(
-            "Encode a {} file into this dictionary as a new entry. The entry is named after \
+        .button(tr!("Add texture from image\u{2026}"))
+        .on_hover_text(tr!(
+            "Encode a {formats} file into this dictionary as a new entry. The entry is named after \
              the file, and its format is chosen from the pixels.",
-            or_io::authoring::texture_import::SourceFormat::ALL
+            formats = or_io::authoring::texture_import::SourceFormat::ALL
                 .map(|f| f.label())
                 .join(" / ")
         ))
@@ -95,7 +99,8 @@ pub(super) fn draw_import_button(ui: &mut egui::Ui, state: &mut AppState, doc_id
         return;
     }
 
-    let Some(path) = crate::platform::file_dialogs::pick_source_image("Add texture from image")
+    let Some(path) =
+        crate::platform::file_dialogs::pick_source_image(tr!("Add texture from image"))
     else {
         return;
     };

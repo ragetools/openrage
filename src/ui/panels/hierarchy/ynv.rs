@@ -22,11 +22,11 @@ pub(super) fn draw_ynv(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         ui,
         id_root.with("sectors"),
         false,
-        |ui, _| ui.label("Sectors"),
+        |ui, _| ui.label(tr!("Sectors")),
         |ui| match mesh.quad_tree.as_deref() {
-            Some(root) => draw_sector(ui, id_root.with("sector"), root, "Sector".to_string()),
+            Some(root) => draw_sector(ui, id_root.with("sector"), root, tr!("Sector").to_string()),
             None => {
-                ui.label(egui::RichText::new("No quadtree").color(theme::TEXT_SECONDARY));
+                ui.label(egui::RichText::new(tr!("No quadtree")).color(theme::TEXT_SECONDARY));
             }
         },
     );
@@ -48,7 +48,7 @@ pub(super) fn draw_ynv(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         ui,
         id_root.with("polygons"),
         false,
-        |ui, _| ui.label(format!("Polygons ({})", polys.len())),
+        |ui, _| ui.label(tr!("Polygons ({count})", count = polys.len())),
         |ui| {
             // Worked out only while the section is open. A scanned GTA VI cell names polygons past
             // the view's fifteen bits: it marks and counts them.
@@ -63,33 +63,36 @@ pub(super) fn draw_ynv(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
                 let special = (links.as_ref())
                     .and_then(|runs| runs.get(i))
                     .map_or(poly.num_special_links(), Vec::len);
-                let detail = format!(
-                    "{} corners · {} special links{}",
-                    poly.num_vertices(),
-                    special,
-                    if off { " · disabled" } else { "" }
-                );
+                let mut detail = vec![
+                    tr_n!("{count} corner", "{count} corners", poly.num_vertices()),
+                    tr_n!("{count} special link", "{count} special links", special),
+                ];
+                if off {
+                    detail.push(tr!("disabled").to_string());
+                }
+                let detail = detail.join(" · ");
                 let row = SelectionKey::NavPolygon(i);
                 let selected = state.selection.is_selected(doc_id, row);
                 leaf_row(ui, |ui| {
-                    let label = ui.selectable_label(selected, format!("Polygon {i}"));
+                    let label = ui.selectable_label(selected, tr!("Polygon {index}", index = i));
                     pulse_scroll_into_view(state, doc_id, row, &label);
                     if label.clicked() {
                         picked = Some(row);
                     }
                     label.context_menu(|ui| {
-                        let disable = ui.add_enabled(!off, egui::Button::new("Disable polygon"));
+                        let disable =
+                            ui.add_enabled(!off, egui::Button::new(tr!("Disable polygon")));
                         if disable
-                            .on_hover_text("Every edge into and out of it leads nowhere")
-                            .on_disabled_hover_text("No edge leads into or out of it")
+                            .on_hover_text(tr!("Every edge into and out of it leads nowhere"))
+                            .on_disabled_hover_text(tr!("No edge leads into or out of it"))
                             .clicked()
                         {
                             edit = Some(PolygonEdit::Disable(i));
                             ui.close();
                         }
-                        let delete = ui.button("Delete polygon");
+                        let delete = ui.button(tr!("Delete polygon"));
                         if delete
-                            .on_hover_text("Refused, naming what it would break")
+                            .on_hover_text(tr!("Refused, naming what it would break"))
                             .clicked()
                         {
                             edit = Some(PolygonEdit::Delete(i));
@@ -119,13 +122,15 @@ pub(super) fn draw_ynv(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
 fn draw_sector(ui: &mut egui::Ui, id: egui::Id, node: &CNavMeshQuadTree, name: String) {
     if node.children.iter().all(Option::is_none) {
         let detail = node.leaf_data.as_deref().map_or_else(
-            || "empty".to_string(),
+            || tr!("empty").to_string(),
             |leaf| {
-                format!(
-                    "{} polygons, {} cover points",
-                    leaf.polys.len(),
+                let polygons = tr_n!("{count} polygon", "{count} polygons", leaf.polys.len());
+                let points = tr_n!(
+                    "{count} cover point",
+                    "{count} cover points",
                     leaf.cover_points.len()
-                )
+                );
+                format!("{polygons} · {points}")
             },
         );
         leaf_row(ui, |ui| {

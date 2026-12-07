@@ -39,4 +39,4 @@ Sentences are plain and complete: no sentence is a noun and a verb put side by s
 
 ## What is not translated
 
-The renderer, the particle and animation editors (apart from the animation Preview panel's options) and the developer tools are English, as are the sentences a library crate writes (the rules of the Wardrobe, of the weapons and of the particles, a build's report), the names of the engine's types and the values a person typed. A language file can still hold an entry for any sentence that is asked for through the mechanism, so a sentence moves into a language the day its code is wrapped.
+The renderer, the particle editor and the developer tools are English, as are the sentences a library crate writes (the rules of the Wardrobe, of the weapons and of the particles, a build's report), the names of the engine's types and the values a person typed. A language file can still hold an entry for any sentence that is asked for through the mechanism, so a sentence moves into a language the day its code is wrapped.

@@ -70,10 +70,10 @@ impl Panel for GuestPanel {
 fn draw_stopped(ui: &mut egui::Ui, state: &mut AppState, plugin: &str, why: &str) {
     ui.vertical_centered(|ui| {
         ui.add_space(theme::SPACING_SECTION);
-        ui.label(egui::RichText::new("This plugin's panel is not running").strong());
+        ui.label(egui::RichText::new(tr!("This plugin's panel is not running")).strong());
         ui.label(egui::RichText::new(why).small().color(theme::WARNING.get()));
         ui.add_space(theme::SPACING_TIGHT);
-        if ui.button("Load the plugin").clicked() {
+        if ui.button(tr!("Load the plugin")).clicked() {
             state.request_plugin_run(plugin);
         }
     });
