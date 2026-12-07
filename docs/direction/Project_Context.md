@@ -573,7 +573,7 @@ Taken under the [standing instruction](#r66s-open-decisions-take-the-plans-recom
 
 ### D16's sample stays as approved, and an engine-named twin compiles (2026-09-26)
 
-Taken under the [standing instruction](#r66s-open-decisions-take-the-plans-recommendation-2026-09-26) (OD-SAMPLE). The sample the owner approved on 2026-09-25 stays verbatim as dated, though it names Ymap, Texture and ytd.textures, which are not engine names, and mixes `or-io` calls with `or-title` calls. The acceptance check compiles an engine-named twin (`CMapData`, `GrcTexture`, entries) line for line, as an `or-io` example for the file half and an `or-title` example for the install half, because `or-io` cannot depend on `or-title`, with a ratchet in `src/repo_tests/doc_counts.rs`. The specification already says engine names win, so this changes no decision. Rewriting the sample, and aliases, which D15 and D16 forbid, were not taken.
+Taken under the [standing instruction](#r66s-open-decisions-take-the-plans-recommendation-2026-09-26) (OD-SAMPLE). The sample the owner approved on 2026-09-25 stays verbatim as dated, though it names Ymap, Texture and ytd.textures, which are not engine names, and mixes `or-io` calls with `or-title` calls. The acceptance check compiles an engine-named twin (`CMapData`, `GrcTexture`, entries) line for line, as an `or-io` example for the file half and an `or-title` example for the install half, because `or-io` cannot depend on `or-title`, with a ratchet in `src/repo_tests/doc_counts/mod.rs`. The specification already says engine names win, so this changes no decision. Rewriting the sample, and aliases, which D15 and D16 forbid, were not taken.
 
 ### World metadata roots may be declared by hand (2026-09-26)
 

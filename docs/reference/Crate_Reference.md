@@ -3454,7 +3454,7 @@ inspector then shows only that document's facts
 `Yed`, `Yfd`, `Ynd`, `Ynv`, `Ypdb`, `Fxc`, `Gxt2`, `Bik`, `Awc`, `HeightMap`,
 `DistantLights`, `WaterMap`, `WorldBlanket`, `NavPrecalc`, `DatTable`, `Rel`, `NameTable`, `Gfx`, `MoveNetwork`, `Dds`, `Ttpf`, `Rpf`, `Rpf9`, `Gta6Anim`, `Gta6Drawable`, `Gta6Text`, `Gta6AudioData`, `Gta6Expressions`, `Gta6Save`, `Gta6Script`, `GameRoot`, `Folder`, `Text`, `Meta`, `Hex` and `Compare`, and `Registered`
 carries the `ResourceType` of a detected format the enum does not name
-(`src/repo_tests/doc_counts.rs` holds the list). Only the format's own
+(`src/repo_tests/doc_counts/mod.rs` holds the list). Only the format's own
 rows look inside `DocPayload::Registered`, by downcasting to the reader's type
 (a `.ysc`'s `ScriptDocument` holds the listing the inspector shows and
 its decompiled source in the Data workspace), and the generic panels read the

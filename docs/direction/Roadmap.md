@@ -14,7 +14,7 @@ outside it ([Phase 7](#phase-7--plugins-and-open-with)).
   row is closed: done in the tree unless its line says replaced, obsolete, withdrawn or declined.
 - The checkbox list is the index. Every box links to a detail section, and a number decomposed into
   lettered parts keeps its heading as a programme header, listed with its parts indented under it.
-  `the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts.rs` holds both, so the number of items is
+  `the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts/mod.rs` holds both, so the number of items is
   written nowhere.
 - A new item takes a letter suffix (`R0b`, `R25b`), never the next number, because other documents
   link to its anchor. An item decomposes into lettered parts only when each can be finished alone
@@ -9127,7 +9127,7 @@ them checks.
 directory are exercised by no test, it passed on its first run and was never seen failing, and the
 `#[path]` module that `src/render/meshes.rs` declared into `or-interchange`'s baseline
 (now `crates/foundation/or-test-support/src/baseline.rs`) left that directory unjudged;
-`src/repo_tests/doc_counts.rs` and `src/state/tests/mod.rs` read `src/state/mod.rs` as text, so another move out of
+`src/repo_tests/doc_counts/mod.rs` and `src/state/tests/mod.rs` read `src/state/mod.rs` as text, so another move out of
 it can break them as `every_confirmable_action_can_be_applied` was broken;
 `no_file_in_src_exceeds_the_code_line_gate` asserts only a count over the gate, so no test failed
 before the move that gave `src/state/mod.rs` its room, which the ignored
@@ -9232,7 +9232,7 @@ off the tree at `6f032310`, not run, the first floor stands against the 18 panel
 lists under `crates` and `src`, before the walk drops the envelope's own folder and its own file, so
 neither is about to be crossed, as R68h found of the floor it took out as a precaution. The same
 shape stands in the app's document gates and was seen, not measured:
-`the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts.rs` asks for more than 50 checkboxes and more
+`the_roadmap_is_an_index_of_itself` in `src/repo_tests/doc_counts/mod.rs` asks for more than 50 checkboxes and more
 than 50 sections, and `every_count_a_document_states_is_asserted_or_a_named_measurement` in
 `src/repo_tests/doc_counts/figures.rs` for more than 20 documents and more than 300 counts. The tree was not
 searched for the rest.
