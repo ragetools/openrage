@@ -107,10 +107,69 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
     paths.sort();
 
     let mut report = Report::default();
-    let mut found: Vec<Found> = Vec::new();
-    let mut variations: BTreeMap<(Ped, String), (String, CPedVariationInfo)> = BTreeMap::new();
-    let mut creatures: Vec<(String, CCreatureMetaData)> = Vec::new();
-    for path in paths.clone() {
+    let Classified {
+        found,
+        variations,
+        creatures,
+    } = classify(folder, &paths, &mut report)?;
+    if found.is_empty() && variations.is_empty() {
+        return Err(Error::Nothing(folder.display().to_string()));
+    }
+
+    let collections = collections_by_vote(&found, &variations);
+    let pack = options
+        .pack
+        .clone()
+        .or_else(|| pack_of(&collections))
+        .unwrap_or_else(|| "pack".to_string());
+    let mut wardrobe = Wardrobe::new(&pack);
+    for (ped, collection) in &collections {
+        if *collection != format!("mp_{}_{pack}", ped.letter()) {
+            wardrobe.collections.insert(*ped, collection.clone());
+        }
+    }
+
+    let mut places = place(found, &collections, &mut report);
+
+    // What the pack's own metadata states.
+    for ((ped, _), (path, info)) in &variations {
+        state_variation(*ped, info, &mut places, &mut report, path);
+    }
+    for (path, creature) in &creatures {
+        state_creature(creature, &mut places, &mut report, path);
+    }
+    report.metadata = variations
+        .values()
+        .map(|(path, _)| path.clone())
+        .chain(creatures.iter().map(|(path, _)| path.clone()))
+        .collect();
+
+    wardrobe.garments = places.into_values().collect();
+    read_the_shop(folder, &paths, &mut wardrobe, &mut report);
+    read_the_alternates(folder, &paths, &mut wardrobe, &mut report);
+    keep_the_collections_whole(&mut wardrobe);
+    Ok(Imported { wardrobe, report })
+}
+
+/// The variation metadata of a pack, by the ped and collection its file's name states, with that file's path.
+type Variations = BTreeMap<(Ped, String), (String, CPedVariationInfo)>;
+
+/// What [`classify`] makes of a pack's files: the models and textures it placed, and the metadata it read.
+struct Classified {
+    found: Vec<Found>,
+    variations: Variations,
+    creatures: Vec<(String, CCreatureMetaData)>,
+}
+
+/// Sort the files at `paths` into the models and textures a name places and the metadata of the pack; any other is left out in `report`.
+fn classify(folder: &Path, paths: &[String], report: &mut Report) -> Result<Classified, Error> {
+    let mut classified = Classified {
+        found: Vec::new(),
+        variations: BTreeMap::new(),
+        creatures: Vec::new(),
+    };
+    for path in paths {
+        let path = path.clone();
         let lower = path.to_ascii_lowercase();
         if lower.ends_with(".ymt") {
             let bytes =
@@ -118,7 +177,9 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
             if let Ok(info) = CPedVariationInfo::from_bytes(&bytes) {
                 match collection_of_ymt(&path) {
                     Some((ped, collection)) => {
-                        variations.insert((ped, collection), (path, info));
+                        classified
+                            .variations
+                            .insert((ped, collection), (path, info));
                     }
                     None => report.left_out.push(LeftOut {
                         path,
@@ -126,7 +187,7 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
                     }),
                 }
             } else if let Ok(creature) = CCreatureMetaData::from_bytes(&bytes) {
-                creatures.push((path, creature));
+                classified.creatures.push((path, creature));
             } else {
                 report.left_out.push(LeftOut {
                     path,
@@ -153,17 +214,17 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
         }
         let read = resolve(&path);
         match placeable(&read) {
-            Ok(at) => found.push(Found { path, read, at }),
+            Ok(at) => classified.found.push(Found { path, read, at }),
             Err(why) => report.left_out.push(LeftOut { path, why }),
         }
     }
-    if found.is_empty() && variations.is_empty() {
-        return Err(Error::Nothing(folder.display().to_string()));
-    }
+    Ok(classified)
+}
 
-    // The collection of each ped: the one most names carry.
+/// The collection of each ped: the one most names carry.
+fn collections_by_vote(found: &[Found], variations: &Variations) -> BTreeMap<Ped, String> {
     let mut votes: BTreeMap<Ped, BTreeMap<String, usize>> = BTreeMap::new();
-    for f in &found {
+    for f in found {
         if let (Some(ped), Some(collection)) = (f.read.ped, &f.read.collection) {
             *votes
                 .entry(ped)
@@ -179,28 +240,22 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
             .entry(collection.clone())
             .or_default() += 1;
     }
-    let collections: BTreeMap<Ped, String> = votes
+    votes
         .iter()
         .filter_map(|(ped, c)| {
             c.iter()
                 .max_by_key(|(_, n)| **n)
                 .map(|(name, _)| (*ped, name.clone()))
         })
-        .collect();
+        .collect()
+}
 
-    let pack = options
-        .pack
-        .clone()
-        .or_else(|| pack_of(&collections))
-        .unwrap_or_else(|| "pack".to_string());
-    let mut wardrobe = Wardrobe::new(&pack);
-    for (ped, collection) in &collections {
-        if *collection != format!("mp_{}_{pack}", ped.letter()) {
-            wardrobe.collections.insert(*ped, collection.clone());
-        }
-    }
-
-    // Models and textures by place.
+/// The garments the models of `found` make, by place, with the cloths, alternates and textures named after each; a file of another collection than its ped's, or with no model at its place, is left out in `report`.
+fn place(
+    found: Vec<Found>,
+    collections: &BTreeMap<Ped, String>,
+    report: &mut Report,
+) -> BTreeMap<Key, Garment> {
     let mut places: BTreeMap<Key, Garment> = BTreeMap::new();
     let mut textures: BTreeMap<Key, Vec<(u8, Found)>> = BTreeMap::new();
     let mut alternates: BTreeMap<Key, Vec<(u32, String)>> = BTreeMap::new();
@@ -349,25 +404,7 @@ pub fn import(folder: &Path, options: &Options) -> Result<Imported, Error> {
             });
         }
     }
-
-    // What the pack's own metadata states.
-    for ((ped, _), (path, info)) in &variations {
-        state_variation(*ped, info, &mut places, &mut report, path);
-    }
-    for (path, creature) in &creatures {
-        state_creature(creature, &mut places, &mut report, path);
-    }
-    report.metadata = variations
-        .values()
-        .map(|(path, _)| path.clone())
-        .chain(creatures.iter().map(|(path, _)| path.clone()))
-        .collect();
-
-    wardrobe.garments = places.into_values().collect();
-    read_the_shop(folder, &paths, &mut wardrobe, &mut report);
-    read_the_alternates(folder, &paths, &mut wardrobe, &mut report);
-    keep_the_collections_whole(&mut wardrobe);
-    Ok(Imported { wardrobe, report })
+    places
 }
 
 /// Whether the first kilobytes of a text file hold `needle`, which is how a metadata file names its root.
