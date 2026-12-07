@@ -633,37 +633,16 @@ pub(super) fn base64_encode(input: &[u8]) -> String {
 type Flags = (Option<PathBuf>, Option<PathBuf>, Option<String>);
 
 fn parse_flags(args: &[String]) -> Result<Option<Flags>, String> {
-    let mut game = None;
-    let mut keys = None;
-    let mut dlc = None;
-    let mut i = 0;
-    while i < args.len() {
-        let arg = &args[i];
-        let mut take = |flag: &str| -> Result<String, String> {
-            i += 1;
-            args.get(i)
-                .cloned()
-                .ok_or_else(|| format!("{flag} needs a value"))
-        };
-        match arg.as_str() {
-            "-h" | "--help" | "help" => return Ok(None),
-            "--game" => game = Some(PathBuf::from(take("--game")?)),
-            "--keys" => keys = Some(PathBuf::from(take("--keys")?)),
-            "--dlc" => dlc = Some(take("--dlc")?),
-            other => {
-                if let Some(v) = other.strip_prefix("--game=") {
-                    game = Some(PathBuf::from(v));
-                } else if let Some(v) = other.strip_prefix("--keys=") {
-                    keys = Some(PathBuf::from(v));
-                } else if let Some(v) = other.strip_prefix("--dlc=") {
-                    dlc = Some(v.to_string());
-                } else {
-                    return Err(format!("unknown option: {other}"));
-                }
-            }
-        }
-        i += 1;
+    let parsed = crate::args::parse(args, &["--game", "--keys", "--dlc"], &["--help|-h|help"])?;
+    if parsed.has("--help") {
+        return Ok(None);
     }
+    if let Some(other) = parsed.positional.first() {
+        return Err(format!("unknown option: {other}"));
+    }
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys = parsed.value("--keys").map(PathBuf::from);
+    let dlc = parsed.value("--dlc").map(String::from);
     Ok(Some((game, keys, dlc)))
 }
 
