@@ -31,7 +31,6 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "gta6/world/view/worldview/mod.rs",
         "the log panel's grouping",
     ),
-    ("kinds.rs", "the theme's colours"),
     ("mod.rs", "WorkspaceDocks and the restored dock layout"),
     (
         "plugins/surface.rs",
