@@ -1036,7 +1036,6 @@ impl Stats {
     }
 }
 
-#[derive(Default)]
 struct Options {
     input: Option<PathBuf>,
     output: Option<PathBuf>,
@@ -1065,64 +1064,26 @@ fn parse_container(name: &str) -> Result<BinaryFormat, String> {
 
 impl Options {
     fn parse(args: &[String]) -> Result<Self, String> {
-        let mut o = Options::default();
-        let mut positional = Vec::new();
-        let mut i = 0;
-        while i < args.len() {
-            let arg = &args[i];
-            match arg.as_str() {
-                "--json" => o.json = true,
-                "--verbose" | "-v" => o.verbose = true,
-                "--strict" => o.strict = true,
-                "--anyway" => o.anyway = true,
-                "--gta6" => o.gta6 = true,
-                "--as" => {
-                    i += 1;
-                    o.target = Some(parse_container(
-                        args.get(i).ok_or("--as needs pso, rbm or rbf")?,
-                    )?);
-                }
-                other if other.starts_with("--as=") => {
-                    o.target = Some(parse_container(other.trim_start_matches("--as="))?);
-                }
-                "--game" => {
-                    i += 1;
-                    o.game = Some(PathBuf::from(
-                        args.get(i).ok_or("--game needs a directory")?.clone(),
-                    ));
-                }
-                other if other.starts_with("--game=") => {
-                    o.game = Some(PathBuf::from(other.trim_start_matches("--game=")));
-                }
-                "--like" => {
-                    i += 1;
-                    o.like = Some(PathBuf::from(
-                        args.get(i).ok_or("--like needs a path")?.clone(),
-                    ));
-                }
-                "--batch" => {
-                    i += 1;
-                    o.batch = Some(PathBuf::from(
-                        args.get(i).ok_or("--batch needs a directory")?.clone(),
-                    ));
-                }
-                other if other.starts_with("--like=") => {
-                    o.like = Some(PathBuf::from(other.trim_start_matches("--like=")));
-                }
-                other if other.starts_with("--batch=") => {
-                    o.batch = Some(PathBuf::from(other.trim_start_matches("--batch=")));
-                }
-                other if other.starts_with('-') => {
-                    return Err(format!("unknown option '{other}'"));
-                }
-                other => positional.push(PathBuf::from(other)),
-            }
-            i += 1;
-        }
-        let mut it = positional.into_iter();
-        o.input = it.next();
-        o.output = it.next();
-        Ok(o)
+        let parsed = crate::args::parse(
+            args,
+            &["--as", "--game", "--like", "--batch"],
+            &["--json", "--verbose|-v", "--strict", "--anyway", "--gta6"],
+        )?;
+        let path = |flag| parsed.value(flag).map(PathBuf::from);
+        let mut positional = parsed.positional.iter().map(PathBuf::from);
+        Ok(Options {
+            input: positional.next(),
+            output: positional.next(),
+            like: path("--like"),
+            batch: path("--batch"),
+            game: path("--game"),
+            json: parsed.has("--json"),
+            verbose: parsed.has("--verbose"),
+            strict: parsed.has("--strict"),
+            anyway: parsed.has("--anyway"),
+            target: parsed.value("--as").map(parse_container).transpose()?,
+            gta6: parsed.has("--gta6"),
+        })
     }
 
     fn require_input(&self) -> Result<&PathBuf, String> {
