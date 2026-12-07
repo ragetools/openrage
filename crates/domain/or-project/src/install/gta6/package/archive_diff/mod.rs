@@ -559,5 +559,4 @@ pub fn line_diff(a: &[u8], b: &[u8]) -> Summary {
 }
 
 #[cfg(test)]
-#[path = "archive_diff_tests.rs"]
 mod tests;
