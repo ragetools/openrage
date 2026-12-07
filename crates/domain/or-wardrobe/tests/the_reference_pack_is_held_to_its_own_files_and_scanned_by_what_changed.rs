@@ -12,7 +12,7 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 use or_project::content::facts::{files_read, forget_under, remember_from, remembered_under};
-use or_wardrobe::import::{import, Options};
+use or_wardrobe::intake::import::{import, Options};
 use or_wardrobe::{allocate, check, inspect, Depth};
 
 const WHAT: &str = "the_reference_pack_is_held_to_its_own_files_and_scanned_by_what_changed";

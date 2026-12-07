@@ -4,7 +4,7 @@ mod common;
 
 use std::path::{Path, PathBuf};
 
-use or_wardrobe::edit::add_clothes;
+use or_wardrobe::ops::edit::add_clothes;
 use or_wardrobe::Wardrobe;
 
 const C: &str = "mp_m_freemode_01_mp_m_x";

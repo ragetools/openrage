@@ -10,8 +10,8 @@ use or_io::codec::texture::GrcTextureFormat;
 use or_project::reference::Reference;
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::optimise::Scale;
-use or_wardrobe::edit::{undo_revision, Watch};
-use or_wardrobe::textures::{optimise, safe_options};
+use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::textures::{optimise, safe_options};
 use or_wardrobe::{Ped, Wardrobe};
 
 const DXT5: GrcTextureFormat = GrcTextureFormat::DXT5;

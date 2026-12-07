@@ -14,8 +14,8 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use common::shop;
-use or_wardrobe::import::{import, Options};
-use or_wardrobe::{inspect, layout, plan, Depth, Ped};
+use or_wardrobe::intake::import::{import, Options};
+use or_wardrobe::{build::layout, inspect, plan, Depth, Ped};
 
 const WHAT: &str = "the_plan_of_a_reference_pack_matches_the_reference";
 

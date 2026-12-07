@@ -7,7 +7,7 @@
 
 use std::path::Path;
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::{Component, Ped, Slot, Wardrobe};
 
 use crate::state::tests::support::files_view::drop_files;

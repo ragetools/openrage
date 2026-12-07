@@ -1,18 +1,18 @@
 //! What a person says about how a garment behaves: its flags, its mask, its audio, and what a hat does to the hair.
 //!
-//! Each is a change to the engine's own fields, named by the engine ([`crate::flags`], [`crate::mask`],
-//! [`crate::hair`], [`crate::audio`]) and refused where the garment has no such field.
+//! Each is a change to the engine's own fields, named by the engine ([`crate::model::flags`], [`crate::model::mask`],
+//! [`crate::model::hair`], [`crate::model::audio`]) and refused where the garment has no such field.
 
 use or_io::meta::{CCreatureMetaData, CPedVariationInfo};
 
-use crate::audio::{self, AudioIdSlot};
-use crate::edit::Error;
-use crate::flags::{self, Flag};
-use crate::hair;
-use crate::mask::{self, Property, RenderFlag};
-use crate::metadata::hashed;
+use crate::build::metadata::hashed;
+use crate::model::audio::{self, AudioIdSlot};
+use crate::model::flags::{self, Flag};
+use crate::model::hair;
+use crate::model::mask::{self, Property, RenderFlag};
+use crate::model::names::Slot;
 use crate::model::Garment;
-use crate::names::Slot;
+use crate::ops::edit::Error;
 
 /// One change of behaviour.
 #[derive(Debug, Clone, PartialEq)]
@@ -35,7 +35,7 @@ pub enum Behaviour {
     HairHeight(Option<f32>),
     /// An audio id, none for `NONE`.
     Audio(AudioIdSlot, Option<String>),
-    /// The alternate model the first person view streams in beside a component drawable ([`crate::firstperson`]).
+    /// The alternate model the first person view streams in beside a component drawable ([`crate::model::firstperson`]).
     FirstPerson(Option<u8>),
 }
 
@@ -52,7 +52,7 @@ pub fn apply(garment: &mut Garment, change: Behaviour) -> Result<(), Error> {
         Behaviour::HairScale(value) => hair::set_scale(garment, value),
         Behaviour::HairHeight(value) => hair::set_height(garment, value),
         Behaviour::Audio(which, id) => audio::set(garment, which, id.as_deref()),
-        Behaviour::FirstPerson(number) => crate::firstperson::set(garment, number),
+        Behaviour::FirstPerson(number) => crate::model::firstperson::set(garment, number),
     };
     if done.is_err() {
         *garment = before;

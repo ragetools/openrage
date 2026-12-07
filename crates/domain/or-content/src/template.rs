@@ -94,7 +94,10 @@ pub fn apply_template(
     let (template, left_out) = Template::from_json(bytes).map_err(ApplyTemplateError::Parse)?;
     let resource = resource_name_for(project_name);
     let instance = (template.instantiate(&resource)).map_err(ApplyTemplateError::Instantiate)?;
-    let pack = free_pack_name(&or_wardrobe::names::identifier_for(&resource), pack_names);
+    let pack = free_pack_name(
+        &or_wardrobe::model::names::identifier_for(&resource),
+        pack_names,
+    );
 
     let mut contents = Vec::new();
     for module in &instance.container.modules {

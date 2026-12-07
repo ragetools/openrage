@@ -3,7 +3,7 @@
 //! The window writes nothing to the pack. Nothing here knows how two versions differ: `or-wardrobe` does, and the lines the window lists are its
 //! review. The pictures of the two sides are the Wardrobe's Pictures tool, drawn once for each side of each garment that differs.
 
-use or_wardrobe::review::{Kind, Review};
+use or_wardrobe::shop::review::{Kind, Review};
 
 use super::readable::arrows;
 use crate::platform::file_dialogs;

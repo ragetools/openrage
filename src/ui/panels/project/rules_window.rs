@@ -6,7 +6,7 @@
 //!
 //! ⚠ **Two headed sections.** What a build does (the edition, the freeze, the empty places, replacing the game's files) is not a check, and a check has a bold title, a line that says what it is about and a choice of how serious it is; the whole of a rule's sentence is the line under its title, wrapped, and Reset stands only where a check is not at its default.
 
-use or_wardrobe::settings::{Replace, Settings, Target};
+use or_wardrobe::model::settings::{Replace, Settings, Target};
 use or_wardrobe::{Ped, Rule, Severity, RULES};
 
 use super::builds_editor::named_choice;
@@ -237,7 +237,7 @@ fn replacing(ui: &mut egui::Ui, state: &AppState, draft: &mut Settings) {
         .default_open(!draft.replace.is_empty())
         .show(ui, |ui| {
             ui.label(
-                egui::RichText::new(tr!("A replacement is for a FiveM resource. It writes the files under the game's names and none of the metadata, so each garment is pinned at the drawable it replaces. {unverified}.", unverified = or_wardrobe::replace_mode::UNVERIFIED))
+                egui::RichText::new(tr!("A replacement is for a FiveM resource. It writes the files under the game's names and none of the metadata, so each garment is pinned at the drawable it replaces. {unverified}.", unverified = or_wardrobe::build::replace_mode::UNVERIFIED))
                 .small()
                 .color(theme::TEXT_SECONDARY),
             );

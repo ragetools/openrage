@@ -8,10 +8,10 @@
 //! Every function here changes a pack that is in memory and nothing else; the screen that calls it keeps what it
 //! changed as one step of Undo.
 
-use crate::alloc::{allocate, Allocation, Placed};
-use crate::edit::Error;
+use crate::build::alloc::{allocate, Allocation, Placed};
+use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
-use crate::names::{Ped, Slot};
+use crate::ops::edit::Error;
 
 /// The label a dummy made here carries, so the list shows what it is.
 pub const LABEL: &str = "Dummy";
@@ -38,7 +38,7 @@ pub struct Taken {
     pub at: usize,
     pub garment: Garment,
     /// What it was in the sets of alternate variations.
-    pub sets: crate::alternate::Forgotten,
+    pub sets: crate::model::alternate::Forgotten,
     /// The id of the dummy that holds its place now, none where nothing does.
     pub left: Option<String>,
 }
@@ -52,7 +52,7 @@ pub fn take_out(wardrobe: &mut Wardrobe, id: &str, leave: bool) -> Result<Taken,
         .ok_or_else(|| Error::NoSuchGarment(id.to_string()))?;
     let place = allocate(wardrobe).of(at).copied();
     let garment = wardrobe.garments.remove(at);
-    let sets = crate::alternate::forget(wardrobe, id);
+    let sets = crate::model::alternate::forget(wardrobe, id);
     let mut taken = Taken {
         at,
         garment,

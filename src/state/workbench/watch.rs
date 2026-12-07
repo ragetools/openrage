@@ -185,7 +185,7 @@ mod tests {
         .unwrap();
         let started = Instant::now();
         // Somebody else adds clothes to the pack: the app is not the one writing.
-        or_wardrobe::edit::add_clothes(&folder, &[drop]).expect("the pack is edited");
+        or_wardrobe::ops::edit::add_clothes(&folder, &[drop]).expect("the pack is edited");
         within("the Wardrobe reading the garment", 30, || {
             state.poll_workbench();
             state

@@ -1,16 +1,16 @@
 //! Review mode: what differs between two versions of a pack, read-only, as the garments, textures and settings added, changed and removed.
 //!
-//! A version is `wardrobe.json` as a write left it ([`crate::backup`]). The review holds the two versions side by side and
+//! A version is `wardrobe.json` as a write left it ([`crate::ops::backup`]). The review holds the two versions side by side and
 //! changes neither, and a garment is followed by its stable id, so a rename, a renumbering or a move is a change of that
 //! garment and not a removal and an addition. A texture is followed by its place among the garment's textures.
 
 use std::path::Path;
 
-use crate::backup::read_version;
-use crate::changes::{garment_lines, lines_between, settings_lines};
-use crate::edit::Error;
+use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
-use crate::rules::name_of;
+use crate::ops::backup::read_version;
+use crate::ops::edit::Error;
+use crate::shop::changes::{garment_lines, lines_between, settings_lines};
 
 /// How a garment or a texture differs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

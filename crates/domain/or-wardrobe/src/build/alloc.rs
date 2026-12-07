@@ -12,8 +12,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::model::names::{Ped, Slot};
 use crate::model::Wardrobe;
-use crate::names::{Ped, Slot};
 
 /// The last drawable a collection holds of a slot: a selection set states 255 for none, so a drawable is one of 255.
 pub const MAX_POSITION: u32 = 254;

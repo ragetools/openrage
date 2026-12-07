@@ -7,7 +7,7 @@ use std::sync::Arc;
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_title::vfs::{build_mounted_game_with, DlcCutoff, MountedGame};
 use or_title::GtaInstall;
-use or_wardrobe::dress::BaseOutfit;
+use or_wardrobe::shop::dress::BaseOutfit;
 use or_wardrobe::Ped;
 use std::collections::BTreeMap;
 
@@ -143,7 +143,7 @@ pub(in crate::state::workbench) fn pack_bytes(path: &Path) -> Result<(Vec<u8>, P
         let bytes = std::fs::read(path).map_err(|e| tr!("cannot be read: {e}", e = e))?;
         return Ok((bytes, path.to_path_buf()));
     }
-    let (name, bytes) = or_wardrobe::facts::cooked(path).map_err(|e| e.to_string())?;
+    let (name, bytes) = or_wardrobe::intake::facts::cooked(path).map_err(|e| e.to_string())?;
     Ok((bytes, PathBuf::from(name)))
 }
 

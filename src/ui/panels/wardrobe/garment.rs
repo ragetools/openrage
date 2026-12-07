@@ -5,7 +5,7 @@ mod tags;
 mod textures;
 mod trouble;
 
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 use or_wardrobe::{shop, Garment, Ped};
 
 use super::behaviour;
@@ -743,7 +743,7 @@ fn pack_more(
             .as_deref()
             .and_then(|id| w.garment(id))
             .map_or(tr!("every garment").to_string(), |g| {
-                or_wardrobe::rules::name_of(g)
+                or_wardrobe::model::rules::name_of(g)
             });
         ui.horizontal_wrapped(|ui| {
             // ⚠ A person reads the rule's sentence; the code is the tooltip's. A waiver of a rule this build has no row for keeps what it says.

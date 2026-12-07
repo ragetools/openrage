@@ -402,7 +402,7 @@ fn said_elsewhere(scan: &Scan, problem: &str) -> bool {
 fn said_by_a_pack(scan: &Scan, problem: &str) -> bool {
     let clothing = scan.packs.iter().any(|pack| match &pack.read {
         Err(why) => problem == why,
-        Ok(read) => (read.findings.iter()).any(|f| or_wardrobe::plan::problem(f) == problem),
+        Ok(read) => (read.findings.iter()).any(|f| or_wardrobe::build::plan::problem(f) == problem),
     });
     clothing
         || scan
@@ -522,7 +522,7 @@ fn pack_findings(pack: &Pack, found: &mut Vec<Finding>) {
             .and_then(|id| read.wardrobe.garment(id));
         let label = garment.map_or_else(
             || tr!("Pack {pack}", pack = read.wardrobe.pack),
-            or_wardrobe::rules::name_of,
+            or_wardrobe::model::rules::name_of,
         );
         let place = Place::Garment {
             content: module.clone(),
@@ -530,7 +530,7 @@ fn pack_findings(pack: &Pack, found: &mut Vec<Finding>) {
             label: label.clone(),
         };
         // The row says whose problem it is, so the sentence does not begin with the name again.
-        let text = without_subject(&or_wardrobe::plan::problem(f), &label);
+        let text = without_subject(&or_wardrobe::build::plan::problem(f), &label);
         let mut finding = Finding::new(severity, place, text);
         finding.code = Some(f.code);
         if let (false, Some(garment)) = (pack.linked, garment) {
@@ -572,7 +572,7 @@ fn pack_findings(pack: &Pack, found: &mut Vec<Finding>) {
                 garment: garment.id.clone(),
             });
         }
-        if !pack.linked && or_wardrobe::edit::remedy(&read.wardrobe, f).is_some() {
+        if !pack.linked && or_wardrobe::ops::edit::remedy(&read.wardrobe, f).is_some() {
             finding.fixes.push(Fix::Remedy {
                 module: module.clone(),
                 finding: f.clone(),
@@ -694,7 +694,7 @@ mod tests {
 
     /// A pack of one garment called `label` whose model and texture dictionary are counted to break every rule that reads a count, as a scan would have read them.
     fn a_pack_that_breaks_every_counted_rule(label: &str) -> Pack {
-        use or_wardrobe::measure::{Drawable, Lod, Measure, Texture};
+        use or_wardrobe::intake::measure::{Drawable, Lod, Measure, Texture};
         use or_wardrobe::{Component, Fact, Facts, Garment, Ped, Slot, Variation, Wardrobe};
 
         let counted = |facts: &mut Facts, path: &str, measure: &Measure| {
@@ -714,7 +714,7 @@ mod tests {
             width: side,
             height: side,
             mips,
-            format: or_wardrobe::measure::TextureFormat::from_name(format),
+            format: or_wardrobe::intake::measure::TextureFormat::from_name(format),
         };
         let level = |vertices: u64, triangles: u64| {
             Some(Lod {
@@ -765,7 +765,7 @@ mod tests {
                     shaders: 1,
                     without_diffuse: vec![0],
                     unused_embedded: vec!["left_in".into()],
-                    missing_parameters: vec![or_wardrobe::measure::Missing {
+                    missing_parameters: vec![or_wardrobe::intake::measure::Missing {
                         shader: 0,
                         names: vec!["bumpiness".into()],
                     }],

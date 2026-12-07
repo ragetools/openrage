@@ -20,15 +20,15 @@ use or_project::{
 use serde_json::json;
 use sha2::{Digest, Sha256};
 
-use crate::alloc::{allocate, Allocation, Placed};
-use crate::facts::{inspect, Depth, Fact, Facts};
-use crate::follow::Led;
-use crate::layout::{self, Paths};
-use crate::metadata;
+use crate::build::alloc::{allocate, Allocation, Placed};
+use crate::build::layout::{self, Paths};
+use crate::build::metadata;
+use crate::build::options::{DumpKind, Options};
+use crate::intake::facts::{inspect, Depth, Fact, Facts};
+use crate::intake::follow::Led;
+use crate::model::names::Ped;
+use crate::model::rules::{check, Finding};
 use crate::model::{self, Garment, Wardrobe};
-use crate::names::Ped;
-use crate::options::{DumpKind, Options};
-use crate::rules::{check, Finding};
 use crate::shop;
 
 /// The kind of name the game resolves once that a pack's collections are.
@@ -107,11 +107,11 @@ pub struct Planned {
     pub allocation: Allocation,
     pub findings: Vec<Finding>,
     /// What the files say of each garment that a query asks of, in the pack's order.
-    pub counts: Vec<crate::query::Counts>,
+    pub counts: Vec<crate::shop::query::Counts>,
     /// Each file of the contribution that a garment's own files make, by its path, with the index of the garment: what a size map ranks by.
     pub owners: Vec<(String, usize)>,
     /// The files and sources the garments name, once each, and where each leads.
-    pub dependencies: Vec<crate::sizes::Dependency>,
+    pub dependencies: Vec<crate::build::sizes::Dependency>,
     pub documents: Documents,
     /// How the build it was planned for writes the files, which a verifier reads them back by.
     pub build: Build,
@@ -242,7 +242,7 @@ pub fn plan_for(
             .extend((contribution.files[first..].iter()).map(|f| (f.path.clone(), placed.garment)));
     }
     carry_shop_files(wardrobe, facts, folder, build, &mut contribution);
-    crate::replace_mode::note(wardrobe, &allocation, build, &mut contribution);
+    crate::build::replace_mode::note(wardrobe, &allocation, build, &mut contribution);
 
     // ⚠ The files of a game collection are the game's own numbers, and the game's metadata states them: only the garments that add a collection of their own get metadata.
     let written = Allocation {
@@ -381,7 +381,7 @@ pub fn plan_for(
         &mut documents,
     );
     dump_files(wardrobe, allocation_of_metadata, build, &mut contribution);
-    crate::credits::contribute(wardrobe, folder, build, &mut contribution);
+    crate::shop::credits::contribute(wardrobe, folder, build, &mut contribution);
 
     contribution.figures = vec![
         Figure {
@@ -402,7 +402,7 @@ pub fn plan_for(
         },
         Figure {
             name: "clothing_outfit_memory".to_string(),
-            amount: crate::outfit::heaviest_bytes(wardrobe, &allocation, facts),
+            amount: crate::build::outfit::heaviest_bytes(wardrobe, &allocation, facts),
         },
     ];
     contribution.figures.extend(meter(
@@ -416,8 +416,8 @@ pub fn plan_for(
         .iter()
         .map(|p| item(wardrobe, p, facts))
         .collect();
-    let counts = crate::query::counts_of(wardrobe, facts, folder);
-    let dependencies = crate::sizes::dependencies(wardrobe, folder, facts);
+    let counts = crate::shop::query::counts_of(wardrobe, facts, folder);
+    let dependencies = crate::build::sizes::dependencies(wardrobe, folder, facts);
     Planned {
         contribution,
         allocation,
@@ -438,10 +438,10 @@ fn alternate_file(
     contribution: &mut Contribution,
     documents: &mut Documents,
 ) {
-    let Some(written) = crate::alternate::document(wardrobe, allocation) else {
+    let Some(written) = crate::model::alternate::document(wardrobe, allocation) else {
         contribution
             .notes
-            .extend(crate::alternate::notes(wardrobe, allocation));
+            .extend(crate::model::alternate::notes(wardrobe, allocation));
         return;
     };
     if !build.options.alternates {
@@ -457,7 +457,7 @@ fn alternate_file(
             let path = build.paths.alternate_path();
             contribution.manifest.push(ManifestEntry {
                 key: "data_file".to_string(),
-                values: vec![crate::alternate::FILE_TYPE.to_string(), path.clone()],
+                values: vec![crate::model::alternate::FILE_TYPE.to_string(), path.clone()],
             });
             contribution.files.push(PlannedFile {
                 path,
@@ -479,7 +479,7 @@ fn first_person_file(
     contribution: &mut Contribution,
     documents: &mut Documents,
 ) {
-    let Some(written) = crate::firstperson::document(wardrobe, allocation) else {
+    let Some(written) = crate::model::firstperson::document(wardrobe, allocation) else {
         return;
     };
     if !build.options.alternates {
@@ -494,7 +494,10 @@ fn first_person_file(
             let path = build.paths.first_person_path();
             contribution.manifest.push(ManifestEntry {
                 key: "data_file".to_string(),
-                values: vec![crate::firstperson::FILE_TYPE.to_string(), path.clone()],
+                values: vec![
+                    crate::model::firstperson::FILE_TYPE.to_string(),
+                    path.clone(),
+                ],
             });
             contribution.files.push(PlannedFile {
                 path,
@@ -526,14 +529,14 @@ fn dump_files(
         );
         return;
     }
-    let dump = crate::dump::dump(wardrobe, allocation);
+    let dump = crate::shop::dump::dump(wardrobe, allocation);
     contribution.files.push(PlannedFile {
-        path: crate::dump::JSON.to_string(),
+        path: crate::shop::dump::JSON.to_string(),
         origin: Origin::Document(dump.json()),
     });
     if build.options.dump == DumpKind::Both {
         contribution.files.push(PlannedFile {
-            path: crate::dump::LUA.to_string(),
+            path: crate::shop::dump::LUA.to_string(),
             origin: Origin::Document(dump.lua()),
         });
     }
@@ -637,27 +640,27 @@ fn copy_files(
     (contribution, memory): (&mut Contribution, &mut u64),
 ) {
     let garment = &wardrobe.garments[placed.garment];
-    let who = crate::rules::name_of(garment);
+    let who = crate::model::rules::name_of(garment);
     let collection = wardrobe.collection_of(placed.ped, placed.part);
     let dir = build.paths.directory(placed.ped, &collection, placed.slot);
     let mut copy = |source: &str, name: String, part: &str, kind: &str| {
-        let (from, folder_source) = match crate::follow::follow(folder, source) {
+        let (from, folder_source) = match crate::intake::follow::follow(folder, source) {
             Led::Id(id) => {
                 contribution
                     .notes
-                    .push(crate::follow::named_only(&who, part, &id));
+                    .push(crate::intake::follow::named_only(&who, part, &id));
                 return;
             }
             Led::Nowhere { .. } => return,
             Led::To { at, source } => (at, source),
             Led::Own => (
                 folder.join(source.replace('/', std::path::MAIN_SEPARATOR_STR)),
-                crate::facts::is_source(source),
+                crate::intake::facts::is_source(source),
             ),
         };
         if let Some(Fact::File { bytes, .. }) = facts.get(source) {
-            *memory +=
-                crate::measure::Measure::of_fact(facts.get(source)).map_or(0, |m| m.streaming);
+            *memory += crate::intake::measure::Measure::of_fact(facts.get(source))
+                .map_or(0, |m| m.streaming);
             // ⚠ Never as a file of the game's own: the pack's metadata states this drawable, so its file ships whatever it equals.
             let origin = match folder_source {
                 true => Origin::Cook {
@@ -759,7 +762,7 @@ fn state_wind(contribution: &mut Contribution, path: &str, scale: f32, who: &str
     };
     let stated = std::fs::read(from)
         .map_err(|e| e.to_string())
-        .and_then(|bytes| crate::wind::with_scale(&bytes, scale).map_err(|e| e.to_string()));
+        .and_then(|bytes| crate::model::wind::with_scale(&bytes, scale).map_err(|e| e.to_string()));
     match stated {
         Ok(bytes) => file.origin = Origin::Generated(bytes),
         Err(why) => contribution.problems.push(format!(
@@ -831,7 +834,7 @@ fn digest(garment: &Garment, facts: &Facts) -> String {
         state["wind_scale"] = json!(scale);
     }
     let text = serde_json::to_string(&state).expect("a JSON value serialises");
-    crate::facts::digest(Sha256::digest(text.as_bytes()).as_slice())
+    crate::intake::facts::digest(Sha256::digest(text.as_bytes()).as_slice())
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -878,7 +881,7 @@ pub fn planned_with_model(
 ) -> Result<(Wardrobe, Planned), Error> {
     let folder = module_folder(project_folder, module)?;
     let wardrobe = Wardrobe::read(&folder)?;
-    crate::cache::load(&folder);
+    crate::intake::cache::load(&folder);
     let facts = inspect(&folder, &wardrobe, depth);
     let planned = plan(&wardrobe, &facts, &module.id, &folder);
     Ok((wardrobe, planned))
@@ -895,7 +898,7 @@ pub fn planned_for(
 ) -> Result<(Wardrobe, Planned), Error> {
     let folder = module_folder(project_folder, module)?;
     let wardrobe = Wardrobe::read(&folder)?;
-    crate::cache::load(&folder);
+    crate::intake::cache::load(&folder);
     let facts = inspect(&folder, &wardrobe, depth);
     let (build, problems) = Build::of(&wardrobe, output);
     let mut planned = plan_for(&wardrobe, &facts, &module.id, &folder, &build);

@@ -40,7 +40,7 @@ fn a_clothing_project_that_builds(dir: &Path) -> Shell {
             &or_source::sample::textures_of(&format!("texture {n}")),
         ));
     }
-    or_wardrobe::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
+    or_wardrobe::ops::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
     let mut shell = Shell::new(ThemeChoice::Dark);
     shell.state.load_project_from(file);
     shell.state.active_workspace = Workspace::Project;

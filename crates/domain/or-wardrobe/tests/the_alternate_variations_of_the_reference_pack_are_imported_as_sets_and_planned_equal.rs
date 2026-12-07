@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 use or_io::decl::File;
 use or_io::meta::CAlternateVariations;
-use or_wardrobe::import::{import, Options};
+use or_wardrobe::intake::import::{import, Options};
 use or_wardrobe::{inspect, plan, Depth, Ped};
 
 const WHAT: &str =
@@ -76,7 +76,7 @@ fn the_pack_imports_as_a_few_sets_and_plans_the_switches_it_states() {
     // Every garment named by a set is a garment of the pack, of the set's ped.
     for set in &imported.wardrobe.alternates {
         for asset in &set.sources {
-            if let or_wardrobe::alternate::Asset::Garment { garment } = asset {
+            if let or_wardrobe::model::alternate::Asset::Garment { garment } = asset {
                 let g = imported
                     .wardrobe
                     .garment(garment)
@@ -117,7 +117,7 @@ fn the_pack_imports_as_a_few_sets_and_plans_the_switches_it_states() {
 
 #[test]
 fn a_garment_of_the_reference_states_the_skin_bit_exactly_when_its_skin_is_the_race_skin() {
-    use or_wardrobe::mask::{self, Property};
+    use or_wardrobe::model::mask::{self, Property};
     use or_wardrobe::Skin;
     let Some(root) = reference() else {
         return;

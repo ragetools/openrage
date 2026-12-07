@@ -7,9 +7,9 @@
 use std::path::Path;
 
 use or_renderer::LineVertex;
-use or_wardrobe::alternate::Asset;
-use or_wardrobe::dress::Sets;
-use or_wardrobe::edit::Edit;
+use or_wardrobe::model::alternate::Asset;
+use or_wardrobe::ops::edit::Edit;
+use or_wardrobe::shop::dress::Sets;
 use or_wardrobe::Ped;
 
 use crate::state::tests::support::dressed_ped::{
@@ -38,7 +38,7 @@ fn with_an_alternate_for_the_jacket(f: &mut Fitted, alternate: &Path) {
     std::fs::create_dir_all(to.parent().unwrap()).unwrap();
     std::fs::copy(alternate, &to).unwrap();
     let jacket = f.jacket.clone();
-    or_wardrobe::edit::update(&pack, |w| {
+    or_wardrobe::ops::edit::update(&pack, |w| {
         let g = w.garments.iter_mut().find(|g| g.id == jacket).unwrap();
         g.alternates = vec!["models/jacket_alt.ydd".into()];
         Ok(())
@@ -149,9 +149,9 @@ fn the_view_from_the_head_sits_at_the_head_bone_and_wears_the_first_person_alter
     with_an_alternate_for_the_jacket(&mut f, &models[2]);
     let pack = f.state.wardrobe_pack().unwrap().folder.clone();
     let jacket = f.jacket.clone();
-    or_wardrobe::edit::update(&pack, |w| {
+    or_wardrobe::ops::edit::update(&pack, |w| {
         let g = w.garments.iter_mut().find(|g| g.id == jacket).unwrap();
-        or_wardrobe::firstperson::set(g, Some(1))
+        or_wardrobe::model::firstperson::set(g, Some(1))
     })
     .unwrap();
     f.state.workbench.want_scan();
@@ -234,7 +234,7 @@ fn a_ped_that_wears_heels_stands_on_a_floor_at_the_height_they_raise_it_to() {
     );
 
     f.state.edit_garment(shoes.clone(), Edit::Heels(Some(1.5)));
-    let lift = 1.5 * or_wardrobe::dress::METRES_PER_HEEL_UNIT;
+    let lift = 1.5 * or_wardrobe::shop::dress::METRES_PER_HEEL_UNIT;
     until_noted(&mut f.state, "the heels in the preview", |s| {
         s.workbench.wardrobe.dressed.lift == lift
     });

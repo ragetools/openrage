@@ -7,8 +7,8 @@
 
 use std::path::{Path, PathBuf};
 
-use or_wardrobe::edit::Edit;
-use or_wardrobe::{layout, Ped, Skin};
+use or_wardrobe::ops::edit::Edit;
+use or_wardrobe::{build::layout, Ped, Skin};
 
 use crate::ui::commands::Action;
 use crate::ui::dock::Workspace;
@@ -546,7 +546,7 @@ fn point_outside(shell: &mut Shell) -> Outside {
         texture_b.display().to_string(),
         model.display().to_string(),
     );
-    or_wardrobe::edit::update(&pack, |w| {
+    or_wardrobe::ops::edit::update(&pack, |w| {
         for g in &mut w.garments {
             if g.id == first {
                 g.variations[0].texture = Some(a.clone());

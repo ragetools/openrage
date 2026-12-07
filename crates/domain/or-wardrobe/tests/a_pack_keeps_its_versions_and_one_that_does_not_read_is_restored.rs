@@ -7,7 +7,7 @@ mod common;
 use std::path::Path;
 
 use common::{garment, JBIB, LOWR};
-use or_wardrobe::backup::{last_good, restore_last_good};
+use or_wardrobe::ops::backup::{last_good, restore_last_good};
 use or_wardrobe::{Ped, Wardrobe, FILE};
 
 /// A pack of two garments, the jacket with two textures, written into `dir`.

@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use common::{garment, put_bytes, snapshot, FEET, JBIB, LOWR};
 use or_source::sample;
-use or_wardrobe::edit::{remedy, undo_revision, Watch};
-use or_wardrobe::fix::{all_safe, Step};
+use or_wardrobe::ops::edit::{remedy, undo_revision, Watch};
+use or_wardrobe::ops::fix::{all_safe, Step};
 use or_wardrobe::{allocate, check, inspect, Depth, Finding, Ped, Skin, Wardrobe};
 
 /// A race top that states 1 and 2, a universal pair of legs that states the skin bit, and shoes that state the match bit.
@@ -92,7 +92,7 @@ fn fix_all_safe_mends_the_skin_bit_says_what_stands_and_a_second_run_changes_no_
 #[test]
 fn a_pack_an_older_build_wrote_reopens_with_its_mask_and_fix_states_the_one_the_skin_implies() {
     use or_project::Origin;
-    use or_wardrobe::{import, layout, plan, Facts};
+    use or_wardrobe::{build::layout, intake::import, plan, Facts};
 
     let dir = tempfile::tempdir().unwrap();
     for name in ["top.ydd", "top.ytd"] {

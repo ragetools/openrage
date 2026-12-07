@@ -5,8 +5,8 @@
 //! has got, stops it when asked and carries what it said back to the screen.
 
 use or_source::optimise::{Options, Scale};
-use or_wardrobe::edit::{self, Watch};
-use or_wardrobe::{fix, textures};
+use or_wardrobe::ops::edit::{self, Watch};
+use or_wardrobe::{ops::fix, ops::textures};
 
 use super::super::Question;
 use super::words::with_moves;

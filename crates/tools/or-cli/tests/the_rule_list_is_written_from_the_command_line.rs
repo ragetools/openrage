@@ -20,10 +20,10 @@ fn the_list_a_script_is_given_is_the_rules_row_for_row_and_a_file_holds_it() {
     );
     let document: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&json).unwrap()).expect("it is JSON");
-    let rows = or_wardrobe::rules::read_export(&document).expect("it is the list of rules");
+    let rows = or_wardrobe::model::rules::read_export(&document).expect("it is the list of rules");
     let want: Vec<_> = or_wardrobe::RULES
         .iter()
-        .map(or_wardrobe::rules::Exported::from)
+        .map(or_wardrobe::model::rules::Exported::from)
         .collect();
     assert_eq!(rows, want);
 

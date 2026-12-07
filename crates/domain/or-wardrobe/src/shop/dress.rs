@@ -10,11 +10,11 @@ use std::collections::BTreeMap;
 
 use or_io::meta::CPedVariationInfo;
 
-use crate::alternate::{AlternateSet, Asset};
-use crate::flags::{self, Flag};
+use crate::model::alternate::{AlternateSet, Asset};
+use crate::model::flags::{self, Flag};
+use crate::model::names::{Component, Ped, Prop, Skin, Slot};
 use crate::model::{Garment, Wardrobe};
-use crate::names::{Component, Ped, Prop, Skin, Slot};
-use crate::{hair, heels};
+use crate::{model::hair, model::heels};
 
 /// A heel's stated value in metres, as the other clothing tools draw it: a tenth.
 ///
@@ -605,7 +605,7 @@ fn apply_sets(
                         unmet.push(format!(
                             "The set {} makes {} wear alternate {}, and it holds {} alternate model(s)",
                             set.name,
-                            crate::rules::name_of(g),
+                            crate::model::rules::name_of(g),
                             switch.alt,
                             g.alternates.len()
                         ));

@@ -8,8 +8,8 @@ use std::process::ExitCode;
 
 use or_source::budget::Options as BudgetOptions;
 use or_source::maps::Options as MapOptions;
-use or_wardrobe::edit::Watch;
-use or_wardrobe::settings::Target;
+use or_wardrobe::model::settings::Target;
+use or_wardrobe::ops::edit::Watch;
 use serde_json::json;
 
 use crate::project::{parse, Failure};
@@ -40,14 +40,15 @@ pub fn maps(args: &[String]) -> Result<ExitCode, Failure> {
     let garments: Option<Vec<String>> = flags.get("--garment").map(|g| vec![g.clone()]);
     let mut documents = Vec::new();
     for (id, folder, _lock) in packs(&positional, &flags)? {
-        let fail = |e: or_wardrobe::edit::Error| Run(format!("content `{id}`: {e}"));
+        let fail = |e: or_wardrobe::ops::edit::Error| Run(format!("content `{id}`: {e}"));
         let (report, changed) = match dry {
             true => (
-                or_wardrobe::maps::plan(&folder, garments.as_deref(), &options).map_err(fail)?,
+                or_wardrobe::ops::maps::plan(&folder, garments.as_deref(), &options)
+                    .map_err(fail)?,
                 false,
             ),
             false => {
-                let (report, revision) = or_wardrobe::maps::generate(
+                let (report, revision) = or_wardrobe::ops::maps::generate(
                     &folder,
                     garments.as_deref(),
                     &options,
@@ -126,14 +127,14 @@ pub fn budget(args: &[String]) -> Result<ExitCode, Failure> {
                 .map_err(|_| Usage(format!("--smallest needs a number of pixels, not {side:?}")))?;
         }
         let watch = Watch::default();
-        let fail = |e: or_wardrobe::edit::Error| Run(format!("content `{id}`: {e}"));
+        let fail = |e: or_wardrobe::ops::edit::Error| Run(format!("content `{id}`: {e}"));
         let plan =
-            or_wardrobe::budget::plan(&folder, garments.as_deref(), target, &options, &watch)
+            or_wardrobe::ops::budget::plan(&folder, garments.as_deref(), target, &options, &watch)
                 .map_err(fail)?;
         unmet |= !plan.met;
         let report = match apply {
             true => {
-                let (report, revision) = or_wardrobe::budget::accept(
+                let (report, revision) = or_wardrobe::ops::budget::accept(
                     &folder,
                     garments.as_deref(),
                     &plan,
@@ -180,7 +181,7 @@ pub fn budget(args: &[String]) -> Result<ExitCode, Failure> {
 /// The editor does the watching, since a binding is what it keeps in the pack's private folder; here a binding is made or let go, listed, and the
 /// newest picture saved in its folder put into the slot now.
 pub fn slot(args: &[String]) -> Result<ExitCode, Failure> {
-    use or_wardrobe::slots::{bind, bindings, deliver, newest, unbind, Binding, MapSlot};
+    use or_wardrobe::ops::slots::{bind, bindings, deliver, newest, unbind, Binding, MapSlot};
     let (rest, bare) = without(args, &["--json", "--list", "--unbind", "--now"]);
     let (json_out, list, forget, now) = (bare[0], bare[1], bare[2], bare[3]);
     let (positional, flags) = parse(
@@ -228,7 +229,7 @@ pub fn slot(args: &[String]) -> Result<ExitCode, Failure> {
             texture: number.saturating_sub(1),
             slot,
         };
-        let fail = |e: or_wardrobe::edit::Error| Run(format!("content `{id}`: {e}"));
+        let fail = |e: or_wardrobe::ops::edit::Error| Run(format!("content `{id}`: {e}"));
         let mut said = Vec::new();
         if forget {
             unbind(&pack, &binding).map_err(fail)?;

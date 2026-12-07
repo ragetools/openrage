@@ -10,7 +10,7 @@ use or_project::reference::Reference;
 use or_project::{Container, Project};
 use or_source::asset::Source;
 use or_source::sample::{drawable_dictionary, texture_dictionary};
-use or_wardrobe::follow::{follow, Led};
+use or_wardrobe::intake::follow::{follow, Led};
 use or_wardrobe::Garment;
 
 use crate::state::front_door::{NewProject, Template};

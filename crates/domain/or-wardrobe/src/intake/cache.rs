@@ -1,7 +1,7 @@
 //! What a session remembers of a pack's files, kept in the pack's private folder so that the next session reads only what changed.
 //!
 //! A pack of thousands of files costs minutes to read cold, and a person who opens it every day should not pay that
-//! each time. [`save`] keeps what the facts of [`crate::facts`] remembered, by each file's size and time, and [`load`] hands
+//! each time. [`save`] keeps what the facts of [`crate::intake::facts`] remembered, by each file's size and time, and [`load`] hands
 //! it back before the first look: a file that was not touched is not read again, and one that was is.
 //!
 //! ⚠ **Best effort, and never written where another window writes.** A cache that cannot be written or read costs the
@@ -18,8 +18,8 @@ use or_project::content::facts::{
     files_read, forget_under, remember_from, remembered_count, remembered_under,
 };
 
-use crate::backup::{make_private, private_dir};
-use crate::lock::held_elsewhere;
+use crate::ops::backup::{make_private, private_dir};
+use crate::ops::lock::held_elsewhere;
 
 const FILE: &str = "files.json";
 

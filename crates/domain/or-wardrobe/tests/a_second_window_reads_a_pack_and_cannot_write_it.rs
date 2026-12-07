@@ -1,7 +1,7 @@
 //! The window that edits a pack holds its lock; a second window gets the answer that another window edits it, and gets the
 //! pack once the first lets go. A folder the lock cannot be made in gives a lock that guards nothing and no refusal.
 
-use or_wardrobe::lock::acquire;
+use or_wardrobe::ops::lock::acquire;
 use or_wardrobe::Wardrobe;
 
 #[test]

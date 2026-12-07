@@ -10,8 +10,8 @@ use or_io::decl::{File, Gen8};
 use or_io::gta5::{GtaDrawable, PgDictionary};
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::sample;
-use or_wardrobe::edit::{undo_revision, Watch};
-use or_wardrobe::fix::{all_safe, all_safe_also, Also, Step};
+use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::fix::{all_safe, all_safe_also, Also, Step};
 use or_wardrobe::{allocate, check, inspect, Depth, Ped, Wardrobe};
 
 /// A drawable dictionary like the sample's, whose levels switch at the 9998 of a ped component's, which is where the doctor makes levels.

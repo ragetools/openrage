@@ -15,8 +15,8 @@ use or_source::asset::Source;
 use or_source::models::{self, Extraction};
 use or_source::optimise::Scale;
 use or_test_support::{Corpus, TARGET_GEN8};
-use or_wardrobe::edit::{undo_revision, Watch};
-use or_wardrobe::textures::{optimise, safe_options};
+use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::ops::textures::{optimise, safe_options};
 use or_wardrobe::{Ped, Wardrobe};
 
 fn staged(name: &str) -> Option<PathBuf> {

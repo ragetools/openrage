@@ -10,11 +10,11 @@ use std::path::Path;
 
 use common::{garment, JBIB, P_HEAD};
 use or_project::Origin;
-use or_wardrobe::alternate::{self, Asset};
-use or_wardrobe::firstperson;
-use or_wardrobe::options::Options;
+use or_wardrobe::build::options::Options;
+use or_wardrobe::model::alternate::{self, Asset};
+use or_wardrobe::model::firstperson;
 use or_wardrobe::{
-    import, inspect, plan, plan_for, Build, Component, Depth, Ped, Planned, Slot, Wardrobe,
+    inspect, intake::import, plan, plan_for, Build, Component, Depth, Ped, Planned, Slot, Wardrobe,
 };
 
 const HAIR: Slot = Slot::Component(Component::Hair);
@@ -122,7 +122,7 @@ fn an_import_makes_the_sets_and_the_number_again_and_a_garment_taken_out_leaves_
         std::fs::write(folder.join(&model), b"model").unwrap();
         for (i, _) in garment.alternates.iter().enumerate() {
             std::fs::write(
-                folder.join(or_wardrobe::layout::alternate_name(&model, i + 1)),
+                folder.join(or_wardrobe::build::layout::alternate_name(&model, i + 1)),
                 b"alternate",
             )
             .unwrap();
@@ -182,16 +182,21 @@ fn an_import_makes_the_sets_and_the_number_again_and_a_garment_taken_out_leaves_
 
     // The removal an app makes keeps what the garment was in the sets, so that putting it back (Undo) restores them where they were.
     let mut kept = imported.wardrobe.clone();
-    let removed = or_wardrobe::edit::take_out(&mut kept, &id_at(JBIB, 3)).unwrap();
+    let removed = or_wardrobe::ops::edit::take_out(&mut kept, &id_at(JBIB, 3)).unwrap();
     assert_eq!(
         kept.alternates[0].sources,
         [Asset::garment(&id_at(P_HEAD, 1))]
     );
-    or_wardrobe::edit::put_back(&mut kept, &removed).unwrap();
+    or_wardrobe::ops::edit::put_back(&mut kept, &removed).unwrap();
     assert!(kept == imported.wardrobe, "the sets are as they were");
 
     // Taking the hoodie out takes it out of the set; the hat still causes the switches.
     let mut w = imported.wardrobe.clone();
-    or_wardrobe::edit::apply(&mut w, &id_at(JBIB, 3), or_wardrobe::edit::Edit::Remove).unwrap();
+    or_wardrobe::ops::edit::apply(
+        &mut w,
+        &id_at(JBIB, 3),
+        or_wardrobe::ops::edit::Edit::Remove,
+    )
+    .unwrap();
     assert_eq!(w.alternates[0].sources, [Asset::garment(&id_at(P_HEAD, 1))]);
 }

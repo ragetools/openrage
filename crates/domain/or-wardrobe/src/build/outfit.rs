@@ -1,6 +1,6 @@
 //! What the game streams for the heaviest outfit a pack can make: one garment in each slot of a ped, the heaviest of each.
 //!
-//! The memory of the whole pack ([`crate::plan`]'s `clothing_memory`) is what every file of it would take if all were
+//! The memory of the whole pack ([`crate::build::plan`]'s `clothing_memory`) is what every file of it would take if all were
 //! streamed at once, which no ped does. A ped wears one drawable in a slot and one texture of it, so the worst a ped
 //! can stream is the heaviest garment of every slot together.
 //!
@@ -9,11 +9,11 @@
 
 use std::collections::BTreeMap;
 
-use crate::alloc::Allocation;
-use crate::facts::Facts;
-use crate::measure::Measure;
+use crate::build::alloc::Allocation;
+use crate::intake::facts::Facts;
+use crate::intake::measure::Measure;
+use crate::model::names::{Ped, Slot};
 use crate::model::{Garment, Wardrobe};
-use crate::names::{Ped, Slot};
 
 /// What the heaviest outfit of one ped streams.
 #[derive(Debug, Clone, PartialEq, Eq)]

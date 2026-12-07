@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 pub use or_project::Target;
 
-use crate::rules::{rule_of, Rule, Severity};
+use crate::model::rules::{rule_of, Rule, Severity};
 
 /// What a project says of one rule; a word left out is the rule's own.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
@@ -50,7 +50,7 @@ pub struct Settings {
     pub dummies: Dummies,
     /// The peds whose files replace the game's own instead of adding a collection: a DLC collection of the game, or the ped itself. Such files are written with no metadata, and a build says so, and that nobody has seen the game load them.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub replace: BTreeMap<crate::names::Ped, Replace>,
+    pub replace: BTreeMap<crate::model::names::Ped, Replace>,
 }
 
 /// What one ped's files of a pack replace of the game.

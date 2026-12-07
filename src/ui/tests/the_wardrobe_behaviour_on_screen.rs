@@ -6,7 +6,7 @@
 use crate::ui::tests::support::shell::{shows, Shell};
 use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on};
 use crate::ui::theme;
-use or_wardrobe::flags::{self, Flag};
+use or_wardrobe::model::flags::{self, Flag};
 
 fn first_garment(shell: &Shell) -> or_wardrobe::Garment {
     (shell.state.wardrobe_pack())

@@ -1,9 +1,9 @@
 //! What a garment is found by: the words a search of the list reads, which a person remembers it by.
 
-use crate::alloc::Allocation;
-use crate::layout;
+use crate::build::alloc::Allocation;
+use crate::build::layout;
+use crate::model::rules::name_of;
 use crate::model::Wardrobe;
-use crate::rules::name_of;
 
 /// The file name a build gives the model of garment `index`, none while it has no place or ships no model.
 pub fn game_name(wardrobe: &Wardrobe, allocation: &Allocation, index: usize) -> Option<String> {

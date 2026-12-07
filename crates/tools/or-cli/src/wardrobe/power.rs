@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use or_project::Project;
-use or_wardrobe::edit::Edit;
-use or_wardrobe::rules::name_of;
-use or_wardrobe::{bulk, review, Depth, Wardrobe};
+use or_wardrobe::model::rules::name_of;
+use or_wardrobe::ops::edit::Edit;
+use or_wardrobe::{ops::bulk, shop::review, Depth, Wardrobe};
 use serde_json::{json, Map, Value};
 
 use crate::project::{parse, Failure};
@@ -191,7 +191,7 @@ pub fn review_of(args: &[String]) -> Result<ExitCode, Failure> {
     };
     let folder = folder_of(&project, id)?;
     if on.contains(&"--list") {
-        for version in or_wardrobe::backup::versions(&folder) {
+        for version in or_wardrobe::ops::backup::versions(&folder) {
             println!("{}  {}", version.n, version.label);
         }
         return Ok(ExitCode::SUCCESS);
@@ -262,7 +262,7 @@ pub fn credit_of(args: &[String]) -> Result<ExitCode, Failure> {
         url: said("--url"),
         licence: said("--licence"),
     };
-    let stated = or_wardrobe::credits::state_for(&folder, &wardrobe, garment, &credit)
+    let stated = or_wardrobe::shop::credits::state_for(&folder, &wardrobe, garment, &credit)
         .map_err(|e| Run(e.to_string()))?;
     println!("credited {}: {}", stated.set.len(), stated.set.join(", "));
     for left in &stated.left {
@@ -285,7 +285,7 @@ pub fn sizes_of(args: &[String]) -> Result<ExitCode, Failure> {
         let (wardrobe, planned) =
             or_wardrobe::planned_with_model(&project.folder(), module, Depth::Measure)
                 .map_err(|e| Run(format!("content `{id}`: {e}")))?;
-        let sizes = or_wardrobe::sizes::sizes(&wardrobe, &planned, &[]);
+        let sizes = or_wardrobe::build::sizes::sizes(&wardrobe, &planned, &[]);
         if on.contains(&"--json") {
             let row = |w: &or_project::sizes::Weight| json!({ "name": w.name, "files": w.files, "bytes": w.bytes });
             reports.push(json!({
@@ -331,8 +331,9 @@ pub fn pack_of_a_project(args: &[String]) -> Result<ExitCode, Failure> {
             "the project holds several clothing contents: name one with --module".into(),
         ));
     };
-    let packed = or_wardrobe::pack_package::export(&folder_of(&project, id)?, Path::new(out))
-        .map_err(|e| Run(e.to_string()))?;
+    let packed =
+        or_wardrobe::intake::pack_package::export(&folder_of(&project, id)?, Path::new(out))
+            .map_err(|e| Run(e.to_string()))?;
     println!(
         "wrote the package {out}: {} garment(s), {} file(s)",
         packed.garments, packed.files
@@ -348,7 +349,7 @@ pub fn unpack_of(args: &[String]) -> Result<ExitCode, Failure> {
             "unpack takes a <file.openrage-pack> and --out <folder>".into(),
         ));
     };
-    let imported = or_wardrobe::pack_package::import(Path::new(file), Path::new(out))
+    let imported = or_wardrobe::intake::pack_package::import(Path::new(file), Path::new(out))
         .map_err(|e| Run(e.to_string()))?;
     println!(
         "unpacked the pack {} into {out}: {} garment(s), {} file(s)",

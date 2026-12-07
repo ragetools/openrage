@@ -791,7 +791,7 @@ mod tests {
     /// A project whose one clothing content is an empty pack, and a folder of two jackets named as a pack names them.
     fn staged(dir: &std::path::Path) -> (String, String) {
         let pack = dir.join("pack");
-        or_wardrobe::edit::create(&pack, "demo").unwrap();
+        or_wardrobe::ops::edit::create(&pack, "demo").unwrap();
         let container = or_project::Container {
             modules: vec![or_project::Module::clothing("wardrobe", "pack")],
             outputs: vec![or_project::Output::fivem_resource(

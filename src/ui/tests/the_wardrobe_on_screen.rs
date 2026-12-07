@@ -120,7 +120,7 @@ fn a_shell_with_a_linked_pack(dir: &Path) -> (Shell, PathBuf) {
             (&format!("{C}^jbib_diff_000_a_uni.ytd"), b"red"),
         ],
     );
-    or_wardrobe::edit::add_clothes(&pack, &dropped).expect("the owner adds clothes");
+    or_wardrobe::ops::edit::add_clothes(&pack, &dropped).expect("the owner adds clothes");
 
     let work = dir.join("work");
     std::fs::create_dir_all(&work).unwrap();

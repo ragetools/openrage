@@ -13,7 +13,7 @@ use or_io::gta5::gen8::GrcTexture;
 use or_io::gta5::texture_dict::gen8::PROCESSED;
 use or_io::gta5::PgDictionary;
 use or_source::game_import::{decompile, Facts};
-use or_wardrobe::slots::MapSlot;
+use or_wardrobe::ops::slots::MapSlot;
 use or_wardrobe::{Component, Garment, Ped, Slot, Variation, Wardrobe};
 
 use crate::state::tests::support::until;

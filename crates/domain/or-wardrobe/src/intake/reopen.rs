@@ -1,7 +1,7 @@
 //! Reopening a built pack as a project: the garments it holds, every model and texture as a source, and what could not be placed.
 //!
 //! A `dlc.rpf`, an `.oiv` or a resource laid out as a FiveM resource is read file by file into a scratch folder in the
-//! layout [`crate::import`] reads, the import makes the pack of it with everything its metadata states, and each model
+//! layout [`crate::intake::import`] reads, the import makes the pack of it with everything its metadata states, and each model
 //! and texture is turned into a source of the new clothing content, as a dropped file is. A file no content reads is
 //! kept under `files/` in the Files content and named; a document the build writes again is named and not kept.
 //!
@@ -15,14 +15,14 @@ use or_project::adopt::{Adoption, Unplaced};
 use or_project::built::{unpack, BuiltError, BuiltKind};
 use or_project::{Container, Module, Output, OutputKind, Project, PROJECT_EXTENSION};
 
-use crate::alloc::allocate;
-use crate::edit::{Copying, Error as EditError, Source, Watch};
-use crate::facts::{inspect, Depth};
-use crate::import::{self, LeftOut};
+use crate::build::alloc::allocate;
+use crate::intake::facts::{inspect, Depth};
+use crate::intake::import::{self, LeftOut};
 use crate::intake::{self, Scratch};
+use crate::model::names::{self, Ped};
+use crate::model::rules::{check, name_of, Severity};
 use crate::model::Wardrobe;
-use crate::names::{self, Ped};
-use crate::rules::{check, name_of, Severity};
+use crate::ops::edit::{Copying, Error as EditError, Source, Watch};
 
 /// The folder of the project that holds the clothing content.
 pub const CLOTHING: &str = "clothing";

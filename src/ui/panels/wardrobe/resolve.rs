@@ -3,7 +3,7 @@
 //! ⚠ **Never in the way of a drop.** A garment whose name states no ped or slot is added with a `?` and is fixed here or in
 //! Garment; the dialog opens when somebody asks, and answers for the garments picked, never for the ones whose names were read.
 
-use or_wardrobe::rules::name_of;
+use or_wardrobe::model::rules::name_of;
 use or_wardrobe::{Ped, Slot};
 
 use super::words::{ped_words, slot_order, slot_words};

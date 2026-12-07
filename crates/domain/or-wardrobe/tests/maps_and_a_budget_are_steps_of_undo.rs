@@ -11,8 +11,8 @@ use or_source::asset::Source;
 use or_source::budget::{measure, Options as BudgetOptions};
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::maps::Options as MapOptions;
-use or_wardrobe::edit::{undo_revision, Watch};
-use or_wardrobe::{budget, maps};
+use or_wardrobe::ops::edit::{undo_revision, Watch};
+use or_wardrobe::{ops::budget, ops::maps};
 use or_wardrobe::{Ped, Wardrobe};
 
 const DXT5: GrcTextureFormat = GrcTextureFormat::DXT5;

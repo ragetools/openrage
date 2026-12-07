@@ -1,11 +1,11 @@
 //! The empty textures of a garment: adding one, and putting the empty ones after the textures that have a file.
 //!
-//! ⚠ Thin by design. An empty texture is a texture of the garment with no file (`or_wardrobe::variations::reserve`), filled by the Fill button
+//! ⚠ Thin by design. An empty texture is a texture of the garment with no file (`or_wardrobe::ops::variations::reserve`), filled by the Fill button
 //! of its row; what each does to the pack, and the Undo step each is, are the state's.
 //!
 //! One name on every screen: an empty texture. A place is a number a garment of a slot holds, in the Rules window.
 
-use or_wardrobe::{variations, Garment};
+use or_wardrobe::{ops::variations, Garment};
 
 use crate::ui::accessible_name::named;
 use crate::ui::theme;

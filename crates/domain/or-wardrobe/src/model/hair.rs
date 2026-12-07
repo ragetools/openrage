@@ -12,9 +12,9 @@
 //! [`HIDES`], the lowest round number the staged hats state; hide ears has no flag or value of its own in
 //! the engine's tables, so there is no control for it.
 
-use crate::edit::Error;
+use crate::model::names::{Component, Prop, Slot};
 use crate::model::{Expression, Garment};
-use crate::names::{Component, Prop, Slot};
+use crate::ops::edit::Error;
 
 /// The expression a hat's hair scale is stated as, which is also the index of the modifier that holds its value.
 pub const SCALE_EXPRESSION: u32 = 0;

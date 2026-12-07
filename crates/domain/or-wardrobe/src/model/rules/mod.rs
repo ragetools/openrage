@@ -11,10 +11,10 @@ use serde::Serialize;
 mod export;
 mod measured;
 
-use crate::alloc::{Allocation, Refused, MAX_PARTS, MAX_POSITION};
-use crate::facts::{Fact, Facts};
+use crate::build::alloc::{Allocation, Refused, MAX_PARTS, MAX_POSITION};
+use crate::intake::facts::{Fact, Facts};
+use crate::model::names::{is_identifier, Slot};
 use crate::model::{Garment, Wardrobe};
-use crate::names::{is_identifier, Slot};
 
 pub use export::{export, export_text, read_export, ExportError, Exported, Limit};
 pub use or_project::content::rule::{Rule, Severity};
@@ -607,7 +607,7 @@ fn mask_skin(r: &mut Report, g: &Garment, who: &str) {
     if g.slot.is_none_or(Slot::is_prop) || g.is_reserved() {
         return;
     }
-    let asked = crate::mask::form_asked(g);
+    let asked = crate::model::mask::form_asked(g);
     if asked != g.skin.letter() {
         r.add(
             "mask-skin",
@@ -744,7 +744,7 @@ fn digest_of<'a>(facts: &'a Facts, path: &str) -> Option<&'a str> {
 
 /// What two garments must share to be one: their type, their model and every texture, by what the files hold.
 type Content<'a> = (
-    Option<crate::names::Ped>,
+    Option<crate::model::names::Ped>,
     Option<Slot>,
     &'a str,
     Vec<&'a str>,
@@ -804,8 +804,8 @@ fn duplicates(r: &mut Report, facts: &Facts) {
 /// What the files of a replaced ped replace, said once for the ped, and each garment of it that is pinned at no number of the game's.
 fn replaced(r: &mut Report, allocation: &Allocation) {
     let wardrobe = r.wardrobe;
-    for ped in crate::names::Ped::ALL {
-        let Some(what) = crate::replace_mode::replaced(wardrobe, ped) else {
+    for ped in crate::model::names::Ped::ALL {
+        let Some(what) = crate::build::replace_mode::replaced(wardrobe, ped) else {
             continue;
         };
         if !allocation.placed.iter().any(|p| p.ped == ped) {
@@ -816,7 +816,7 @@ fn replaced(r: &mut Report, allocation: &Allocation) {
             None,
             format!(
                 "the files of {ped} replace {what}; {}",
-                crate::replace_mode::UNVERIFIED
+                crate::build::replace_mode::UNVERIFIED
             ),
         );
     }
@@ -843,7 +843,7 @@ fn renumbered(r: &mut Report, allocation: &Allocation) {
     };
     for moved in lock.renumbered(wardrobe, allocation) {
         let garment = &wardrobe.garments[moved.garment];
-        let message = crate::freeze::sentence(wardrobe, garment, &moved);
+        let message = crate::build::freeze::sentence(wardrobe, garment, &moved);
         r.add("renumbered", Some(garment), message);
     }
 }
@@ -851,7 +851,7 @@ fn renumbered(r: &mut Report, allocation: &Allocation) {
 /// A slot past the cap is written as several collections: one finding for the slot, which says how many and what they are called.
 fn slot_caps(r: &mut Report, allocation: &Allocation) {
     let cap = r.wardrobe.rules.slot_cap() as usize;
-    let mut totals: BTreeMap<(crate::names::Ped, Slot), usize> = BTreeMap::new();
+    let mut totals: BTreeMap<(crate::model::names::Ped, Slot), usize> = BTreeMap::new();
     for p in &allocation.placed {
         if r.wardrobe.replaces(p.ped).is_none() {
             *totals.entry((p.ped, p.slot)).or_default() += 1;
@@ -878,7 +878,7 @@ fn slot_caps(r: &mut Report, allocation: &Allocation) {
 
 fn wraps(r: &mut Report, allocation: &Allocation) {
     // numAvailTex is stated by the variation metadata of one collection, so the textures of each collection are counted by themselves.
-    let mut totals: BTreeMap<(crate::names::Ped, u32, Slot), usize> = BTreeMap::new();
+    let mut totals: BTreeMap<(crate::model::names::Ped, u32, Slot), usize> = BTreeMap::new();
     for p in &allocation.placed {
         if !p.slot.is_prop() {
             *totals.entry((p.ped, p.part, p.slot)).or_default() +=
@@ -904,7 +904,7 @@ fn wraps(r: &mut Report, allocation: &Allocation) {
 }
 
 fn alternates(r: &mut Report, allocation: &Allocation) {
-    for problem in crate::alternate::problems(r.wardrobe, allocation) {
+    for problem in crate::model::alternate::problems(r.wardrobe, allocation) {
         let garment = problem
             .garment
             .as_deref()
@@ -914,7 +914,7 @@ fn alternates(r: &mut Report, allocation: &Allocation) {
 }
 
 fn first_person(r: &mut Report) {
-    for (id, message) in crate::firstperson::problems(r.wardrobe) {
+    for (id, message) in crate::model::firstperson::problems(r.wardrobe) {
         let garment = r.wardrobe.garment(&id);
         r.add("first-person-alternate", garment, message);
     }
@@ -1029,9 +1029,9 @@ pub(crate) fn waived_for<'a>(wardrobe: &'a Wardrobe, code: &str, garment: &str) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::alloc::allocate;
+    use crate::build::alloc::allocate;
+    use crate::model::names::{Component, Ped};
     use crate::model::{Expression, ShopEntry, Stated, Variation, Waiver};
-    use crate::names::{Component, Ped};
 
     const JBIB: Slot = Slot::Component(Component::Jbib);
 
@@ -1051,7 +1051,7 @@ mod tests {
     }
 
     fn facts_for(w: &Wardrobe) -> Facts {
-        Facts::from_files(crate::facts::named_paths(w).map(|p| (p, 10, p)))
+        Facts::from_files(crate::intake::facts::named_paths(w).map(|p| (p, 10, p)))
     }
 
     fn codes(w: &Wardrobe, facts: &Facts) -> Vec<&'static str> {
@@ -1128,7 +1128,7 @@ mod tests {
         let mut wanting = garment("wanting.ydd", &["wanting.ytd"]);
         wanting.missing_cloth = true;
         let mut prop = garment("prop.ydd", &["prop.ytd"]);
-        prop.slot = Some(Slot::Prop(crate::names::Prop::Head));
+        prop.slot = Some(Slot::Prop(crate::model::names::Prop::Head));
         prop.cloth = Some("prop.yld".into());
         prop.meta.flags = Some(70_000);
         prop.expressions.push(Expression {
@@ -1203,7 +1203,7 @@ mod tests {
 
         // Files that state more than their limits allow, and a setting that changes nothing.
         {
-            use crate::measure::{Drawable, Lod, Measure, Texture, TextureFormat};
+            use crate::intake::measure::{Drawable, Lod, Measure, Texture, TextureFormat};
             let tex = |name: &str, side: u32, mips: u32, format: &str| Texture {
                 name: name.into(),
                 width: side,
@@ -1256,7 +1256,7 @@ mod tests {
             ];
             let names: Vec<&str> = dictionaries.iter().map(|(path, _)| *path).collect();
             let mut g = garment("measured.ydd", &names);
-            g.skin = crate::names::Skin::Race;
+            g.skin = crate::model::names::Skin::Race;
             w.garments.push(g);
             let drawable =
                 |lods: [Option<Lod>; 4], without: Vec<u32>, stray: Vec<String>| Drawable {
@@ -1265,7 +1265,7 @@ mod tests {
                     shaders: 2,
                     without_diffuse: without,
                     unused_embedded: stray,
-                    missing_parameters: vec![crate::measure::Missing {
+                    missing_parameters: vec![crate::intake::measure::Missing {
                         shader: 1,
                         names: vec!["bumpiness".into()],
                     }],
@@ -1300,7 +1300,7 @@ mod tests {
             }
             w.rules.settings.insert(
                 "no-such-rule".into(),
-                crate::settings::Setting {
+                crate::model::settings::Setting {
                     on: Some(false),
                     ..Default::default()
                 },
@@ -1338,7 +1338,7 @@ mod tests {
         // A mask that wears a first person alternate it has no model for.
         let mut w = Wardrobe::new("pack");
         let mut mask = garment("mask.ydd", &["mask.ytd"]);
-        mask.slot = Some(Slot::Component(crate::names::Component::Berd));
+        mask.slot = Some(Slot::Component(crate::model::names::Component::Berd));
         mask.meta.first_person_alternate = Some(2);
         w.garments.push(mask);
         found.extend(check(&w, &allocate(&w), &facts_for(&w)));
@@ -1348,29 +1348,39 @@ mod tests {
         let hair = garment("hair.ydd", &["hair.ytd"]);
         let hair_id = hair.id.clone();
         w.garments.push(hair);
-        let set = crate::alternate::new_set(&mut w, Ped::Male, "hood").unwrap();
-        crate::alternate::add_switch(&mut w, &set, crate::alternate::Asset::garment(&hair_id), 1)
-            .unwrap();
+        let set = crate::model::alternate::new_set(&mut w, Ped::Male, "hood").unwrap();
+        crate::model::alternate::add_switch(
+            &mut w,
+            &set,
+            crate::model::alternate::Asset::garment(&hair_id),
+            1,
+        )
+        .unwrap();
         w.alternates[0]
             .sources
-            .push(crate::alternate::Asset::garment("nobody"));
+            .push(crate::model::alternate::Asset::garment("nobody"));
         found.extend(check(&w, &allocate(&w), &facts_for(&w)));
         let mut w = Wardrobe::new("pack");
-        let set = crate::alternate::new_set(&mut w, Ped::Male, "heavy").unwrap();
+        let set = crate::model::alternate::new_set(&mut w, Ped::Male, "heavy").unwrap();
         let mut top = garment("top.ydd", &["top.ytd"]);
         top.position = Some(0);
         let top_id = top.id.clone();
         w.garments.push(top);
-        crate::alternate::join(&mut w, &set, crate::alternate::Asset::garment(&top_id)).unwrap();
-        for i in 0..=crate::alternate::MOST_FOR_ONE_ASSET {
+        crate::model::alternate::join(
+            &mut w,
+            &set,
+            crate::model::alternate::Asset::garment(&top_id),
+        )
+        .unwrap();
+        for i in 0..=crate::model::alternate::MOST_FOR_ONE_ASSET {
             let place = u32::try_from(i % 200).unwrap();
             let alt = 1 + u8::try_from(i / 200).unwrap();
-            crate::alternate::add_switch(
+            crate::model::alternate::add_switch(
                 &mut w,
                 &set,
-                crate::alternate::Asset::outside(
+                crate::model::alternate::Asset::outside(
                     None,
-                    Slot::Component(crate::names::Component::Hair),
+                    Slot::Component(crate::model::names::Component::Hair),
                     place,
                 ),
                 alt,
@@ -1389,7 +1399,7 @@ mod tests {
         // A garment the last build shipped at one drawable and the allocator puts at another.
         let mut w = Wardrobe::new("pack");
         w.garments = vec![garment("moved.ydd", &["moved.ytd"])];
-        let mut lock = crate::freeze::Lock::of(&w, &allocate(&w));
+        let mut lock = crate::build::freeze::Lock::of(&w, &allocate(&w));
         lock.places[0].position = 5;
         w.lock = Some(lock);
         found.extend(check(&w, &allocate(&w), &Facts::default()));
@@ -1398,14 +1408,14 @@ mod tests {
         let mut w = Wardrobe::new("pack");
         w.rules
             .replace
-            .insert(Ped::Male, crate::settings::Replace::default());
+            .insert(Ped::Male, crate::model::settings::Replace::default());
         w.garments = vec![garment("replacing.ydd", &["replacing.ytd"])];
         found.extend(check(&w, &allocate(&w), &Facts::default()));
 
         // A drawable of the race skin whose propMask asks for the universal form of its files.
         let mut w = Wardrobe::new("pack");
         let mut race = garment("race.ydd", &["race.ytd"]);
-        race.skin = crate::names::Skin::Race;
+        race.skin = crate::model::names::Skin::Race;
         race.meta.prop_mask = Some(1);
         w.garments.push(race);
         found.extend(check(&w, &allocate(&w), &facts_for(&w)));
@@ -1438,7 +1448,10 @@ mod tests {
             "a rule this does not break is a sentence nobody read"
         );
         for finding in &found {
-            for sentence in [finding.message.clone(), crate::plan::problem(finding)] {
+            for sentence in [
+                finding.message.clone(),
+                crate::build::plan::problem(finding),
+            ] {
                 let who = format!("{} {sentence:?}", finding.code);
                 assert!(!sentence.contains('`'), "a backtick: {who}");
                 assert!(

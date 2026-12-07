@@ -6,14 +6,14 @@
 
 use std::path::Path;
 
-use crate::alloc::{allocate, Allocation};
-use crate::edit::Error;
-use crate::facts::{digest, stays_inside};
-use crate::follow::{follow, Led};
-use crate::import::LeftOut;
-use crate::layout;
+use crate::build::alloc::{allocate, Allocation};
+use crate::build::layout;
+use crate::intake::facts::{digest, stays_inside};
+use crate::intake::follow::{follow, Led};
+use crate::intake::import::LeftOut;
+use crate::model::rules::name_of;
 use crate::model::{Garment, Wardrobe};
-use crate::rules::name_of;
+use crate::ops::edit::Error;
 
 /// What an export wrote.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

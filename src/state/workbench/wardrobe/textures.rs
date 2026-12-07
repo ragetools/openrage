@@ -14,11 +14,11 @@ use std::time::{Duration, Instant};
 use notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 use or_source::budget::Options as BudgetOptions;
 use or_source::maps::Options as MapOptions;
-use or_wardrobe::edit::Watch;
-use or_wardrobe::mesh::Op;
-use or_wardrobe::settings::Target;
-use or_wardrobe::slots::{self, Binding, MapSlot};
-use or_wardrobe::{budget as pack_budget, maps as pack_maps};
+use or_wardrobe::model::settings::Target;
+use or_wardrobe::ops::edit::Watch;
+use or_wardrobe::ops::mesh::Op;
+use or_wardrobe::ops::slots::{self, Binding, MapSlot};
+use or_wardrobe::{ops::budget as pack_budget, ops::maps as pack_maps};
 
 use super::super::Question;
 use super::Done;
@@ -353,7 +353,7 @@ impl AppState {
             &module,
             watch,
             Box::new(move || {
-                match or_wardrobe::mesh::run_many(
+                match or_wardrobe::ops::mesh::run_many(
                     &folder,
                     garments.as_deref(),
                     &Op::Materials,

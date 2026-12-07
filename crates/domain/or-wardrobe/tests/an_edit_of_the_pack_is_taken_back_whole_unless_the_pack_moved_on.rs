@@ -7,8 +7,8 @@ mod common;
 use common::{ydd, ytd};
 use std::path::{Path, PathBuf};
 
-use or_wardrobe::edit::{add_clothes, apply, remedy, revise, undo_revision, Edit};
-use or_wardrobe::{allocate, check, facts, Depth, Wardrobe};
+use or_wardrobe::ops::edit::{add_clothes, apply, remedy, revise, undo_revision, Edit};
+use or_wardrobe::{allocate, check, intake::facts, Depth, Wardrobe};
 
 const C: &str = "mp_m_freemode_01_mp_m_x";
 

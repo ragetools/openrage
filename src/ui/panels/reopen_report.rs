@@ -52,7 +52,7 @@ pub fn draw(ctx: &egui::Context, state: &mut AppState) {
 const MAX_BROKEN: usize = 8;
 
 /// What the rules of the Wardrobe found wrong in the pack made: a line for each, the worst first, and a clean pack says so.
-fn broken(ui: &mut egui::Ui, made: &or_wardrobe::reopen::Reopened) {
+fn broken(ui: &mut egui::Ui, made: &or_wardrobe::intake::reopen::Reopened) {
     if made.broken.is_empty() {
         ui.label(
             egui::RichText::new(tr!("The Wardrobe's rules found nothing wrong in it."))
@@ -63,7 +63,7 @@ fn broken(ui: &mut egui::Ui, made: &or_wardrobe::reopen::Reopened) {
     let worst = made
         .broken
         .iter()
-        .any(|b| b.severity == or_wardrobe::rules::Severity::Error);
+        .any(|b| b.severity == or_wardrobe::model::rules::Severity::Error);
     ui.label(
         egui::RichText::new(tr!(
             "{count} found in it by the Wardrobe's rules; the Problems list shows them too:",
@@ -79,7 +79,7 @@ fn broken(ui: &mut egui::Ui, made: &or_wardrobe::reopen::Reopened) {
             None => found.message.clone(),
         };
         let colour = match found.severity {
-            or_wardrobe::rules::Severity::Error => theme::ERROR,
+            or_wardrobe::model::rules::Severity::Error => theme::ERROR,
             _ => theme::WARNING,
         };
         ui.add(egui::Label::new(egui::RichText::new(line).small().color(colour)).wrap());

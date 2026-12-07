@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 use or_source::create::author_textures;
 use or_source::game_import::{decompile, Facts};
 
-use crate::edit::{Copying, Error};
-use crate::images;
+use crate::intake::images;
+use crate::ops::edit::{Copying, Error};
 
 /// The scratch folder the sources of dropped files are made in, made when the first needs it.
 #[derive(Default)]
@@ -40,7 +40,7 @@ impl Scratch {
 /// origin, else the one picture it holds.
 pub(crate) fn content_digest(path: &Path) -> Option<String> {
     if !path.is_dir() {
-        return crate::edit::digest_of(path).ok();
+        return crate::ops::edit::digest_of(path).ok();
     }
     let source = or_source::asset::Source::open(path).ok()?;
     if let Some(sha) = source.manifest.origin.sha256 {
@@ -53,7 +53,7 @@ pub(crate) fn content_digest(path: &Path) -> Option<String> {
         .filter(|p| p.is_file());
     let (one, more) = (pictures.next()?, pictures.next());
     more.is_none()
-        .then(|| crate::edit::digest_of(&one).ok())
+        .then(|| crate::ops::edit::digest_of(&one).ok())
         .flatten()
 }
 

@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use or_project::{Container, Module, Origin, Output};
-use or_wardrobe::import::{import, Imported, Options};
+use or_wardrobe::intake::import::{import, Imported, Options};
 use or_wardrobe::shop::{self, Node};
 use or_wardrobe::{allocate, inspect, plan, plans_given, Depth, Ped, Planned, Slot, Wardrobe};
 

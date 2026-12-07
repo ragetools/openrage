@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-use or_wardrobe::shop_edit;
+use or_wardrobe::shop::shop_edit;
 
 use crate::ui::tests::support::accessibility::mute;
 use crate::ui::tests::support::shell::{a_clothing_shell, key, names, shows, Shell};

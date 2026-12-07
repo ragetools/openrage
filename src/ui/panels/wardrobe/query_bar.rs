@@ -4,7 +4,7 @@
 //! offers the saved queries as chips, and asks `state` to keep a query, forget one or edit the garments listed.
 
 use egui_phosphor::regular as icon;
-use or_wardrobe::query::{Query, SavedQuery, Subject};
+use or_wardrobe::shop::query::{Query, SavedQuery, Subject};
 
 use super::WardrobeUi;
 use crate::state::workbench::Question;

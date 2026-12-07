@@ -576,7 +576,7 @@ fn fix(ctx: &egui::Context, state: &mut AppState, module: String, finding: or_wa
     let remedy = (state.workbench.packs().iter())
         .find(|p| p.module == module)
         .and_then(|p| p.read.as_ref().ok())
-        .and_then(|read| or_wardrobe::edit::remedy(&read.wardrobe, &finding));
+        .and_then(|read| or_wardrobe::ops::edit::remedy(&read.wardrobe, &finding));
     let mut answer: Option<bool> = None;
     // ⚠ The title and the button say what the fix does, as the waiver's say what it waives; the key is `Fix` whatever they say, so that Escape and the window keep one identity.
     let act = remedy

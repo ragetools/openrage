@@ -1,8 +1,8 @@
 //! Which sets of alternate variations the dressed ped wears, as the tools offer them.
 //!
-//! ⚠ Thin by design. The sets in force are `Dressed`'s, and what each does to what is drawn is `or_wardrobe::dress`'s.
+//! ⚠ Thin by design. The sets in force are `Dressed`'s, and what each does to what is drawn is `or_wardrobe::shop::dress`'s.
 
-use or_wardrobe::dress::Sets;
+use or_wardrobe::shop::dress::Sets;
 
 use super::kit::combo;
 use crate::state::workbench::Dressed;

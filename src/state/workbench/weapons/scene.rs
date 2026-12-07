@@ -100,7 +100,7 @@ impl SceneWork {
 
 /// Cook the source folder `dir` and say what it made.
 fn cooked(dir: &std::path::Path) -> Result<(PathBuf, Vec<u8>), String> {
-    let (name, bytes) = or_wardrobe::facts::cooked(dir).map_err(|e| e.to_string())?;
+    let (name, bytes) = or_wardrobe::intake::facts::cooked(dir).map_err(|e| e.to_string())?;
     Ok((PathBuf::from(name), bytes))
 }
 

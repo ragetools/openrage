@@ -11,12 +11,12 @@ use or_project::reference::Reference;
 use or_project::sizes::{ranked, Weight};
 use or_project::{Cooked, Origin, PlannedFile};
 
-use crate::facts::{Fact, Facts};
-use crate::follow::{follow, Led};
+use crate::build::plan::Planned;
+use crate::intake::facts::{Fact, Facts};
+use crate::intake::follow::{follow, Led};
+use crate::model::names::{Ped, Slot};
+use crate::model::rules::name_of;
 use crate::model::Wardrobe;
-use crate::names::{Ped, Slot};
-use crate::plan::Planned;
-use crate::rules::name_of;
 
 /// What the files written for one slot of one ped come to.
 #[derive(Debug, Clone, PartialEq, Eq)]

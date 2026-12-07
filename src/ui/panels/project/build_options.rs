@@ -5,7 +5,7 @@
 //! that differ from the default, so each build is its own override of how a pack is written.
 
 use or_project::{ModuleKind, Output, OutputKind};
-use or_wardrobe::options::{prefix_problem, DumpKind, Options};
+use or_wardrobe::build::options::{prefix_problem, DumpKind, Options};
 
 use super::builds_editor::named_choice;
 use crate::state::AppState;

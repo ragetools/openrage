@@ -1,6 +1,6 @@
 //! What the Problems list does that leaves a file or changes the rules: the export of what it shows, the export of the rule list, and the rules of a clothing content as one step of Undo.
 
-use or_wardrobe::settings::Settings;
+use or_wardrobe::model::settings::Settings;
 
 use super::problems_view::{export, kept, Format, View};
 use super::Question;
@@ -61,12 +61,12 @@ impl AppState {
         }
         let text = match Format::of(&path.to_string_lossy()) {
             Format::Json => {
-                let mut text =
-                    serde_json::to_string_pretty(&or_wardrobe::rules::export()).unwrap_or_default();
+                let mut text = serde_json::to_string_pretty(&or_wardrobe::model::rules::export())
+                    .unwrap_or_default();
                 text.push('\n');
                 text
             }
-            _ => or_wardrobe::rules::export_text(),
+            _ => or_wardrobe::model::rules::export_text(),
         };
         match std::fs::write(&path, text) {
             Ok(()) => self

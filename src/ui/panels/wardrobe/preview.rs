@@ -1,6 +1,6 @@
 //! The dressed ped: the ped in the middle of the Wardrobe with what it wears, the tools that change how it is seen, and the texture variants under it.
 //!
-//! ⚠ **Thin by design.** What is worn is `or_wardrobe::dress`'s, the files are read by the state, and
+//! ⚠ **Thin by design.** What is worn is `or_wardrobe::shop::dress`'s, the files are read by the state, and
 //! a texture is made from a dropped image by the engine; this lays out the tools, the viewport and the tiles.
 //!
 //! The tools stand in rows that keep their places (who wears it, which version is shown, how it is drawn, the parts and the motion), the view takes

@@ -392,7 +392,7 @@ fn each_preset_of_the_animation_is_a_clip_of_the_installs_default_movement_and_d
 
 #[test]
 fn a_head_of_the_peds_own_that_the_menu_offers_is_drawn_and_no_file_of_it_is_missing() {
-    use or_wardrobe::dress::BaseEdit;
+    use or_wardrobe::shop::dress::BaseEdit;
     use or_wardrobe::Component;
     let Some(root) = game_roots().into_iter().next() else {
         skip_install(WHAT, "OPENRAGE_GAME_ROOT names no install");

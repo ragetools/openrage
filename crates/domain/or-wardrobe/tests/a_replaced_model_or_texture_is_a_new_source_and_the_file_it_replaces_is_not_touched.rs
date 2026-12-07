@@ -9,8 +9,8 @@ mod common;
 use std::path::Path;
 
 use common::{garment, ydd, ytd, JBIB};
-use or_wardrobe::edit::undo_revision;
-use or_wardrobe::{redo, replace, Ped, Wardrobe};
+use or_wardrobe::ops::edit::undo_revision;
+use or_wardrobe::{ops::replace, redo, Ped, Wardrobe};
 
 fn read(folder: &Path, rel: &str) -> Vec<u8> {
     std::fs::read(folder.join(rel)).unwrap()

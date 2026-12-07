@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use common::{garment, put_bytes, ydd, ytd, JBIB};
 use or_project::{build_all, Container, Module, Output, OutputKind, Project};
-use or_wardrobe::edit::{Error as EditError, Watch};
-use or_wardrobe::reopen::{reopen_watched, Error, Options};
+use or_wardrobe::intake::reopen::{reopen_watched, Error, Options};
+use or_wardrobe::ops::edit::{Error as EditError, Watch};
 use or_wardrobe::{plans, Ped, Wardrobe};
 
 /// The folder a build of a pack of one jacket wrote as a singleplayer DLC.

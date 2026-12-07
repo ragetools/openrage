@@ -9,9 +9,9 @@ use common::{garment, put_bytes, ydd, ytd, FEET, JBIB, P_HEAD};
 use or_io::decl::File;
 use or_io::meta::CPedVariationInfo;
 use or_project::{Origin, OutputKind};
-use or_wardrobe::layout::Paths;
-use or_wardrobe::options::Options;
-use or_wardrobe::plan::Build;
+use or_wardrobe::build::layout::Paths;
+use or_wardrobe::build::options::Options;
+use or_wardrobe::build::plan::Build;
 use or_wardrobe::{inspect, plan, plan_for, Depth, Expression, Ped, Planned, Wardrobe};
 
 const M: &str = "mp_m_freemode_01_mp_m_demo";

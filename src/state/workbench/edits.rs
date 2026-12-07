@@ -1,14 +1,14 @@
 //! The edits the Wardrobe makes to a pack's own record, each one step of Undo with a label that names what it changed.
 //!
 //! ⚠ A step keeps the pack as it was and as the edit left it, so Undo puts back exactly that and is refused once
-//! something has changed the pack since ([`or_wardrobe::edit::undo_revision`]); the drops, the removals and the cloth links keep their own, finer steps.
+//! something has changed the pack since ([`or_wardrobe::ops::edit::undo_revision`]); the drops, the removals and the cloth links keep their own, finer steps.
 
 use std::path::PathBuf;
 
-use or_wardrobe::behaviour::Behaviour;
-use or_wardrobe::edit::{self, Edit};
-use or_wardrobe::rules::name_of;
-use or_wardrobe::shop_edit::Field as ShopField;
+use or_wardrobe::model::behaviour::Behaviour;
+use or_wardrobe::model::rules::name_of;
+use or_wardrobe::ops::edit::{self, Edit};
+use or_wardrobe::shop::shop_edit::Field as ShopField;
 use or_wardrobe::{Finding, Wardrobe};
 
 use super::wardrobe::words::with_moves;

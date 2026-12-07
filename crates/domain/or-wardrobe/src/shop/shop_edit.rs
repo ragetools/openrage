@@ -10,9 +10,9 @@
 //! ⚠ An entry no file stated is made when the first of these edits a texture that has none. It has no id, so the
 //! build names it as it names any entry, and it is dropped again when the last thing it states is taken away.
 
-use crate::edit::Error;
+use crate::model::names::Component;
 use crate::model::{Garment, ShopEntry};
-use crate::names::Component;
+use crate::ops::edit::Error;
 use crate::shop::{compact, parse_tree, slot_of, Node};
 
 /// The longest text of one tag or name, as one line.
@@ -93,8 +93,8 @@ pub fn forced(entry: &ShopEntry) -> Option<Vec<Forced>> {
                 return None;
             }
             let component = match slot_of(&item.value_of("eCompType")?, false)? {
-                crate::names::Slot::Component(c) => c,
-                crate::names::Slot::Prop(_) => return None,
+                crate::model::names::Slot::Component(c) => c,
+                crate::model::names::Slot::Prop(_) => return None,
             };
             Some(Forced {
                 name_hash: item.value_of("nameHash")?,

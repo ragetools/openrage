@@ -14,7 +14,7 @@ use or_project::{
 };
 use or_source::game_import::{decompile, Facts as GameFacts};
 use or_source::sample;
-use or_wardrobe::measure::{measure, Measure};
+use or_wardrobe::intake::measure::{measure, Measure};
 use or_wardrobe::{allocate, check, inspect, plans, Depth, Fact, Ped, Wardrobe};
 
 const MODEL: &str = "jbib_000_u";
@@ -135,6 +135,24 @@ fn a_texture_source_and_a_model_source_of_the_pack_are_read_as_the_files_they_be
             .any(|(p, k, s)| p.ends_with(".ytd") && k == "textures" && s == &pack.join(&texture)),
         "{cooked:?}"
     );
+}
+
+#[test]
+fn the_credits_list_the_sources_by_the_word_of_their_kind() {
+    let dir = tempfile::tempdir().unwrap();
+    let pack = dir.path().join("clothing");
+    let (model, texture) = (
+        format!("models/{MODEL}.drawables.src"),
+        format!("textures/{TEXTURE}.textures.src"),
+    );
+    model_source(&pack.join("models"));
+    texture_source(&pack.join("textures"));
+    let w = one_garment(&model, &texture);
+
+    let kinds: Vec<String> = (or_wardrobe::shop::credits::entries(&w, &pack).iter())
+        .map(|e| e.kind.to_string())
+        .collect();
+    assert_eq!(kinds, ["drawables", "textures"]);
 }
 
 #[test]

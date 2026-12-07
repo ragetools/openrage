@@ -93,7 +93,8 @@ fn a_build_freezes_the_drawables_and_a_rebuild_that_would_move_one_is_refused_un
 
     // A reason lets it through, and the next lock is what shipped.
     let mut w = Wardrobe::read(&folder).unwrap();
-    or_wardrobe::edit::waive(&mut w, "renumbered", None, "the server wipes its outfits").unwrap();
+    or_wardrobe::ops::edit::waive(&mut w, "renumbered", None, "the server wipes its outfits")
+        .unwrap();
     w.write(&folder).unwrap();
     assert_eq!(run("wardrobe", &["build", text(&file)]), ExitCode::SUCCESS);
     assert_ne!(

@@ -11,9 +11,9 @@ use std::path::Path;
 use or_source::maps::{self, Generated, Options};
 use serde::Serialize;
 
-use crate::edit::{write_with_revision, Copying, Error, Revision, Watch};
 use crate::model::Wardrobe;
-use crate::textures::{garments_naming_texture, join, over_sources, Left};
+use crate::ops::edit::{write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::textures::{garments_naming_texture, join, over_sources, Left};
 
 /// A source that was copied and given maps, and the garments that name the copy now.
 #[derive(Debug, Clone, PartialEq, Serialize)]

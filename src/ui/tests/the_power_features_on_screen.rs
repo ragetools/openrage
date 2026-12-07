@@ -6,8 +6,8 @@
 
 use std::path::Path;
 
-use or_wardrobe::edit::Edit;
-use or_wardrobe::query::SavedQuery;
+use or_wardrobe::ops::edit::Edit;
+use or_wardrobe::shop::query::SavedQuery;
 
 use crate::platform::file_dialogs;
 use crate::ui::commands::Action;
@@ -397,7 +397,7 @@ fn a_whole_pack_leaves_as_one_package_and_comes_in_as_an_equal_pack() {
 fn the_size_map_ranks_the_garments_of_the_build_that_states_a_tag_rule_and_counts_what_the_build_wrote(
 ) {
     use or_project::ModuleKind;
-    use or_wardrobe::options::Options;
+    use or_wardrobe::build::options::Options;
     use or_wardrobe::Depth;
 
     use crate::state::front_door::counted;
@@ -453,10 +453,10 @@ fn the_size_map_ranks_the_garments_of_the_build_that_states_a_tag_rule_and_count
         .unwrap();
     let (pack, planned) =
         or_wardrobe::planned_for(&folder, &module, Depth::Measure, &build).unwrap();
-    let own = or_wardrobe::sizes::sizes(&pack, &planned, &[]).bytes;
+    let own = or_wardrobe::build::sizes::sizes(&pack, &planned, &[]).bytes;
     let (pack, planned) =
         or_wardrobe::planned_with_model(&folder, &module, Depth::Measure).unwrap();
-    let standard = or_wardrobe::sizes::sizes(&pack, &planned, &[]).bytes;
+    let standard = or_wardrobe::build::sizes::sizes(&pack, &planned, &[]).bytes;
     assert_ne!(human(own), human(standard), "the rule leaves garments out");
 
     // Before a build: the garments are ranked by the plan of the build that states the rule, and the screen says the figures are planned.

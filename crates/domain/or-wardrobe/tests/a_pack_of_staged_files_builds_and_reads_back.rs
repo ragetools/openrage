@@ -9,7 +9,7 @@ mod common;
 
 use common::{garment, project, put, snapshot, staged, FEET, JBIB, LOWR, P_HEAD};
 use or_project::build;
-use or_wardrobe::{plans, verify::verify, Depth, Expression, Garment, Ped, Skin, Wardrobe};
+use or_wardrobe::{build::verify::verify, plans, Depth, Expression, Garment, Ped, Skin, Wardrobe};
 
 /// The pack, its files laid out in `dir`, and the staged files it was made of.
 fn laid_out(dir: &std::path::Path) -> Option<Wardrobe> {

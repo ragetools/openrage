@@ -7,11 +7,11 @@
 use std::path::PathBuf;
 
 use or_source::asset::Credit;
-use or_wardrobe::bulk::{dry_run, DryRun};
-use or_wardrobe::credits::Stated;
-use or_wardrobe::edit::{self, Edit};
-use or_wardrobe::query;
-use or_wardrobe::review::{between, Review};
+use or_wardrobe::ops::bulk::{dry_run, DryRun};
+use or_wardrobe::ops::edit::{self, Edit};
+use or_wardrobe::shop::credits::Stated;
+use or_wardrobe::shop::query;
+use or_wardrobe::shop::review::{between, Review};
 use or_wardrobe::{Ped, Wardrobe};
 
 use super::wardrobe::Done;
@@ -306,10 +306,10 @@ impl AppState {
             .read
             .as_ref()
             .ok()
-            .map(|read| or_wardrobe::credits::entries(&read.wardrobe, &pack.folder))
+            .map(|read| or_wardrobe::shop::credits::entries(&read.wardrobe, &pack.folder))
             .and_then(|entries| {
                 let garment = self.shown_wardrobe(&module)?.garment(&id)?.clone();
-                let name = or_wardrobe::rules::name_of(&garment);
+                let name = or_wardrobe::model::rules::name_of(&garment);
                 entries
                     .into_iter()
                     .find(|e| e.used_by.contains(&name))
@@ -343,7 +343,12 @@ impl AppState {
             tr!("Crediting a garment"),
             &module,
             Box::new(move || {
-                match or_wardrobe::credits::state_for(&folder, &wardrobe, &id, &draft.credit()) {
+                match or_wardrobe::shop::credits::state_for(
+                    &folder,
+                    &wardrobe,
+                    &id,
+                    &draft.credit(),
+                ) {
                     Ok(Stated { set, left }) => {
                         let mut said = match set.len() {
                             0 => tr!(
@@ -383,7 +388,7 @@ impl AppState {
             tr!("Packaging the pack"),
             &module,
             Box::new(
-                move || match or_wardrobe::pack_package::export(&folder, &to) {
+                move || match or_wardrobe::intake::pack_package::export(&folder, &to) {
                     Ok(packed) => Done::said(Ok(tr!(
                         "Packaged {garments} and {files} into {to}",
                         garments = counted(packed.garments, "garment"),
@@ -420,7 +425,7 @@ impl AppState {
             return;
         }
         let taken = self.pack_names(&project);
-        let mut imported = match or_wardrobe::pack_package::import(&from, &folder) {
+        let mut imported = match or_wardrobe::intake::pack_package::import(&from, &folder) {
             Ok(imported) => imported,
             Err(why) => {
                 self.show_error_toast(why.to_string());

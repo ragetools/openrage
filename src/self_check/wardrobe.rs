@@ -376,7 +376,7 @@ fn with_selection(state: &mut AppState, frames: usize, blank: &Painted, select: 
 /// The Garment panel with a look at the models and the step before standing, judged against the same panel with neither.
 fn mesh_doctor(state: &mut AppState, frames: usize) -> Outcome {
     use crate::state::workbench::{Before, Looked};
-    use or_wardrobe::mesh::{Count, Examination, ModelExam};
+    use or_wardrobe::ops::mesh::{Count, Examination, ModelExam};
     let module = state.wardrobe_module_id().ok_or("no clothing content")?;
     let garment = state
         .wardrobe_pack()

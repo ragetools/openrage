@@ -1,18 +1,18 @@
 //! How the garment selected behaves: its flags, its drawable's mask, its audio, what a hat does to the hair, its first
 //! person alternate and the sets of alternate variations it causes; and, with no garment selected, the sets of the pack.
 //!
-//! ⚠ A flag or a bit is offered by name only when a staged document states it (`or_wardrobe::flags::MEASURED`); the
+//! ⚠ A flag or a bit is offered by name only when a staged document states it (`or_wardrobe::model::flags::MEASURED`); the
 //! others are kept as the number they are and shown as one, so nothing writes a bit nobody has measured.
 
 use std::ops::RangeInclusive;
 
-use or_wardrobe::alternate::{AlternateSet, Asset};
-use or_wardrobe::audio::{self, AudioIdSlot};
-use or_wardrobe::behaviour::Behaviour;
-use or_wardrobe::edit::Edit;
-use or_wardrobe::flags::{self, Flag};
-use or_wardrobe::mask::{self, Property, RenderFlag};
-use or_wardrobe::{hair, heels, Component, Garment, Ped, Slot, Wardrobe};
+use or_wardrobe::model::alternate::{AlternateSet, Asset};
+use or_wardrobe::model::audio::{self, AudioIdSlot};
+use or_wardrobe::model::behaviour::Behaviour;
+use or_wardrobe::model::flags::{self, Flag};
+use or_wardrobe::model::mask::{self, Property, RenderFlag};
+use or_wardrobe::ops::edit::Edit;
+use or_wardrobe::{model::hair, model::heels, Component, Garment, Ped, Slot, Wardrobe};
 
 use super::garment::heading;
 use super::WardrobeUi;
@@ -691,7 +691,7 @@ fn asset_words(wardrobe: &Wardrobe, asset: &Asset) -> String {
         Asset::Garment { garment } => match wardrobe.garment(garment) {
             Some(g) => tr!(
                 "{rules} (this pack)",
-                rules = or_wardrobe::rules::name_of(g)
+                rules = or_wardrobe::model::rules::name_of(g)
             ),
             None => tr!("a garment the pack lacks").to_string(),
         },
@@ -768,7 +768,7 @@ fn add_switch(
                 }) {
                     let chosen = draft.pack_drawable.as_deref() == Some(g.id.as_str());
                     if ui
-                        .selectable_label(chosen, or_wardrobe::rules::name_of(g))
+                        .selectable_label(chosen, or_wardrobe::model::rules::name_of(g))
                         .clicked()
                     {
                         draft.pack_drawable = Some(g.id.clone());

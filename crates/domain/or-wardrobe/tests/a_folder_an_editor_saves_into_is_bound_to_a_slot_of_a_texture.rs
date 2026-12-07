@@ -10,8 +10,8 @@ use or_io::codec::texture::{GrcTextureFormat, RgbaImage};
 use or_source::asset::Source;
 use or_source::game_import::{decompile, Facts};
 use or_source::textures::{self, InputKind};
-use or_wardrobe::edit::Error;
-use or_wardrobe::slots::{bind, bindings, deliver, newest, unbind, Binding, MapSlot};
+use or_wardrobe::ops::edit::Error;
+use or_wardrobe::ops::slots::{bind, bindings, deliver, newest, unbind, Binding, MapSlot};
 use or_wardrobe::{Ped, Wardrobe};
 
 const DXT5: GrcTextureFormat = GrcTextureFormat::DXT5;

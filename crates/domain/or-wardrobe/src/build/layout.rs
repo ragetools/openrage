@@ -4,7 +4,7 @@
 //! a folder for each ped's components and one for its props, a folder for each slot, the metadata of
 //! each ped beside them and the creature metadata in a folder of its own.
 
-use crate::names::{Ped, Skin, Slot};
+use crate::model::names::{Ped, Skin, Slot};
 
 /// `mp_m_freemode_01_<collection>`, or `mp_m_freemode_01_p_<collection>` for the props; the ped's own drawables, which are in no collection, are `mp_m_freemode_01` and `mp_m_freemode_01_p`.
 pub fn stem(ped: Ped, collection: &str, prop: bool) -> String {

@@ -129,9 +129,10 @@ fn the_versions_menu_lists_what_the_pack_kept_and_restoring_one_is_a_step_of_und
         .garments[0]
         .id
         .clone();
-    shell
-        .state
-        .edit_garment(id, or_wardrobe::edit::Edit::Label(Some("renamed".into())));
+    shell.state.edit_garment(
+        id,
+        or_wardrobe::ops::edit::Edit::Label(Some("renamed".into())),
+    );
     shell.until("the rename", |s| shows(s, "renamed"));
 
     click_on(&mut shell, "Versions");
@@ -187,7 +188,7 @@ fn no_original_is_offered_for_a_texture_and_a_pack_held_elsewhere_says_so() {
         format!(r#"{{"files":{{"{texture}":{{"sha256":"00","size":1}}}}}}"#),
     )
     .unwrap();
-    or_wardrobe::edit::update(&folder, |w| {
+    or_wardrobe::ops::edit::update(&folder, |w| {
         let at = w.garments.iter().position(|g| g.id == jacket.id).unwrap();
         w.garments[at].variations[0].texture = Some(texture.clone());
         Ok(())

@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 
 use or_project::Module;
-use or_wardrobe::edit::Edit;
+use or_wardrobe::ops::edit::Edit;
 
 use crate::state::front_door::{NewProject, Template};
 use crate::state::workbench::Place;
@@ -62,13 +62,13 @@ fn linked(dir: &Path, tangled: bool) -> (AppState, PathBuf) {
             ),
         ],
     );
-    or_wardrobe::edit::add_clothes(&pack, &dropped).expect("the owner adds clothes");
+    or_wardrobe::ops::edit::add_clothes(&pack, &dropped).expect("the owner adds clothes");
     if tangled {
-        or_wardrobe::edit::update(&pack, |w| {
+        or_wardrobe::ops::edit::update(&pack, |w| {
             w.garments[0].position = Some(4);
             w.garments[1].position = Some(4);
             let first = w.garments[0].id.clone();
-            or_wardrobe::edit::waive(w, "duplicate-content", Some(&first), "the same mesh")
+            or_wardrobe::ops::edit::waive(w, "duplicate-content", Some(&first), "the same mesh")
         })
         .expect("the owner pins and waives");
     }
@@ -201,7 +201,7 @@ fn a_card_counts_the_garments_of_a_clothing_pack_and_a_pack_that_cannot_be_read_
             (&format!("{C}^lowr_000_r.ydd"), b"trousers"),
         ],
     );
-    or_wardrobe::edit::add_clothes(&pack, &dropped).expect("two garments");
+    or_wardrobe::ops::edit::add_clothes(&pack, &dropped).expect("two garments");
     assert_eq!(read_card(&file).content, ["Clothing · 2 garments"]);
 
     std::fs::write(pack.join(or_wardrobe::FILE), b"not json").unwrap();

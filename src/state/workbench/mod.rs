@@ -237,7 +237,7 @@ pub enum Question {
         ids: Vec<String>,
         draft: BulkDraft,
         /// What `draft` would do, made when the draft changes and not again for each frame the window is drawn.
-        shown: Option<std::sync::Arc<or_wardrobe::bulk::DryRun>>,
+        shown: Option<std::sync::Arc<or_wardrobe::ops::bulk::DryRun>>,
     },
     /// A name to keep the query `query` of the clothing content `module` under; `error` is why the last name was refused.
     SaveQuery {
@@ -252,7 +252,7 @@ pub enum Question {
         module: String,
         from: Option<u64>,
         to: Option<u64>,
-        shown: Option<std::sync::Arc<or_wardrobe::review::Review>>,
+        shown: Option<std::sync::Arc<or_wardrobe::shop::review::Review>>,
     },
     /// Who made the sources of garment `garment` of the clothing content `module`, and on what terms.
     Credit {
@@ -285,7 +285,7 @@ pub enum Question {
     /// The rules of the clothing content `module`, as the person changes them: `draft` is what Apply makes of them.
     Rules {
         module: String,
-        draft: or_wardrobe::settings::Settings,
+        draft: or_wardrobe::model::settings::Settings,
     },
     /// Models or textures dropped on a project that holds no clothing: make clothing for them, or import them as game files.
     DropClothes { paths: Vec<PathBuf> },
@@ -544,7 +544,11 @@ impl Workbench {
     }
 
     /// What the files of the clothing content `module` weigh by garment and slot, as the options of the build `output` plan them.
-    pub fn sizes_of(&self, output: &str, module: &str) -> Option<&or_wardrobe::sizes::Sizes> {
+    pub fn sizes_of(
+        &self,
+        output: &str,
+        module: &str,
+    ) -> Option<&or_wardrobe::build::sizes::Sizes> {
         let planned =
             (self.scan.as_ref()?.plans.iter()).find(|planned| planned.output == output)?;
         (planned.sizes.iter())

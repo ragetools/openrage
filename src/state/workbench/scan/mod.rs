@@ -70,7 +70,7 @@ pub struct Planned {
     pub output: String,
     pub resources: Vec<Resource>,
     /// What the files of each clothing content the build takes weigh by garment and slot, as this build's own options plan them.
-    pub sizes: Vec<(String, or_wardrobe::sizes::Sizes)>,
+    pub sizes: Vec<(String, or_wardrobe::build::sizes::Sizes)>,
 }
 
 /// The plan of one resource, and what it would change from the build that is there now.
@@ -488,7 +488,7 @@ fn named_by_garments(packs: &[Pack]) -> std::collections::HashSet<PathBuf> {
         let Ok(read) = &pack.read else {
             continue;
         };
-        for name in or_wardrobe::facts::named_paths(&read.wardrobe) {
+        for name in or_wardrobe::intake::facts::named_paths(&read.wardrobe) {
             named.insert(
                 pack.folder
                     .join(name.replace('/', std::path::MAIN_SEPARATOR_STR)),
@@ -541,7 +541,7 @@ fn garment_row(pack: &Pack, read: &PackRead, index: usize, garment: &Garment) ->
         .collect();
     AssetRow {
         key: garment_key(&pack.module, &garment.id),
-        name: or_wardrobe::rules::name_of(garment)
+        name: or_wardrobe::model::rules::name_of(garment)
             .trim_matches('`')
             .to_string(),
         kind: tr!("Garment").to_string(),

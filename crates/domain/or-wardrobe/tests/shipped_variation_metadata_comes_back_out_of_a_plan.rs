@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use common::compare::same_meaning;
 use or_io::decl::File;
 use or_io::meta::CPedVariationInfo;
-use or_wardrobe::import::{import, Options};
+use or_wardrobe::intake::import::{import, Options};
 use or_wardrobe::{inspect, plan, Depth, Ped};
 
 const WHAT: &str = "shipped_variation_metadata_comes_back_out_of_a_plan";

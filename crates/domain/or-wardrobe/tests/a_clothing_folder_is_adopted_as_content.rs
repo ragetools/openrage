@@ -7,8 +7,8 @@
 use std::path::{Path, PathBuf};
 
 use or_project::adopt::{analyse, Adoption};
-use or_wardrobe::adopt::Clothing;
-use or_wardrobe::{layout, Component, Ped, Skin, Slot, Wardrobe};
+use or_wardrobe::intake::adopt::Clothing;
+use or_wardrobe::{build::layout, Component, Ped, Skin, Slot, Wardrobe};
 
 const JBIB: Slot = Slot::Component(Component::Jbib);
 

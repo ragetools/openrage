@@ -10,8 +10,8 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::names::{Ped, Skin, Slot};
-use crate::settings::{Replace, Settings};
+use crate::model::names::{Ped, Skin, Slot};
+use crate::model::settings::{Replace, Settings};
 
 /// The file a clothing module keeps its model in.
 pub const FILE: &str = "wardrobe.json";
@@ -39,24 +39,24 @@ pub struct Wardrobe {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub collections: BTreeMap<Ped, String>,
     pub garments: Vec<Garment>,
-    /// The drawables that wear an alternate model while garments of the pack are worn ([`crate::alternate`]).
+    /// The drawables that wear an alternate model while garments of the pack are worn ([`crate::model::alternate`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub alternates: Vec<crate::alternate::AlternateSet>,
+    pub alternates: Vec<crate::model::alternate::AlternateSet>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub waivers: Vec<Waiver>,
-    /// The queries the pack keeps by name, which the list offers as smart groups ([`crate::query`]).
+    /// The queries the pack keeps by name, which the list offers as smart groups ([`crate::shop::query`]).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub queries: Vec<crate::query::SavedQuery>,
+    pub queries: Vec<crate::shop::query::SavedQuery>,
     /// How the shop metadata is written; the default is OpenRage's.
     #[serde(default, skip_serializing_if = "Shop::is_default")]
     pub shop: Shop,
     /// What the project changed of the rules the pack is held to: the edition it is built for, and for a rule that can change, whether it is on, how serious it is and where its limit stands.
     #[serde(default, skip_serializing_if = "Settings::is_default")]
     pub rules: Settings,
-    /// The drawables the last build shipped, read from `wardrobe.lock.json` beside this file and never written with it ([`crate::freeze`]).
+    /// The drawables the last build shipped, read from `wardrobe.lock.json` beside this file and never written with it ([`crate::build::freeze`]).
     #[serde(skip)]
     #[schemars(skip)]
-    pub lock: Option<crate::freeze::Lock>,
+    pub lock: Option<crate::build::freeze::Lock>,
 }
 
 /// How the pack's shop metadata is written, and what an import kept of a shop's own.
@@ -165,7 +165,7 @@ pub struct Garment {
     /// An import found the metadata stating `ownsCloth` and no cloth file for it. Never set by hand: linking a cloth or unlinking clears it, and while it stands the garment is missing its cloth.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub missing_cloth: bool,
-    /// The wind scale the build writes into every cloth of the linked `.yld`, in place of the one the file states; none ships the file as it is ([`crate::wind`]).
+    /// The wind scale the build writes into every cloth of the linked `.yld`, in place of the one the file states; none ships the file as it is ([`crate::model::wind`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wind_scale: Option<f32>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -378,14 +378,14 @@ impl Wardrobe {
     pub fn read(folder: &Path) -> Result<Self, Error> {
         let mut found = or_project::content::folder::read_model(folder, FILE, Self::from_json)?;
         // ⚠ A lock that does not read freezes nothing and is said in the log: the next build that goes through writes it again.
-        found.lock = crate::freeze::read(folder).unwrap_or_else(|why| {
+        found.lock = crate::build::freeze::read(folder).unwrap_or_else(|why| {
             tracing::warn!(%why, folder = %folder.display(), "the lock of the pack does not read");
             None
         });
         Ok(found)
     }
 
-    /// Write the file into `folder`, replacing the one there, and keep what was written as a version ([`crate::backup`]).
+    /// Write the file into `folder`, replacing the one there, and keep what was written as a version ([`crate::ops::backup`]).
     pub fn write(&self, folder: &Path) -> Result<(), Error> {
         let path = folder.join(FILE);
         let shown = path.display().to_string();
@@ -397,7 +397,7 @@ impl Wardrobe {
         })?;
         // ⚠ A pack that is made has no earlier version to keep, and makes no private folder until the first change after it.
         if before.is_some() {
-            crate::backup::keep(folder, before.as_deref(), self, &text);
+            crate::ops::backup::keep(folder, before.as_deref(), self, &text);
         }
         Ok(())
     }

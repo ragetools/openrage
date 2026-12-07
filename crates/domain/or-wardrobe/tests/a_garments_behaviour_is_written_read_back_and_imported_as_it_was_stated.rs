@@ -12,13 +12,14 @@ use common::{garment, JBIB, LOWR, P_HEAD};
 use or_io::decl::File;
 use or_io::meta::CPedVariationInfo;
 use or_project::Origin;
-use or_wardrobe::audio::{self, AudioIdSlot};
-use or_wardrobe::behaviour::{apply, Behaviour};
-use or_wardrobe::flags::{self, Flag};
-use or_wardrobe::mask::{Property, RenderFlag};
-use or_wardrobe::verify::verify;
+use or_wardrobe::build::verify::verify;
+use or_wardrobe::model::audio::{self, AudioIdSlot};
+use or_wardrobe::model::behaviour::{apply, Behaviour};
+use or_wardrobe::model::flags::{self, Flag};
+use or_wardrobe::model::mask::{Property, RenderFlag};
 use or_wardrobe::{
-    hair, import, inspect, layout, plan, Component, Depth, Ped, Planned, Skin, Slot, Wardrobe,
+    build::layout, inspect, intake::import, model::hair, plan, Component, Depth, Ped, Planned,
+    Skin, Slot, Wardrobe,
 };
 
 const HAIR: Slot = Slot::Component(Component::Hair);
@@ -183,8 +184,8 @@ fn an_import_gives_back_the_behaviour_the_build_stated() {
         Flag::NotInCar.mask() | Flag::Armoured.mask()
     );
     assert!(
-        or_wardrobe::mask::has_property(top, Property::Alpha)
-            && or_wardrobe::mask::has_property(top, Property::RaceTex)
+        or_wardrobe::model::mask::has_property(top, Property::Alpha)
+            && or_wardrobe::model::mask::has_property(top, Property::RaceTex)
     );
     assert_eq!(top.skin, Skin::Race);
     assert_eq!(audio::get(top, AudioIdSlot::First), "hash_49BC7916");

@@ -7,7 +7,7 @@
 
 use or_io::authoring::texture_import;
 
-use crate::names::{Component, Ped, Prop, Skin, Slot};
+use crate::model::names::{Component, Ped, Prop, Skin, Slot};
 
 /// What a file is in a pack.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

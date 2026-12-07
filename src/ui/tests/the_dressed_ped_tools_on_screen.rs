@@ -6,7 +6,7 @@
 use crate::ui::tests::support::shell::{names, shows};
 use crate::ui::tests::support::wardrobe::{a_shell_with_two_jackets, click_on, garments, put};
 use crate::ui::theme;
-use or_wardrobe::{hair, Prop, Slot};
+use or_wardrobe::{model::hair, Prop, Slot};
 
 const C: &str = "mp_m_freemode_01_mp_m_demo";
 

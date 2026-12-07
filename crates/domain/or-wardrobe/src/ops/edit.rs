@@ -13,15 +13,15 @@ use or_job::{Cancel, Progress};
 
 use sha2::{Digest, Sha256};
 
-use crate::alloc::{allocate, places_of, Placed};
-use crate::images;
-use crate::import::LeftOut;
+use crate::build::alloc::{allocate, places_of, Placed};
+use crate::intake::images;
+use crate::intake::import::LeftOut;
+use crate::intake::resolve::{resolve, Resolved, Role};
 use crate::intake::{self, content_digest, Scratch};
+use crate::model::names::{Ped, Skin, Slot};
+use crate::model::rules::{name_of, rule_of, Finding};
 use crate::model::{self, Carried, Garment, ShopEntry, Stated, Variation, Waiver, Wardrobe};
-use crate::names::{Ped, Skin, Slot};
-use crate::redo::{undone, Redo};
-use crate::resolve::{resolve, Resolved, Role};
-use crate::rules::{name_of, rule_of, Finding};
+use crate::ops::redo::{undone, Redo};
 use crate::shop::{self, Offered, ShopReport};
 
 #[derive(Debug, thiserror::Error)]
@@ -267,7 +267,7 @@ pub fn moved(before: &Wardrobe, after: &Wardrobe) -> Vec<Moved> {
 
 /// Make `folder` a clothing module holding an empty pack called `pack`; a `wardrobe.json` already there is never replaced.
 pub fn create(folder: &Path, pack: &str) -> Result<(), Error> {
-    if !crate::names::is_identifier(pack) {
+    if !crate::model::names::is_identifier(pack) {
         return Err(not_a_pack_name(pack));
     }
     if folder.join(model::FILE).exists() {
@@ -290,20 +290,20 @@ pub enum Edit {
     /// Pin it at a place, or let it take the lowest free one.
     Position(Option<u32>),
     Skin(Skin),
-    /// The heel value a feet drawable states, or none to take its heels off ([`crate::heels`]).
+    /// The heel value a feet drawable states, or none to take its heels off ([`crate::model::heels`]).
     Heels(Option<f32>),
-    /// How the garment behaves: its flags, its mask, its audio, what a hat does to the hair ([`crate::behaviour`]).
-    Behaviour(crate::behaviour::Behaviour),
+    /// How the garment behaves: its flags, its mask, its audio, what a hat does to the hair ([`crate::model::behaviour`]).
+    Behaviour(crate::model::behaviour::Behaviour),
     /// File it under a word; the same word in another case is the same tag, and a word of nothing is refused.
     AddTag(String),
     /// Take a tag off, whatever its case.
     RemoveTag(String),
     /// Keep it in a named set, or in none.
     Group(Option<String>),
-    /// The wind scale the build states in its cloth, or none to ship the cloth as its file is ([`crate::wind`]).
+    /// The wind scale the build states in its cloth, or none to ship the cloth as its file is ([`crate::model::wind`]).
     Wind(Option<f32>),
-    /// What the shop entry of one texture states, by the texture's number ([`crate::shop_edit`]).
-    Shop(usize, crate::shop_edit::Field),
+    /// What the shop entry of one texture states, by the texture's number ([`crate::shop::shop_edit`]).
+    Shop(usize, crate::shop::shop_edit::Field),
     /// Take it out of the pack; its files stay where they are.
     Remove,
 }
@@ -325,9 +325,9 @@ pub fn apply(wardrobe: &mut Wardrobe, id: &str, edit: Edit) -> Result<(), Error>
         Edit::Ped(ped) => garment.ped = ped,
         Edit::Slot(slot) => garment.slot = slot,
         Edit::Position(position) => garment.position = position,
-        Edit::Skin(skin) => crate::mask::follow_skin(garment, skin),
-        Edit::Heels(value) => crate::heels::set(garment, value)?,
-        Edit::Behaviour(change) => crate::behaviour::apply(garment, change)?,
+        Edit::Skin(skin) => crate::model::mask::follow_skin(garment, skin),
+        Edit::Heels(value) => crate::model::heels::set(garment, value)?,
+        Edit::Behaviour(change) => crate::model::behaviour::apply(garment, change)?,
         Edit::AddTag(tag) => {
             let tag = tag.trim();
             if tag.is_empty() {
@@ -343,12 +343,12 @@ pub fn apply(wardrobe: &mut Wardrobe, id: &str, edit: Edit) -> Result<(), Error>
                 .map(|g| g.trim().to_string())
                 .filter(|g| !g.is_empty())
         }
-        Edit::Wind(scale) => crate::wind::set(garment, scale)?,
-        Edit::Shop(texture, field) => crate::shop_edit::apply(garment, texture, field)?,
+        Edit::Wind(scale) => crate::model::wind::set(garment, scale)?,
+        Edit::Shop(texture, field) => crate::shop::shop_edit::apply(garment, texture, field)?,
         // No use of `garment` follows on this arm, so the wardrobe is free to lend again.
         Edit::Remove => {
             let leave = wardrobe.rules.dummies.leave_on_delete;
-            crate::dummies::take_out(wardrobe, id, leave)?;
+            crate::model::dummies::take_out(wardrobe, id, leave)?;
         }
     }
     Ok(())
@@ -429,13 +429,13 @@ pub struct Removed {
     /// The dummy that took its place when the pack leaves one, which putting the garment back lets go.
     pub left: Option<String>,
     /// What it was in the sets of alternate variations, which putting it back restores.
-    pub sets: crate::alternate::Forgotten,
+    pub sets: crate::model::alternate::Forgotten,
 }
 
 /// Take garment `id` out of the pack, keeping all it states so that [`put_back`] can return it.
 pub fn take_out(wardrobe: &mut Wardrobe, id: &str) -> Result<Removed, Error> {
     let leave = wardrobe.rules.dummies.leave_on_delete;
-    let taken = crate::dummies::take_out(wardrobe, id, leave)?;
+    let taken = crate::model::dummies::take_out(wardrobe, id, leave)?;
     Ok(Removed {
         at: taken.at,
         garment: taken.garment,
@@ -459,7 +459,7 @@ pub fn put_back(wardrobe: &mut Wardrobe, removed: &Removed) -> Result<(), Error>
     }
     let at = removed.at.min(wardrobe.garments.len());
     wardrobe.garments.insert(at, removed.garment.clone());
-    crate::alternate::restore(wardrobe, &removed.sets);
+    crate::model::alternate::restore(wardrobe, &removed.sets);
     Ok(())
 }
 
@@ -471,7 +471,7 @@ fn not_a_pack_name(name: &str) -> Error {
 
 /// Name the pack `name`, the stem of its collections and the folder of its streamed files.
 pub fn rename_pack(wardrobe: &mut Wardrobe, name: &str) -> Result<(), Error> {
-    if !crate::names::is_identifier(name) {
+    if !crate::model::names::is_identifier(name) {
         return Err(not_a_pack_name(name));
     }
     wardrobe.pack = name.to_string();
@@ -633,7 +633,7 @@ pub fn remedy(wardrobe: &Wardrobe, finding: &Finding) -> Option<Remedy> {
         }
         "mask-skin" => {
             let g = garment?;
-            let asked = crate::mask::form_asked(g);
+            let asked = crate::model::mask::form_asked(g);
             // ⚠ The match form is a statement of its own, and taking it off is the person's to decide.
             if asked == 'm' || asked == g.skin.letter() {
                 return None;
@@ -685,7 +685,7 @@ impl Remedy {
             Change::ForgetCloth(id) => garment_mut(wardrobe, id).map(|g| g.cloth = None),
             Change::FollowSkin(id) => garment_mut(wardrobe, id).map(|g| {
                 let skin = g.skin;
-                crate::mask::follow_skin(g, skin)
+                crate::model::mask::follow_skin(g, skin)
             }),
             Change::RemoveWaiver(waiver) => {
                 let at = (wardrobe.waivers.iter())
@@ -965,7 +965,7 @@ pub fn add_clothes_watched(
         // A source folder is read by the name of the game file it becomes, which is how a game file states its place.
         let (ext, shown) = match (
             source.path.is_dir(),
-            crate::facts::source_kind(&source.shown),
+            crate::intake::facts::source_kind(&source.shown),
         ) {
             (true, Some(or_source::SourceKind::Drawables)) => (
                 "ydd".to_string(),
@@ -1013,7 +1013,7 @@ pub fn add_clothes_watched(
             continue;
         }
         if !image && !source.path.is_dir() {
-            if let Some(why) = crate::import::protected(&source.path) {
+            if let Some(why) = crate::intake::import::protected(&source.path) {
                 left_out.push(left(&source, why));
                 continue;
             }
@@ -1046,7 +1046,7 @@ pub fn add_clothes_watched(
             Some(Role::Cloth) => cloths.push((read, source)),
             // ⚠ An image is any picture, so it is a texture only where its name says whose: a `.ytd` that states no place goes with the only model, a picture of the pack does not.
             Some(Role::Texture) if image && key_of(&read).is_none() => {
-                left_out.push(left(&source, crate::import::STRAY_PICTURE))
+                left_out.push(left(&source, crate::intake::import::STRAY_PICTURE))
             }
             Some(Role::Texture) => textures.push((read, source)),
             None => left_out.push(left(
@@ -1158,7 +1158,7 @@ pub fn add_clothes_watched(
     let (made, keys): (Vec<Garment>, Vec<_>) = made.into_iter().unzip();
     wardrobe.garments.extend(made);
     if wardrobe.rules.dummies.replace_on_add {
-        added.dummies = crate::dummies::replace_on_add(&mut wardrobe, &added.garments);
+        added.dummies = crate::model::dummies::replace_on_add(&mut wardrobe, &added.garments);
     }
     // The garments made are the tail of the list: the dummies they took the places of stood before them.
     let first_new = wardrobe.garments.len() - keys.len();

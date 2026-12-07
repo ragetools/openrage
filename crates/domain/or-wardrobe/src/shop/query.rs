@@ -2,7 +2,7 @@
 //!
 //! `tag:wool slot:jbib polys>5000 -lod:missing` selects the garments that carry the tag, sit in the slot, draw more than 5000
 //! triangles at their high level of detail and do have a medium and a low one. A word with no key is a name searched for, its
-//! letters in order in one of the words [`crate::search::terms`] gives. Terms are ANDed, and a `-` in front of one turns it round.
+//! letters in order in one of the words [`crate::shop::search::terms`] gives. Terms are ANDed, and a `-` in front of one turns it round.
 //! A saved query is its text in `wardrobe.json`, so it follows the pack through Undo, History and Git, and it is read again each
 //! time it is asked, so what it selects is what the pack states now.
 
@@ -12,14 +12,14 @@ use std::str::FromStr;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::alloc::Allocation;
-use crate::edit::Error;
-use crate::facts::{is_source, stays_inside, Facts};
-use crate::follow::{follow, Led};
-use crate::measure::{source_drawables, Drawable, Measure};
+use crate::build::alloc::Allocation;
+use crate::intake::facts::{is_source, stays_inside, Facts};
+use crate::intake::follow::{follow, Led};
+use crate::intake::measure::{source_drawables, Drawable, Measure};
+use crate::model::names::{Ped, Slot};
+use crate::model::rules::{name_of, Finding};
 use crate::model::Wardrobe;
-use crate::names::{Ped, Slot};
-use crate::rules::{name_of, Finding};
+use crate::ops::edit::Error;
 
 /// The terms a query reads, in the order a sentence about them lists them.
 pub const TERMS: &str = "tag, group, ped, slot, polys, lod, is, duplicate-of and problem";
@@ -104,7 +104,7 @@ pub fn counts_of(wardrobe: &Wardrobe, facts: &Facts, folder: &Path) -> Vec<Count
             }
         })
         .collect();
-    for (at, earlier) in crate::rules::duplicate_pairs(wardrobe, facts) {
+    for (at, earlier) in crate::model::rules::duplicate_pairs(wardrobe, facts) {
         counts[at].duplicate_of = Some(earlier);
     }
     counts
@@ -392,7 +392,7 @@ impl Query {
         if self.words.is_empty() && self.not_words.is_empty() {
             return true;
         }
-        let mut terms = crate::search::terms(subject.wardrobe, subject.allocation, index);
+        let mut terms = crate::shop::search::terms(subject.wardrobe, subject.allocation, index);
         if let Some(more) = subject.more_terms {
             terms.extend(more(index));
         }

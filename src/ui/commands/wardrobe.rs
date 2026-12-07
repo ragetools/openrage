@@ -492,7 +492,7 @@ pub(super) const MOVE_GARMENT_EARLIER: Spec = Spec {
     enabled: a_garment_with_a_place,
     run: |state, _| {
         if let Some(id) = selected_id(state) {
-            state.move_garment(id, or_wardrobe::edit::Toward::Earlier);
+            state.move_garment(id, or_wardrobe::ops::edit::Toward::Earlier);
         }
     },
     ..BASE
@@ -507,7 +507,7 @@ pub(super) const MOVE_GARMENT_LATER: Spec = Spec {
     enabled: a_garment_with_a_place,
     run: |state, _| {
         if let Some(id) = selected_id(state) {
-            state.move_garment(id, or_wardrobe::edit::Toward::Later);
+            state.move_garment(id, or_wardrobe::ops::edit::Toward::Later);
         }
     },
     ..BASE

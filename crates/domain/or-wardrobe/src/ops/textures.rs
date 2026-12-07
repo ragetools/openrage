@@ -13,18 +13,18 @@ use std::path::Path;
 use or_source::optimise::{self, Options};
 use serde::Serialize;
 
-use crate::edit::{write_with_revision, Copying, Error, Revision, Watch};
-use crate::facts::{source_kind, stays_inside};
+use crate::intake::facts::{source_kind, stays_inside};
+use crate::model::rules::{name_of, rule_of, waived_for};
+use crate::model::settings::Target;
 use crate::model::{Garment, Wardrobe};
-use crate::rules::{name_of, rule_of, waived_for};
-use crate::settings::Target;
+use crate::ops::edit::{write_with_revision, Copying, Error, Revision, Watch};
 
 /// What an optimisation of a pack did.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Report {
     pub changed: Vec<Optimised>,
     /// The models whose embedded textures were made lighter, each a new source the garments name now.
-    pub models: Vec<crate::mesh::ModelReport>,
+    pub models: Vec<crate::ops::mesh::ModelReport>,
     pub left: Vec<Left>,
 }
 
@@ -340,7 +340,7 @@ pub(crate) fn run_embedded(
         .filter(|id| ids.is_none_or(|ids| ids.iter().any(|i| i == id)))
         .collect();
     for id in wanted {
-        let reached = crate::mesh::embedded::garment(
+        let reached = crate::ops::mesh::embedded::garment(
             wardrobe,
             copying,
             &mut scratch,

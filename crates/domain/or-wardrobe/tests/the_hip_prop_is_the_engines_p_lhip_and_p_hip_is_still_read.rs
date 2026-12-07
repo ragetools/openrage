@@ -1,7 +1,7 @@
 //! The prop anchor 8 is `p_lhip` in the engine's slot names, so it is in the file names of a pack
 //! and in `wardrobe.json`. `p_hip`, which OpenRage spelled it before, is still read and never written.
 
-use or_wardrobe::layout::model_name;
+use or_wardrobe::build::layout::model_name;
 use or_wardrobe::{resolve, Ped, Prop, Skin, Slot, Wardrobe};
 
 fn hip() -> Slot {

@@ -1,11 +1,11 @@
 //! Fix all safe: a pipeline of repair, textures, order and mask, each step reporting what it did, as one step of Undo, and, when asked, a fifth that adds the levels of detail a model lacks.
 //!
 //! "Safe" is what changes no picture on purpose, takes no garment out and names no file a person did not choose: a model whose
-//! counts contradict their runs is repaired where that loses nothing ([`crate::repair`]), a texture is given its mips, its
-//! power of two and a format the game's clothing uses ([`crate::textures`], with no change of size, and none of what a rule the project
+//! counts contradict their runs is repaired where that loses nothing ([`crate::ops::repair`]), a texture is given its mips, its
+//! power of two and a format the game's clothing uses ([`crate::ops::textures`], with no change of size, and none of what a rule the project
 //! switched off or waived is about), a pin that clashes with another or
 //! lies past the end of its slot is let go, and a stated mask whose skin bit disagrees with the garment's skin states it again
-//! ([`crate::edit::remedy`]). Everything else a pack is found at fault for is listed with
+//! ([`crate::ops::edit::remedy`]). Everything else a pack is found at fault for is listed with
 //! why this leaves it: a duplicate garment is the person's to take out, and a level of detail is the mesh doctor's to make unless [`Also`] asks for it here.
 //!
 //! ⚠ **Run twice, it changes nothing the second time**: no file is written and no folder made, since each step finds what the
@@ -16,15 +16,15 @@ use std::path::Path;
 use or_project::content::facts::Facts;
 use serde::Serialize;
 
-use crate::alloc::allocate;
-use crate::edit::{garment_mut, remedy, write_with_revision, Copying, Error, Revision, Watch};
-use crate::facts::{inspect, Depth};
+use crate::build::alloc::allocate;
+use crate::intake::facts::{inspect, Depth};
 use crate::intake::Scratch;
-use crate::mesh::{self, Op};
+use crate::model::rules::{check, name_of};
 use crate::model::Wardrobe;
-use crate::repair::{self, Repaired};
-use crate::rules::{check, name_of};
-use crate::textures;
+use crate::ops::edit::{garment_mut, remedy, write_with_revision, Copying, Error, Revision, Watch};
+use crate::ops::mesh::{self, Op};
+use crate::ops::repair::{self, Repaired};
+use crate::ops::textures;
 
 /// A step of the pipeline.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

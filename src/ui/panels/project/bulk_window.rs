@@ -22,7 +22,7 @@ pub fn draw(
     query: String,
     ids: Vec<String>,
     mut draft: BulkDraft,
-    mut run: Option<std::sync::Arc<or_wardrobe::bulk::DryRun>>,
+    mut run: Option<std::sync::Arc<or_wardrobe::ops::bulk::DryRun>>,
 ) {
     let was = draft.clone();
     let mut answer: Option<bool> = None;

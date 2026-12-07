@@ -833,7 +833,7 @@ fn add_clothing(path: &Path) -> Result<ExitCode, Failure> {
     let taken = project.container.modules.iter().map(|m| m.id.as_str());
     let id = unique_id("clothing", taken);
     // ⚠ Two packs of one name claim the same collections, so a second pack is named for the project and a number.
-    let wanted = or_wardrobe::names::identifier_for(
+    let wanted = or_wardrobe::model::names::identifier_for(
         &path
             .file_stem()
             .map_or_else(String::new, |stem| stem.to_string_lossy().into_owned()),
@@ -854,7 +854,7 @@ fn add_clothing(path: &Path) -> Result<ExitCode, Failure> {
     let at = folder.join(&id);
     or_project::links::refuse_write(&project.container, path, &at.join(or_wardrobe::FILE))
         .map_err(|e| Run(e.to_string()))?;
-    or_wardrobe::edit::create(&at, &pack).map_err(|e| Run(e.to_string()))?;
+    or_wardrobe::ops::edit::create(&at, &pack).map_err(|e| Run(e.to_string()))?;
     edit_container(path, |container| {
         container.modules.push(Module::clothing(&id, &id));
         for build in &mut container.outputs {
@@ -1007,7 +1007,7 @@ impl BuildChanges {
                 .split_once('=')
                 .ok_or_else(|| Usage(format!("--clothing takes option=value pairs, not {pair}")))?;
             let (key, value) = (key.trim(), value.trim());
-            or_wardrobe::options::Options::default()
+            or_wardrobe::build::options::Options::default()
                 .set(key, value)
                 .map_err(|why| Usage(why.to_string()))?;
             clothing.push((key.to_string(), value.to_string()));
@@ -1103,7 +1103,7 @@ impl BuildChanges {
             }
         }
         if !self.clothing.is_empty() {
-            let (mut options, _) = or_wardrobe::options::Options::of(output);
+            let (mut options, _) = or_wardrobe::build::options::Options::of(output);
             for (key, value) in &self.clothing {
                 // Checked when the flags were read.
                 let _ = options.set(key, value);

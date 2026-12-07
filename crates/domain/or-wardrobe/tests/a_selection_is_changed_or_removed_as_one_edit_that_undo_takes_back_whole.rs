@@ -4,7 +4,7 @@
 mod common;
 
 use common::{garment, JBIB};
-use or_wardrobe::edit::{apply_all, revise, undo_revision, Edit};
+use or_wardrobe::ops::edit::{apply_all, revise, undo_revision, Edit};
 use or_wardrobe::{redo, Ped, Wardrobe};
 
 /// Five male jackets, labelled g0 to g4, in a pack on disk.

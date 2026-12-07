@@ -5,11 +5,11 @@
 
 use std::path::Path;
 
-use crate::edit::{Copying, Error, Revision};
-use crate::facts::{is_source, stays_inside};
 use crate::intake::content_digest;
+use crate::intake::facts::{is_source, stays_inside};
+use crate::model::names::Ped;
 use crate::model::{new_id, Garment, Wardrobe};
-use crate::names::Ped;
+use crate::ops::edit::{Copying, Error, Revision};
 
 /// What duplicating garments made.
 #[derive(Debug, Clone, PartialEq)]

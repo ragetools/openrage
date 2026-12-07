@@ -159,7 +159,7 @@ fn the_model_and_the_alternates_stand_on_a_row_of_their_own_inside_the_panel_at_
         join: None,
     });
     let folder = shell.state.wardrobe_pack().unwrap().folder.clone();
-    or_wardrobe::edit::update(&folder, |w| {
+    or_wardrobe::ops::edit::update(&folder, |w| {
         w.garments[0].alternates = vec!["models/jacket_1.ydd".into()];
         Ok(())
     })

@@ -1,6 +1,6 @@
 //! What the filter understands, on screen: a button at the right end of the field opens the kinds of term it reads with what each asks, and a click puts an example of one in the field.
 //!
-//! ⚠ **Thin by design.** Which line is a query is `or-wardrobe`'s (`or_wardrobe::query`); this lists the words a person can write and puts one in the text.
+//! ⚠ **Thin by design.** Which line is a query is `or-wardrobe`'s (`or_wardrobe::shop::query`); this lists the words a person can write and puts one in the text.
 
 use egui_phosphor::regular as icon;
 

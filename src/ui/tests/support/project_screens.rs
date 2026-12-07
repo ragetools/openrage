@@ -56,7 +56,7 @@ pub(crate) fn a_project_shell(dir: &Path, theme: ThemeChoice) -> Shell {
             .as_slice(),
         ));
     }
-    or_wardrobe::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
+    or_wardrobe::ops::edit::add_clothes(&folder.join("clothing"), &dropped).expect("the garments");
     let mut shell = Shell::new(theme);
     shell.state.load_project_from(file);
     shell.state.add_files_to_project(vec![

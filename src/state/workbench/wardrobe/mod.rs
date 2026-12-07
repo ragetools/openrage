@@ -20,9 +20,9 @@ use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::{Instant, SystemTime};
 
 use or_project::{Container, Contribution, Module, ModuleKind};
-use or_wardrobe::edit::{self, Added, Linked, Removed, Revision, Watch};
-use or_wardrobe::lock::PackLock;
-use or_wardrobe::rules::name_of;
+use or_wardrobe::model::rules::name_of;
+use or_wardrobe::ops::edit::{self, Added, Linked, Removed, Revision, Watch};
+use or_wardrobe::ops::lock::PackLock;
 use or_wardrobe::{Allocation, Depth, Finding, Planned, Redo, Wardrobe};
 
 use crate::state::front_door::spoken;
@@ -61,11 +61,11 @@ pub struct PackRead {
     pub drawables: u64,
     pub textures: u64,
     /// What the files say of each garment that a query asks of, in the pack's order.
-    pub counts: Vec<or_wardrobe::query::Counts>,
+    pub counts: Vec<or_wardrobe::shop::query::Counts>,
     /// What the files the plan writes for the pack come to, by garment and by slot.
-    pub sizes: or_wardrobe::sizes::Sizes,
+    pub sizes: or_wardrobe::build::sizes::Sizes,
     /// The files and sources the garments name, once each, with where each leads.
-    pub dependencies: Vec<or_wardrobe::sizes::Dependency>,
+    pub dependencies: Vec<or_wardrobe::build::sizes::Dependency>,
 }
 
 /// Read and plan every clothing content of `container`, as the engine does for a build.
@@ -85,9 +85,9 @@ pub(super) fn read_packs(container: &Container, folder: &Path) -> (Vec<Pack>, Ve
             Ok((wardrobe, planned)) => {
                 // What this scan read is kept for the next session, in the folder of a pack that this project writes and never in a linked one.
                 if !module.is_link() {
-                    or_wardrobe::cache::save(&at);
+                    or_wardrobe::intake::cache::save(&at);
                 }
-                let sizes = or_wardrobe::sizes::sizes(&wardrobe, &planned, &[]);
+                let sizes = or_wardrobe::build::sizes::sizes(&wardrobe, &planned, &[]);
                 let Planned {
                     contribution,
                     allocation,
@@ -125,7 +125,7 @@ pub(super) fn read_packs(container: &Container, folder: &Path) -> (Vec<Pack>, Ve
                 contribution.problems.push(e.to_string());
                 handed.push(contribution);
                 let last_good =
-                    or_wardrobe::backup::last_good(&at).map(|(version, held)| LastGood {
+                    or_wardrobe::ops::backup::last_good(&at).map(|(version, held)| LastGood {
                         label: version.label,
                         at: version.at,
                         garments: held.garments.len(),
@@ -426,7 +426,7 @@ impl WardrobeWork {
     }
 
     /// Watched external-editor folder bindings belonging to `garment`.
-    pub fn bindings_for_garment(&self, garment: &str) -> Vec<&or_wardrobe::slots::Binding> {
+    pub fn bindings_for_garment(&self, garment: &str) -> Vec<&or_wardrobe::ops::slots::Binding> {
         self.textures
             .bindings()
             .iter()
@@ -884,7 +884,8 @@ impl AppState {
         let taken: Vec<&str> = container.modules.iter().map(|m| m.id.as_str()).collect();
         let id = super::commands::unique("clothing", taken.into_iter());
         // ⚠ Two packs of one name claim the same collections, so a second pack is named for the project and a number.
-        let wanted = or_wardrobe::names::identifier_for(&self.project_name().unwrap_or_default());
+        let wanted =
+            or_wardrobe::model::names::identifier_for(&self.project_name().unwrap_or_default());
         let pack = free_pack_name(&wanted, &self.pack_names(&project));
         let folder = or_project::project_folder(&project).join(&id);
         // ⚠ A write at a linked folder is its owner's, also where a hand-edited project file made it the folder this content takes.

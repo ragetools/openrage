@@ -10,13 +10,13 @@ use std::process::ExitCode;
 use std::str::FromStr;
 
 use or_project::{ModuleKind, Plan, Project};
-use or_wardrobe::audio::AudioIdSlot;
-use or_wardrobe::behaviour::Behaviour;
-use or_wardrobe::edit::{self, Edit, Watch};
-use or_wardrobe::flags::Flag;
-use or_wardrobe::lock::PackLock;
-use or_wardrobe::mask::RenderFlag;
-use or_wardrobe::reopen::Options;
+use or_wardrobe::intake::reopen::Options;
+use or_wardrobe::model::audio::AudioIdSlot;
+use or_wardrobe::model::behaviour::Behaviour;
+use or_wardrobe::model::flags::Flag;
+use or_wardrobe::model::mask::RenderFlag;
+use or_wardrobe::ops::edit::{self, Edit, Watch};
+use or_wardrobe::ops::lock::PackLock;
 use or_wardrobe::{Depth, Ped, Skin, Slot};
 use serde_json::{json, Map, Value};
 
@@ -78,11 +78,11 @@ pub(crate) fn pack_of(params: &Map<String, Value>) -> Result<(String, PathBuf, P
     };
     let folder = or_wardrobe::module_folder_to_edit(&project.path, &project.container, module)
         .map_err(|e| format!("content `{}`: {e}", module.id))?;
-    let lock = or_wardrobe::lock::acquire(&folder).map_err(|e| e.to_string())?;
+    let lock = or_wardrobe::ops::lock::acquire(&folder).map_err(|e| e.to_string())?;
     Ok((module.id.clone(), folder, lock))
 }
 
-fn left_out(list: &[or_wardrobe::import::LeftOut]) -> Vec<Value> {
+fn left_out(list: &[or_wardrobe::intake::import::LeftOut]) -> Vec<Value> {
     list.iter()
         .map(|l| json!({ "path": l.path, "why": l.why }))
         .collect()
@@ -120,7 +120,7 @@ pub(crate) fn add(params: &Map<String, Value>) -> Result<Value, String> {
             }))
         }
         (true, Some(package)) => {
-            let added = or_wardrobe::package::import(&folder, Path::new(package))
+            let added = or_wardrobe::intake::package::import(&folder, Path::new(package))
                 .map_err(|e| e.to_string())?;
             Ok(json!({ "module": id, "garments": [added.garment], "notes": added.notes }))
         }
@@ -294,7 +294,7 @@ pub(crate) fn set(params: &Map<String, Value>) -> Result<Value, String> {
 pub(crate) fn fix(params: &Map<String, Value>) -> Result<Value, String> {
     let (id, folder, _lock) = pack_of(params)?;
     let (report, revision) =
-        or_wardrobe::fix::all_safe(&folder, &Watch::default()).map_err(|e| e.to_string())?;
+        or_wardrobe::ops::fix::all_safe(&folder, &Watch::default()).map_err(|e| e.to_string())?;
     Ok(json!({
         "module": id,
         "changed": revision.is_some(),
@@ -337,10 +337,10 @@ pub fn reopen_of(args: &[String]) -> Result<ExitCode, Failure> {
     let (built, out) = (Path::new(built), Path::new(out));
     let foreign = built
         .extension()
-        .is_some_and(|x| x.eq_ignore_ascii_case(or_wardrobe::gctproject::EXTENSION));
+        .is_some_and(|x| x.eq_ignore_ascii_case(or_wardrobe::intake::gctproject::EXTENSION));
     let made = match foreign {
-        true => or_wardrobe::gctproject::reopen(built, out, &options),
-        false => or_wardrobe::reopen::reopen(built, out, &options),
+        true => or_wardrobe::intake::gctproject::reopen(built, out, &options),
+        false => or_wardrobe::intake::reopen::reopen(built, out, &options),
     }
     .map_err(|e| Run(e.to_string()))?;
     println!(
@@ -377,12 +377,12 @@ pub fn package_of(args: &[String]) -> Result<ExitCode, Failure> {
         params.insert("module".into(), json!(module));
     }
     let (_, folder, _lock) = pack_of(&params).map_err(Run)?;
-    let packaged = or_wardrobe::package::export(&folder, garment, Path::new(out))
+    let packaged = or_wardrobe::intake::package::export(&folder, garment, Path::new(out))
         .map_err(|e| Run(e.to_string()))?;
     println!(
         "wrote the package {out}: {} file(s) beside {}",
         packaged.files.len(),
-        or_wardrobe::package::FILE
+        or_wardrobe::intake::package::FILE
     );
     Ok(ExitCode::SUCCESS)
 }
@@ -415,7 +415,7 @@ pub(crate) fn clothing_checks(
     project: &Project,
     plan: &Plan,
     folder: &Path,
-) -> Result<Vec<(String, or_wardrobe::verify::Verification)>, String> {
+) -> Result<Vec<(String, or_wardrobe::build::verify::Verification)>, String> {
     let Some(output) = project.container.output(&plan.output) else {
         return Ok(Vec::new());
     };
@@ -431,7 +431,7 @@ pub(crate) fn clothing_checks(
             continue;
         }
         let files = or_project::built_files(plan, folder).map_err(|e| e.to_string())?;
-        let found = or_wardrobe::verify::verify_files(&wardrobe, &planned, files.as_ref());
+        let found = or_wardrobe::build::verify::verify_files(&wardrobe, &planned, files.as_ref());
         read.push((module.id.clone(), found));
     }
     Ok(read)
@@ -444,7 +444,7 @@ pub(crate) struct ReadBack {
     /// Why the resource is not there or does not reload, one sentence each.
     pub problems: Vec<String>,
     pub reloaded: String,
-    pub clothing: Vec<(String, or_wardrobe::verify::Verification)>,
+    pub clothing: Vec<(String, or_wardrobe::build::verify::Verification)>,
 }
 
 impl ReadBack {
@@ -552,7 +552,7 @@ mod tests {
     /// A clothing pack called `name` in `dir/name` holding one jacket, made as dropping its two files makes it.
     fn pack(dir: &Path, name: &str) {
         let folder = dir.join(name);
-        or_wardrobe::edit::create(&folder, name).unwrap();
+        or_wardrobe::ops::edit::create(&folder, name).unwrap();
         let drop = dir.join(format!("{name}-drop"));
         std::fs::create_dir_all(&drop).unwrap();
         let c = format!("mp_m_freemode_01_mp_m_{name}");
@@ -560,7 +560,7 @@ mod tests {
         let texture = or_source::sample::textures_of(name);
         std::fs::write(drop.join(format!("{c}^jbib_000_u.ydd")), model).unwrap();
         std::fs::write(drop.join(format!("{c}^jbib_diff_000_a_uni.ytd")), texture).unwrap();
-        or_wardrobe::edit::add_clothes(&folder, &[drop]).unwrap();
+        or_wardrobe::ops::edit::add_clothes(&folder, &[drop]).unwrap();
     }
 
     /// A project of the packs `alpha` and `beta` with one build that divides between them, because it is over its ceiling of files.

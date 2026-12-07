@@ -7,8 +7,8 @@
 
 use std::path::{Path, PathBuf, MAIN_SEPARATOR_STR};
 
-use or_wardrobe::facts::stays_inside;
-use or_wardrobe::follow::{follow, Led};
+use or_wardrobe::intake::facts::stays_inside;
+use or_wardrobe::intake::follow::{follow, Led};
 
 use crate::state::Workspace;
 use crate::state::{AppState, DocumentKind};

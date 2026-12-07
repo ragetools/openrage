@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use or_wardrobe::backup::{self, Version};
+use or_wardrobe::ops::backup::{self, Version};
 use or_wardrobe::Wardrobe;
 
 use super::{Done, Moved};
@@ -47,7 +47,7 @@ impl AppState {
         if work.locks.contains_key(folder) {
             return Ok(());
         }
-        match or_wardrobe::lock::acquire(folder) {
+        match or_wardrobe::ops::lock::acquire(folder) {
             Ok(lock) => {
                 or_wardrobe::purge_held(folder);
                 work.locks.insert(folder.to_path_buf(), lock);
@@ -84,7 +84,7 @@ impl AppState {
             .collect();
         for (module, folder) in asked {
             let work = &mut self.workbench.wardrobe;
-            match or_wardrobe::lock::held_elsewhere(&folder) {
+            match or_wardrobe::ops::lock::held_elsewhere(&folder) {
                 true => work.locked_out.insert(module),
                 false => work.locked_out.remove(&module),
             };

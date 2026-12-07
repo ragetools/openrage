@@ -3,16 +3,16 @@
 //! The garments a query selects are the garments the edit acts on, and the edit is one the Garment panel makes to one
 //! garment ([`Edit`]). [`dry_run`] changes a copy of the pack and says, for each garment, what differs; [`apply`] writes the pack once
 //! and returns the [`Revision`] that takes all of it back. An edit that one garment refuses is refused for all of them, as
-//! [`crate::edit::apply_all`] does, and the dry run says which refused and why.
+//! [`crate::ops::edit::apply_all`] does, and the dry run says which refused and why.
 
 use std::path::Path;
 
-use crate::changes::garment_lines;
-use crate::edit::{apply, apply_all, revise, Edit, Error, Revision};
-use crate::facts::inspect;
+use crate::intake::facts::inspect;
+use crate::model::rules::name_of;
 use crate::model::Wardrobe;
-use crate::query::Query;
-use crate::rules::name_of;
+use crate::ops::edit::{apply, apply_all, revise, Edit, Error, Revision};
+use crate::shop::changes::garment_lines;
+use crate::shop::query::Query;
 use crate::Depth;
 
 /// One garment a bulk edit changes, and how.
@@ -116,8 +116,8 @@ pub fn ids_of(folder: &Path, text: &str) -> Result<Vec<String>, Error> {
     let query = Query::parse(text)?;
     let wardrobe = Wardrobe::read(folder)?;
     let facts = inspect(folder, &wardrobe, Depth::Measure);
-    let planned = crate::plan::plan(&wardrobe, &facts, "wardrobe", folder);
-    let subject = crate::query::Subject::new(
+    let planned = crate::build::plan::plan(&wardrobe, &facts, "wardrobe", folder);
+    let subject = crate::shop::query::Subject::new(
         &wardrobe,
         &planned.allocation,
         &planned.findings,

@@ -1,7 +1,7 @@
 //! The light the dressed ped is seen in, and the model a garment with alternates is worn with: two controls of the preview's tools.
 //!
 //! ⚠ Thin by design. The light is `Dressed::light`, which the viewport reads each frame, and the hour is the viewport's own time of day;
-//! the model is `Dressed::alternate`, which `or_wardrobe::dress` turns into the file a garment wears.
+//! the model is `Dressed::alternate`, which `or_wardrobe::shop::dress` turns into the file a garment wears.
 
 use egui_phosphor::regular as icon;
 
