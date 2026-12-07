@@ -10397,7 +10397,7 @@ folder the server does not look in
 **Where it stands.** The check of one resource folder, the scan of a server's resources and the
 three-way merge of a map are built
 ([each in full, with what is open](../reference/Crate_Reference.md#domain-crates)).
-`crates/domain/or-project/src/resource.rs` reads any resource folder as a server will: the manifest
+`crates/domain/or-project/src/resource/mod.rs` reads any resource folder as a server will: the manifest
 is never run, and each row of `RULES` fires on a folder built to break it
 (`each_rule_fires_on_the_folder_built_to_break_it_and_on_no_other`).
 `openrage-cli project check-resource` prints the findings and exits 1 on an error; `--game` holds
@@ -10406,7 +10406,7 @@ on both
 `texture-dictionary-missing` is a note, as the game's own files raise it
 (`how_many_texture_dictionaries_the_type_files_of_an_install_name_and_no_file_holds`, 2026-11-25).
 
-`crates/domain/or-project/src/server.rs` reads a server's resources folder, each file once
+`crates/domain/or-project/src/server/mod.rs` reads a server's resources folder, each file once
 (`a_scan_opens_each_file_once_and_a_second_scan_gives_the_same_findings_in_the_same_order`). Its
 rules find two resources that stream one name, two that declare one archetype and two folders of
 one resource name, and say which starts last where a configuration tells. `concerning` and
