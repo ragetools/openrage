@@ -1243,7 +1243,7 @@ struct RefParam {
     under: String,
     name: String,
     typed_ptr: String,
-    void_ptr: String,
+    cell_ptr: String,
 }
 
 struct TypedParam {
@@ -1276,8 +1276,10 @@ fn native_overloads(
         return overloads.join("\n");
     };
     // ⚠ The source hands a stated pointer as `ref x` where x holds what it reaches, as `&x` where
-    // it does not, and as `void*` / `Cell*` where the pointee is not proved; a `params object[]`
-    // fallback catches arity or type drift in GTA VI.
+    // it does not, and as `addr(ref x)`, a `Cell`, or a `void*` / `Cell*` where the pointee is
+    // not proved; a `params object[]` fallback catches arity or type drift in GTA VI. The form for
+    // an unproved pointee takes a `Cell`, which a pointer converts to: one of `void*` ties with the
+    // fallback for a `Cell` (`CS0121`), as neither of `void*` and `object` converts to the other.
     let typed: Vec<TypedParam> = params
         .iter()
         .enumerate()
@@ -1295,7 +1297,7 @@ fn native_overloads(
                 under: under.to_owned(),
                 name: pname.clone(),
                 typed_ptr: format!("{under}* {pname}"),
-                void_ptr: format!("void* {pname}"),
+                cell_ptr: format!("Cell {pname}"),
             });
             let accepts_ptr = pointer.is_some() || ty == "void*" || ty == "Cell";
             TypedParam {
@@ -1341,7 +1343,7 @@ fn native_overloads(
                         let bit = form >> k & 1;
                         k += 1;
                         if bit == 1 {
-                            rp.void_ptr.as_str()
+                            rp.cell_ptr.as_str()
                         } else {
                             tp.declared.as_str()
                         }
@@ -1358,7 +1360,7 @@ fn native_overloads(
         let written: Vec<&str> = typed
             .iter()
             .map(|tp| match &tp.pointer {
-                Some(rp) => rp.void_ptr.as_str(),
+                Some(rp) => rp.cell_ptr.as_str(),
                 None => tp.declared.as_str(),
             })
             .collect();
@@ -1411,7 +1413,7 @@ fn native_overloads(
                         let bit = form >> k & 1;
                         k += 1;
                         if bit == 1 {
-                            rp.void_ptr.clone()
+                            rp.cell_ptr.clone()
                         } else {
                             let tp_name = format!("TRef{}", tparams.len());
                             let param = format!("ref {tp_name} {}", rp.name);
@@ -1607,7 +1609,7 @@ fn push_same_arity_ptr_overloads(
                 } else if (ptr_mask >> i) & 1 == 1 {
                     params.push(format!("Cell {}", tp.name));
                 } else if let Some(rp) = &tp.pointer {
-                    params.push(rp.void_ptr.clone());
+                    params.push(rp.cell_ptr.clone());
                 } else {
                     params.push(tp.declared.clone());
                 }

@@ -1830,7 +1830,7 @@ fn the_cell_a_delegate_binds_objects_of_no_common_type_to_is_likely_an_object() 
 }
 
 #[test]
-fn a_cell_handed_arrays_the_callers_make_is_likely_an_array_of_their_elements() {
+fn a_cell_handed_arrays_the_callers_make_is_an_array_of_their_elements() {
     let make = |at: u32| {
         let new = Stmt::Assign {
             target: Var::Local(0),
@@ -1849,8 +1849,8 @@ fn a_cell_handed_arrays_the_callers_make_is_likely_an_array_of_their_elements() 
     let fns = [built(0x10, 1, vec![]), make(0x100), make(0x110)];
     let project = solved_built(&fns, &[(0xC1, None)]);
     let array = Kind::Array(Box::new(object(0xC1)));
-    assert_ne!(param(&project, 0x10, 0), array);
-    assert_eq!(likely(&project, 0x10, 0), Some(array));
+    assert_eq!(param(&project, 0x10, 0), array);
+    assert_eq!(likely(&project, 0x10, 0), None);
 }
 
 #[test]
@@ -3250,4 +3250,126 @@ fn a_cell_handed_objects_of_types_that_share_none_is_likely_an_object() {
     );
     // A value that may be anything beside a lone object is too few to say so.
     assert_eq!(likely(project, 0x20, 0), None);
+}
+
+/// A delegate the code makes into `v_000001_0`, its type spelled as a compiled program with no names list spells it, bound to nothing and a function.
+const MADE_DELEGATE: &str = "v_000001_0 = Vm.NewObject(new VmType(\"type_80000002\", 48, 0x80000002U, 0x000C2000U)); Builtins.System.Delegate.Ctor(v_000001_0, 0UL, Vm.Function(0x00000001U, 0x000040));";
+
+/// The runtime's constructor of a delegate, as a listing declares it.
+const DELEGATE_CTOR: &str = "    public static class Builtins\n    {\n        public static class System\n        {\n            public static class Delegate\n            {\n                public static void Ctor(VmValue p0, VmValue p1, VmValue p2) => Vm.Builtin(2, 0, 0, p0, p1, p2);\n            }\n        }\n    }\n";
+
+#[test]
+fn a_cell_every_call_hands_a_delegate_is_a_delegate_and_hands_one_on() {
+    // `func_003CA0` of program 0206057F: its callers hand its fourth cell a delegate made or held in a global.
+    let handing = |at: u32| format!("{MADE_DELEGATE} func_{at:06X}(v_000001_0);");
+    let caller = [
+        handing(0x10),
+        "func_000010(0UL); func_000010(Vm.Globals(0x00000001U)[0x10]);".to_owned(),
+        handing(0x20),
+        format!("func_000020({});", new(0xC1)),
+        handing(0x30),
+        "func_000030(Vm.Globals(0x00000001U)[0x10]); return;".to_owned(),
+    ]
+    .concat();
+    let functions = [
+        takes(0x10, 1),
+        takes(0x20, 1),
+        function("void", 0x30, 1, "func_000050(p0); return;"),
+        takes(0x40, 0),
+        takes(0x50, 1),
+        function("void", 0x100, 0, &caller),
+        DELEGATE_CTOR.to_owned(),
+    ];
+    let mut project = parts(&functions);
+    classes(&mut project, &[(0xC1, None)]);
+    // A global the project states holds a delegate, by the id's name: no argument's own reading says so.
+    let info = project.programs.entry(1).or_default();
+    info.globals
+        .insert(0x10, Kind::Object(DELEGATE.to_string()));
+    let project = solved(&mut project);
+    let delegate = Kind::Object(DELEGATE_NAME.to_owned());
+    assert_eq!(param(project, 0x10, 0), delegate);
+    assert_eq!(handed(project, 0x10), BTreeSet::from([0]));
+    // A delegate beside an object of a script type is a reference and no more.
+    assert!(super::delegate(&param(project, 0x20, 0)).is_none());
+    assert_ne!(param(project, 0x20, 0), object(0xC1));
+    // A parameter passed on as it came is what its calls hand it.
+    assert_eq!(param(project, 0x50, 0), delegate);
+}
+
+/// The declaration of an array of elements of the invented type `n`, references where `flags` holds no value's bits.
+fn array_of(n: u64, size: u32, flags: u32) -> String {
+    let ty = invented(n);
+    format!(
+        "    public static VmValue NewArray_{ty}(VmValue p0) => Vm.NewArray(new VmType(\"{ty}\", {size}, 0x{:08X}U, 0x{flags:08X}U), p0);\n",
+        0x40 + n,
+    )
+}
+
+/// An array of two elements of the invented type `n`, made through its declaration.
+fn made_array(n: u64) -> String {
+    format!("Operations.NewArray_{}(2)", invented(n))
+}
+
+#[test]
+fn a_cell_every_call_hands_an_array_of_one_element_is_of_that_array() {
+    // `func_02A0DD` of program 48391B87: every caller hands it an array of hashes it makes.
+    let (hashes, objects) = (made_array(0xE1), made_array(0xC1));
+    let caller = format!(
+        "func_000010({hashes}); func_000010({hashes}); func_000020({hashes}); func_000020({objects}); func_000030({objects}); return;"
+    );
+    let functions = [
+        takes(0x10, 1),
+        takes(0x20, 1),
+        takes(0x30, 1),
+        function("void", 0x100, 0, &caller),
+        format!(
+            "    public static class Operations\n    {{\n{}{}    }}\n",
+            array_of(0xE1, 4, 0x0000_0108),
+            array_of(0xC1, 8, 0x0000_0100)
+        ),
+    ];
+    let mut project = parts(&functions);
+    classes(&mut project, &[(0xC1, None)]);
+    let project = solved(&mut project);
+    let hash = Kind::Value {
+        ty: invented(0xE1).to_string(),
+        cells: 1,
+    };
+    assert_eq!(param(project, 0x10, 0), Kind::Array(Box::new(hash)));
+    assert_eq!(handed(project, 0x10), BTreeSet::from([0]));
+    // Two kinds of array are no kind of array.
+    assert!(!matches!(param(project, 0x20, 0), Kind::Array(_)));
+    assert_eq!(param(project, 0x30, 0), Kind::Array(Box::new(object(0xC1))));
+}
+
+#[test]
+fn a_typed_head_types_a_reference_of_no_type_as_its_object_and_no_plain_kind_over_it() {
+    let param = |kind: Kind| crate::project::Param { kind, cells: 1 };
+    let mut project = Project::default();
+    project.signatures.insert(
+        key(0x10),
+        Signature {
+            params: vec![
+                param(Kind::Pointer),
+                param(Kind::Unknown),
+                param(Kind::Pointer),
+                param(Kind::Pointer),
+            ],
+            returns: 0,
+            result: Kind::Unknown,
+        },
+    );
+    let array = Kind::Array(Box::new(object(0xC1)));
+    let proved = BTreeMap::from([
+        ((key(0x10), 0), object(0xC1)),
+        ((key(0x10), 1), object(0xC1)),
+        ((key(0x10), 2), Kind::I32),
+        ((key(0x10), 3), array.clone()),
+    ]);
+    apply_param_hints(&mut project, proved, BTreeMap::new());
+    let kinds: Vec<Kind> = (project.signatures[&key(0x10)].params.iter())
+        .map(|param| param.kind.clone())
+        .collect();
+    assert_eq!(kinds, [object(0xC1), object(0xC1), Kind::Pointer, array]);
 }

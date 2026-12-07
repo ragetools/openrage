@@ -17,6 +17,7 @@ use crate::names::Names;
 use crate::project::{signatures, Param, Signature};
 use crate::{Context, Pass, Project, Stats};
 
+pub(crate) mod generic;
 mod kinds;
 mod objects;
 
@@ -226,6 +227,17 @@ impl<'a> Around<'a> {
             return None;
         }
         super::sugar_runtime::result(path, args.len()).map(Lat::Is)
+    }
+
+    /// What a call of the getter of an element of a runtime generic collection yields, where `kinds` is on: a value of the script type of its elements.
+    fn collection_element(&self, callee: &Callee) -> Option<Lat> {
+        if !self.kinds {
+            return None;
+        }
+        let key = generic::element(self.project, self.names, callee)?;
+        generic::held(self.project, key)
+            .filter(|kind| !matches!(kind, Kind::Value { cells, .. } if *cells > 1))
+            .map(Lat::Is)
     }
 
     /// The argument an instance member of the runtime's `System.Type` is handed as another `System.Type`, where `kinds` and `runtime` are on.
@@ -2796,6 +2808,7 @@ impl Typing<'_> {
                 returns,
             } => match self
                 .element(callee, args)
+                .or_else(|| self.around.collection_element(callee))
                 .or_else(|| self.around.cast_yields(callee))
                 .or_else(|| self.around.runtime_result(callee, args, *returns))
             {
@@ -3562,6 +3575,10 @@ impl Typing<'_> {
         for (var, ty) in small_values {
             found.insert(var, Kind::Value { ty, cells: 1 });
         }
+        if self.around.kinds {
+            let project = self.around.project;
+            found.extend(filled_out(&f.cfg, project, self.around.names, &self.wide));
+        }
         for (var, kind) in found {
             if kind != Kind::Unknown {
                 let info = f.head.vars.entry(var);
@@ -3906,6 +3923,79 @@ fn small_value_struct(project: &Project, ty: &str) -> bool {
         && facts.constants.is_empty()
         && facts.base != Some(ENUM)
         && (1..=8).contains(&facts.byte_size)
+}
+
+/// Each local every address of which a member of a runtime collection fills through `out`, each with a value of the one script type, and that no assignment writes: a variable of that type.
+// ⚠ The member writes a whole value of its type argument there; an address handed anywhere else,
+// or an assignment, may give the slot another value, and such a local is left as it was.
+fn filled_out(
+    cfg: &cfg::Cfg,
+    project: &Project,
+    names: &Names,
+    wide: &HashSet<Var>,
+) -> Vec<(Var, Kind)> {
+    let mut outs: HashMap<Var, Option<TypeKey>> = HashMap::new();
+    let mut addresses: HashMap<Var, usize> = HashMap::new();
+    let mut fills: HashMap<Var, usize> = HashMap::new();
+    let mut assigned: HashSet<Var> = HashSet::new();
+    let mut note = |top: &Expr| {
+        top.walk(&mut |e| match e {
+            Expr::AddrOf { var, .. } => *addresses.entry(*var).or_default() += 1,
+            Expr::Call { callee, args, .. } => {
+                for (n, arg) in args.iter().enumerate() {
+                    let Some((key, true)) =
+                        generic::argument(project, names, callee, args.len(), n)
+                    else {
+                        continue;
+                    };
+                    let arg = match arg {
+                        Expr::Sugar { e, .. } => &**e,
+                        arg => arg,
+                    };
+                    if let Expr::AddrOf { var, cell: 0 } = arg {
+                        *fills.entry(*var).or_default() += 1;
+                        let held = outs.entry(*var).or_insert(Some(key));
+                        if *held != Some(key) {
+                            *held = None;
+                        }
+                    }
+                }
+            }
+            _ => {}
+        });
+    };
+    for block in &cfg.blocks {
+        for stmt in &block.stmts {
+            assigned.extend(stmt.targets().iter().copied());
+            stmt.each_expr(&mut note);
+        }
+        match &block.term {
+            Terminator::Branch { cond: e, .. }
+            | Terminator::Switch { value: e, .. }
+            | Terminator::Return(Some(e)) => note(e),
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    for (var, key) in outs {
+        let Some(key) = key else {
+            continue;
+        };
+        let local = matches!(var, Var::Local(_) | Var::Value { .. } | Var::Stack { .. });
+        let only = addresses.get(&var) == fills.get(&var) && !assigned.contains(&var);
+        let Some(kind) = generic::held(project, key) else {
+            continue;
+        };
+        // A value of several cells fills a variable of as many, and any other one cell.
+        let fits = match &kind {
+            Kind::Value { cells, .. } if *cells > 1 => wide.contains(&var),
+            _ => !wide.contains(&var),
+        };
+        if local && only && fits {
+            found.push((var, kind));
+        }
+    }
+    found
 }
 
 /// The value type each variable is an instance of, by what names its type: an instruction that stores, makes or unboxes the whole value, a `box<T>` of the whole variable, a call of a method of a value type `T` handed the variable's address as its receiver, or a builtin's constructor so handed it, with the cells an instruction names; none where two types are named.

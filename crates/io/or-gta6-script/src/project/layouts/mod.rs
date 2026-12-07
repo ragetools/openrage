@@ -119,6 +119,8 @@ pub struct Rows {
     pub arrays: BTreeMap<(TypeKey, u32), Option<Kind>>,
     /// Primitive scalar array element evidence from `array_get_<scalar>` / `array_set_<scalar>` on field loads, by `(base_type, offset)`.
     pub array_elems: BTreeMap<(TypeKey, u32), ArrayElem>,
+    /// The kind of the arrays `array_set_ref` stores as elements of the array a field holds, by `(base_type, offset)`; `None` where one stored is no array of that kind.
+    pub element_arrays: BTreeMap<(TypeKey, u32), Option<Kind>>,
     /// 8-byte fields with positive managed heap reference evidence (`StoreKind::Ref` of non-raw values, managed casts, `System.Object` uses), by `(base_type, offset)`.
     pub managed_refs: BTreeSet<(TypeKey, u32)>,
     /// 8-byte fields whose loaded values are raw-dereferenced (`Load`/`Store`/`ByteOffset`/array/raw-ptr intrinsics) or that interact with `void*` (`Kind::Pointer`), by `(base_type, offset)`.
@@ -1125,6 +1127,7 @@ struct Seen<'a> {
     field_arrays: Vec<((TypeKey, u32), Option<Kind>)>,
     /// Primitive scalar array element observations for fields.
     field_array_elems: Vec<((TypeKey, u32), ArrayElem)>,
+    field_element_arrays: Vec<((TypeKey, u32), Option<Kind>)>,
     /// 8-byte fields with positive managed heap reference evidence.
     managed_refs: Vec<(TypeKey, u32)>,
     /// 8-byte fields raw-dereferenced or interacting with `Kind::Pointer`.
@@ -2509,6 +2512,11 @@ impl Seen<'_> {
                         if name == "array_set_ref" {
                             if let Some(val) = args.get(2) {
                                 self.mark_managed_ref(val);
+                                let place = args.first().and_then(|a| self.single_field_place(a));
+                                if let Some(place) = place.filter(|_| !is_zero(val)) {
+                                    let kind = self.stored_array(val);
+                                    self.field_element_arrays.push((place, kind));
+                                }
                             }
                         }
                     }
@@ -3475,6 +3483,7 @@ fn seen_through(
         field_loads: BTreeMap::new(),
         field_arrays: Vec::new(),
         field_array_elems: Vec::new(),
+        field_element_arrays: Vec::new(),
         managed_refs: Vec::new(),
         raw_derefed: Vec::new(),
     };
@@ -3532,6 +3541,9 @@ fn seen_through(
     project.rows.non_bool.extend(seen.non_bool);
     for (place, kind) in seen.field_arrays {
         note_array(&mut project.rows.arrays, place, kind);
+    }
+    for (place, kind) in seen.field_element_arrays {
+        note_array(&mut project.rows.element_arrays, place, kind);
     }
     for (place, elem) in seen.field_array_elems {
         note_array_elem(&mut project.rows.array_elems, place, elem);
@@ -3859,6 +3871,9 @@ pub fn absorb(into: &mut Project, from: &mut Project) {
     for (place, elem) in std::mem::take(&mut from.rows.array_elems) {
         note_array_elem(&mut into.rows.array_elems, place, elem);
     }
+    for (place, kind) in std::mem::take(&mut from.rows.element_arrays) {
+        note_array(&mut into.rows.element_arrays, place, kind);
+    }
     into.rows.managed_refs.append(&mut from.rows.managed_refs);
     into.rows.raw_derefed.append(&mut from.rows.raw_derefed);
 }
@@ -4077,6 +4092,7 @@ fn settle_core(
             non_bool: std::mem::take(&mut project.rows.non_bool),
             arrays: BTreeMap::new(),
             array_elems: BTreeMap::new(),
+            element_arrays: std::mem::take(&mut project.rows.element_arrays),
             managed_refs: std::mem::take(&mut project.rows.managed_refs),
             raw_derefed: std::mem::take(&mut project.rows.raw_derefed),
         };
@@ -4217,6 +4233,17 @@ fn settle_core(
             note_array_elem(&mut elems_by_owner, (owner, *offset), *elem);
         }
     }
+    let mut elements_by_owner: BTreeMap<(TypeKey, u32), Option<Kind>> = BTreeMap::new();
+    for ((key, offset), kind) in &known.rows.element_arrays {
+        let row = FieldFacts {
+            offset: *offset,
+            bytes: 8,
+            kind: Kind::Pointer,
+        };
+        if let Some(owner) = declarer(&known.types, *key, &row) {
+            note_array(&mut elements_by_owner, (owner, *offset), kind.clone());
+        }
+    }
     let (solved, flow_held) = flows::solve(
         known,
         flows,
@@ -4259,7 +4286,7 @@ fn settle_core(
                 && !called.contains_key(&place)
             {
                 if let Some(Some(arr_kind)) = arrays_by_owner.get(&place) {
-                    field.kind = arr_kind.clone();
+                    field.kind = of_arrays(arr_kind, elements_by_owner.get(&place));
                 } else if let Some(kind) = elems_by_owner.get(&place).and_then(|e| e.kind()) {
                     field.kind = Kind::Array(Box::new(kind));
                 }
@@ -4267,6 +4294,21 @@ fn settle_core(
         }
     }
     project.fields = settled;
+}
+
+/// An array of references of a builtin type, such as `System.Array`, whose every element stored is an array of one kind: an array of those arrays.
+// ⚠ An element stored by a way no field load shows is not seen, as with the scalar evidence.
+fn of_arrays(array: &Kind, elements: Option<&Option<Kind>>) -> Kind {
+    let builtin = |kind: &Kind| match kind {
+        Kind::Object(name) => TypeKey::of_name(name).is_some_and(|key| key.builtin().is_some()),
+        _ => false,
+    };
+    match (array, elements) {
+        (Kind::Array(of), Some(Some(element @ Kind::Array(_)))) if builtin(of) => {
+            Kind::Array(Box::new(element.clone()))
+        }
+        _ => array.clone(),
+    }
 }
 
 /// The type a reference field holds that the objects `stored` in it are put and that code reaches `end` bytes into through it: the least derived type above an object stored that holds those bytes.
@@ -4312,6 +4354,7 @@ pub fn refine(project: &mut Project, parts: Vec<Project>) {
         non_bool,
         arrays,
         array_elems,
+        element_arrays,
         managed_refs,
         raw_derefed,
     } = std::mem::take(&mut project.rows);
@@ -4321,6 +4364,7 @@ pub fn refine(project: &mut Project, parts: Vec<Project>) {
     project.rows.non_bool = non_bool;
     project.rows.arrays = arrays;
     project.rows.array_elems = array_elems;
+    project.rows.element_arrays = element_arrays;
     project.rows.managed_refs = managed_refs;
     project.rows.raw_derefed = raw_derefed;
     // ⚠ The parts are a whole reading: what an earlier one saw of the ways into the fields and of
@@ -4389,6 +4433,7 @@ fn settle_with<'a>(
     project.rows.cast = plain.cast.clone();
     // The ways in are read with the values each parameter is handed the address of.
     project.rows.calls.places = plain.calls.places.clone();
+    project.rows.element_arrays = plain.element_arrays.clone();
     for fact in facts {
         match fact {
             Fact::Row(key, row) => note(project, *key, row.clone()),

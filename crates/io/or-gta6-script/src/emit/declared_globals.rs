@@ -96,14 +96,14 @@ fn global_type(program: u32, offset: u32, statics: bool, seen: bool, cx: &Contex
         false => info.globals.get(&offset),
     });
     if let Some(kind) = stated {
-        return print::kind_text(kind, cx.names, true);
+        return kind_shown(kind, cx);
     }
     let cell = cx.project.cell(program, offset, statics).filter(|_| seen);
     let Some(cell) = cell else {
         return "Cell".to_owned();
     };
     match held(cell) {
-        Some(kind) => print::kind_text(kind, cx.names, true),
+        Some(kind) => kind_shown(kind, cx),
         None if cell.kind == Kind::Unknown && cell.bytes > 8 && cell.bytes.is_multiple_of(8) => {
             format!("Cells{}", cell.bytes / 8)
         }

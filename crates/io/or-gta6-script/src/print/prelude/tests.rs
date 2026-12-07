@@ -218,13 +218,13 @@ fn mixed_operators_enumerators_pointers_and_tuples_bind_cleanly() {
         "    public static implicit operator Cells2((Cell, Cell) v) => default;",
         "    public static implicit operator Cells3((Cell, Cell, Cell) v) => default;",
         "    public static implicit operator Cells8((Cell, Cell, Cell, Cell, Cell, Cell, Cell, Cell) v) => default;",
-        // Native void* pointer overloads and params object[] fallback.
+        // Native pointer overloads, which take an unproved pointee as a `Cell`, and the params object[] fallback.
         "    public static bool IS_THING_DONE(params object[] args) => default;",
-        "    public static void GET_TWO(void* a, ref float b) { }",
-        "    public static void GET_TWO(ref int a, void* b) { }",
-        "    public static void GET_TWO(void* a, void* b) { }",
+        "    public static void GET_TWO(Cell a, ref float b) { }",
+        "    public static void GET_TWO(ref int a, Cell b) { }",
+        "    public static void GET_TWO(Cell a, Cell b) { }",
         "    public static void GET_TWO(params object[] args) { }",
-        "    public static void GET_FOUR(void* a, void* b, void* c, void* d) { }",
+        "    public static void GET_FOUR(Cell a, Cell b, Cell c, Cell d) { }",
         "    public static void GET_FOUR(params object[] args) { }",
     ] {
         assert!(
@@ -398,7 +398,7 @@ fn handle_ref_natives_and_hashed_native_calls_emit_typed_and_call_site_overloads
         // Specific handle subtype `ref Ped` (not downgraded to `ref Handle`) plus handle-family and generic `ref`.
         "    public static void DELETE_PED(ref Ped ped) { }",
         "    public static void DELETE_PED(Ped* ped) { }",
-        "    public static void DELETE_PED(void* ped) { }",
+        "    public static void DELETE_PED(Cell ped) { }",
         "    public static void DELETE_PED(ref Handle ped) { }",
         "    public static void DELETE_PED(ref Entity ped) { }",
         "    public static void DELETE_PED(ref Cells2 ped) { }",
@@ -406,7 +406,7 @@ fn handle_ref_natives_and_hashed_native_calls_emit_typed_and_call_site_overloads
         // Hashed native whose hash exists in `natives-typed.json` gets full typed + ref overloads.
         "    public static bool _0x0F47A25C1177B3F4(ref int outVal) => default;",
         "    public static bool _0x0F47A25C1177B3F4(int* outVal) => default;",
-        "    public static bool _0x0F47A25C1177B3F4(void* outVal) => default;",
+        "    public static bool _0x0F47A25C1177B3F4(Cell outVal) => default;",
         "    public static bool _0x0F47A25C1177B3F4<TRef0>(ref TRef0 outVal) => default;",
         // Hashed native with NO DB signature gets call-site pointer overloads AND their bitwise-OR join `(Cell, Cell)`.
         "    public static Cell _0xABCDEF0123456789(object a0, Cell a1) => default;",
@@ -421,6 +421,9 @@ fn handle_ref_natives_and_hashed_native_calls_emit_typed_and_call_site_overloads
             "no line `{line}` in:\n{text}"
         );
     }
+    // ⚠ `DELETE_PED(addr(ref x))` hands a `Cell`, which converts to `void*` and to `object` alike:
+    // a `void*` form beside the `params object[]` fallback makes the call ambiguous (`CS0121`).
+    assert!(!text.contains("DELETE_PED(void* ped)"), "{text}");
 }
 
 #[test]

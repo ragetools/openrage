@@ -57,6 +57,10 @@ const VALUE: u32 = 0x1C;
 const OBJECT: TypeKey = TypeKey(0x8000_0000);
 /// The runtime's task type, by the name the runtime's names give it: what a function of a script that runs awaited hands back.
 const TASK: &str = "System.Threading.Tasks.Task";
+/// The runtime's delegate type, by the id every program states it under: every delegate a script makes is of it.
+const DELEGATE: TypeKey = TypeKey(0x8000_0002);
+/// The same type by the name the kinds pass gives it, which a cell the calls type a delegate takes.
+const DELEGATE_NAME: &str = "System.Delegate";
 /// The slots of the runtime's object type: a class that adds no virtual method has a table of these alone, each the runtime's own method.
 // ⚠ The runtime may call any of them on any object, a function of a script that fills one too.
 const OBJECT_SLOTS: u32 = 4;
@@ -2790,7 +2794,11 @@ pub(crate) fn apply_param_hints(
             continue;
         };
         if let Some(param) = param_at(sig, *cell).and_then(|n| sig.params.get_mut(n)) {
-            if param.cells == 1 && param.kind == Kind::Unknown {
+            // A reference of no type takes the object or array type the typed head proves.
+            let open = param.kind == Kind::Unknown
+                || (param.kind == Kind::Pointer
+                    && matches!(kind, Kind::Object(_) | Kind::Array(_)));
+            if param.cells == 1 && open {
                 param.kind = kind.clone();
                 applied.push((*key, *cell, false));
             }
@@ -3297,13 +3305,27 @@ fn object_kind(project: &Project, kind: &Kind) -> Option<TypeKey> {
     }
 }
 
-/// `kind` where it is an object of a script type, or an array of such.
+/// `kind` where it is an object of a script type, or an array of such; a delegate by either name, as [`DELEGATE_NAME`].
 fn referred(project: &Project, kind: &Kind) -> Option<Kind> {
+    if let Some(delegate) = delegate(kind) {
+        return Some(delegate);
+    }
     let held = match kind {
         Kind::Array(held) => held,
         kind => kind,
     };
     object_kind(project, held).map(|_| kind.clone())
+}
+
+/// The runtime's delegate as [`DELEGATE_NAME`], where `kind` is it by that name or by its id's.
+// ⚠ Both names are in a project: one kind joined with the other would be two kinds, and none.
+fn delegate(kind: &Kind) -> Option<Kind> {
+    match kind {
+        Kind::Object(name) if name == DELEGATE_NAME || TypeKey::of_name(name) == Some(DELEGATE) => {
+            Some(Kind::Object(DELEGATE_NAME.to_owned()))
+        }
+        _ => None,
+    }
 }
 
 /// `kind` where it is the runtime's task: what a call of a function or a slot stated to hand one back hands back.
@@ -3456,6 +3478,9 @@ impl Round<'_> {
         let project = self.project;
         let object = |ty: TypeKey| object(project, ty).then(|| Kind::Object(ty.to_string()));
         match source {
+            Source::Made(ty) | Source::Cast(ty) if *ty == DELEGATE => {
+                Some(Kind::Object(DELEGATE_NAME.to_owned()))
+            }
             Source::Made(ty) | Source::Cast(ty) => object(*ty),
             Source::Array { ty, cells } => {
                 let element = match *cells {
@@ -3527,7 +3552,7 @@ impl Round<'_> {
                     false => &info.globals,
                 };
                 // ⚠ An array of any element is no plain kind and no object a round carries: only
-                // the likely reading takes it, as it takes an array the code makes.
+                // the likely reading takes it.
                 match table.get(offset)? {
                     array @ Kind::Array(_) => Some(array.clone()),
                     held => referred(project, held),
@@ -3568,7 +3593,11 @@ impl Round<'_> {
             Source::Wide(plain) => return Value::Known(Found::default(), Some(*plain)),
             _ => {}
         }
-        match self.kind_of(caller, source).filter(said) {
+        // ⚠ An array is carried only as the code makes it, its element as its type states: what
+        // a global or a field holds of one is the layouts' reading of how its elements are read.
+        let made = matches!(source, Source::Array { .. });
+        let carried = |kind: &Kind| said(kind) || (made && stated_array(kind));
+        match self.kind_of(caller, source).filter(carried) {
             Some(kind) => {
                 // ⚠ A list's word on a native's result says nothing of the cell above it.
                 let width = match source {
@@ -4044,6 +4073,15 @@ impl Round<'_> {
                     {
                         typed.insert(node, kind);
                     }
+                    // A delegate and an array are each exactly what made them; a line's result
+                    // is left to what its functions state.
+                    (None, None)
+                        if wide.is_empty()
+                            && (delegate(&kind).is_some() || stated_array(&kind))
+                            && !matches!(node, Node::Line(..)) =>
+                    {
+                        typed.insert(node, kind);
+                    }
                     // ⚠ A load or a cast beside values proved of a kind is of it only where
                     // its cell is widened as the kind's is: the bytes of a float, loaded as an
                     // `int`'s, are of no `float` by that, nor a byte a truth.
@@ -4154,9 +4192,17 @@ struct Typed {
     wides: BTreeMap<Node, Plain>,
 }
 
-/// Whether a kind is one a round carries: an object of a script type, or a plain kind.
+/// Whether a kind is one a round carries: an object, or a plain kind.
 fn said(kind: &Kind) -> bool {
     matches!(kind, Kind::Object(_)) || Plain::of(kind).is_some()
+}
+
+/// Whether `kind` is an array whose elements are of a kind: of no unknown cell, no reference of no type, no run of cells of no layout.
+// ⚠ An array is the very array its maker made, so the calls agree on one only where each
+// states the same element: no array is of a base of another's element.
+fn stated_array(kind: &Kind) -> bool {
+    matches!(kind, Kind::Array(held)
+        if !matches!(**held, Kind::Unknown | Kind::Pointer | Kind::Aggregate(_)))
 }
 
 /// The one kind every one of `kinds` agrees on: the nearest script type where all are objects, else the plain kind all are.

@@ -30,7 +30,7 @@ struct type_B
     }
 }
 ";
-    let made = unsafe_where_pointed(text);
+    let made = unsafe_where_pointed(text, &BTreeSet::new());
     assert!(
         made.starts_with("static unsafe partial class demo\n"),
         "{made}"
@@ -84,7 +84,7 @@ class type_Q
     }
 }
 ";
-    let made = unsafe_where_pointed(text);
+    let made = unsafe_where_pointed(text, &BTreeSet::new());
     assert!(made.starts_with("unsafe class type_P\n"), "{made}");
     assert!(made.contains("\nunsafe class type_R\n"), "{made}");
     assert!(made.contains("\nclass type_Q\n"), "{made}");
@@ -99,7 +99,10 @@ class type_Q
     let bases: Vec<String> = (0..4).map(|n| format!("type_00000000000000B{n}")).collect();
     let head = format!("class type_A0123456789ABCDE : {}", bases.join(", "));
     assert!(head.len() <= 120 && head.len() + 7 > 120, "{}", head.len());
-    let wide = unsafe_where_pointed(&format!("{head}\n{{\n    void* f_8;\n}}\n"));
+    let wide = unsafe_where_pointed(
+        &format!("{head}\n{{\n    void* f_8;\n}}\n"),
+        &BTreeSet::new(),
+    );
     assert!(wide.lines().all(|line| line.len() <= 120), "{wide}");
     assert!(
         wide.starts_with("unsafe class type_A0123456789ABCDE : type_00000000000000B0,"),
@@ -141,7 +144,7 @@ class type_Clean
     }
 }
 ";
-    let made = unsafe_where_pointed(text);
+    let made = unsafe_where_pointed(text, &BTreeSet::new());
     assert!(
         made.starts_with("static unsafe partial class demo\n"),
         "{made}"
@@ -183,7 +186,7 @@ static partial class program_1234ABCD
     }
 }
 ";
-    let made = unsafe_where_pointed(prog);
+    let made = unsafe_where_pointed(prog, &BTreeSet::new());
     assert!(
         made.contains("\nstatic partial class program_1234ABCD\n"),
         "{made}"
@@ -272,7 +275,7 @@ class type_PureSync
     }
 }
 ";
-    let made = unsafe_where_pointed(classes);
+    let made = unsafe_where_pointed(classes, &BTreeSet::new());
     assert!(made.starts_with("class type_AsyncHost\n"), "{made}");
     assert!(
         made.contains("\n    internal unsafe void* f_8;\n"),
@@ -377,7 +380,7 @@ class type_AsyncUnsafeHead
 "
     );
 
-    let made = unsafe_where_pointed(&text);
+    let made = unsafe_where_pointed(&text, &BTreeSet::new());
     assert!(
         made.lines().all(|l| l.chars().count() <= 120),
         "line exceeded 120 cols:\n{made}"
@@ -405,10 +408,68 @@ class type_AsyncUnsafeHead
 fn a_type_whose_head_goes_on_before_its_bases_is_unsafe_where_it_holds_a_pointer() {
     let text = "// the code of a runtime type\nstruct type_A0123456789ABCDE\n    : System.IDisposable,\n    \
                 IEnumerator // base System.ValueType\n{\n    internal void* f_0;\n}\n";
-    let made = unsafe_where_pointed(text);
+    let made = unsafe_where_pointed(text, &BTreeSet::new());
     assert!(
         made.contains("\nunsafe struct type_A0123456789ABCDE : System.IDisposable, IEnumerator"),
         "{made}"
     );
     assert!(made.contains("\n{\n    internal void* f_0;\n}\n"), "{made}");
+}
+
+#[test]
+fn a_type_that_reaches_a_pointer_field_another_file_declares_is_unsafe() {
+    // ⚠ The type at 0x22 is declared in another file: this one shows no pointer where its field is read.
+    let mut project = Project::default();
+    let pointer = |offset| crate::project::FieldFacts {
+        offset,
+        bytes: 8,
+        kind: Kind::Pointer,
+    };
+    project
+        .fields
+        .insert(TypeKey(0x22), vec![pointer(0x10), pointer(0x18)]);
+    let read = Expr::sugar(
+        ExprSugar::Field {
+            owner: TypeKey(0x22),
+        },
+        load(Scalar::U64, 0x10),
+    );
+    let reader = function(0x40, 1, Returns::Cell, vec![tree::Stmt::Return(Some(read))]);
+    let stored = tree::Stmt::Sugar(Box::new(tree::Sugar::Group {
+        kind: tree::Group::Field {
+            owner: TypeKey(0x22),
+        },
+        parts: vec![Stmt::Store {
+            kind: StoreKind::U64,
+            addr: p(0),
+            offset: 0x18,
+            value: Expr::Const(Const::i32(0)),
+        }],
+    }));
+    let writer = function(0x60, 1, Returns::Void, vec![stored]);
+    let plain = function(0x80, 1, Returns::Cell, vec![tree::Stmt::Return(Some(p(0)))]);
+    let mut reads = class(0x11, ClassKind::Class);
+    reads.methods = vec![member(Role::Method, false, reader)];
+    let mut writes = class(0x12, ClassKind::Class);
+    writes.methods = vec![member(Role::Method, false, writer)];
+    let mut neither = class(0x13, ClassKind::Class);
+    neither.methods = vec![member(Role::Method, false, plain)];
+    let unit = Unit {
+        program: PROGRAM,
+        imports: Vec::new(),
+        classes: vec![reads, writes, neither],
+        functions: Vec::new(),
+        front: None,
+    };
+    let names = Names::default();
+    let text = file(&unit, &names, &project, Options::default()).text;
+    assert!(
+        text.contains("\nunsafe class type_0000000000000011\n"),
+        "{text}"
+    );
+    assert!(
+        text.contains("\nunsafe class type_0000000000000012\n"),
+        "{text}"
+    );
+    assert!(text.contains("\nclass type_0000000000000013\n"), "{text}");
 }

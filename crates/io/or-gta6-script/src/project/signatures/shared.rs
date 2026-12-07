@@ -216,6 +216,8 @@ pub(super) fn truths(
         for back in backs {
             match back {
                 Back::Ground => {}
+                // A task is no truth.
+                Back::Task => whole = false,
                 Back::Call(callee) => calls.push(*callee),
                 Back::Slot(ty, slot) => {
                     let held = facts.slot_target(*ty, *slot);
@@ -482,6 +484,10 @@ pub(super) fn overridden_refined(
             continue;
         };
         for cell in 0..cells.min(MAX_PARAMS) {
+            if let Some((kind, is_stated)) = referred_line(project, members, cell) {
+                filled.extend(refer_line(project, members, cell, &kind, is_stated));
+                continue;
+            }
             let mut kind: Option<Kind> = None;
             let mut wanted = false;
             let mut agree = true;
@@ -532,6 +538,63 @@ pub(super) fn overridden_refined(
                     filled.push((*member, cell, is_stated));
                 }
             }
+        }
+    }
+    filled
+}
+
+/// The one object a line's functions read the parameter cell `cell` as, where some read it as that object, the rest as a pointer or as nothing, and some reads it as a pointer or as nothing; and whether each that reads it so rests on a natives list's word.
+// ⚠ One slot takes one value: where a function of the line reads the cell as a reference to an
+// object, a pointer another holds it as is that reference, and C# declares the line alike.
+fn referred_line(project: &Project, members: &[FunctionKey], cell: u32) -> Option<(Kind, bool)> {
+    let mut object: Option<Kind> = None;
+    let mut open = false;
+    let mut all_stated = true;
+    for member in members {
+        if untyped(project, member, cell) {
+            open = true;
+            continue;
+        }
+        match stated(project, member, cell)? {
+            Kind::Pointer => open = true,
+            kind @ Kind::Object(_) => {
+                if object.as_ref().is_some_and(|held| *held != kind) {
+                    return None;
+                }
+                object = Some(kind);
+                let cells = project.stated.cells.get(member);
+                all_stated &= cells.is_some_and(|cells| cells.contains(&cell));
+            }
+            _ => return None,
+        }
+    }
+    object.filter(|_| open).map(|kind| (kind, all_stated))
+}
+
+/// Gives each function of a line whose parameter cell `cell` is a pointer or of no kind the object `kind`, returning what it filled as `overridden_refined` does.
+fn refer_line(
+    project: &mut Project,
+    members: &[FunctionKey],
+    cell: u32,
+    kind: &Kind,
+    is_stated: bool,
+) -> Vec<(FunctionKey, u32, bool)> {
+    let mut filled = Vec::new();
+    for member in members {
+        let Some(held) = project.signatures.get_mut(member) else {
+            continue;
+        };
+        let param = param_at(held, cell).and_then(|n| held.params.get_mut(n));
+        let open = param.filter(|param| {
+            param.cells == 1 && matches!(param.kind, Kind::Unknown | Kind::Pointer)
+        });
+        if let Some(param) = open {
+            param.kind = kind.clone();
+            if is_stated {
+                let cells = project.stated.cells.entry(*member).or_default();
+                cells.insert(cell);
+            }
+            filled.push((*member, cell, is_stated));
         }
     }
     filled

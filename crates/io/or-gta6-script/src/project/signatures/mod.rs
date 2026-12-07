@@ -22,6 +22,7 @@ use serde::{Deserialize, Serialize};
 
 use super::{Param, Project, Signature};
 use crate::cfg::{self, Terminator};
+use crate::decode::TYPE_TOKEN;
 use crate::ir::{
     Callee, Const, Expr, FunctionKey, Head, Kind, Returns, Scalar, Stmt, TypeKey, Var, Width,
     FUNCTION_OFFSET,
@@ -503,7 +504,7 @@ fn enumerator_of(
     }
 }
 
-/// Gives each function of no kind every `return` of which hands on the result of a call, or of a call through a slot, the object of the one type all those are proved to be.
+/// Gives each function of no kind every `return` of which hands on the result of a call, or of a call through a slot, or a task it makes done, the object of the one type all those are proved to be.
 // ⚠ A slot's result is carried once the lines agree, after the rest is settled: a function that
 // hands one on of an object `results` left unknown. A line C# declares alike takes it only where
 // every function of it then declares the same.
@@ -527,14 +528,15 @@ fn handed_objects(project: &mut Project, open: &BTreeMap<FunctionKey, Open>, sha
                 Back::Ground => None,
                 Back::Call(callee) => (project.signatures.get(callee))
                     .filter(|held| settled(held) && held.returns == 1)
-                    .map(|held| &held.result),
-                Back::Slot(ty, slot) => project.slot_result(*ty, *slot),
+                    .map(|held| held.result.clone()),
+                Back::Slot(ty, slot) => project.slot_result(*ty, *slot).cloned(),
+                Back::Task => Some(Kind::Object(TASK.to_owned())),
             });
             let Some(Some(first @ Kind::Object(_))) = kinds.next() else {
                 continue;
             };
-            if kinds.all(|kind| kind == Some(first)) {
-                found.insert(*key, first.clone());
+            if kinds.all(|kind| kind.as_ref() == Some(&first)) {
+                found.insert(*key, first);
             }
         }
         let declares = |key: &FunctionKey, found: &BTreeMap<FunctionKey, Kind>| {
@@ -658,7 +660,9 @@ pub const STATED_SAID: &str = "a place the natives' line of a header names as st
                                native-types";
 
 /// Extracts newly inferred 1-cell parameter kinds from `f.head.vars` for slots that are currently
-/// 1-cell `Kind::Unknown` in `base.signatures`.
+/// 1-cell `Kind::Unknown` in `base.signatures`, and the object a 1-cell `Kind::Pointer` one is read as.
+// ⚠ A pointer the typed head reads as a reference to an object is the object the head is written
+// with: its callers hand it as that, or each side writes a type the other does not.
 pub(crate) fn typed_param_hints(f: &cfg::Function, base: &Project) -> Vec<(u32, Kind)> {
     let own = FunctionKey::new(f.head.program, f.head.at);
     let Some(sig) = base.signatures.get(&own).filter(|sig| settled(sig)) else {
@@ -668,10 +672,12 @@ pub(crate) fn typed_param_hints(f: &cfg::Function, base: &Project) -> Vec<(u32, 
     let mut raw: Vec<(u32, Kind)> = Vec::new();
     let mut needs_named_guard = false;
     for param in &sig.params {
-        if param.cells == 1 && param.kind == Kind::Unknown {
+        if param.cells == 1 && matches!(param.kind, Kind::Unknown | Kind::Pointer) {
             let kind = own_kind(&f.head, cell);
-            if kind != Kind::Unknown {
-                needs_named_guard |= matches!(kind, Kind::Object(_) | Kind::Array(_));
+            let named = matches!(kind, Kind::Object(_) | Kind::Array(_));
+            let open = param.kind == Kind::Unknown || named;
+            if kind != Kind::Unknown && open {
+                needs_named_guard |= named;
                 raw.push((cell, kind));
             }
         }
@@ -1041,7 +1047,7 @@ struct Open {
     /// The natives, by key, whose result the function hands back as its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     returned_natives: Vec<u64>,
-    /// Where every `return` is zero, one, a truth or a result handed on, and some hands one on: the calls and slots whose results it hands on.
+    /// Where every `return` is zero, one, a truth, a result handed on or a task made done, and some is one of the last two: the calls and slots whose results it hands on, and the tasks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     backs: Option<Vec<Back>>,
     /// Where the result is a pointer to objects of two or more types alone: those types.
@@ -1076,6 +1082,8 @@ enum Back {
     Slot(TypeKey, u32),
     /// Of nothing handed on: a truth, a zero or a one of the function's own.
     Ground,
+    /// Of a task the function makes done with a value.
+    Task,
 }
 
 /// Puts what a signature waits on at its end, as a parameter of no cells; `false` where it cannot be written.
@@ -1794,7 +1802,7 @@ fn returned_cells(f: &cfg::Function, project: &Project, body: &Body, returns: u3
     found
 }
 
-/// The results a function of one returned cell hands on, where every `return` is zero, one, a truth, or such a result, and some `return` hands one on.
+/// The results a function of one returned cell hands on, where every `return` is zero, one, a truth, such a result or a task made done, and some `return` is one of the last two.
 // ⚠ What a variable returned holds counts only where nothing but its assignments writes it, as
 // the reader has it; a slot's result only as the call yields it, one cell.
 fn truth_backs(f: &cfg::Function, reader: &Reader<'_>, body: &Body) -> Option<Vec<Back>> {
@@ -1824,8 +1832,11 @@ fn truth_backs(f: &cfg::Function, reader: &Reader<'_>, body: &Body) -> Option<Ve
     handed_on.then(|| backs.into_iter().collect())
 }
 
-/// What one value returned hands on, where it is zero, one, a truth or results handed on; `None` for anything else.
+/// What one value returned hands on, where it is zero, one, a truth, results handed on or a task made done; `None` for anything else.
 fn truth_back(reader: &Reader<'_>, e: &Expr) -> Option<Vec<Back>> {
+    if done_task(reader.names, handed(e)) {
+        return Some(vec![Back::Task]);
+    }
     if let Expr::Call {
         callee: Callee::Virtual { ty, slot, .. },
         returns: None | Some(1),
@@ -1841,6 +1852,35 @@ fn truth_back(reader: &Reader<'_>, e: &Expr) -> Option<Vec<Back>> {
         return None;
     }
     Some(found.from.iter().copied().map(Back::Call).collect())
+}
+
+/// The runtime's task, of a value or of none: what every `Task<T>` is.
+const TASK: &str = "System.Threading.Tasks.Task";
+
+/// The runtime's task that is done with a value.
+const TASK_FROM_RESULT: &str = "System.Threading.Tasks.Task.FromResult";
+
+/// Whether `e` is `Task.FromResult` handed the tokens of `Task<T>` and of `T`: a task done with a value, which no `return` of hands back a cell of any other kind.
+// ⚠ Declared `Task`, which `Task<T>` derives from: the generic `Task<T>` is named by no list, so
+// an instance of it is written by its own hash, which no `Task<T>` C# makes converts to.
+fn done_task(names: &Names, e: &Expr) -> bool {
+    let Expr::Call {
+        callee: Callee::Builtin { path, ty, method },
+        args,
+        returns: None | Some(1),
+    } = e
+    else {
+        return false;
+    };
+    let token = |e: &Expr| {
+        matches!(handed(e), Expr::Call {
+            callee: Callee::Intrinsic { name, ty: Some(_), .. },
+            args,
+            ..
+        } if name == TYPE_TOKEN && args.is_empty())
+    };
+    let tokens = matches!(args.as_slice(), [_, task, of] if token(task) && token(of));
+    tokens && names.builtin(*ty, *method).unwrap_or(path) == TASK_FROM_RESULT
 }
 
 /// `e` under the readings that hand on its whole cell.

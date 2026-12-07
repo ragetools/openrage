@@ -425,7 +425,7 @@ impl Writer<'_> {
     /// The field of a class the text names where it writes a read or a store of `addr` at `offset`, of whatever width: the base is proved to hold an object of that class, whose own field or whose base's lies there.
     // ⚠ The first bytes of what a variable holds are written `*p`, which names no field: only
     // the receiver's are `this.f_0`.
-    fn field_named(&self, addr: &Expr, offset: u32) -> Option<&FieldFacts> {
+    pub(super) fn field_named(&self, addr: &Expr, offset: u32) -> Option<&FieldFacts> {
         if !(self.implies() && self.options.on(Pass::Fields)) {
             return None;
         }
@@ -460,7 +460,7 @@ impl Writer<'_> {
     /// The kind C# reads the text of `e` as, where the printer knows it: `Kind::Unknown` for a `Cell`, `None` where the text may be of a kind the tree does not say.
     // ⚠ The kinds pass's own reading of a call is what a list of the runtime says: the head of a
     // script function the call names says its own result, and a natives list its native's.
-    fn written_kind(&self, e: &Expr) -> Option<Kind> {
+    pub(super) fn written_kind(&self, e: &Expr) -> Option<Kind> {
         let stated = self.kind_of(e);
         match e {
             Expr::Var(Var::Global { .. }) if stated != Kind::Unknown => Some(stated),

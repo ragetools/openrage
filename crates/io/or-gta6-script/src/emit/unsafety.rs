@@ -1,6 +1,7 @@
 //! `unsafe` where a file's code uses a pointer: on a type's head, or on each member where the type holds an `async` method or an `await`.
 
 use super::*;
+use crate::ir::{self, ExprSugar, FunctionKey};
 
 /// `text`, a file, with `unsafe` on declarations that use a pointer: a pointer's type, `*p`, `&x`, `p->f`, or a name the file declares a member of a pointer's type.
 ///
@@ -9,10 +10,15 @@ use super::*;
 /// the enclosing type header — because C# refuses `await` inside an `unsafe` context (`CS4004`) —
 /// and place `unsafe` individually on each pointer-using field, global, non-`async` non-iterator
 /// member, and non-`async` nested type.
-pub(super) fn unsafe_where_pointed(text: &str) -> String {
+// ⚠ `pointed` names the types whose code reaches a pointer declared outside the file, which
+// their text cannot show: a type that is one, or holds one, is written as one whose text does.
+pub(super) fn unsafe_where_pointed(text: &str, pointed: &BTreeSet<String>) -> String {
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
     let pointers = pointer_names(&lines);
-    let callables = pointer_callables(&lines);
+    let pointed = &Pointed {
+        callables: pointer_callables(&lines),
+        types: pointed,
+    };
     let mut out = String::with_capacity(text.len() + 64);
     let mut n = 0;
     while n < lines.len() {
@@ -23,7 +29,7 @@ pub(super) fn unsafe_where_pointed(text: &str) -> String {
                 kind,
                 brace - n,
                 &pointers,
-                &callables,
+                pointed,
                 &mut out,
             );
             n = end + 1;
@@ -117,15 +123,19 @@ fn emit_type_block(
     kind: TypeBlockKind,
     brace: usize,
     pointers: &BTreeSet<String>,
-    callables: &BTreeSet<String>,
+    pointed: &Pointed<'_>,
     out: &mut String,
 ) {
     if kind == TypeBlockKind::Enum {
         out.push_str(&block.concat());
         return;
     }
-    let uses =
-        |line: &str| holds_pointer(line) || names_any(line, pointers) || names_any(line, callables);
+    let uses = |line: &str| {
+        holds_pointer(line)
+            || names_any(line, pointers)
+            || names_any(line, &pointed.callables)
+            || heads_pointed(line, pointed.types)
+    };
     if !block.iter().any(|line| uses(line)) {
         out.push_str(&block.concat());
         return;
@@ -165,7 +175,7 @@ fn emit_type_block(
                 nested_kind,
                 nested_brace - i,
                 pointers,
-                callables,
+                pointed,
                 out,
             );
             i = nested_end + 1;
@@ -232,6 +242,187 @@ fn emit_type_block(
         }
     }
     out.push_str(block[body_end]);
+}
+
+/// The names a file's text cannot show hold a pointer: its own functions whose signature holds one, and the types whose code reaches one declared elsewhere.
+struct Pointed<'a> {
+    callables: BTreeSet<String>,
+    types: &'a BTreeSet<String>,
+}
+
+/// Whether `line` is the head of a type `types` names.
+fn heads_pointed(line: &str, types: &BTreeSet<String>) -> bool {
+    let trimmed = line.trim();
+    if types.is_empty() || type_head_kind(trimmed).is_none() {
+        return false;
+    }
+    let mut words = trimmed.split_whitespace();
+    let kind = ["class", "struct", "interface"];
+    let name = (words.by_ref())
+        .find(|word| kind.contains(word))
+        .and(words.next());
+    name.is_some_and(|name| types.contains(name.split(['<', ':']).next().unwrap_or(name)))
+}
+
+/// The names of the types of `unit` whose code reaches a pointer another file declares, and the program's own class where a function no type owns does.
+// ⚠ A field of another type, a function of another program and a global of one are declared in
+// their own file, so the text of this one shows no pointer where its code reads them.
+pub(super) fn pointed_types(
+    unit: &Unit,
+    cx: &Context<'_>,
+    declared: &BTreeMap<TypeKey, String>,
+) -> BTreeSet<String> {
+    let short = |name: &str| {
+        let name = name.split('<').next().unwrap_or(name);
+        name.rsplit('.').next().unwrap_or(name).to_owned()
+    };
+    let mut types = BTreeSet::new();
+    let program = short(&program_path(unit.program, cx));
+    let free = unit.functions.iter();
+    if free
+        .map(|method| &method.function)
+        .any(|function| reaches_pointer(&function.body, unit.program, cx))
+    {
+        types.insert(program.clone());
+    }
+    // ⚠ A closure's lambda may be written in place in the code of the class it is nested in, or
+    // of the program's own functions where it is nested in none: each of those is named too.
+    let mut open: Vec<(&Class, Vec<String>)> = (unit.classes.iter())
+        .map(|class| {
+            let outer = match class.kind {
+                ClassKind::Closure => vec![program.clone()],
+                _ => Vec::new(),
+            };
+            (class, outer)
+        })
+        .collect();
+    while let Some((class, outer)) = open.pop() {
+        let mut named = outer;
+        named.extend(declared.get(&class.key).map(|name| short(name)));
+        let reaches = (class.methods.iter())
+            .any(|method| reaches_pointer(&method.function.body, unit.program, cx));
+        if reaches {
+            types.extend(named.iter().cloned());
+        }
+        open.extend(class.nested.iter().map(|nested| (nested, named.clone())));
+    }
+    types
+}
+
+/// Whether `body` reads or writes a field of pointer type, calls a function whose signature holds a pointer, or names a global that is one.
+fn reaches_pointer(body: &[tree::Stmt], program: u32, cx: &Context<'_>) -> bool {
+    let mut found = false;
+    tree::each_expr(body, &mut |top| {
+        top.walk(&mut |e| found = found || pointed_expr(e, program, cx));
+    });
+    found || stores_pointer(body, cx)
+}
+
+/// Whether one expression, not those inside it, is a pointer the file's text cannot show.
+fn pointed_expr(e: &Expr, program: u32, cx: &Context<'_>) -> bool {
+    let project = cx.project;
+    let pointer_field = |owner: TypeKey, offset: u32| {
+        (project.field(owner, offset)).is_some_and(|field| field.kind == Kind::Pointer)
+    };
+    let signed = |key: FunctionKey| {
+        project.signatures.get(&key).is_some_and(|sig| {
+            sig.result == Kind::Pointer || sig.params.iter().any(|p| p.kind == Kind::Pointer)
+        })
+    };
+    match e {
+        Expr::Sugar {
+            kind: ExprSugar::Field { owner },
+            e: inner,
+        } => match &**inner {
+            Expr::Load { offset, .. } | Expr::LoadBytes { offset, .. } => {
+                pointer_field(*owner, *offset)
+            }
+            Expr::ByteOffset { offset, .. } => match &**offset {
+                Expr::Const(c) => u32::try_from(c.bits).is_ok_and(|at| pointer_field(*owner, at)),
+                _ => false,
+            },
+            _ => false,
+        },
+        Expr::Call { callee, .. } => match callee {
+            Callee::Local { at, .. } => signed(FunctionKey::new(program, *at)),
+            Callee::Import { program, at, .. } => signed(FunctionKey::new(*program, *at)),
+            Callee::Virtual { ty, slot, .. } => TypeKey::of_name(ty)
+                .and_then(|owner| project.slot_parameters(owner, *slot))
+                .is_some_and(|params| params.iter().any(|p| p.kind == Kind::Pointer)),
+            Callee::Native { hash, .. } => (cx.names.native_signature(*hash))
+                .and_then(|sig| sig.params.as_ref())
+                .is_some_and(|params| params.iter().any(|p| p.ty.kind == Kind::Pointer)),
+            _ => false,
+        },
+        Expr::Var(Var::Global {
+            program,
+            offset,
+            statics,
+        }) => {
+            let info = project.programs.get(program);
+            let stated = info.and_then(|info| match statics {
+                true => info.statics.get(offset),
+                false => info.globals.get(offset),
+            });
+            let seen = (project.cell(*program, *offset, *statics))
+                .filter(|cell| cell.bytes == 8)
+                .map(|cell| &cell.kind);
+            stated.or(seen) == Some(&Kind::Pointer)
+        }
+        _ => false,
+    }
+}
+
+/// Whether `body` stores to a field of pointer type: one store written as a field's, or one of an object's initialiser.
+fn stores_pointer(body: &[tree::Stmt], cx: &Context<'_>) -> bool {
+    let pointer_field = |owner: TypeKey, store: &ir::Stmt| match store {
+        ir::Stmt::Store { offset, .. } | ir::Stmt::StoreBytes { offset, .. } => {
+            (cx.project.field(owner, *offset)).is_some_and(|field| field.kind == Kind::Pointer)
+        }
+        _ => false,
+    };
+    body.iter().any(|stmt| match stmt {
+        tree::Stmt::If { then, els, .. } => stores_pointer(then, cx) || stores_pointer(els, cx),
+        tree::Stmt::While { body, .. }
+        | tree::Stmt::DoWhile { body, .. }
+        | tree::Stmt::For { body, .. } => stores_pointer(body, cx),
+        tree::Stmt::Switch { cases, .. } => cases.iter().any(|case| stores_pointer(&case.body, cx)),
+        tree::Stmt::Sugar(sugar) => {
+            let grouped = match &**sugar {
+                tree::Sugar::Group {
+                    kind: tree::Group::Field { owner },
+                    parts,
+                } => parts.iter().any(|store| pointer_field(*owner, store)),
+                tree::Sugar::Group {
+                    kind: tree::Group::Construct,
+                    parts,
+                } => {
+                    let made = parts.iter().find_map(|part| {
+                        let ir::Stmt::Assign { value, .. } = part else {
+                            return None;
+                        };
+                        let mut value = value;
+                        while let Expr::Sugar { e, .. } = value {
+                            value = &**e;
+                        }
+                        match value {
+                            Expr::NewObject(ty) => TypeKey::of(ty),
+                            _ => None,
+                        }
+                    });
+                    made.is_some_and(|owner| parts.iter().any(|store| pointer_field(owner, store)))
+                }
+                _ => false,
+            };
+            grouped
+                || sugar
+                    .parts()
+                    .bodies
+                    .into_iter()
+                    .any(|body| stores_pointer(body, cx))
+        }
+        _ => false,
+    })
 }
 
 /// Inserts `unsafe ` into a type or member header in valid C# modifier order.

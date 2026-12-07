@@ -517,3 +517,87 @@ fn an_async_method_writes_a_pointer_global_and_a_comparison_of_bytes_in_an_unsaf
 ";
     assert!(text.contains(expected), "{text}");
 }
+
+#[test]
+fn an_async_method_writes_a_read_of_a_pointer_field_and_a_store_of_a_pointer_call_in_unsafe_blocks()
+{
+    use crate::ir::{Var, VarInfo, Width};
+    let mut project = pointed();
+    project.fields.insert(
+        OWNER,
+        vec![crate::project::FieldFacts {
+            offset: 0x40,
+            bytes: 8,
+            kind: Kind::Pointer,
+        }],
+    );
+    let mut head = headed(2, Returns::Void);
+    let mut info = VarInfo::new(Width::Cell);
+    info.kind = Kind::Object(OWNER.to_string());
+    head.vars.insert(Var::Param(0), info);
+    let read = Expr::Load {
+        ty: Scalar::U64,
+        addr: Box::new(param(0)),
+        offset: 0x40,
+    };
+    let body = vec![
+        simple(Stmt::Assign {
+            target: Var::Local(0),
+            value: read,
+        }),
+        simple(Stmt::Eval(native("USE", vec![local(0)]))),
+        simple(Stmt::Store {
+            kind: StoreKind::U64,
+            addr: param(0),
+            offset: 0x8,
+            value: taking(param(1)),
+        }),
+    ];
+    let mut member = member(Role::Method, head, body);
+    member.is_async = true;
+    let names = Names::default();
+    let cx = Context::new(&names, &project, Options::at(Level::Source));
+    let mut text = String::new();
+    method(&mut text, &member, Some((OWNER, "CThing")), 1, &cx);
+    let read = "        unsafe
+        {
+            local_0 = this.f_40;
+        }
+";
+    assert!(text.contains(read), "{text}");
+    let stored = "        unsafe
+        {
+            this.f_8 = func_000200(p1);
+        }
+";
+    assert!(text.contains(stored), "{text}");
+}
+
+#[test]
+fn the_statements_beside_an_await_with_a_pointer_in_them_stand_in_their_own_unsafe_blocks() {
+    let waits = tree::Stmt::Sugar(Box::new(tree::Sugar::Await {
+        before: vec![Stmt::Eval(taking(param(1)))],
+        ready: native("READY", vec![local(1)]),
+        suspend: vec![tree::Stmt::Return(None)],
+        resumed: tree::Label::At(0x50),
+        resume: Vec::new(),
+        after: vec![Stmt::Store {
+            kind: StoreKind::U64,
+            addr: param(0),
+            offset: 0x8,
+            value: taking(local(1)),
+        }],
+    }));
+    let text = written_pointed(vec![waits], true);
+    let expected = "        unsafe
+        {
+            func_000200(p1);
+        }
+        await local_1;
+        unsafe
+        {
+            this.f_8 = func_000200(local_1);
+        }
+";
+    assert!(text.contains(expected), "{text}");
+}
