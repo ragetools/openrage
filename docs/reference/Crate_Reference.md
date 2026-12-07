@@ -3468,7 +3468,7 @@ file's: it is two files compared (`src/state/compare/`), opened and never saved.
 
 A GTA VI kind costs more than a paged format, because it has no `ResourceType`, no extension and no
 declared root: `Rpf9`, `Ttpf`, `Gta6Anim`, `Gta6Drawable`, `Gta6Text`, `Gta6AudioData`,
-`Gta6Expressions` and `Gta6Save` each take arms in `src/state/document/io.rs`, a `KindInfo` row and a
+`Gta6Expressions` and `Gta6Save` each take a row of `kind_io` in `src/state/document/io.rs`, a `KindInfo` row and a
 capability row, and a scanned body is opened from a row of its archive's scan, by its offset, where
 another kind is opened from a path. One kind serves the headerless resources: a drawable, a fragment, a
 bound and a dictionary are all `Gta6Drawable`, whose payload is whichever resource the reader read. A GTA VI
@@ -3535,7 +3535,8 @@ document or a metadata document. Every other field is an `Option` cell, and
   New menu is one derived list, `kinds::creatable`
   (`nothing_offered_would_refuse_if_clicked`); `Workspace::handles_kind` stays a
   `match`, because grouping is a product decision.
-- A kind with no `ResourceType` still costs arms in `src/state/document/io.rs`:
+- A kind with no `ResourceType` still costs a row of `kind_io` in `src/state/document/io.rs`, its
+  open, save, blank and read-only reason, where `never_written` reads the row's save:
   `GameRoot`, `Folder` and `Compare` have no bytes, `Rpf` needs a crypto provider, and
   `Text`, `Meta`, `Gxt2`, `Ypdb`, `Fxc`, `Bik`, `Awc`, `HeightMap`, `DistantLights`, `WaterMap`, `WorldBlanket`, `NavPrecalc`, `DatTable`, `Rel`, `NameTable`, `Gfx`, `MoveNetwork`, `Dds`, `Ttpf`, `Rpf9`, `Gta6Anim`, `Gta6Drawable`, `Gta6Text`, `Gta6AudioData`, `Gta6Expressions`, `Gta6Save`, `Gta6Script` and `Hex`
   are not paged.
