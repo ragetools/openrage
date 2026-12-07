@@ -4,7 +4,7 @@ use or_io::gta6::audio::data::{AudioDataKind, AudioFields, WaveReference};
 use or_io::gta6::audio::links::{BankLink, ItemLayout};
 use or_io::gta6::text::TextItem;
 
-use crate::state::gta6::audio::gta6_audio_links::{pool_names, Linked};
+use crate::state::gta6::audio::audio_links::{pool_names, Linked};
 
 use super::*;
 
@@ -24,7 +24,7 @@ const GROUP_ROWS: f32 = 12.0;
 
 pub(crate) fn draw_text_table(ui: &mut egui::Ui, state: &mut AppState, doc_id: DocumentId) {
     let language = (state.document(doc_id).and_then(|d| d.path.as_deref()))
-        .and_then(|path| crate::state::gta6::audio::gta6_dialogue::table_language(state, path));
+        .and_then(|path| crate::state::gta6::audio::dialogue::table_language(state, path));
     let Some(DocPayload::Gta6Text(doc)) = state.document(doc_id).map(|d| &d.payload) else {
         return;
     };

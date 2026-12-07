@@ -3,8 +3,8 @@
 
 use super::*;
 use crate::state::{
-    document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::gta6_dialogue,
-    gta6::audio::gta6_text, gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource,
+    document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::dialogue,
+    gta6::audio::text, gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource,
     gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
     gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool,
     gta6::particles::gta6_particles, ttpf_document,
@@ -39,7 +39,7 @@ pub(super) fn body_payload(
     let read = match view {
         View::Xml | View::Text => return Ok(super::gta6_data_xml::payload(path, bytes)),
         View::Pso => {
-            gta6_dialogue::opened(&gta6.audio, path, &find, &bytes);
+            dialogue::opened(&gta6.audio, path, &find, &bytes);
             return Ok(DocPayload::Meta(MetaDocument::from_bytes_with(
                 bytes,
                 gta6.install.clone(),
@@ -47,10 +47,10 @@ pub(super) fn body_payload(
             )));
         }
         View::Headerless => headerless(gta6, path, &resource()?, &bytes),
-        View::TextTable => gta6_text::Gta6TextDocument::open(resource()?.sections(&bytes).0)
-            .inspect(|text| gta6_dialogue::note_table(&gta6.audio, &text.table))
+        View::TextTable => text::Gta6TextDocument::open(resource()?.sections(&bytes).0)
+            .inspect(|text| dialogue::note_table(&gta6.audio, &text.table))
             .map(|text| DocPayload::Gta6Text(Box::new(text))),
-        View::AudioData => gta6_text::Gta6AudioDocument::open(&bytes)
+        View::AudioData => text::Gta6AudioDocument::open(&bytes)
             .map(|audio| DocPayload::Gta6AudioData(Box::new(audio))),
         View::Identified(body) => {
             gta6_other_bodies::payload(&gta6.bodies, &gta6.install, path, body, &bytes)

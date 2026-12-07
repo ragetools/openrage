@@ -174,7 +174,7 @@ pub struct Gta6AudioDocument {
     pub groups: Vec<(Option<u8>, Vec<usize>)>,
     pub selected: Option<usize>,
     /// The last look for what the body links to in the scan of its archive.
-    pub linking: Option<Arc<crate::state::gta6::audio::gta6_audio_links::AudioLinking>>,
+    pub linking: Option<Arc<crate::state::gta6::audio::audio_links::AudioLinking>>,
 }
 
 impl Gta6AudioDocument {

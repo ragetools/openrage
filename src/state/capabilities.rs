@@ -532,9 +532,7 @@ static BUILTIN: &[FormatCapabilities] = &[
     // Its texts edit in the centre, and a save writes them as a loose resource.
     FormatCapabilities {
         inspector: Some(inspector::gta6_text),
-        edited_sections: Some(|d, _| {
-            held(super::gta6::audio::gta6_text::edited_sections(&d.payload))
-        }),
+        edited_sections: Some(|d, _| held(super::gta6::audio::text::edited_sections(&d.payload))),
         ..FormatCapabilities::none(DocumentKind::Gta6Text)
     },
     crate::ui::panels::inspector::gta6_text::AUDIO_DATA_CAPABILITIES,
