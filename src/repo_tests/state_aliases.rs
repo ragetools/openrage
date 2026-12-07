@@ -4,7 +4,11 @@
 use std::path::Path;
 
 /// The roots held to this, from the repository root; a crate's root is its `src/lib.rs`.
-const ROOTS: &[&str] = &["src/state/mod.rs", "crates/domain/or-wardrobe/src/lib.rs"];
+const ROOTS: &[&str] = &[
+    "src/state/mod.rs",
+    "crates/domain/or-wardrobe/src/lib.rs",
+    "crates/domain/or-world-gta5/src/lib.rs",
+];
 
 fn repository() -> &'static Path {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -151,29 +155,5 @@ fn a_module_alias_and_a_rename_are_both_refused() {
             "`rpf::rpf9_scan` is a module brought in by a shorter path",
             "`gta6::world::gta6_world_fits::Fit` is renamed `WorldFit`",
         ],
-    );
-}
-
-#[test]
-fn the_world_gta5_root_imports_no_module_by_a_shorter_path() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/domain/or-world-gta5/src");
-    let text = std::fs::read_to_string(root.join("lib.rs")).expect("or-world-gta5's lib.rs reads");
-    let mut refused = Vec::new();
-    for statement in use_statements(&text) {
-        let mut found = Vec::new();
-        leaves("", &statement, &mut found);
-        for (path, _) in found {
-            let dir =
-                (path.split("::").filter(|s| *s != "crate")).fold(root.clone(), |d, s| d.join(s));
-            if dir.with_extension("rs").is_file() || dir.join("mod.rs").is_file() {
-                refused.push(path);
-            }
-        }
-    }
-    assert!(
-        refused.is_empty(),
-        "or-world-gta5's root brings in modules by a shorter path; callers name the folder \
-         (or_world_gta5::archetypes::catalogue):\n  {}",
-        refused.join("\n  "),
     );
 }
