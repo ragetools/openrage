@@ -31,20 +31,44 @@ pub fn run(args: &[String]) -> ExitCode {
     // ⚠ `or_world`'s import, converge and encode read the installed default.
     crate::meta::ensure_meta_host();
     let parsed = |cmd, takes, switches| run_parsed(rest, cmd, takes, switches);
+    let manifested = rest
+        .iter()
+        .any(|a| a.split('=').next() == Some("--manifest"));
     match sub.as_str() {
         "info" => parsed(cmd_info, &[], &[]),
         "check" => parsed(cmd_check, &["--game", "--limit"], &["--json", "--verbose"]),
         "extents" => parsed(cmd_extents, &["--types", "--limit"], &["--json"]),
         "manifest" => parsed(cmd_manifest, &["--game", "--limit"], &[]),
         "partition" => parsed(cmd_partition, &["--game", "--limit"], &[]),
-        "create" if rest.iter().any(|a| a == "--manifest") => {
-            crate::world::edit::cmd_create_executed(rest)
-        }
+        "create" if manifested => parsed(
+            crate::world::edit::cmd_create_executed,
+            &[
+                "--game",
+                "--like",
+                "--name",
+                "--manifest",
+                "--out",
+                "--parent",
+            ],
+            &[],
+        ),
         "create" => parsed(cmd_create, &["--game", "--like", "--name", "--parent"], &[]),
         "new-map" => crate::world::new::cmd_new_map(rest),
-        "states" => crate::world::edit::cmd_states(rest),
-        "delete-entity" => crate::world::edit::cmd_delete_entity(rest),
-        "delete-map" => crate::world::edit::cmd_delete_map(rest),
+        "states" => parsed(
+            crate::world::edit::cmd_states,
+            &["--game", "--hour", "--weather", "--request", "--toggle"],
+            &[],
+        ),
+        "delete-entity" => parsed(
+            crate::world::edit::cmd_delete_entity,
+            &["--game", "--map", "--index", "--out"],
+            &["--subtree"],
+        ),
+        "delete-map" => parsed(
+            crate::world::edit::cmd_delete_map,
+            &["--game", "--map", "--out"],
+            &[],
+        ),
         "prefab" => crate::world::edit::cmd_prefab(rest),
         "to-xml" => parsed(cmd_to_xml, &[], &["--anyway"]),
         "from-xml" => parsed(cmd_from_xml, &["--like", "--as"], &[]),
