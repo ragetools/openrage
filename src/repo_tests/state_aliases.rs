@@ -1,10 +1,13 @@
-//! `src/state/mod.rs` brings in no module by a shorter path and renames nothing it imports: a
-//! caller names a state module by the folder it lives in, so a flat spelling cannot come back.
+//! The root of each listed module tree brings in no module by a shorter path and renames nothing
+//! it imports: a caller names a module by the folder it lives in, so a flat spelling cannot come back.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
-fn src_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("src")
+/// The roots held to this, from the repository root; a crate's root is its `src/lib.rs`.
+const ROOTS: &[&str] = &["src/state/mod.rs", "crates/domain/or-wardrobe/src/lib.rs"];
+
+fn repository() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
 }
 
 /// Each top-level `use` statement of `text`, comments dropped, from `use` to its `;`.
@@ -76,21 +79,33 @@ fn join(prefix: &str, path: &str) -> String {
     }
 }
 
-/// Whether `path`, read from `src/state/mod.rs`, names a module of this crate.
-fn names_a_module(path: &str) -> bool {
+/// Whether `path`, read from the root file whose folder is `dir`, names a module of its crate.
+fn names_a_module(dir: &Path, path: &str) -> bool {
     let segments: Vec<&str> = path.split("::").filter(|s| *s != "self").collect();
+    let src = (dir.ancestors())
+        .find(|a| a.file_name().is_some_and(|n| n == "src"))
+        .unwrap_or(dir);
     let (root, segments) = match segments.split_first() {
-        Some((&"crate", rest)) => (src_root(), rest),
-        _ => (src_root().join("state"), &segments[..]),
+        Some((&"crate", rest)) => (src.to_path_buf(), rest),
+        _ => (dir.to_path_buf(), &segments[..]),
     };
     if segments.is_empty() || path.ends_with("::self") {
         return true;
     }
-    let dir = segments.iter().fold(root, |dir, s| dir.join(s));
-    dir.with_extension("rs").is_file() || dir.join("mod.rs").is_file()
+    let Some((last, folders)) = segments.split_last() else {
+        return true;
+    };
+    let parent = folders.iter().fold(root, |dir, s| dir.join(s));
+    holds(&parent, &format!("{last}.rs"))
+        || (holds(&parent, last) && parent.join(last).join("mod.rs").is_file())
 }
 
-fn refusals(text: &str) -> Vec<String> {
+/// Whether `dir` holds an entry named exactly `name`: on a file system that ignores case, `model/Wardrobe.rs` is a file.
+fn holds(dir: &Path, name: &str) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|entries| entries.flatten().any(|e| e.file_name() == name))
+}
+
+fn refusals(dir: &Path, text: &str) -> Vec<String> {
     let mut refused = Vec::new();
     for statement in use_statements(text) {
         let mut found = Vec::new();
@@ -98,7 +113,7 @@ fn refusals(text: &str) -> Vec<String> {
         for (path, renamed) in found {
             if let Some(name) = renamed.filter(|name| name != "_") {
                 refused.push(format!("`{path}` is renamed `{name}`"));
-            } else if names_a_module(&path) {
+            } else if names_a_module(dir, &path) {
                 refused.push(format!("`{path}` is a module brought in by a shorter path"));
             }
         }
@@ -107,14 +122,18 @@ fn refusals(text: &str) -> Vec<String> {
 }
 
 #[test]
-fn the_state_root_imports_no_module_and_renames_nothing() {
-    let path = src_root().join("state/mod.rs");
-    let text = std::fs::read_to_string(&path).expect("src/state/mod.rs reads");
-    let refused = refusals(&text);
+fn each_listed_root_imports_no_module_and_renames_nothing() {
+    let mut refused = Vec::new();
+    for root in ROOTS {
+        let path = repository().join(root);
+        let text = std::fs::read_to_string(&path).expect("a listed root reads");
+        let dir = path.parent().expect("a root file is in a folder");
+        refused.extend((refusals(dir, &text).into_iter()).map(|r| format!("{root}: {r}")));
+    }
     assert!(
         refused.is_empty(),
-        "src/state/mod.rs imports by another name; callers name the module by its path \
-         (crate::state::gta6::anim::gta6_face), with no alias left at the old one:\n  {}",
+        "a root imports by another name; callers name the module by its path \
+         (crate::state::gta6::anim::gta6_face, or_wardrobe::ops::edit), with no alias left at the old one:\n  {}",
         refused.join("\n  "),
     );
 }
@@ -126,7 +145,7 @@ fn a_module_alias_and_a_rename_are_both_refused() {
                 pub use gta6::world::gta6_world_fits::{Fit as WorldFit, WorldFits};\n\
                 pub use toasts::{ToastType, Toasts};\n";
     assert_eq!(
-        refusals(text),
+        refusals(&repository().join("src/state"), text),
         [
             "`gta6::anim::gta6_face` is a module brought in by a shorter path",
             "`rpf::rpf9_scan` is a module brought in by a shorter path",
