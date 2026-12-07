@@ -27,40 +27,10 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 ];
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
-const STATE_TO_RENDER: &[(&str, &str)] = &[
-    (
-        "cutscene/load.rs",
-        "the dressed scene's parts and the mesh tile job",
-    ),
-    ("cutscene/mod.rs", "the dressed scene's parts"),
-    (
-        "gta6/cutscene/cast.rs",
-        "meshes_at, skinned_parts and MeshUpload",
-    ),
-    ("gta6/drawable/shaders/layer_index.rs", "the meshlets shown"),
-    ("gta6/world/map/links/mod.rs", "meshes_at"),
-    ("gta6/world/view/worldview/model/mod.rs", "meshes_at"),
-    ("rpf/rpf9_scan/payload.rs", "the GTA VI cloth reader"),
-    (
-        "workbench/dressed/alone.rs",
-        "the game scene's carried parts and surfaces",
-    ),
-    (
-        "workbench/dressed/assemble.rs",
-        "the game scene's carried parts",
-    ),
-    ("workbench/dressed/catalogue.rs", "the headless device"),
-    (
-        "workbench/dressed/read.rs",
-        "surfaces_of_asset and the mesh builders",
-    ),
-];
+const STATE_TO_RENDER: &[(&str, &str)] = &[];
 
 /// The non-test files under `src/state/` that name `crate::photo`, each with what it takes.
-const STATE_TO_PHOTO: &[(&str, &str)] = &[(
-    "workbench/dressed/catalogue.rs",
-    "picture_of_garment and save",
-)];
+const STATE_TO_PHOTO: &[(&str, &str)] = &[];
 
 /// Each layer above state, with the state files that name it today.
 const LAYERS: [(&str, &[(&str, &str)]); 3] = [

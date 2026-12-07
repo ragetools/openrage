@@ -186,7 +186,7 @@ fn render_model(
 pub fn model_geometry(
     state: &AppState,
     payload: DocPayload,
-) -> Vec<crate::render::meshes::MeshUpload> {
+) -> Vec<crate::state::meshes::MeshUpload> {
     let probe = Document::new(PROBE, None, payload);
     let ModelListing::Models(listed) = models::models_in(&probe.payload) else {
         return Vec::new();

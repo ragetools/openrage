@@ -3,14 +3,13 @@
 //! surface and as lines, each root marked as the point its strand is held by, a type-4 record's
 //! box turned by its rotation, and a type-5 record's shapes each as the box it states.
 
-use std::sync::Arc;
-
-use glam::{Quat, Vec3};
-use or_io::container::rpf::{Rpf9Resource, Rpf9Role, Rpf9Signature};
-use or_io::gta6::headerless::{read_cloth, Cloth, ClothKind, Resource};
+use glam::Vec3;
+use or_io::gta6::headerless::{Cloth, ClothKind, Resource};
 use or_renderer::{LineVertex, MeshVertex};
 
-use crate::render::meshes::{face_normals, MeshUpload, CLOTH_SURFACE};
+use crate::render::meshes::CLOTH_SURFACE;
+use crate::state::gta6::bodies::cloth::{at, boxes, points};
+use crate::state::meshes::{face_normals, MeshUpload};
 use crate::state::DocPayload;
 
 const EDGE: [f32; 4] = [0.45, 0.85, 0.90, 0.90];
@@ -18,83 +17,9 @@ const ROOT_TRIANGLE: [f32; 4] = [0.95, 0.75, 0.35, 0.95];
 const PIN: [f32; 4] = [0.95, 0.35, 0.40, 1.0];
 const SHAPE: [f32; 4] = [0.70, 0.90, 0.45, 0.95];
 
-/// A scanned cloth body as the model view's document where it reads and has vertices to draw.
-pub(crate) fn opened(
-    signature: Rpf9Signature,
-    resource: &Rpf9Resource,
-    bytes: &[u8],
-) -> Option<DocPayload> {
-    if signature.role() != Some(Rpf9Role::Cloth) {
-        return None;
-    }
-    let (virtual_section, physical) = resource.sections(bytes);
-    let cloth = read_cloth(virtual_section, Some(physical))
-        .ok()
-        .filter(drawn)?;
-    Some(DocPayload::Gta6Drawable(Arc::new(Resource::Cloth(cloth))))
-}
-
-/// Whether `cloth` has positions that are laid out, and so opens in the model view.
-fn drawn(cloth: &Cloth) -> bool {
-    !points(cloth).is_empty()
-}
-
 /// Whether `payload` is a scanned cloth record, whose lines are drawn in every shading mode.
 pub(crate) fn is_cloth(payload: &DocPayload) -> bool {
     matches!(payload, DocPayload::Gta6Drawable(r) if matches!(**r, Resource::Cloth(_)))
-}
-
-/// A type-1 record's elements, a type-2 record's vertices, a type-3 record's strand points, or the
-/// corners of a type-4 or type-5 record's boxes.
-fn points(cloth: &Cloth) -> Vec<Vec3> {
-    let of = |points: &[[f32; 4]]| -> Vec<Vec3> { points.iter().map(at).collect() };
-    match &cloth.kind {
-        ClothKind::Elements { elements, .. } => of(elements.as_slice()),
-        ClothKind::Edges { vertices, .. } => of(vertices.as_slice()),
-        ClothKind::Mesh(m) => of(m.points.as_slice()),
-        ClothKind::Collider { .. } | ClothKind::Shapes { .. } => {
-            boxes(cloth).into_iter().flatten().collect()
-        }
-    }
-}
-
-/// The eight corners of each box a type-4 record's half extents turned by its rotation, or a
-/// type-5 record's shapes' stated minimum and maximum, give; corner `i` takes the maximum on the
-/// axes of its bits 1, 2 and 4.
-fn boxes(cloth: &Cloth) -> Vec<[Vec3; 8]> {
-    let corners = |lo: Vec3, hi: Vec3, turn: Quat| -> [Vec3; 8] {
-        std::array::from_fn(|i| {
-            let pick = |bit: usize, lo: f32, hi: f32| if i & bit == 0 { lo } else { hi };
-            turn * Vec3::new(
-                pick(1, lo.x, hi.x),
-                pick(2, lo.y, hi.y),
-                pick(4, lo.z, hi.z),
-            )
-        })
-    };
-    match &cloth.kind {
-        ClothKind::Collider {
-            rotation,
-            half_extents,
-            ..
-        } => {
-            let q = Quat::from_array(*rotation);
-            let turn = match q.is_finite() && q.length_squared() > 1e-12 {
-                true => q.normalize(),
-                false => Quat::IDENTITY,
-            };
-            let half = Vec3::from(*half_extents);
-            vec![corners(-half, half, turn)]
-        }
-        ClothKind::Shapes { shapes, .. } => (shapes.iter())
-            .map(|s| corners(s.box_min.into(), s.box_max.into(), Quat::IDENTITY))
-            .collect(),
-        _ => Vec::new(),
-    }
-}
-
-fn at(p: &[f32; 4]) -> Vec3 {
-    Vec3::new(p[0], p[1], p[2])
 }
 
 /// A type-3 record's triangles over its strands' roots, laid over each level of its strands as a

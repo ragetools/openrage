@@ -16,8 +16,8 @@ use or_title::vfs::{build_mounted_game_with, DlcCutoff, MountedGame};
 use or_title::GtaInstall;
 
 use super::{CastModel, CastPart};
-use crate::render::dressed::{Diffuse, Geometry};
 use crate::state::textures::{self, Texture};
+use crate::state::workbench::dressed::scene::{Diffuse, Geometry};
 use crate::state::{DocPayload, SelectionKey};
 
 /// What the worker hands over, in the order it reads.
@@ -241,7 +241,7 @@ fn cast_model(
     };
     let mut uploads = Vec::new();
     for key in keys {
-        let job = crate::render::meshes::tile_job(&payload, SelectionKey::dict_entry(key), 0, None);
+        let job = crate::state::meshes::tile_job(&payload, SelectionKey::dict_entry(key), 0, None);
         if let Some(job) = job {
             uploads.extend(job());
         }

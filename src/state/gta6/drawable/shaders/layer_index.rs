@@ -388,7 +388,7 @@ pub(in crate::state) fn tile_keys(
 ) -> Vec<u64> {
     // Each drawable the view draws wears its own: a weapon's parts in place of the weapon.
     let mut keys = Vec::new();
-    crate::render::gta6::meshlets::each_shown(state, beside, &mut |drawable, _, _| {
+    crate::state::gta6::drawable::shown::each_shown(state, beside, &mut |drawable, _, _| {
         let Some((index, material)) = worn_as(state, &drawable.name, false) else {
             return;
         };

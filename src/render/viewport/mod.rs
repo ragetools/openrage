@@ -6,7 +6,8 @@ use or_renderer::{MeshDraw, OrbitCamera, ShadingMode, ViewportRenderer};
 use wgpu::util::DeviceExt;
 
 use crate::render::lines::{build_axes, build_grid, document_lines};
-use crate::render::meshes::{build_meshes_for_active_document_with, MeshUpload};
+use crate::render::meshes::build_meshes_for_active_document_with;
+use crate::state::meshes::MeshUpload;
 use crate::state::{AppState, CameraInputs, DocPayload, DocumentId, Framing, MeshSource};
 
 pub(crate) mod bones;

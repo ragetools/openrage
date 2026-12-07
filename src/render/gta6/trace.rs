@@ -70,7 +70,7 @@ pub(crate) fn refresh(
     state: &AppState,
 ) -> bool {
     let drawn = of(state)
-        .zip(super::meshlets::drawn_level(state))
+        .zip(crate::state::gta6::drawable::shown::drawn_level(state))
         .map(|(of, (_, models))| (of, models));
     let posed = !state.animation.session.skin_matrices.is_empty();
     let moved = trace.refresh(devices, scene, drawn, posed);

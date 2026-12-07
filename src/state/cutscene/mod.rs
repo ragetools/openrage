@@ -19,7 +19,7 @@ use or_transport::Transport;
 
 use super::panel_state::PanelState;
 use super::{AppState, DocPayload, DocumentId};
-use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
+use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
 
 pub(crate) use load::Loaded;
 

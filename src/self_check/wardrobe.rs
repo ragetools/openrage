@@ -291,8 +291,8 @@ fn stand_in_skeleton() -> or_anim::Skeleton {
 }
 
 /// A box 0.5 by 0.3 by 1.7 metres standing on the floor, with a checker for its texture.
-fn stand_in() -> crate::render::dressed::DressedScene {
-    use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
+fn stand_in() -> crate::state::workbench::dressed::scene::DressedScene {
+    use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
     use or_renderer::MeshVertex;
     let (x, y, z) = (0.25_f32, 0.15_f32, 1.7_f32);
     let faces: [([f32; 3], [[f32; 3]; 4]); 6] = [

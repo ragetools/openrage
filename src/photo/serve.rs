@@ -33,9 +33,9 @@ use crate::photo::{
     decal_picture, framing, garment_camera, neutral_maps, posed, save, shrink, Look, DECAL,
     SUPERSAMPLE,
 };
-use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::render::viewport::Alpha;
 use crate::render::RenderBridge;
+use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::state::{AppState, DocumentKind};
 
 /// How long a picture of a prop waits for the install to give the ped's skeleton.
@@ -405,13 +405,14 @@ impl Service {
         stage("read texture", started);
 
         let started = Instant::now();
-        let mut surfaces = crate::render::game_scene::surfaces_of_asset(&asset, |parameter, _| {
-            parameter
-                .eq_ignore_ascii_case("DiffuseSampler")
-                .then(|| (*image).clone())
-                .flatten()
-        })
-        .ok_or_else(|| format!("{} holds no drawable", request.ydd.display()))?;
+        let mut surfaces =
+            or_renderer::game_shaders::drawable::surfaces_of_asset(&asset, |parameter, _| {
+                parameter
+                    .eq_ignore_ascii_case("DiffuseSampler")
+                    .then(|| (*image).clone())
+                    .flatten()
+            })
+            .ok_or_else(|| format!("{} holds no drawable", request.ydd.display()))?;
         // ⚠ The game sets a ped component's texture on the effect's own `DiffuseSampler` (the dressed ped does too), whatever the model's parameters are called: a model that names it `TextureSamplerDiffPal`, or lists no texture at all, is drawn with its texture all the same
         if let Some(texture) = image.as_ref() {
             for (_, material) in surfaces.iter_mut() {
@@ -433,7 +434,7 @@ impl Service {
         if let Slot::Prop(prop) = slot {
             let started = Instant::now();
             let at = self.bone(ped, prop.bone())?;
-            crate::render::game_scene::carried(&mut surfaces, at);
+            or_renderer::game_shaders::drawable::carried(&mut surfaces, at);
             stage("prop bone", started);
         }
 
@@ -459,7 +460,7 @@ impl Service {
             true => None,
             false => {
                 neutral_maps(&mut surfaces);
-                crate::render::game_scene::carried(
+                or_renderer::game_shaders::drawable::carried(
                     &mut surfaces,
                     glam::Mat4::from_quat(look.rotation),
                 );

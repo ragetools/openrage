@@ -8,9 +8,9 @@ use or_renderer::particles::meshes::layout::{
 use or_renderer::particles::ParticleBlendMode;
 use or_simulation::{DrawKind, PtfxManager};
 
-use crate::render::gta6::drawable::meshes_at;
 use crate::render::meshes::build_meshes_from_ypt_drawable;
 use crate::render::particles::{gta6, ParticleTextureCache};
+use crate::state::gta6::drawable::meshes::meshes_at;
 use crate::state::gta6::particles::particle_models::found_drawable;
 
 /// One surface of a model drawable: its mesh and the name of its diffuse texture.

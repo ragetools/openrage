@@ -1,4 +1,5 @@
 use super::*;
+use or_renderer::game_shaders::drawable::scene_of;
 
 #[test]
 fn a_skinned_surface_is_bound_to_the_bone_of_the_posed_skeleton_that_has_its_tag_and_keeps_a_bone_that_has_none(

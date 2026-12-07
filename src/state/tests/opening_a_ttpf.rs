@@ -189,7 +189,7 @@ fn drawn(
     state: &mut AppState,
     dir: &Path,
     drawable: or_io::gta6::headerless::Drawable,
-) -> (DocumentId, Vec<crate::render::meshes::MeshUpload>) {
+) -> (DocumentId, Vec<crate::state::meshes::MeshUpload>) {
     use or_io::gta6::headerless::Resource;
     let payload = DocPayload::Gta6Drawable(Arc::new(Resource::Drawable(drawable)));
     let doc = state.insert_document(dir.join("0x10.drawable"), payload, None, None);

@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 
 use super::scene::{Aux, Diffuse, Geometry, Model, LEVELS};
 use super::{Kind, Loaded, Mounted, Need, Thumb, IDS, THUMB};
-use crate::render::meshes::{meshes_of_asset_in, MeshUpload};
 use crate::state::debug_channel::DebugChannel;
+use crate::state::meshes::{meshes_of_asset_in, MeshUpload};
 use crate::state::textures::Texture;
 use crate::state::{DocPayload, DocumentKind};
 
@@ -182,7 +182,8 @@ pub(super) fn read_one(
     match need.kind() {
         Kind::Model => {
             // The texture it is worn with is the slot's, put in when the scene is made
-            let shaded = crate::render::game_scene::surfaces_of_asset(&asset, |_, _| None);
+            let shaded =
+                or_renderer::game_shaders::drawable::surfaces_of_asset(&asset, |_, _| None);
             Loaded::Model(Arc::new(model_of(&asset).with_shaded(shaded.map(Arc::new))))
         }
         Kind::Texture => match first_texture(&asset) {

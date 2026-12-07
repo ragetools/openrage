@@ -1,6 +1,6 @@
 //! Posing the skinned meshes the viewport holds to the pose the preview holds.
 
-use crate::render::meshes::MeshUpload;
+use crate::state::meshes::MeshUpload;
 use crate::state::AppState;
 
 /// Poses the skinned `uploads` to the pose `state` holds unless `held` says they hold it already,

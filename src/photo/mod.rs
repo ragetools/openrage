@@ -8,13 +8,13 @@ use std::time::{Duration, Instant};
 
 use std::sync::Arc;
 
-use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::render::thumbnails::{camera_for, geometry_for_with, TILE_YAW};
 use crate::render::viewport::timing;
 use crate::render::RenderBridge;
 use crate::state::front_door::{NewProject, Template};
 use crate::state::models::{models_in, ModelListing};
 use crate::state::textures::resolution::wanted_dictionaries;
+use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::state::AppState;
 use crate::ui::dock::Workspace;
 use or_renderer::game_shaders::mesh::{Image, Material as GameMaterial, Surface};
@@ -445,7 +445,7 @@ fn draw(
     }
     let mut game = crate::render::game_scene::surfaces_of_active_document(state);
     if let Some(surfaces) = game.as_mut() {
-        crate::render::game_scene::carried(surfaces, glam::Mat4::from_quat(rotation));
+        or_renderer::game_shaders::drawable::carried(surfaces, glam::Mat4::from_quat(rotation));
     }
     let large = bridge.photograph(
         state,
@@ -639,7 +639,7 @@ fn photograph_clothes(
                     };
                     if let Some(surfaces) = game.as_mut() {
                         neutral_maps(surfaces);
-                        crate::render::game_scene::carried(
+                        or_renderer::game_shaders::drawable::carried(
                             surfaces,
                             glam::Mat4::from_quat(look.rotation),
                         );
@@ -714,6 +714,16 @@ pub(crate) fn picture_of_garment(
     };
     let large = bridge.photograph_garment(&worn, id, &camera, size * SUPERSAMPLE, alpha, None)?;
     Ok(shrink(&large, &framing(&large), size))
+}
+
+/// A painter of garment pictures on a headless device of this thread's own, which the catalogue's worker makes.
+pub(crate) fn garment_painter(
+) -> Result<crate::state::workbench::dressed::catalogue::Painter, String> {
+    let mut bridge = crate::render::headless::bridge()?;
+    Ok(Box::new(move |scene, id, slot, size, turn, to| {
+        picture_of_garment(&mut bridge, scene, id, slot, size, turn)
+            .and_then(|image| save(&image, to))
+    }))
 }
 
 /// The parts garment `id` wears in `scene`, as `look` shows them, each texture made opaque or cut out.

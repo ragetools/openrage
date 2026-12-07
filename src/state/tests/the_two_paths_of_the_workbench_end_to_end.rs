@@ -75,7 +75,7 @@ fn jackets(n: usize) -> Option<Vec<Jacket>> {
                     .replace("_u.ydd", "_a_uni.ytd"),
             );
             let asset = or_io::open(&model).ok()?;
-            let usable = !crate::render::meshes::meshes_of_asset(&asset).is_empty()
+            let usable = !crate::state::meshes::meshes_of_asset(&asset).is_empty()
                 && or_io::open(&texture).is_ok();
             usable.then_some(Jacket { model, texture })
         })
@@ -145,7 +145,7 @@ fn first_mesh(state: &AppState) -> (usize, usize) {
 /// The vertices and indices of the first mesh of the high level of the model at `path`, counted by the reader.
 fn counted(path: &Path) -> (usize, usize) {
     let asset = or_io::open(path).expect("the model opens");
-    let meshes = crate::render::meshes::meshes_of_asset_at(&asset, 0);
+    let meshes = crate::state::meshes::meshes_of_asset_at(&asset, 0);
     (meshes[0].vertices.len(), meshes[0].indices.len())
 }
 

@@ -163,7 +163,7 @@ pub fn draw(
     }
     if pictures {
         if let Some(out) = file_dialogs::pick_folder(tr!("Write the pictures of both sides into")) {
-            state.review_pictures(&module, from, to, out);
+            state.review_pictures(&module, from, to, out, crate::photo::garment_painter);
         }
     }
     match close {

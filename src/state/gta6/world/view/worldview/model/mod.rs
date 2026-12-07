@@ -109,8 +109,14 @@ pub(super) fn model_of(
             continue;
         };
         let gta6 = crate::state::gta6::session::Gta6Session::default();
-        let read =
-            crate::render::gta6::drawable::meshes_at(&gta6, drawable, level, None, None, &|_| None);
+        let read = crate::state::gta6::drawable::meshes::meshes_at(
+            &gta6,
+            drawable,
+            level,
+            None,
+            None,
+            &|_| None,
+        );
         // ⚠ One mesh comes back for each geometry whose positions read, in the models' order.
         let geometries = (models.iter())
             .flat_map(|model| model.geometries.iter().flatten())

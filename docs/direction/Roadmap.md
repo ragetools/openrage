@@ -11814,7 +11814,7 @@ Windows in [R58](#r58-cross-platform), `.ysc` in [R61](#r61-script-containers), 
 [R66d](#r66d-declare-gta-v-format-by-format) closed with.
 
 - **The drawable-upload baseline is unrecorded.** `every_corpus_drawable_uploads_as_recorded` in
-  `src/render/meshes.rs` holds each corpus drawable's uploaded geometry and texture names, Legacy and Enhanced, to a
+  `src/state/meshes.rs` holds each corpus drawable's uploaded geometry and texture names, Legacy and Enhanced, to a
   record, and `openrage-corpus/baselines` holds neither of its two records, so it records a skip.
   `just baselines-record` cannot write them: its suites are `tests/` binaries of library crates and
   this test is in the app binary, which the baseline step of `.github/workflows/local-gate.yml`

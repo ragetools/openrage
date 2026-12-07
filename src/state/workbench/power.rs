@@ -262,13 +262,14 @@ impl AppState {
         ))
     }
 
-    /// Draw each garment that differs between the versions `from` and `to` of the pack of `module` as each held it, into `out`.
+    /// Draw each garment that differs between the versions `from` and `to` of the pack of `module` as each held it, into `out`, with what `paint` makes.
     pub fn review_pictures(
         &mut self,
         module: &str,
         from: Option<u64>,
         to: Option<u64>,
         out: PathBuf,
+        paint: super::dressed::catalogue::NewPainter,
     ) {
         let (Some(before), Some(after)) =
             (self.review_side(module, from), self.review_side(module, to))
@@ -276,7 +277,7 @@ impl AppState {
             return;
         };
         let review = between(&before, &after);
-        match self.start_review_pictures(out, &review, &before, &after) {
+        match self.start_review_pictures(out, &review, &before, &after, paint) {
             Ok(()) => self.show_toast(tr!("Drawing the pictures of both sides: the preview's Pictures shows how far it has got")),
             Err(why) => self.show_warning_toast(why),
         }

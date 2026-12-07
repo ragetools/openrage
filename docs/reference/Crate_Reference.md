@@ -2841,7 +2841,7 @@ values and the canonical writer.
 
 `src/main.rs` runs `app::run()`, or the headless self-check with
 `--self-check`; `src/app/` drives the editor and the settings window over one
-`SharedGpu`, `src/render/` bridges the scene to `or-renderer` (and `src/render/game_scene/mod.rs` makes the open drawable the surfaces Shaded mode draws, and `src/render/dressed.rs` holds what the Wardrobe hands the viewport to draw for a ped that is no document, and `src/render/gta6/meshlets.rs` finds what the active GTA VI document shows for the renderer's `gta6` to make into surfaces),
+`SharedGpu`, `src/render/` bridges the scene to `or-renderer` (and `src/render/game_scene/mod.rs` makes the open drawable the surfaces Shaded mode draws, and `src/render/dressed.rs` holds what the Wardrobe hands the viewport to draw for a ped that is no document, and `src/render/gta6/meshlets.rs` hands what the active GTA VI document shows, which `src/state/gta6/drawable/shown.rs` finds, to the renderer's `gta6` to make into surfaces),
 `src/platform/` holds file dialogs, drag and drop, file associations, the
 Recycle Bin, the clipboard's file list and the probe for the libraries the app
 loads on Linux,

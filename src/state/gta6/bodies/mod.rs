@@ -7,6 +7,7 @@ use or_io::gta5::shaders::shader_defs::ShaderDefinitions;
 
 use crate::state::gta6::session::Shared;
 
+pub(crate) mod cloth;
 pub(crate) mod meta_save;
 pub(crate) mod other_bodies;
 pub(crate) mod other_bodies_save;

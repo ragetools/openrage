@@ -35,7 +35,7 @@ fn a_hat_is_worn_at_the_bone_of_its_anchor_drawn_at_the_level_chosen_and_moves_w
     f.select(&hat);
     // What the model holds where it is stored: the hat is carried from there to the head bone.
     let asset = or_io::open(&many).expect("a staged model opens");
-    let stored = crate::render::meshes::meshes_of_asset_at(&asset, 0);
+    let stored = crate::state::meshes::meshes_of_asset_at(&asset, 0);
     let stored_z = stored[0].vertices[0].position[2];
     let at_the_head = 1.6;
 
@@ -94,7 +94,7 @@ fn a_hat_is_worn_at_the_bone_of_its_anchor_drawn_at_the_level_chosen_and_moves_w
     });
     let medium = f.state.workbench.wardrobe.dressed.scene().unwrap();
     assert!(medium.drawn().triangles < high.triangles);
-    let medium_stored = crate::render::meshes::meshes_of_asset_at(&asset, 1);
+    let medium_stored = crate::state::meshes::meshes_of_asset_at(&asset, 1);
     let want = medium_stored[0].vertices[0].position[2] + at_the_head;
     assert!(
         (medium.parts[0].geometry[0].vertices[0].position[2] - want).abs() < 1e-3,

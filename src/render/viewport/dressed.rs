@@ -8,8 +8,8 @@ use wgpu::util::DeviceExt;
 
 use super::texture_upload::upload_rgba;
 use super::RenderBridge;
-use crate::render::dressed::{Aux, DressedScene, ScenePart};
 use crate::state::debug_channel::DebugChannel;
+use crate::state::workbench::dressed::scene::{Aux, DressedScene, ScenePart};
 
 /// What the bridge keeps of the dressed ped besides the draws it made of it.
 #[derive(Default)]
@@ -279,7 +279,7 @@ mod tests {
     use super::*;
     use or_renderer::{OrbitCamera, ShadingMode};
 
-    use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
+    use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
     use or_renderer::game_shaders::mesh::bone_palette;
 
     const PX: u32 = 128;
@@ -324,8 +324,8 @@ mod tests {
 
     /// `asset` worn with `diffuse` as the Wardrobe makes a part of it, none for a file with no drawable.
     fn scene_with(asset: &or_io::Asset, diffuse: Arc<Diffuse>) -> Option<DressedScene> {
-        let shaded = crate::render::game_scene::surfaces_of_asset(asset, |_, _| None)?;
-        let geometry: Vec<Geometry> = crate::render::meshes::meshes_of_asset_in(asset, 0, None)
+        let shaded = or_renderer::game_shaders::drawable::surfaces_of_asset(asset, |_, _| None)?;
+        let geometry: Vec<Geometry> = crate::state::meshes::meshes_of_asset_in(asset, 0, None)
             .into_iter()
             .map(|m| Geometry {
                 vertices: m.vertices,

@@ -72,7 +72,7 @@ The fog of an effect is drawn in the same frame. A particle rule with a fog volu
 
 ## Channel mode
 
-Channel renders `MeshVertex::colour` unshaded. `src/render/meshes.rs` packs the
+Channel renders `MeshVertex::colour` unshaded. `src/state/meshes.rs` packs the
 selected channel into it, `src/state/debug_channel.rs` names and colours each
 channel, and `draw_channel_selector` offers the choice. Any other mode drops the
 choice (`follow_shading_mode`), because Solid and Material multiply by the same
