@@ -109,7 +109,8 @@ pub(super) fn body_payload(
                     }
                 }
             }
-            if let Some(c) = crate::render::gta6::cloth::opened(signature, &resource, &bytes) {
+            if let Some(c) = crate::state::gta6::bodies::cloth::opened(signature, &resource, &bytes)
+            {
                 return Ok(c);
             }
             if let Some(mesh) = resource::as_ynv(&gta6.physics, path, &resource, signature, &bytes)
