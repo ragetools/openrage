@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::cloth_helpers::{bound_geometry, bound_type_name};
 use crate::ui::panels::inspector::plural;
 use or_io::decl::{Gen8, Gen9};
 use or_io::gta5::{gen8, gen9, DrawableTarget, RmcDrawable};

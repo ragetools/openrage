@@ -1,6 +1,6 @@
 use super::*;
 
-pub(crate) use crate::state::cloth_helpers::{cloth_levels, cloth_name};
+use crate::state::cloth_helpers::{cloth_levels, cloth_name};
 
 pub(super) fn draw_yld(
     ui: &mut egui::Ui,
