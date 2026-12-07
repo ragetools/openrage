@@ -88,7 +88,7 @@ fn draw_find_row(
 ) {
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            egui::RichText::new("Find")
+            egui::RichText::new(tr!("Find"))
                 .color(theme::TEXT_SECONDARY)
                 .small(),
         );
@@ -96,7 +96,7 @@ fn draw_find_row(
             egui::TextEdit::singleline(&mut state.query)
                 .id_salt("text_editor_find_query")
                 .desired_width(200.0)
-                .hint_text("text or pattern"),
+                .hint_text(tr!("text or pattern")),
         );
         if resp.changed() {
             out.query_changed = true;
@@ -106,24 +106,24 @@ fn draw_find_row(
             state.want_focus_query = false;
         }
 
-        if toggle(ui, "Aa", state.case_sensitive, "Match case").clicked() {
+        if toggle(ui, "Aa", state.case_sensitive, tr!("Match case")).clicked() {
             state.case_sensitive = !state.case_sensitive;
             out.query_changed = true;
         }
-        if toggle(ui, "\\b", state.whole_word, "Whole word").clicked() {
+        if toggle(ui, "\\b", state.whole_word, tr!("Whole word")).clicked() {
             state.whole_word = !state.whole_word;
             out.query_changed = true;
         }
-        if toggle(ui, ".*", state.regex, "Regex").clicked() {
+        if toggle(ui, ".*", state.regex, tr!("Regex")).clicked() {
             state.regex = !state.regex;
             out.query_changed = true;
         }
         if state.has_selection
             && toggle(
                 ui,
-                "In sel",
+                tr!("In sel"),
                 state.in_selection,
-                "Search inside selection only",
+                tr!("Search inside selection only"),
             )
             .clicked()
         {
@@ -133,14 +133,14 @@ fn draw_find_row(
 
         if ui
             .small_button("▲")
-            .on_hover_text("Previous match (Shift+Enter)")
+            .on_hover_text(tr!("Previous match (Shift+Enter)"))
             .clicked()
         {
             out.go_prev = true;
         }
         if ui
             .small_button("▼")
-            .on_hover_text("Next match (Enter)")
+            .on_hover_text(tr!("Next match (Enter)"))
             .clicked()
         {
             out.go_next = true;
@@ -150,8 +150,8 @@ fn draw_find_row(
             FindMode::Replace => "↵",
         };
         let toggle_hint = match replace_hint {
-            Some(keys) => format!("Toggle Find ↔ Replace ({keys})"),
-            None => "Toggle Find ↔ Replace".to_string(),
+            Some(keys) => tr!("Toggle Find ↔ Replace ({keys})", keys = keys),
+            None => tr!("Toggle Find ↔ Replace").to_string(),
         };
         if ui
             .small_button(mode_glyph)
@@ -165,7 +165,7 @@ fn draw_find_row(
         }
         if ui
             .small_button(egui_phosphor::regular::X)
-            .on_hover_text("Close (Esc)")
+            .on_hover_text(tr!("Close (Esc)"))
             .clicked()
         {
             out.close = true;
@@ -176,7 +176,7 @@ fn draw_find_row(
 fn draw_replace_row(ui: &mut egui::Ui, state: &mut FindState, out: &mut FindBarOutcome) {
     ui.horizontal_wrapped(|ui| {
         ui.label(
-            egui::RichText::new("Replace")
+            egui::RichText::new(tr!("Replace"))
                 .color(theme::TEXT_SECONDARY)
                 .small(),
         );
@@ -185,21 +185,21 @@ fn draw_replace_row(ui: &mut egui::Ui, state: &mut FindState, out: &mut FindBarO
                 .id_salt("text_editor_find_replacement")
                 .desired_width(200.0)
                 .hint_text(if state.regex {
-                    "replacement (use $1, $2, ${name})"
+                    tr!("replacement (use $1, $2, {named})", named = "${name}")
                 } else {
-                    "replacement"
+                    tr!("replacement").to_string()
                 }),
         );
         if ui
-            .small_button("Replace")
-            .on_hover_text("Replace the active match (then advance)")
+            .small_button(tr!("Replace"))
+            .on_hover_text(tr!("Replace the active match (then advance)"))
             .clicked()
         {
             out.replace_one = true;
         }
         if ui
-            .small_button("Replace All")
-            .on_hover_text("Replace every match")
+            .small_button(tr!("Replace All"))
+            .on_hover_text(tr!("Replace every match"))
             .clicked()
         {
             out.replace_all = true;
@@ -217,28 +217,32 @@ fn draw_status_row(
         // ⚠ Nothing is missing until a search has run: one waits for a pause in the typing.
         let count_text = if state.matches.is_empty() {
             if state.searching {
-                "Searching…".to_string()
+                tr!("Searching…").to_string()
             } else if state.error.is_some()
                 || state.query.is_empty()
                 || !state.searched(rope_revision)
             {
                 String::new()
             } else {
-                "No results".to_string()
+                tr!("No results").to_string()
             }
         } else {
             let active = state
                 .active
                 .map(|i| i + 1)
                 .unwrap_or(if state.matches.is_empty() { 0 } else { 1 });
-            let suffix = if state.truncated {
-                "+"
+            let total = state.matches.len();
+            if state.truncated {
+                tr!("{active} of {total}+", active = active, total = total)
             } else if state.searching {
-                " (searching…)"
+                tr!(
+                    "{active} of {total} (searching…)",
+                    active = active,
+                    total = total
+                )
             } else {
-                ""
-            };
-            format!("{active} of {}{}", state.matches.len(), suffix)
+                tr!("{active} of {total}", active = active, total = total)
+            }
         };
         let color = if state.error.is_some() {
             theme::ERROR
@@ -250,7 +254,7 @@ fn draw_status_row(
         if let Some(err) = state.error.as_deref() {
             ui.label(egui::RichText::new(err).color(theme::ERROR).small());
         }
-        if state.searching && ui.small_button("Cancel").clicked() {
+        if state.searching && ui.small_button(tr!("Cancel")).clicked() {
             out.cancel = true;
         }
     });

@@ -88,15 +88,18 @@ fn readings_of(state: &AppState, ctx: &egui::Context, walked: Walked) -> Reading
 }
 
 fn mib_text(bytes: usize) -> String {
-    format!("{:.1} MiB", bytes as f64 / MIB as f64)
+    tr!(
+        "{size} MiB",
+        size = format!("{:.1}", bytes as f64 / MIB as f64)
+    )
 }
 
 fn budget_combo(ui: &mut egui::Ui, id: &str, mib: &mut u32) {
     egui::ComboBox::from_id_salt(id)
-        .selected_text(format!("{mib} MiB"))
+        .selected_text(tr!("{size} MiB", size = mib))
         .show_ui(ui, |ui| {
             for choice in BUDGET_CHOICES_MIB {
-                ui.selectable_value(mib, choice, format!("{choice} MiB"));
+                ui.selectable_value(mib, choice, tr!("{size} MiB", size = choice));
             }
         });
 }
@@ -105,47 +108,55 @@ fn budget_combo(ui: &mut egui::Ui, id: &str, mib: &mut u32) {
 fn cpu_rows(cpu: &CpuState) -> [(&'static str, &'static str, usize); 8] {
     [
         (
-            "Name index",
-            "The names the pickers offer, the snapshot they read and the hash index over them",
+            tr!("Name index"),
+            tr!("The names the pickers offer, the snapshot they read and the hash index over them"),
             cpu.name_index,
         ),
         (
-            "File index",
-            "Every path of the install, folder or archive Files shows, which Go to File and the \
-             search of every archive read",
+            tr!("File index"),
+            tr!(
+                "Every path of the install, folder or archive Files shows, which Go to File and the \
+                 search of every archive read"
+            ),
             cpu.file_index,
         ),
         (
-            "Search results",
-            "The hits of the last search of the install and the matches of each archive's find",
+            tr!("Search results"),
+            tr!("The hits of the last search of the install and the matches of each archive's find"),
             cpu.search_results,
         ),
         (
-            "Archive trees",
-            "A row for each entry the open archives list, with its name and where it reads from",
+            tr!("Archive trees"),
+            tr!("A row for each entry the open archives list, with its name and where it reads from"),
             cpu.archive_tree,
         ),
         (
-            "Archive tables of contents",
-            "Each archive the trees opened, once: its entries, their names and the tree built over \
-             them",
+            tr!("Archive tables of contents"),
+            tr!(
+                "Each archive the trees opened, once: its entries, their names and the tree built \
+                 over them"
+            ),
             cpu.archive_tables,
         ),
         (
-            "Undo history",
-            "What every document's steps keep: the images, bytes, rows and textures they swap back",
+            tr!("Undo history"),
+            tr!("What every document's steps keep: the images, bytes, rows and textures they swap back"),
             cpu.undo_history,
         ),
         (
-            "Simulation",
-            "The effect that plays: its particles, the rules it runs from and the snapshots a \
-             seek replays from",
+            tr!("Simulation"),
+            tr!(
+                "The effect that plays: its particles, the rules it runs from and the snapshots a \
+                 seek replays from"
+            ),
             cpu.simulation,
         ),
         (
-            "Uses and Placed by",
-            "What the first Uses or Placed by read: the install's mount and file catalogue and the \
-             placements. The archetype, table and model indexes behind them are not counted",
+            tr!("Uses and Placed by"),
+            tr!(
+                "What the first Uses or Placed by read: the install's mount and file catalogue and \
+                 the placements. The archetype, table and model indexes behind them are not counted"
+            ),
             cpu.dependency_index,
         ),
     ]
@@ -153,42 +164,48 @@ fn cpu_rows(cpu: &CpuState) -> [(&'static str, &'static str, usize); 8] {
 
 /// wgpu's own objects, each a count where wgpu gives no size, and the allocator's two totals.
 fn driver_rows(driver: &DriverObjects) -> [(&'static str, &'static str, String); 5] {
-    const NO_SIZE: &str = "wgpu reports a count for these and no size";
+    let no_size = tr!("wgpu reports a count for these and no size");
     let memory = match driver.allocator {
-        Some((used, reserved)) => format!(
-            "{} of {} reserved",
-            mib_text(used as usize),
-            mib_text(reserved as usize)
+        Some((used, reserved)) => tr!(
+            "{used} of {reserved} reserved",
+            used = mib_text(used as usize),
+            reserved = mib_text(reserved as usize)
         ),
-        None => "not reported by this backend".to_string(),
+        None => tr!("not reported by this backend").to_string(),
     };
     [
         (
-            "Driver pipelines",
-            NO_SIZE,
-            format!(
-                "{} render, {} compute",
-                driver.render_pipelines, driver.compute_pipelines
+            tr!("Driver pipelines"),
+            no_size,
+            tr!(
+                "{render} render, {compute} compute",
+                render = driver.render_pipelines,
+                compute = driver.compute_pipelines
             ),
         ),
         (
-            "Driver shader modules",
-            NO_SIZE,
+            tr!("Driver shader modules"),
+            no_size,
             driver.shader_modules.to_string(),
         ),
         (
-            "Driver bind groups",
-            NO_SIZE,
-            format!(
-                "{} in {} layouts, {} pipeline layouts",
-                driver.bind_groups, driver.bind_group_layouts, driver.pipeline_layouts
+            tr!("Driver bind groups"),
+            no_size,
+            tr!(
+                "{groups} in {layouts} layouts, {pipeline_layouts} pipeline layouts",
+                groups = driver.bind_groups,
+                layouts = driver.bind_group_layouts,
+                pipeline_layouts = driver.pipeline_layouts
             ),
         ),
-        ("Driver samplers", NO_SIZE, driver.samplers.to_string()),
+        (tr!("Driver samplers"), no_size, driver.samplers.to_string()),
         (
-            "Driver memory",
-            "What the backend's allocator reports for buffers and textures: the GPU lines above \
-             are counted from their formats and extents and are checked against it, not added to it",
+            tr!("Driver memory"),
+            tr!(
+                "What the backend's allocator reports for buffers and textures: the GPU lines \
+                 above are counted from their formats and extents and are checked against it, not \
+                 added to it"
+            ),
             memory,
         ),
     ]
@@ -200,11 +217,15 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         .num_columns(2)
         .striped(true)
         .show(ui, |ui| {
-            ui.label("Frame time");
+            ui.label(tr!("Frame time"));
             if r.frame_ms > 0.0 {
-                ui.label(format!("{:.1} ms ({:.0} fps)", r.frame_ms, r.fps));
+                ui.label(tr!(
+                    "{ms} ms ({fps} fps)",
+                    ms = format!("{:.1}", r.frame_ms),
+                    fps = format!("{:.0}", r.fps)
+                ));
             } else {
-                ui.label(egui::RichText::new("no frame yet").color(theme::TEXT_SECONDARY));
+                ui.label(egui::RichText::new(tr!("no frame yet")).color(theme::TEXT_SECONDARY));
             }
             ui.end_row();
 
@@ -213,17 +234,19 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                 ui.label(format!("{ms:.2} ms"));
                 ui.end_row();
             }
-            ui.label("    Waiting and other")
-                .on_hover_text("Frame time outside the timed phases, mostly waiting for input");
+            ui.label(format!("    {}", tr!("Waiting and other")))
+                .on_hover_text(tr!(
+                    "Frame time outside the timed phases, mostly waiting for input"
+                ));
             let timed: f32 = r.phase_ms.iter().sum();
             ui.label(format!("{:.2} ms", (r.frame_ms - timed).max(0.0)));
             ui.end_row();
 
             if !r.gpu_stages.is_empty() {
-                ui.label("GPU frame").on_hover_text(
-                    "How long the device took to draw the last viewport frame, by stage; the CPU &
-                     frame time above runs alongside it",
-                );
+                ui.label(tr!("GPU frame")).on_hover_text(tr!(
+                    "How long the device took to draw the last viewport frame, by stage; the CPU \
+                     frame time above runs alongside it"
+                ));
                 ui.label(format!(
                     "{:.3} ms",
                     r.gpu_stages.iter().map(|(_, ms)| ms).sum::<f32>()
@@ -236,16 +259,21 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                 }
             }
 
-            ui.label("Texture previews");
+            ui.label(tr!("Texture previews"));
             ui.add(
                 egui::ProgressBar::new(r.cache_bytes as f32 / r.cache_budget.max(1) as f32).text(
-                    format!("{} of {} MiB", r.cache_bytes / MIB, r.cache_budget / MIB),
+                    tr!(
+                        "{used} of {budget} MiB",
+                        used = r.cache_bytes / MIB,
+                        budget = r.cache_budget / MIB
+                    ),
                 ),
             );
             ui.end_row();
 
-            ui.label("Texture preview budget")
-                .on_hover_text("Decoded previews past this are evicted, least recently used first");
+            ui.label(tr!("Texture preview budget")).on_hover_text(tr!(
+                "Decoded previews past this are evicted, least recently used first"
+            ));
             let mut mib = state.prefs.texture_cache_mib;
             budget_combo(ui, "texture_cache_budget", &mut mib);
             if mib != state.prefs.texture_cache_mib {
@@ -253,51 +281,51 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
             }
             ui.end_row();
 
-            ui.label("GPU textures");
+            ui.label(tr!("GPU textures"));
             ui.add(
                 egui::ProgressBar::new(r.gpu.texture_bytes as f32 / r.gpu_budget.max(1) as f32)
-                    .text(format!(
-                        "{} of {} MiB",
-                        r.gpu.texture_bytes / MIB,
-                        r.gpu_budget / MIB
+                    .text(tr!(
+                        "{used} of {budget} MiB",
+                        used = r.gpu.texture_bytes / MIB,
+                        budget = r.gpu_budget / MIB
                     )),
             );
             ui.end_row();
 
-            ui.label("GPU mesh buffers");
-            ui.label(format!("{} MiB", r.gpu.buffer_bytes / MIB));
+            ui.label(tr!("GPU mesh buffers"));
+            ui.label(tr!("{size} MiB", size = r.gpu.buffer_bytes / MIB));
             ui.end_row();
 
-            ui.label("GPU render targets").on_hover_text(
-                "The viewport renderer's own targets: sized by the viewport and never evicted",
-            );
+            ui.label(tr!("GPU render targets")).on_hover_text(tr!(
+                "The viewport renderer's own targets: sized by the viewport and never evicted"
+            ));
             ui.label(mib_text(r.gpu.target_bytes));
             ui.end_row();
 
-            ui.label("GPU gallery thumbnails")
-                .on_hover_text("The gallery's tiles and the renderer that draws them");
+            ui.label(tr!("GPU gallery thumbnails"))
+                .on_hover_text(tr!("The gallery's tiles and the renderer that draws them"));
             ui.label(mib_text(r.gpu.thumbnail_bytes));
             ui.end_row();
 
             let resident = [
                 (
-                    "GPU line buffers",
-                    "The grid, gizmo and bounds lines",
+                    tr!("GPU line buffers"),
+                    tr!("The grid, gizmo and bounds lines"),
                     r.gpu.line_buffer_bytes,
                 ),
                 (
-                    "GPU particle instance buffers",
-                    "The particle, trail and model passes' instance and quad buffers",
+                    tr!("GPU particle instance buffers"),
+                    tr!("The particle, trail and model passes' instance and quad buffers"),
                     r.gpu.particle_instance_bytes,
                 ),
                 (
-                    "GPU uniform and storage buffers",
-                    "The passes' uniforms",
+                    tr!("GPU uniform and storage buffers"),
+                    tr!("The passes' uniforms"),
                     r.gpu.uniform_buffer_bytes,
                 ),
                 (
-                    "GPU default textures",
-                    "The 1x1 textures bound where nothing else is",
+                    tr!("GPU default textures"),
+                    tr!("The 1x1 textures bound where nothing else is"),
                     r.gpu.default_texture_bytes,
                 ),
             ];
@@ -307,9 +335,9 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                 ui.end_row();
             }
 
-            ui.label("GPU texture budget").on_hover_text(
-                "Viewport textures past this are evicted, least recently used first",
-            );
+            ui.label(tr!("GPU texture budget")).on_hover_text(tr!(
+                "Viewport textures past this are evicted, least recently used first"
+            ));
             let mut mib = state.prefs.gpu_texture_mib;
             budget_combo(ui, "gpu_texture_budget", &mut mib);
             if mib != state.prefs.gpu_texture_mib {
@@ -317,15 +345,16 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
             }
             ui.end_row();
 
-            ui.label("egui textures")
-                .on_hover_text("The font atlas, icons and images egui holds, besides the previews");
+            ui.label(tr!("egui textures")).on_hover_text(tr!(
+                "The font atlas, icons and images egui holds, besides the previews"
+            ));
             ui.label(mib_text(r.egui_texture_bytes));
             ui.end_row();
 
-            ui.label("Documents").on_hover_text(
+            ui.label(tr!("Documents")).on_hover_text(tr!(
                 "What each open document holds on the CPU: the image it was read from and its \
-                 contents, a resource's at what its value allocates",
-            );
+                 contents, a resource's at what its value allocates"
+            ));
             ui.label(mib_text(r.documents.iter().map(|(_, bytes)| bytes).sum()));
             ui.end_row();
             for (name, bytes) in &r.documents {

@@ -52,16 +52,16 @@ pub(super) fn draw_material(
     };
     let baseline = doc.material_baseline().clone();
     let Some(drawable) = drawable_mut(&mut doc.payload, at.owner) else {
-        empty(ui, "This document's materials are not editable");
+        empty(ui, tr!("This document's materials are not editable"));
         return;
     };
     let Some(group) = drawable.shader_group.as_deref() else {
-        empty(ui, "Selected shader is no longer valid");
+        empty(ui, tr!("Selected shader is no longer valid"));
         return;
     };
     let shader_count = group.shaders.len();
     let Some(shader) = group.shaders.get(shader_index).map(|s| (**s).clone()) else {
-        empty(ui, "Selected shader is no longer valid");
+        empty(ui, tr!("Selected shader is no longer valid"));
         return;
     };
     let shown: Vec<(u32, Shown)> = (shader.entries.iter())
@@ -109,7 +109,7 @@ fn draw_header_rows(
 ) {
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Material")
+        egui::RichText::new(tr!("Material"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
@@ -117,27 +117,27 @@ fn draw_header_rows(
     let effect = effect_of(shader);
     let described = shader_defs::describes_shader(effect);
     grid(ui, "material_header", |ui| {
-        row(ui, "Shader", &shader_name(effect));
-        row(ui, "Effect hash", &format!("0x{:08X}", effect));
-        row(ui, "Draw bucket", &shader.draw_bucket.to_string());
+        row(ui, tr!("Shader"), &shader_name(effect));
+        row(ui, tr!("Effect hash"), &format!("0x{:08X}", effect));
+        row(ui, tr!("Draw bucket"), &shader.draw_bucket.to_string());
         row(
             ui,
-            "Entries",
-            &format!(
-                "{} ({} texture)",
-                shader.entries.len(),
-                shader.textures().count()
+            tr!("Entries"),
+            &tr!(
+                "{entries} ({textures} texture)",
+                entries = shader.entries.len(),
+                textures = shader.textures().count()
             ),
         );
     });
 
     if !described {
         ui.label(
-            egui::RichText::new(
+            egui::RichText::new(tr!(
                 "No shader definition database describes this shader, so its parameters \
                  are hashes and nothing can be added. Build one with \
-                 `or-shader-tool defs build`.",
-            )
+                 `or-shader-tool defs build`."
+            ))
             .small()
             .color(theme::WARNING),
         );
@@ -148,13 +148,19 @@ fn draw_header_rows(
     // `move_shader`.
     ui.horizontal(|ui| {
         ui.label(
-            egui::RichText::new(format!("Order {} of {shader_count}", shader_index + 1))
-                .small()
-                .color(theme::TEXT_SECONDARY),
+            egui::RichText::new(tr!(
+                "Order {index} of {total}",
+                index = shader_index + 1,
+                total = shader_count
+            ))
+            .small()
+            .color(theme::TEXT_SECONDARY),
         );
         if ui
             .add_enabled(shader_index > 0, egui::Button::new("↑").small())
-            .on_hover_text("Move this shader earlier; every geometry keeps its material")
+            .on_hover_text(tr!(
+                "Move this shader earlier; every geometry keeps its material"
+            ))
             .clicked()
         {
             commands.push(Command::MoveShader {
@@ -167,7 +173,9 @@ fn draw_header_rows(
                 shader_index + 1 < shader_count,
                 egui::Button::new("↓").small(),
             )
-            .on_hover_text("Move this shader later; every geometry keeps its material")
+            .on_hover_text(tr!(
+                "Move this shader later; every geometry keeps its material"
+            ))
             .clicked()
         {
             commands.push(Command::MoveShader {
@@ -203,9 +211,13 @@ fn draw_entries(
             ui.label(egui::RichText::new(&label).strong());
             if let Some(d) = def {
                 ui.label(
-                    egui::RichText::new(format!("{} reg {}", d.kind.as_str(), d.register))
-                        .small()
-                        .color(theme::TEXT_SECONDARY),
+                    egui::RichText::new(tr!(
+                        "{kind} reg {register}",
+                        kind = d.kind.as_str(),
+                        register = d.register
+                    ))
+                    .small()
+                    .color(theme::TEXT_SECONDARY),
                 );
             }
         });
@@ -228,15 +240,17 @@ fn draw_entries(
                     // bound, a removed slot lets the shader use its own
                     // default.
                     if ui
-                        .small_button("Clear")
-                        .on_hover_text("Unbind this slot, keeping it declared")
+                        .small_button(tr!("Clear"))
+                        .on_hover_text(tr!("Unbind this slot, keeping it declared"))
                         .clicked()
                     {
                         commands.push(Command::ClearTexture(name_hash));
                     }
                     if ui
-                        .small_button("Remove")
-                        .on_hover_text("Drop the slot entirely; the shader falls back to its own")
+                        .small_button(tr!("Remove"))
+                        .on_hover_text(tr!(
+                            "Drop the slot entirely; the shader falls back to its own"
+                        ))
                         .clicked()
                     {
                         commands.push(Command::RemoveEntry(name_hash));
@@ -268,8 +282,8 @@ fn draw_entries(
                 }
                 ui.horizontal(|ui| {
                     if ui
-                        .small_button("Remove")
-                        .on_hover_text("Drop this parameter; the shader uses its own default")
+                        .small_button(tr!("Remove"))
+                        .on_hover_text(tr!("Drop this parameter; the shader uses its own default"))
                         .clicked()
                     {
                         commands.push(Command::RemoveEntry(name_hash));
@@ -297,11 +311,11 @@ fn reset_buttons(
 ) {
     let has_file_value = baseline.value(at, name_hash).is_some();
     if ui
-        .add_enabled(has_file_value, egui::Button::new("File").small())
+        .add_enabled(has_file_value, egui::Button::new(tr!("File")).small())
         .on_hover_text(if has_file_value {
-            "Back to the value this document was loaded or last saved with"
+            tr!("Back to the value this document was loaded or last saved with")
         } else {
-            "This parameter was not in the file, so there is no file value"
+            tr!("This parameter was not in the file, so there is no file value")
         })
         .clicked()
     {
@@ -316,19 +330,19 @@ fn reset_buttons(
     });
     let resettable = preset.and_then(|(v, _)| v.as_float_registers()).is_some();
     let hover = match preset {
-        None => "The database declares no default for this parameter".to_string(),
-        Some((ShaderParamValue::Uints(_), d)) => format!(
-            "`{}` declares an integer default and a constant register has no known \
+        None => tr!("The database declares no default for this parameter").to_string(),
+        Some((ShaderParamValue::Uints(_), d)) => tr!(
+            "`{name}` declares an integer default and a constant register has no known \
              integer encoding, so this is not offered",
-            d.name
+            name = d.name
         ),
         Some((_, d)) => match &d.preset_default {
-            Some(_) => "Back to what this material's preset pins".to_string(),
-            None => "Back to what the effect declares".to_string(),
+            Some(_) => tr!("Back to what this material's preset pins").to_string(),
+            None => tr!("Back to what the effect declares").to_string(),
         },
     };
     if ui
-        .add_enabled(resettable, egui::Button::new("Preset").small())
+        .add_enabled(resettable, egui::Button::new(tr!("Preset")).small())
         .on_hover_text(hover)
         .clicked()
     {
@@ -351,16 +365,17 @@ fn draw_add_row(ui: &mut egui::Ui, shader: &GrcInstanceData, commands: &mut Vec<
     ui.add_space(crate::ui::theme::SPACING_TIGHT);
     ui.separator();
     egui::ComboBox::from_id_salt("material_add_parameter")
-        .selected_text(format!("Add one of {} declared…", absent.len()))
+        .selected_text(tr!("Add one of {total} declared…", total = absent.len()))
         .width(260.0)
         .show_ui(ui, |ui| {
             for def in absent {
-                let label = format!(
-                    "{}  ({}{})",
-                    def.ui_name.as_deref().unwrap_or(&def.name),
-                    def.kind.as_str(),
-                    if def.is_binding() { ", sampler" } else { "" }
-                );
+                let name = def.ui_name.as_deref().unwrap_or(&def.name);
+                let kind = def.kind.as_str();
+                let label = if def.is_binding() {
+                    tr!("{name}  ({kind}, sampler)", name = name, kind = kind)
+                } else {
+                    format!("{name}  ({kind})")
+                };
                 if ui.selectable_label(false, label).clicked() {
                     commands.push(Command::AddParameter(Box::new(def.clone())));
                 }
@@ -383,7 +398,7 @@ fn draw_restorable(
     let declarations = declared(shader).unwrap_or_default();
     ui.add_space(crate::ui::theme::SPACING_TIGHT);
     ui.label(
-        egui::RichText::new("Removed since load")
+        egui::RichText::new(tr!("Removed since load"))
             .small()
             .color(theme::TEXT_SECONDARY),
     );
@@ -398,11 +413,11 @@ fn draw_restorable(
             ui.label(egui::RichText::new(&label).small());
             let can_restore = def.is_some();
             if ui
-                .add_enabled(can_restore, egui::Button::new("Put back").small())
+                .add_enabled(can_restore, egui::Button::new(tr!("Put back")).small())
                 .on_hover_text(if can_restore {
-                    "Add the slot again with the value it had at load"
+                    tr!("Add the slot again with the value it had at load")
                 } else {
-                    "The database does not declare this, so its type and register are unknown"
+                    tr!("The database does not declare this, so its type and register are unknown")
                 })
                 .clicked()
             {
@@ -435,7 +450,7 @@ fn apply(state: &mut AppState, doc_id: DocumentId, at: MaterialAddress, commands
                     Ok(()) => {
                         let owner = at.owner;
                         let moved = Change::MoveShader { owner, from, to };
-                        steps.push(("Move a material".to_string(), moved));
+                        steps.push((tr!("Move a material").to_string(), moved));
                     }
                     Err(e) => failure = Some(e),
                 }
@@ -529,14 +544,14 @@ fn apply(state: &mut AppState, doc_id: DocumentId, at: MaterialAddress, commands
 /// What a command did, as the history lists it.
 fn label(command: &Command) -> String {
     match command {
-        Command::SetRegister { .. } => "Set a material value".to_string(),
-        Command::SetTexture { name, .. } => format!("Bind {name}"),
-        Command::ClearTexture(_) => "Unbind a texture".to_string(),
-        Command::RemoveEntry(_) => "Remove a material parameter".to_string(),
-        Command::AddParameter(def) => format!("Add {}", def.name),
-        Command::ResetToFile(_) => "Reset to the file's value".to_string(),
-        Command::ResetToPreset(_) => "Reset to the preset".to_string(),
-        Command::MoveShader { .. } => "Move a material".to_string(),
+        Command::SetRegister { .. } => tr!("Set a material value").to_string(),
+        Command::SetTexture { name, .. } => tr!("Bind {name}", name = name),
+        Command::ClearTexture(_) => tr!("Unbind a texture").to_string(),
+        Command::RemoveEntry(_) => tr!("Remove a material parameter").to_string(),
+        Command::AddParameter(def) => tr!("Add {name}", name = def.name),
+        Command::ResetToFile(_) => tr!("Reset to the file's value").to_string(),
+        Command::ResetToPreset(_) => tr!("Reset to the preset").to_string(),
+        Command::MoveShader { .. } => tr!("Move a material").to_string(),
     }
 }
 
@@ -544,23 +559,26 @@ fn entry_mut(
     shader: &mut GrcInstanceData,
     name_hash: u32,
 ) -> Result<&mut GrcInstanceDataEntry<crate::state::Slot>, String> {
-    shader
-        .entry_mut(name_hash)
-        .ok_or_else(|| format!("this material carries no 0x{name_hash:08X}"))
+    shader.entry_mut(name_hash).ok_or_else(|| {
+        tr!(
+            "this material carries no {hash}",
+            hash = format!("0x{name_hash:08X}")
+        )
+    })
 }
 
 /// Adds an entry for a parameter the database declares, keyed by its declared name, where the engine reads its kind.
 fn add_parameter(shader: &mut GrcInstanceData, def: &ShaderParamDef) -> Result<(), String> {
     if shader.entry(def.name_hash).is_some() {
-        return Err(format!(
-            "this material already carries 0x{:08X}",
-            def.name_hash
+        return Err(tr!(
+            "this material already carries {hash}",
+            hash = format!("0x{:08X}", def.name_hash)
         ));
     }
     if shader.entries.len() >= usize::from(u8::MAX) {
-        return Err(format!(
-            "a material holds at most {} entries, which is what its count field can express",
-            u8::MAX
+        return Err(tr!(
+            "a material holds at most {most} entries, which is what its count field can express",
+            most = u8::MAX
         ));
     }
     shader.insert_entry(GrcInstanceDataEntry::declared(def));
@@ -571,7 +589,12 @@ fn add_parameter(shader: &mut GrcInstanceData, def: &ShaderParamDef) -> Result<(
 fn remove_entry(shader: &mut GrcInstanceData, name_hash: u32) -> Result<(), String> {
     let at = (shader.entries.iter())
         .position(|e| e.name_hash.get() == name_hash)
-        .ok_or_else(|| format!("this material carries no 0x{name_hash:08X}"))?;
+        .ok_or_else(|| {
+            tr!(
+                "this material carries no {hash}",
+                hash = format!("0x{name_hash:08X}")
+            )
+        })?;
     shader.entries.remove(at);
     Ok(())
 }
@@ -591,10 +614,13 @@ fn set_texture(
     let shader = group
         .shaders
         .get_mut(shader_index)
-        .ok_or("the material is no longer in its group")?;
+        .ok_or_else(|| tr!("the material is no longer in its group"))?;
     let entry = entry_mut(shader, name_hash)?;
     let EntryData::Texture(bound) = &mut entry.data else {
-        return Err(format!("0x{name_hash:08X} is not a texture slot"));
+        return Err(tr!(
+            "{hash} is not a texture slot",
+            hash = format!("0x{name_hash:08X}")
+        ));
     };
     *bound = slot;
     Ok(())
@@ -608,7 +634,10 @@ fn set_registers(
 ) -> Result<(), String> {
     let entry = entry_mut(shader, name_hash)?;
     let EntryData::Float(rows) = &mut entry.data else {
-        return Err(format!("0x{name_hash:08X} is not a constant"));
+        return Err(tr!(
+            "{hash} is not a constant",
+            hash = format!("0x{name_hash:08X}")
+        ));
     };
     registers.resize(rows.len(), [0.0; 4]);
     *rows = (registers.into_iter())
@@ -620,12 +649,15 @@ fn set_registers(
 /// Moves a shader within the group and renumbers every model naming one.
 fn move_shader(drawable: &mut RmcDrawable<Gen8>, from: usize, to: usize) -> Result<(), String> {
     let count = (drawable.shader_group.as_deref())
-        .ok_or("this drawable has no shader group to reorder")?
+        .ok_or_else(|| tr!("this drawable has no shader group to reorder"))?
         .shaders
         .len();
     if from >= count || to >= count {
-        return Err(format!(
-            "cannot move shader {from} to {to}: this group holds {count}"
+        return Err(tr!(
+            "cannot move shader {from} to {to}: this group holds {held}",
+            from = from,
+            to = to,
+            held = count
         ));
     }
     drawable.move_shader(from, to);

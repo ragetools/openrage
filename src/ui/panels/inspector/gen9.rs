@@ -44,12 +44,12 @@ pub(super) fn draw_enhanced_texture(
     let internals = shows_internals(state);
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Texture (Enhanced)")
+        egui::RichText::new(tr!("Texture (Enhanced)"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
     grid(ui, "gen9_tex", |ui| {
-        row(ui, "Name", &tex.name);
+        row(ui, tr!("Name"), &tex.name);
         enhanced_texture_rows(ui, tex, internals);
     });
     true
@@ -63,44 +63,54 @@ pub(super) fn enhanced_texture_rows(
 ) {
     row(
         ui,
-        "Dimensions",
+        tr!("Dimensions"),
         &format!(
             "{} \u{00d7} {} \u{00d7} {} px",
             tex.width, tex.height, tex.depth
         ),
     );
-    row(ui, "Type", &format!("{:?}", tex.dimension));
-    row(ui, "Mip levels", &tex.mip_levels.to_string());
-    row(ui, "Format", &format!("{:?}", tex.format));
-    row(ui, "sRGB", if tex.is_srgb() { "yes" } else { "no" });
-    row(ui, "Memory", &or_job::human_bytes(tex.pixels.len() as u64));
+    row(ui, tr!("Type"), &format!("{:?}", tex.dimension));
+    row(ui, tr!("Mip levels"), &tex.mip_levels.to_string());
+    row(ui, tr!("Format"), &format!("{:?}", tex.format));
+    row(
+        ui,
+        "sRGB",
+        if tex.is_srgb() { tr!("yes") } else { tr!("no") },
+    );
+    row(
+        ui,
+        tr!("Memory"),
+        &or_job::human_bytes(tex.pixels.len() as u64),
+    );
     if !internals {
         return;
     }
     row_with_note(
         ui,
-        "Tile mode",
+        tr!("Tile mode"),
         &format!("{:?}", tex.tile_mode),
-        Some(
+        Some(tr!(
             "How the payload is swizzled in graphics memory. Anything but \
              Linear or Auto has no untiling pass, so the preview reports it \
-             rather than decoding it.",
-        ),
+             rather than decoding it."
+        )),
     );
     row_with_note(
         ui,
-        "Usage",
+        tr!("Usage"),
         &format!("0x{:08X}", tex.usage_data),
-        Some("What the Enhanced header declares this texture is used for."),
+        Some(tr!(
+            "What the Enhanced header declares this texture is used for."
+        )),
     );
     let stride = tex.block_stride();
     let blocks = (tex.pixels.len() as u64).checked_div(u64::from(stride));
     row(
         ui,
-        "Blocks",
+        tr!("Blocks"),
         &blocks.map_or("—".to_string(), |b| b.to_string()),
     );
-    row(ui, "Block stride", &stride.to_string());
+    row(ui, tr!("Block stride"), &stride.to_string());
 }
 
 /// An Enhanced material: what its descriptor states, and the one thing here
@@ -177,49 +187,53 @@ pub(super) fn draw_enhanced_material(
 fn draw_enhanced_material_header(ui: &mut egui::Ui, shader: &GrcInstanceDataG9, internals: bool) {
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Material (Enhanced)")
+        egui::RichText::new(tr!("Material (Enhanced)"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
     let effect = shader.name.get();
     let described = shader_defs::describes_shader(effect);
     grid(ui, "gen9_material", |ui| {
-        row(ui, "Shader", &shader_name(effect));
-        row(ui, "Effect hash", &format!("0x{effect:08X}"));
-        row(ui, "Preset hash", &format!("0x{:08X}", shader.preset.get()));
-        row(ui, "Draw bucket", &shader.draw_bucket.to_string());
+        row(ui, tr!("Shader"), &shader_name(effect));
+        row(ui, tr!("Effect hash"), &format!("0x{effect:08X}"));
         row(
             ui,
-            "Parameters",
-            &format!(
-                "{} ({} texture, {} sampler, {} constant buffer)",
-                shader.param_infos.params.len(),
-                shader.params.textures.len(),
-                shader.params.samplers.len(),
-                shader.params.buffers.len()
+            tr!("Preset hash"),
+            &format!("0x{:08X}", shader.preset.get()),
+        );
+        row(ui, tr!("Draw bucket"), &shader.draw_bucket.to_string());
+        row(
+            ui,
+            tr!("Parameters"),
+            &tr!(
+                "{params} ({textures} texture, {samplers} sampler, {buffers} constant buffer)",
+                params = shader.param_infos.params.len(),
+                textures = shader.params.textures.len(),
+                samplers = shader.params.samplers.len(),
+                buffers = shader.params.buffers.len()
             ),
         );
         if internals {
             row_with_note(
                 ui,
-                "Copies",
+                tr!("Copies"),
                 &shader.param_infos.buffer_copies.to_string(),
-                Some(
+                Some(tr!(
                     "The parameter block is held once per worker thread, and a save \
-                     writes an edit to every copy.",
-                ),
+                     writes an edit to every copy."
+                )),
             );
         }
     });
 
     if !described {
         ui.label(
-            egui::RichText::new(
+            egui::RichText::new(tr!(
                 "No shader definition database describes this shader, so its parameters \
                  are hashes. Build one from a Legacy install with \
                  `or-shader-tool defs build` — Enhanced states the same parameters under \
-                 the same effects' semantics.",
-            )
+                 the same effects' semantics."
+            ))
             .small()
             .color(theme::WARNING),
         );
@@ -275,20 +289,29 @@ fn draw_enhanced_material_params(
         if let Some(slot) = info.texture() {
             let bound = match shader.params.textures.get(slot) {
                 Some(TextureSlot::Embedded(k)) => {
-                    format!("embedded 0x{:08X}", k.key.unwrap_or_default())
+                    tr!(
+                        "embedded {key}",
+                        key = format!("0x{:08X}", k.key.unwrap_or_default())
+                    )
                 }
-                Some(TextureSlot::Reference(r)) => format!("references {}", r.name),
-                Some(TextureSlot::Unbound) | None => "unbound".to_string(),
+                Some(TextureSlot::Reference(r)) => tr!("references {name}", name = r.name),
+                Some(TextureSlot::Unbound) | None => tr!("unbound").to_string(),
             };
             ui.label(
-                egui::RichText::new(format!("texture slot {slot} · {bound}"))
-                    .small()
-                    .color(theme::TEXT_SECONDARY),
+                egui::RichText::new(tr!(
+                    "texture slot {slot} · {bound}",
+                    slot = slot,
+                    bound = bound
+                ))
+                .small()
+                .color(theme::TEXT_SECONDARY),
             )
-            .on_hover_text("Re-pointing a texture binding is not an edit this panel can make.");
+            .on_hover_text(tr!(
+                "Re-pointing a texture binding is not an edit this panel can make."
+            ));
         } else if let Some(slot) = info.sampler() {
             ui.label(
-                egui::RichText::new(format!("sampler {slot}"))
+                egui::RichText::new(tr!("sampler {slot}", slot = slot))
                     .small()
                     .color(theme::TEXT_SECONDARY),
             );
@@ -296,7 +319,7 @@ fn draw_enhanced_material_params(
             let at = range.start;
             let Some(bytes) = shader.params.buffers.get(buffer).and_then(|b| b.get(range)) else {
                 ui.label(
-                    egui::RichText::new("no value read for this parameter")
+                    egui::RichText::new(tr!("no value read for this parameter"))
                         .small()
                         .color(theme::WARNING),
                 );
@@ -314,9 +337,13 @@ fn draw_enhanced_material_params(
                     changed |= drag_value(ui, value, |d| d.speed(0.01).max_decimals(4)).inner;
                 }
                 ui.label(
-                    egui::RichText::new(format!("buffer {buffer} +{at:#x}"))
-                        .small()
-                        .color(theme::TEXT_SECONDARY),
+                    egui::RichText::new(tr!(
+                        "buffer {buffer} +{at}",
+                        buffer = buffer,
+                        at = format!("{at:#x}")
+                    ))
+                    .small()
+                    .color(theme::TEXT_SECONDARY),
                 );
             });
             if changed {
@@ -324,7 +351,7 @@ fn draw_enhanced_material_params(
             }
         } else {
             ui.label(
-                egui::RichText::new("parameter type 1 — purpose not established")
+                egui::RichText::new(tr!("parameter type 1 — purpose not established"))
                     .small()
                     .color(theme::TEXT_SECONDARY),
             );
@@ -372,7 +399,7 @@ fn apply_enhanced_edits(
                 .as_deref_mut()?;
             group.shaders.get_mut(shader_index)
         });
-        state.record(doc_id, "Set a material value", part);
+        state.record(doc_id, tr!("Set a material value"), part);
     }
 }
 
@@ -387,15 +414,19 @@ fn set_floats(
     floats: Vec<f32>,
 ) -> Result<(), String> {
     let Some(bytes) = shader.constant_mut(name_hash) else {
-        return Err(format!(
-            "this material carries no constant-buffer parameter 0x{name_hash:08X}"
+        return Err(tr!(
+            "this material carries no constant-buffer parameter {hash}",
+            hash = format!("0x{name_hash:08X}")
         ));
     };
     let wanted = bytes.len() / 4;
     if floats.len() != wanted {
-        return Err(format!(
-            "0x{name_hash:08X} occupies {wanted} float(s) in its constant buffer and {} were given",
-            floats.len()
+        return Err(tr_n!(
+            "{hash} occupies {count} float in its constant buffer and {given} were given",
+            "{hash} occupies {count} floats in its constant buffer and {given} were given",
+            wanted,
+            hash = format!("0x{name_hash:08X}"),
+            given = floats.len()
         ));
     }
     for (slot, value) in bytes.as_chunks_mut::<4>().0.iter_mut().zip(floats) {

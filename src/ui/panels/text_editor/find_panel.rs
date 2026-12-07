@@ -57,7 +57,7 @@ pub fn draw(ctx: &egui::Context, app_state: &mut AppState) -> bool {
     let mut chose: Option<CrossDocResult> = None;
     let mut search_now = false;
 
-    egui::Window::new("Find in Open Text Documents")
+    egui::Window::new(tr!("Find in Open Text Documents"))
         .anchor(Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
         .collapsible(false)
         .resizable(true)
@@ -70,7 +70,7 @@ pub fn draw(ctx: &egui::Context, app_state: &mut AppState) -> bool {
                     egui::TextEdit::singleline(&mut find.query)
                         .id_salt("cross_doc_find_query")
                         .desired_width(380.0)
-                        .hint_text("text or pattern"),
+                        .hint_text(tr!("text or pattern")),
                 );
                 if find.want_focus {
                     resp.request_focus();
@@ -94,7 +94,7 @@ pub fn draw(ctx: &egui::Context, app_state: &mut AppState) -> bool {
                     find.regex = re;
                     search_now = true;
                 }
-                if ui.button("Search").clicked() {
+                if ui.button(tr!("Search")).clicked() {
                     search_now = true;
                 }
             });
@@ -110,9 +110,9 @@ pub fn draw(ctx: &egui::Context, app_state: &mut AppState) -> bool {
                     if find.results.is_empty() {
                         ui.label(
                             egui::RichText::new(if find.query.is_empty() {
-                                "Type a query to search across every open .xml/.meta/… document."
+                                tr!("Type a query to search across every open .xml/.meta/… document.")
                             } else {
-                                "No matches."
+                                tr!("No matches.")
                             })
                             .small()
                             .color(theme::TEXT_SECONDARY),
