@@ -189,7 +189,7 @@ pub(super) fn photograph(
         ),
         None => None,
     };
-    let (models, kits) = super::timing::time("04 gta6: models", || {
+    let (models, kits) = crate::render::viewport::timing::time("04 gta6: models", || {
         crate::state::gta6_models_and_kits(
             &state.gta6,
             &root,
@@ -250,10 +250,11 @@ pub(super) fn photograph(
                     guard.recv()
                 };
                 let Ok(job) = job else { break };
-                let result = super::timing::time("15 gta6: worker post+webp", || {
-                    let out = finalize_shaded(job.large, job.whole, job.size, job.shadow);
-                    save(&out, &job.target)
-                });
+                let result =
+                    crate::render::viewport::timing::time("15 gta6: worker post+webp", || {
+                        let out = finalize_shaded(job.large, job.whole, job.size, job.shadow);
+                        save(&out, &job.target)
+                    });
                 let _ = tx.send((job.name, result));
             }));
         }
@@ -306,7 +307,7 @@ pub(super) fn photograph(
             .set_finish(finished.into_iter().collect());
         let held = match prefetched.remove(&idx) {
             Some(held) => held,
-            None => super::timing::time("10 gta6: hold_model", || {
+            None => crate::render::viewport::timing::time("10 gta6: hold_model", || {
                 state.hold_gta6_model(model, &root)
             }),
         };
@@ -349,9 +350,10 @@ pub(super) fn photograph(
                                 if options.out.join(format!("{}.webp", upcoming.name)).exists() {
                                     continue;
                                 }
-                                let held_next = super::timing::time("10 gta6: hold_model", || {
-                                    state.hold_gta6_model(upcoming, &root)
-                                });
+                                let held_next = crate::render::viewport::timing::time(
+                                    "10 gta6: hold_model",
+                                    || state.hold_gta6_model(upcoming, &root),
+                                );
                                 if let Ok(next_id) = held_next {
                                     state.active_document = Some(next_id);
                                     let _ = state.try_open_texture_pack();

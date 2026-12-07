@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use crate::render::dressed::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::render::thumbnails::{camera_for, geometry_for_with, TILE_YAW};
+use crate::render::viewport::timing;
 use crate::render::RenderBridge;
 use crate::state::front_door::{NewProject, Template};
 use crate::state::models::{models_in, ModelListing};
@@ -272,7 +273,7 @@ fn photograph_all(options: &Options) -> Result<Tally, String> {
     if !matches!(options.source, Source::Gta6 { .. }) {
         or_title::config::set_config_dir_override(scratch.0.join("config"));
     }
-    let mut bridge = timing::time("02 boot: gpu", crate::self_check::headless_bridge)?;
+    let mut bridge = timing::time("02 boot: gpu", crate::render::headless::bridge)?;
     let pack = state.install.game_pack.root().to_path_buf();
     match timing::time("03 boot: shader pack", || bridge.set_game_pack_path(&pack)) {
         true => {
@@ -988,7 +989,6 @@ pub(crate) fn under_skin(material: &mut GameMaterial) {
 mod gta6;
 mod gta6_shaded;
 pub mod serve;
-pub mod timing;
 
 #[cfg(test)]
 mod tests {

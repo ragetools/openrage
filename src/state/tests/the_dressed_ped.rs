@@ -312,7 +312,7 @@ fn a_file_a_recook_wrote_is_asked_about_as_refreshed_and_not_as_changed_by_someb
 #[test]
 fn a_turntable_batch_draws_one_picture_of_each_garment_and_no_two_pictures_are_the_same() {
     let Some(mut f) = fitted() else { return };
-    if let Err(why) = crate::self_check::headless_bridge() {
+    if let Err(why) = crate::render::headless::bridge() {
         skip_corpus(WHAT, &why);
         return;
     }

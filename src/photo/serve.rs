@@ -119,7 +119,7 @@ fn serve() -> Result<(), String> {
     let state = AppState::new();
     // ⚠ Only once the state has read the user's keys and install: anything written is otherwise saved among the user's own.
     or_title::config::set_config_dir_override(scratch.join("config"));
-    let mut bridge = crate::self_check::headless_bridge()?;
+    let mut bridge = crate::render::headless::bridge()?;
     let pack = state.install.game_pack.root().to_path_buf();
     if bridge.set_game_pack_path(&pack) {
         // A white sun and a grey ambient: a picture of a garment is of no hour of the day
@@ -181,7 +181,7 @@ fn serve() -> Result<(), String> {
         }
     }
     let _ = std::fs::remove_dir_all(&scratch);
-    super::timing::report();
+    crate::render::viewport::timing::report();
     Ok(())
 }
 
@@ -293,9 +293,10 @@ impl Service {
                 return Ok(Arc::clone(asset));
             }
         }
-        let bytes = super::timing::time("40 model: read file", || std::fs::read(path))
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-        let asset = super::timing::time("41 model: parse", || {
+        let bytes =
+            crate::render::viewport::timing::time("40 model: read file", || std::fs::read(path))
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+        let asset = crate::render::viewport::timing::time("41 model: parse", || {
             self.state.parse_resource(path, DocumentKind::Ydd, &bytes)
         })?;
         let asset = Arc::new(asset);
@@ -313,9 +314,10 @@ impl Service {
                 return Ok(Arc::clone(image));
             }
         }
-        let bytes = super::timing::time("42 texture: read file", || std::fs::read(path))
-            .map_err(|e| format!("{}: {e}", path.display()))?;
-        let asset = super::timing::time("43 texture: parse", || {
+        let bytes =
+            crate::render::viewport::timing::time("42 texture: read file", || std::fs::read(path))
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+        let asset = crate::render::viewport::timing::time("43 texture: parse", || {
             self.state.parse_resource(path, DocumentKind::Ytd, &bytes)
         })?;
         use crate::state::textures::Texture;
@@ -328,7 +330,7 @@ impl Service {
                 .collect(),
             _ => Vec::new(),
         };
-        let image = super::timing::time("44 texture: decode", || {
+        let image = crate::render::viewport::timing::time("44 texture: decode", || {
             textures
                 .iter()
                 .find_map(|t| or_renderer::game_shaders::drawable::first_level(t))

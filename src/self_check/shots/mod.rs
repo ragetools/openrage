@@ -77,7 +77,7 @@ fn run_script(script: &Path, out: &Path) -> Result<(), String> {
     or_transport::clock::fix(FRAME_STEP, RANDOM_SEED);
 
     let mut state = AppState::new();
-    let (device, queue) = super::headless_gpu()?;
+    let (device, queue) = crate::render::headless::gpu()?;
     let mut shell = Shell::on(&state, device, queue);
     for (number, line, step) in &steps {
         println!("> {line}");

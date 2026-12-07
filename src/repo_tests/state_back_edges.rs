@@ -75,6 +75,7 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "workbench/dressed/assemble.rs",
         "the game scene's carried parts",
     ),
+    ("workbench/dressed/catalogue.rs", "the headless device"),
     (
         "workbench/dressed/read.rs",
         "surfaces_of_asset and the mesh builders",

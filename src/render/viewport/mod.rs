@@ -27,6 +27,7 @@ mod posing;
 mod retarget;
 mod state;
 mod texture_upload;
+pub(crate) mod timing;
 mod usage;
 mod view_picture;
 mod world;
