@@ -20,7 +20,7 @@ use texture_badge::{apply_texture_badge_action, draw_texture_badge};
 pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderBridge>) {
     let avail = ui.available_size();
     let (rect, response) = ui.allocate_exact_size(avail, egui::Sense::click_and_drag());
-    let response = crate::ui::accessible_name::named(response, "3D viewport");
+    let response = crate::ui::accessible_name::named(response, tr!("3D viewport"));
     // ⚠ The right button moves no camera, so it is free for the menu; the command runs once the menu is drawn.
     let mut asked = None;
     response.context_menu(|ui| menu(ui, state, &mut asked));
@@ -33,7 +33,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderB
         ui.painter().text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            "Viewport (renderer not initialized)",
+            tr!("Viewport (renderer not initialized)"),
             egui::FontId::default(),
             theme::TEXT_SECONDARY.get(),
         );
@@ -124,7 +124,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState, bridge: Option<&mut RenderB
         ui.painter().text(
             rect.center(),
             egui::Align2::CENTER_CENTER,
-            "Initializing viewport…",
+            tr!("Initializing viewport…"),
             egui::FontId::default(),
             theme::TEXT_SECONDARY.get(),
         );
@@ -313,16 +313,17 @@ pub fn request_framing(state: &mut AppState, action: Action) {
 
 /// The framing keys as the user bound them, for the overlay.
 pub(super) fn framing_hint(prefs: &Prefs) -> String {
-    [
-        (Action::FrameSelection, "frames the selection"),
-        (Action::FrameAll, "frames everything"),
-    ]
-    .into_iter()
-    .filter_map(|(action, what)| {
-        shortcuts::label_for(action, prefs).map(|keys| format!("{keys} {what}"))
-    })
-    .collect::<Vec<_>>()
-    .join(" · ")
+    [Action::FrameSelection, Action::FrameAll]
+        .into_iter()
+        .filter_map(|action| {
+            let keys = shortcuts::label_for(action, prefs)?;
+            Some(match action {
+                Action::FrameSelection => tr!("{keys} frames the selection", keys = keys),
+                _ => tr!("{keys} frames everything", keys = keys),
+            })
+        })
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
 pub(crate) const SHADING_PILL_H: f32 = 22.0;
@@ -362,15 +363,27 @@ fn shaded_tooltip(game_pack: bool, report: Option<&GameSceneReport>) -> String {
         return said.clone();
     }
     if !game_pack {
-        return "Shaded — the game's own shaders. Bake them first (Automate ▸ Bake game shaders); \
-                until then it draws as Material"
-            .to_string();
+        return tr!(
+            "Shaded — the game's own shaders. Bake them first (Automate ▸ Bake game shaders); until then it draws as Material"
+        )
+        .to_string();
     }
-    let mut text = "Shaded — the game's own passes, from the baked SPIR-V pack".to_string();
+    let mut text = tr!("Shaded — the game's own passes, from the baked SPIR-V pack").to_string();
     if let Some(report) = report {
-        text.push_str(&format!("\n{} surfaces drawn", report.drawn));
-        if !report.left_out.is_empty() {
-            text.push_str(&format!(", {} left out:", report.left_out.len()));
+        text.push('\n');
+        if report.left_out.is_empty() {
+            text.push_str(&tr_n!(
+                "{count} surface drawn",
+                "{count} surfaces drawn",
+                report.drawn
+            ));
+        } else {
+            text.push_str(&tr_n!(
+                "{count} surface drawn, {left} left out:",
+                "{count} surfaces drawn, {left} left out:",
+                report.drawn,
+                left = report.left_out.len()
+            ));
             for (effect, why) in report.left_out.iter().take(4) {
                 text.push_str(&format!("\n  {effect}: {why}"));
             }
@@ -390,9 +403,9 @@ fn draw_shading_mode_pills(
     // looks like a broken viewport rather than an empty selection.
     let channel_pill = bridge.debug_channels_available();
     let mut pills: Vec<mode_pills::ModePill> = vec![
-        (ShadingMode::Wireframe, "Wireframe".into(), true),
-        (ShadingMode::Solid, "Solid".into(), true),
-        (ShadingMode::Material, "Material".into(), true),
+        (ShadingMode::Wireframe, tr!("Wireframe").into(), true),
+        (ShadingMode::Solid, tr!("Solid").into(), true),
+        (ShadingMode::Material, tr!("Material").into(), true),
         (
             ShadingMode::Shaded,
             shaded_tooltip(bridge.game_shaders_available(), bridge.game_scene_report()),
@@ -402,7 +415,7 @@ fn draw_shading_mode_pills(
     if channel_pill {
         pills.push((
             ShadingMode::Channel,
-            "One vertex channel, unlit — pick which below".into(),
+            tr!("One vertex channel, unlit — pick which below").into(),
             true,
         ));
     }
@@ -485,25 +498,25 @@ pub(crate) fn draw_shaded_hud_bar(
     inner_ui.style_mut().spacing.item_spacing.x = 6.0;
     inner_ui.style_mut().spacing.item_spacing.y = 2.0;
     inner_ui.horizontal_wrapped(|ui| {
-        ui.label("Background");
+        ui.label(tr!("Background"));
         edit_rgba(ui, &mut state.drivers.world_background.colour);
         crate::ui::accessible_name::named(
-            ui.checkbox(&mut state.drivers.world_background.sky, "Sky")
-                .on_hover_text("Draw the game's sky of the time of day where nothing else is, in place of the background colour"),
-            "Sky background",
+            ui.checkbox(&mut state.drivers.world_background.sky, tr!("Sky"))
+                .on_hover_text(tr!("Draw the game's sky of the time of day where nothing else is, in place of the background colour")),
+            tr!("Sky background"),
         );
         crate::ui::accessible_name::named(
-            ui.checkbox(&mut state.drivers.world_background.ground, "Ground")
-                .on_hover_text("Lay a ground under a model or a particle effect, for its shadow and its lights to land on"),
-            "Ground under a model or an effect",
+            ui.checkbox(&mut state.drivers.world_background.ground, tr!("Ground"))
+                .on_hover_text(tr!("Lay a ground under a model or a particle effect, for its shadow and its lights to land on")),
+            tr!("Ground under a model or an effect"),
         );
         ui.add_space(theme::SPACING_DEFAULT);
-        ui.label("Exp");
+        ui.label(tr!("Exp"));
         let mut exp = state.drivers.exposure.value;
         let idle = super::timeline::holds_unsimulated_effects(state);
         let drag = egui::DragValue::new(&mut exp).speed(0.01).range(0.0..=1.0);
         let resp = ui.add_enabled(!idle, drag);
-        let resp = crate::ui::accessible_name::named(resp, "Exposure")
+        let resp = crate::ui::accessible_name::named(resp, tr!("Exposure"))
             .on_disabled_hover_text(crate::i18n::tr(super::timeline::NOT_SIMULATED));
         if resp.changed() {
             state.drivers.exposure.set_value(exp);
@@ -511,7 +524,7 @@ pub(crate) fn draw_shaded_hud_bar(
     });
     // The light of the install's timecycle at an hour and in a weather, which Shaded lights the drawable by
     inner_ui.horizontal_wrapped(|ui| {
-        ui.label("Time of day");
+        ui.label(tr!("Time of day"));
         let mut hour = state.drivers.time_of_day.hour;
         let resp = ui.add(
             egui::DragValue::new(&mut hour)
@@ -520,16 +533,16 @@ pub(crate) fn draw_shaded_hud_bar(
                 .fixed_decimals(2)
                 .suffix("h"),
         );
-        if crate::ui::accessible_name::named(resp, "Time of day").changed() {
+        if crate::ui::accessible_name::named(resp, tr!("Time of day")).changed() {
             state.drivers.time_of_day.set_hour(hour);
         }
         let playing = state.drivers.time_of_day.playing;
         let play = ui
             .selectable_label(playing, if playing { "⏸" } else { "▶" })
-            .on_hover_text(
-                "Run the day, an hour a second: the sky, the moon and the clouds follow",
-            );
-        if crate::ui::accessible_name::named(play, "Run the day").clicked() {
+            .on_hover_text(tr!(
+                "Run the day, an hour a second: the sky, the moon and the clouds follow"
+            ));
+        if crate::ui::accessible_name::named(play, tr!("Run the day")).clicked() {
             state.drivers.time_of_day.playing = !playing;
         }
         if playing {
@@ -542,7 +555,7 @@ pub(crate) fn draw_shaded_hud_bar(
         } else {
             ui.add_space(theme::SPACING_DEFAULT);
         }
-        ui.label("Weather");
+        ui.label(tr!("Weather"));
         let current = state.drivers.weather.state;
         let chosen = egui::ComboBox::from_id_salt("shaded_weather")
             .selected_text(current.label())
@@ -558,7 +571,7 @@ pub(crate) fn draw_shaded_hud_bar(
                 }
                 chosen
             });
-        crate::ui::accessible_name::named(chosen.response.clone(), "Weather");
+        crate::ui::accessible_name::named(chosen.response.clone(), tr!("Weather"));
         if let Some(weather) = chosen.inner.filter(|w| *w != current) {
             state.set_weather_state(weather);
         }
@@ -698,11 +711,10 @@ pub(crate) fn draw_viewport_overlay(
             egui::Sense::click(),
         );
         // The box is painted text, so the line is named by what it says and what it does.
-        const OPENS: &str =
-            "Double-click, or press Enter, to open it in its own document, at its row";
-        let response = crate::ui::accessible_name::named(response, &format!("{said}. {OPENS}"))
+        let opens = tr!("Double-click, or press Enter, to open it in its own document, at its row");
+        let response = crate::ui::accessible_name::named(response, &format!("{said}. {opens}"))
             .on_hover_cursor(egui::CursorIcon::PointingHand)
-            .on_hover_text(OPENS);
+            .on_hover_text(opens);
         let by_key = response.has_focus()
             && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.key_pressed(egui::Key::Space));
         if response.double_clicked() || by_key {
@@ -926,9 +938,9 @@ fn draw_axis_gizmo(ui: &mut egui::Ui, gizmo_rect: egui::Rect, bridge: &mut Rende
     }
 
     if let Some((view, resp)) = hover_tooltip {
-        let _ = resp.on_hover_text(format!(
-            "Click: align view to {}\nDrag the gizmo center: rotate the view",
-            view.label()
+        let _ = resp.on_hover_text(tr!(
+            "Click: align view to {view}\nDrag the gizmo center: rotate the view",
+            view = view.label()
         ));
     }
 

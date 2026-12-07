@@ -147,7 +147,8 @@ fn body(ui: &mut egui::Ui, state: &AppState, desk: &MeshDesk, g: &Garment, asked
                 label = label
             ));
         }
-        ui.checkbox(&mut replace, "Make again").on_hover_text(tr!(
+        ui.checkbox(&mut replace, tr!("Make again"))
+            .on_hover_text(tr!(
             "Make again a level the model has already; off, the levels it has are left as they are"
         ));
     });

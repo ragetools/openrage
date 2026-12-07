@@ -55,8 +55,14 @@ msgstr "（未知枚举 {type_name}）"
 msgid "(unknown: {tag})"
 msgstr "（未知：{tag}）"
 
+msgid "1 to {ceiling} for {width}x{height}. Dropping the top mip is how a half-resolution variant is derived."
+msgstr "{width}x{height} 时为 1 到 {ceiling}。去掉最顶层的 mip 即得到半分辨率的版本。"
+
 msgid "1 to {lines}"
 msgstr "1 到 {lines}"
+
+msgid "3D viewport"
+msgstr "3D 视口"
 
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "GTA VI 主体不属于任何 GTA V 版本，因此不会转换"
@@ -223,11 +229,17 @@ msgstr "允许不匹配的骨架"
 msgid "Along each of the bone's own axes, after its rotation; 1 leaves it as it is, and 0 is refused"
 msgstr "沿骨骼自身各轴、在其旋转之后应用；1 保持不变，0 会被拒绝"
 
+msgid "Alpha"
+msgstr "Alpha"
+
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "同时列出引擎的内部记录：运行时填入的字、计数、引用计数、填充、地址、二进制格式代码和顶点步长。"
 
 msgid "Also write each binary metadata file as XML and index it. Slow, and the index grows."
 msgstr "同时将每个二进制元数据文件写为 XML 并为其建立索引。速度较慢，索引也会变大。"
+
+msgid "An Enhanced texture cannot be carried by a Legacy drawable"
+msgstr "Legacy drawable 无法携带 Enhanced 纹理"
 
 msgid "An empty map pack, with the Map screen to fill it."
 msgstr "空的地图包，可在“地图”界面中填充。"
@@ -243,6 +255,9 @@ msgstr "动画"
 
 msgid "Another weapon is called {name}: the game resolves a name once"
 msgstr "另一件武器也叫 {name}：游戏对每个名称只解析一次"
+
+msgid "Apply decodes the texture and compresses it again. Replace from image… with the original image to keep its detail."
+msgstr "“应用”会解码纹理并重新压缩。要保留细节，请用原始图片执行“从图片替换…”。"
 
 msgid "Apply preset"
 msgstr "应用预设"
@@ -301,11 +316,17 @@ msgstr "音频世界区块"
 msgid "Audio tracks"
 msgstr "音轨"
 
+msgid "Automatic"
+msgstr "自动"
+
 msgid "BB max"
 msgstr "BB 最大"
 
 msgid "BB min"
 msgstr "BB 最小"
+
+msgid "BC1 for an image with no transparency, BC3 for one that has it."
+msgstr "无透明的图像用 BC1，有透明的用 BC3。"
 
 msgid "BINDING"
 msgstr "绑定"
@@ -324,6 +345,9 @@ msgstr "恢复为效果声明的值"
 
 msgid "Back to what this material's preset pins"
 msgstr "恢复为此材质预设固定的值"
+
+msgid "Background"
+msgstr "背景"
 
 msgid "Base"
 msgstr "基类"
@@ -397,6 +421,12 @@ msgstr "镜头切换"
 msgid "Cameras"
 msgstr "相机"
 
+msgid "Cannot preview {format}\n(format not yet decodable for {width}×{height})"
+msgstr "无法预览 {format}\n（{width}×{height} 尚无法解码此格式）"
+
+msgid "Carry this texture in the drawable itself"
+msgstr "将此纹理携带在 drawable 自身中"
+
 msgid "Cells"
 msgstr "单元格"
 
@@ -453,6 +483,9 @@ msgstr "单击复制。"
 
 msgid "Click to unpin"
 msgstr "单击以取消固定"
+
+msgid "Click: align view to {view}\nDrag the gizmo center: rotate the view"
+msgstr "单击：将视图对齐到 {view}\n拖动操纵器中心：旋转视图"
 
 msgid "Close (Esc)"
 msgstr "关闭 (Esc)"
@@ -580,6 +613,9 @@ msgstr "在 HUD 上显示"
 msgid "Documents"
 msgstr "文档"
 
+msgid "Double-click, or press Enter, to open it in its own document, at its row"
+msgstr "双击或按 Enter，在其自己的文档中打开并定位到其所在行"
+
 msgid "Download failed: {e}"
 msgstr "下载失败：{e}"
 
@@ -600,6 +636,15 @@ msgstr "绘制分组"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "以灰色在动画姿势旁绘制绑定姿势。\n这是查看剪辑是否在做什么、做了什么的最快方式。"
+
+msgid "Draw the bound the drawable embeds, as lines"
+msgstr "以线条绘制 drawable 嵌入的边界"
+
+msgid "Draw the game's sky of the time of day where nothing else is, in place of the background colour"
+msgstr "在没有其他内容的地方绘制游戏中该时间的天空，代替背景色"
+
+msgid "Draw the skeleton as lines in front of the model; click a line to select its bone"
+msgstr "在模型前以线条绘制骨架；单击一条线可选择其骨骼"
 
 msgid "Draw the skeleton as lines over the mesh: at rest until a clip poses it,\nand a click on a line selects its bone"
 msgstr "将骨架绘制为网格上方的线条：在剪辑摆姿势前处于静止，\n点击线条会选中其骨骼"
@@ -682,6 +727,9 @@ msgstr "边"
 msgid "Edit clip fields"
 msgstr "编辑剪辑字段"
 
+msgid "Edit entry {index}"
+msgstr "编辑条目 {index}"
+
 msgid "Effect hash"
 msgstr "效果哈希"
 
@@ -696,6 +744,9 @@ msgstr "效果、声音和动画"
 
 msgid "Elapsed · progress · frame"
 msgstr "已用时间 · 进度 · 帧"
+
+msgid "Embed"
+msgstr "嵌入"
 
 msgid "Embedded Model"
 msgstr "嵌入模型"
@@ -729,6 +780,9 @@ msgstr "编码"
 
 msgid "End time"
 msgstr "结束时间"
+
+msgid "Enhanced textures cannot be edited yet: the texture editor writes only the Legacy layout."
+msgstr "Enhanced 纹理暂时无法编辑：纹理编辑器只写入 Legacy 布局。"
 
 msgid "Entity archetype"
 msgstr "实体原型"
@@ -787,6 +841,9 @@ msgstr "演化"
 msgid "Exit portals"
 msgstr "出口传送门"
 
+msgid "Exp"
+msgstr "曝光"
+
 msgid "Export Movie as SWF"
 msgstr "将影片导出为 SWF"
 
@@ -822,6 +879,9 @@ msgstr "文件索引"
 
 msgid "File time"
 msgstr "文件时间"
+
+msgid "Filter by hash (hex) or value…"
+msgstr "按哈希（十六进制）或值筛选…"
 
 msgid "Filter by name, key (hex) or encoding…"
 msgstr "按名称、键（十六进制）或编码筛选…"
@@ -864,6 +924,9 @@ msgstr "适应"
 
 msgid "Fit the plan to the map"
 msgstr "使平面图适应地图"
+
+msgid "Fit the texture to the panel"
+msgstr "使纹理适合面板"
 
 msgid "Floor"
 msgstr "楼层"
@@ -949,6 +1012,9 @@ msgstr "栅格步长（米）"
 msgid "Ground height in metres"
 msgstr "地面高度（米）"
 
+msgid "Ground under a model or an effect"
+msgstr "模型或效果下的地面"
+
 msgid "Guid"
 msgstr "GUID"
 
@@ -1033,6 +1099,9 @@ msgstr "室内空间"
 msgid "Invert the filter"
 msgstr "反转筛选"
 
+msgid "Isolate a channel. Decoded pixels are spec-exact, so packed masks show up in whichever channel really holds them."
+msgstr "单独查看一个通道。解码的像素与规范完全一致，因此打包的遮罩会显示在真正存放它们的通道中。"
+
 msgid "It places an interior"
 msgstr "它放置了一个室内空间"
 
@@ -1071,6 +1140,9 @@ msgstr "车道"
 
 msgid "Largest value"
 msgstr "最大值"
+
+msgid "Lay a ground under a model or a particle effect, for its shadow and its lights to land on"
+msgstr "在模型或粒子效果下铺一层地面，让其阴影和光照落在上面"
 
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "让剪辑的移动轨道平移人物。\n关闭时，行走循环在原地播放 — 检查时通常需要这样。"
@@ -1119,6 +1191,9 @@ msgstr "网格"
 
 msgid "Made of"
 msgstr "组成"
+
+msgid "Make again"
+msgstr "重新制作"
 
 msgid "Make again the change to a map that Undo took back"
 msgstr "重新进行被“撤消”撤回的地图更改"
@@ -1188,6 +1263,9 @@ msgstr "Mip {level}"
 
 msgid "Mips cut"
 msgstr "裁掉的 Mip"
+
+msgid "Mips to keep"
+msgstr "保留的 mip 数"
 
 msgid "Mirror"
 msgstr "镜像"
@@ -1276,6 +1354,9 @@ msgstr "没有与筛选条件匹配的剪辑。"
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "未找到过场动画：剧情包的过场文件夹没有名称"
 
+msgid "No document"
+msgstr "无文档"
+
 msgid "No edge leads into or out of it"
 msgstr "没有边进出它"
 
@@ -1284,6 +1365,12 @@ msgstr "没有同名的效果"
 
 msgid "No entity in this set can be copied: add the first from a map file that has one"
 msgstr "此集合中没有可复制的实体：从含有实体的地图文件中添加第一个"
+
+msgid "No entries match the filter."
+msgstr "没有与筛选条件匹配的条目。"
+
+msgid "No global text table open"
+msgstr "未打开全局文本表"
 
 msgid "No group"
 msgstr "无组"
@@ -1378,6 +1465,9 @@ msgstr "未添加 — 改为显示骨架自身的 drawable。"
 msgid "None added."
 msgstr "未添加。"
 
+msgid "Normal (rebuild Z)"
+msgstr "法线（重建 Z）"
+
 msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
 msgstr "对部分剪辑而言很正常 — 仅面部或仅手部的动画只驱动绑定的一部分。"
 
@@ -1417,6 +1507,9 @@ msgstr "整个块使用一个常量浮点数。"
 msgid "One name per line, in the file's order: the sibling .dat holds each as its hash and may address it by index. Edit them in the center panel."
 msgstr "每行一个名称，按文件顺序排列：同级的 .dat 以哈希保存每个名称，并可按索引引用。请在中央面板中编辑。"
 
+msgid "One vertex channel, unlit — pick which below"
+msgstr "一个顶点通道，无光照——在下方选择"
+
 msgid "Only channels with animation"
 msgstr "仅含动画的通道"
 
@@ -1443,6 +1536,9 @@ msgstr "打开剪辑字典 (.ycd) 以配置预览"
 
 msgid "Open a clip dictionary (.ycd) to see its timeline"
 msgstr "打开剪辑字典 (.ycd) 以查看其时间线"
+
+msgid "Open a texture dictionary, a model or particle effects to preview their textures"
+msgstr "打开纹理字典、模型或粒子效果以预览其纹理"
 
 msgid "Open the animations in Animation"
 msgstr "在“动画”中打开动画"
@@ -1669,6 +1765,9 @@ msgstr "放回"
 msgid "Put the most recently removed payload back. Discarded after the next visual edit lands."
 msgstr "放回最近移除的负载。下一次可视编辑生效后将被丢弃。"
 
+msgid "RGB (as stored)"
+msgstr "RGB（按存储）"
+
 msgid "Rain"
 msgstr "雨"
 
@@ -1680,6 +1779,9 @@ msgstr "按此剪辑的骨骼标签为打开的骨架排序，\n并像未选择�
 
 msgid "Rate"
 msgstr "速率"
+
+msgid "Re-encode in place. The dictionary entry keeps its name."
+msgstr "原地重新编码。字典条目保留其名称。"
 
 msgid "Re-pointing a texture binding is not an edit this panel can make."
 msgstr "重新指向纹理绑定不是此面板能做的编辑。"
@@ -1707,6 +1809,9 @@ msgstr "正在读取地图…"
 
 msgid "Reading the weapons…"
 msgstr "正在读取武器…"
+
+msgid "Recenter and reset zoom (or middle-double-click)"
+msgstr "重新居中并重置缩放（或中键双击）"
 
 msgid "Redo map change"
 msgstr "重做地图更改"
@@ -1756,8 +1861,17 @@ msgstr "从 WAV 替换流"
 msgid "Replace the movie with an SWF saved from an editor"
 msgstr "用编辑器保存的 SWF 替换影片"
 
+msgid "Replace these pixels from a {formats} file. The entry keeps its name and its usage classification."
+msgstr "从 {formats} 文件替换这些像素。条目保留其名称和用途分类。"
+
 msgid "Replaced the movie from {path}"
 msgstr "已从 {path} 替换影片"
+
+msgid "Reset to format default"
+msgstr "重置为格式默认值"
+
+msgid "Reset to native pixel scale (1:1)"
+msgstr "重置为原始像素比例 (1:1)"
 
 msgid "Resolved from {origin}.\nPin a dictionary below to decide this explicitly."
 msgstr "从 {origin} 解析。\n在下方固定一个字典即可明确决定。"
@@ -1767,6 +1881,12 @@ msgstr "修订"
 
 msgid "Rivers"
 msgstr "河流"
+
+msgid "Run the day"
+msgstr "让一天流逝"
+
+msgid "Run the day, an hour a second: the sky, the moon and the clouds follow"
+msgstr "让一天流逝，每秒一小时：天空、月亮和云随之变化"
 
 msgid "SWF tag"
 msgstr "SWF 标签"
@@ -1807,8 +1927,14 @@ msgstr "带 Rice 编码增量的分段线性预测。"
 msgid "Select a clip in {name} to play it"
 msgstr "在 {name} 中选择一个剪辑以播放"
 
+msgid "Select a texture in {name}"
+msgstr "在 {name} 中选择一个纹理"
+
 msgid "Select every record"
 msgstr "选择所有记录"
+
+msgid "Selected texture is no longer available"
+msgstr "所选纹理已不可用"
 
 msgid "Selection details reuse the drawable section views above."
 msgstr "所选内容的详细信息沿用上方 drawable 的分区视图。"
@@ -1819,11 +1945,26 @@ msgstr "序列化器"
 msgid "Set this pointer to null. The current contents are kept aside so you can Restore them with one click."
 msgstr "将此指针设为空。当前内容会被保留，一键即可恢复。"
 
+msgid "Shaded — the game's own passes, from the baked SPIR-V pack"
+msgstr "着色——游戏自身的渲染通道，来自已烘焙的 SPIR-V 包"
+
+msgid "Shaded — the game's own shaders. Bake them first (Automate ▸ Bake game shaders); until then it draws as Material"
+msgstr "着色——游戏自身的着色器。请先烘焙（自动化 ▸ 烘焙游戏着色器）；在此之前按材质绘制"
+
+msgid "Show one stored mip level as the file holds it"
+msgstr "按文件存储的样子显示一个已存储的 mip 级别"
+
 msgid "Showing {shown} of {total}"
 msgstr "显示 {total} 项中的 {shown} 项"
 
 msgid "Skinned"
 msgstr "已蒙皮"
+
+msgid "Sky"
+msgstr "天空"
+
+msgid "Sky background"
+msgstr "天空背景"
 
 msgid "Social Club Metadata"
 msgstr "Social Club 元数据"
@@ -1833,6 +1974,9 @@ msgstr "开始时间"
 
 msgid "State machines ({count})"
 msgstr "状态机（{count}）"
+
+msgid "Stop carrying it. The material keeps naming it, so it resolves through an open dictionary instead."
+msgstr "不再携带。材质仍按名称引用它，因此改为通过已打开的字典解析。"
 
 msgid "Stream"
 msgstr "流"
@@ -1858,6 +2002,15 @@ msgstr "最高建筑"
 msgid "Techniques"
 msgstr "技术"
 
+msgid "Texture format"
+msgstr "纹理格式"
+
+msgid "Texture not found"
+msgstr "未找到纹理"
+
+msgid "Texture quality"
+msgstr "纹理质量"
+
 msgid "Texture references ({count})"
 msgstr "纹理引用（{count}）"
 
@@ -1879,6 +2032,9 @@ msgstr "文件不存储颜色：游戏根据其视觉设置，以一种颜色绘
 msgid "The game passes this file to the Social Club library. Only its header is measured; the body is kept and saved as it was read."
 msgstr "游戏会把此文件交给 Social Club 库。只测定了其头部；主体按读取时的样子保留并保存。"
 
+msgid "The level of detail drawn, and the distance the game draws it to"
+msgstr "绘制的细节级别，以及游戏绘制它的距离"
+
 msgid "The physics bounds and children of this fragment keep their own matrices: they do not move with the bone."
 msgstr "此片段的物理边界和子项保留各自的矩阵：它们不会随骨骼移动。"
 
@@ -1897,6 +2053,12 @@ msgstr "第三列"
 msgid "This clip dictionary is empty."
 msgstr "此剪辑字典为空。"
 
+msgid "This document has no editable Legacy texture dictionary."
+msgstr "此文档没有可编辑的 Legacy 纹理字典。"
+
+msgid "This document has no picture to show"
+msgstr "此文档没有可显示的图片"
+
 msgid "This document will not encode, so saving it would either fail or write something the game cannot read:\n\n{why}\n\nFix the field named above, or edit the document in the Text tab."
 msgstr "此文档无法编码，因此保存要么失败，要么写入游戏无法读取的内容：\n\n{why}\n\n请修正上面指出的字段，或在“文本”标签页中编辑文档。"
 
@@ -1905,6 +2067,9 @@ msgstr "此文件未设置该字段。请以默认值添加它。"
 
 msgid "This plugin's panel is not running"
 msgstr "此插件的面板未在运行"
+
+msgid "This table is empty."
+msgstr "此表为空。"
 
 msgid "Three constant floats for the whole block."
 msgstr "整个块使用三个常量浮点数。"
@@ -1923,6 +2088,9 @@ msgstr "树木"
 
 msgid "Tri indices"
 msgstr "三角形索引"
+
+msgid "Unembed"
+msgstr "取消嵌入"
 
 msgid "Unknown elements ({count})"
 msgstr "未知元素（{count}）"
@@ -1966,8 +2134,14 @@ msgstr "有碰撞"
 msgid "With geometry"
 msgstr "有几何体"
 
+msgid "Write the mip on screen as a PNG, or every mip as a DDS"
+msgstr "将屏幕上的 mip 写为 PNG，或将所有 mip 写为 DDS"
+
 msgid "Write the movie as a standard SWF for an editor such as JPEXS"
 msgstr "将影片写为标准 SWF，供 JPEXS 等编辑器使用"
+
+msgid "Wrote {path}. Not called exact: {how}"
+msgstr "已写入 {path}。不称为精确：{how}"
 
 msgid "`{name}` decoded to no fields — switch to the Text tab to view the raw document."
 msgstr "`{name}` 解码后没有字段 — 请切换到“文本”标签页查看原始文档。"
@@ -2019,6 +2193,12 @@ msgstr "标志 {flag} 已设置"
 
 msgid "insert key"
 msgstr "插入键"
+
+msgid "mip {level} • {width}×{height}"
+msgstr "mip {level} • {width}×{height}"
+
+msgid "mips"
+msgstr "mip"
 
 msgid "movie"
 msgstr "movie"
@@ -2134,6 +2314,9 @@ msgstr "{cols} × {rows} 个图块"
 msgid "{edition}, version {version} when saved; the file is version {opened}"
 msgstr "{edition}，保存后为版本 {version}；文件为版本 {opened}"
 
+msgid "{format} has no encoder in this build. BC7 needs the bc7-encode feature, which is off by default."
+msgstr "此构建中没有 {format} 的编码器。BC7 需要 bc7-encode 功能，该功能默认关闭。"
+
 msgid "{icon} Add"
 msgstr "{icon} 添加"
 
@@ -2188,11 +2371,23 @@ msgstr "{index}（没有此房间）"
 msgid "{index} of {count}"
 msgstr "第 {index} 个，共 {count} 个"
 
+msgid "{keys} frames everything"
+msgstr "{keys} 框选全部"
+
+msgid "{keys} frames the selection"
+msgstr "{keys} 框选所选内容"
+
 msgid "{models}, {vertices}, to {distance}"
 msgstr "{models}，{vertices}，至 {distance}"
 
 msgid "{name} (no node at its offset)"
 msgstr "{name}（其偏移处没有节点）"
+
+msgid "{name} LOD to {distance} m"
+msgstr "LOD {name}，至 {distance} 米"
+
+msgid "{name} is no longer in the document"
+msgstr "{name} 已不在文档中"
 
 msgid "{selected} selected"
 msgstr "已选择 {selected} 项"
@@ -2220,6 +2415,9 @@ msgstr "→ {target}，{duration} {modifier}，当 {when}"
 
 msgid "● unsaved"
 msgstr "● 未保存"
+
+msgid "⚠ Re-encoding {format} loses detail"
+msgstr "⚠ 重新编码 {format} 会损失细节"
 
 msgid "⚠ no schema"
 msgstr "⚠ 无架构"
@@ -2298,6 +2496,16 @@ msgid_plural "{count} special links"
 msgstr[0] "{count} 个特殊链接"
 msgstr[1] "{count} 个特殊链接"
 
+msgid "{count} surface drawn"
+msgid_plural "{count} surfaces drawn"
+msgstr[0] "已绘制 {count} 个表面"
+msgstr[1] "已绘制 {count} 个表面"
+
+msgid "{count} surface drawn, {left} left out:"
+msgid_plural "{count} surfaces drawn, {left} left out:"
+msgstr[0] "已绘制 {count} 个表面，略去 {left} 个："
+msgstr[1] "已绘制 {count} 个表面，略去 {left} 个："
+
 msgid "{count} vertex"
 msgid_plural "{count} vertices"
 msgstr[0] "{count} 个顶点"
@@ -2347,6 +2555,11 @@ msgid "{visible} of {count} texture matches"
 msgid_plural "{visible} of {count} textures match"
 msgstr[0] "{count} 个纹理中有 {visible} 个匹配"
 msgstr[1] "{count} 个纹理中有 {visible} 个匹配"
+
+msgid "{width}×{height} • {format} • {count} mip"
+msgid_plural "{width}×{height} • {format} • {count} mips"
+msgstr[0] "{width}×{height} • {format} • {count} 个 mip"
+msgstr[1] "{width}×{height} • {format} • {count} 个 mip"
 
 msgid "Removed since load"
 msgstr "加载后已移除"

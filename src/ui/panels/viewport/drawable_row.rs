@@ -141,7 +141,11 @@ fn draw_parts(ui: &mut egui::Ui, rect: egui::Rect, top: f32, state: &mut AppStat
     let mut picked = drawn.or(levels.first().copied()).map(|(level, _)| level);
     let label = |(level, distance): (usize, f32)| {
         let name = LOD_LABELS.get(level).copied().unwrap_or("?");
-        format!("{name} LOD to {distance:.0} m")
+        tr!(
+            "{name} LOD to {distance} m",
+            name = name,
+            distance = format!("{distance:.0}")
+        )
     };
     let mut builder = egui::UiBuilder::new().max_rect(bar);
     builder = builder.layout(egui::Layout::left_to_right(egui::Align::Center));
@@ -163,15 +167,15 @@ fn draw_parts(ui: &mut egui::Ui, rect: egui::Rect, top: f32, state: &mut AppStat
                             }
                         })
                         .response
-                        .on_hover_text(
-                            "The level of detail drawn, and the distance the game draws it to",
-                        );
+                        .on_hover_text(tr!(
+                            "The level of detail drawn, and the distance the game draws it to"
+                        ));
                 },
             );
         }
         if collision {
-            ui.checkbox(&mut state.preview_scene.show_collision, "Collision")
-                .on_hover_text("Draw the bound the drawable embeds, as lines");
+            ui.checkbox(&mut state.preview_scene.show_collision, tr!("Collision"))
+                .on_hover_text(tr!("Draw the bound the drawable embeds, as lines"));
         }
         if skeleton {
             // The Animation preview's Show bones is this box, which draws the bones the clip poses.
@@ -179,9 +183,9 @@ fn draw_parts(ui: &mut egui::Ui, rect: egui::Rect, top: f32, state: &mut AppStat
                 Workspace::Animation => &mut state.preview_scene.show_bones,
                 _ => &mut state.preview_scene.show_rest_bones,
             };
-            ui.checkbox(ticked, "Bones").on_hover_text(
-                "Draw the skeleton as lines in front of the model; click a line to select its bone",
-            );
+            ui.checkbox(ticked, tr!("Bones")).on_hover_text(tr!(
+                "Draw the skeleton as lines in front of the model; click a line to select its bone"
+            ));
         }
         if weapon {
             ui.checkbox(&mut state.preview_scene.assemble_parts, tr!("Parts"))

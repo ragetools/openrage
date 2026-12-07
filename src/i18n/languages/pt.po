@@ -55,8 +55,14 @@ msgstr "(enumeração desconhecida {type_name})"
 msgid "(unknown: {tag})"
 msgstr "(desconhecido: {tag})"
 
+msgid "1 to {ceiling} for {width}x{height}. Dropping the top mip is how a half-resolution variant is derived."
+msgstr "De 1 a {ceiling} para {width}x{height}. Retirar o mip de topo é como se obtém uma variante a meia resolução."
+
 msgid "1 to {lines}"
 msgstr "1 a {lines}"
+
+msgid "3D viewport"
+msgstr "Vista 3D"
 
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "Um corpo do GTA VI não é de nenhuma edição do GTA V, então não é convertido"
@@ -223,11 +229,17 @@ msgstr "Permitir esqueleto incompatível"
 msgid "Along each of the bone's own axes, after its rotation; 1 leaves it as it is, and 0 is refused"
 msgstr "Ao longo de cada um dos eixos do próprio osso, após sua rotação; 1 o deixa como está e 0 é recusado"
 
+msgid "Alpha"
+msgstr "Alfa"
+
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "Listar também o controle interno da engine: as palavras que ela preenche em tempo de execução, contagens, contagens de referência, preenchimento, endereços, códigos de formato binário e strides de vértice."
 
 msgid "Also write each binary metadata file as XML and index it. Slow, and the index grows."
 msgstr "Gravar também cada arquivo de metadados binário como XML e indexá-lo. É lento, e o índice cresce."
+
+msgid "An Enhanced texture cannot be carried by a Legacy drawable"
+msgstr "Uma textura Enhanced não pode ser levada por um drawable Legacy"
 
 msgid "An empty map pack, with the Map screen to fill it."
 msgstr "Um pack de mapas vazio, com a tela Mapa para preenchê-lo."
@@ -243,6 +255,9 @@ msgstr "Animações"
 
 msgid "Another weapon is called {name}: the game resolves a name once"
 msgstr "Outra arma se chama {name}: o jogo resolve um nome uma única vez"
+
+msgid "Apply decodes the texture and compresses it again. Replace from image… with the original image to keep its detail."
+msgstr "Aplicar decodifica a textura e volta a comprimi-la. Use Substituir a partir de imagem… com a imagem original para manter o detalhe."
 
 msgid "Apply preset"
 msgstr "Aplicar predefinição"
@@ -301,11 +316,17 @@ msgstr "Setores de áudio do mundo"
 msgid "Audio tracks"
 msgstr "Faixas de áudio"
 
+msgid "Automatic"
+msgstr "Automático"
+
 msgid "BB max"
 msgstr "BB máx."
 
 msgid "BB min"
 msgstr "BB mín."
+
+msgid "BC1 for an image with no transparency, BC3 for one that has it."
+msgstr "BC1 para uma imagem sem transparência, BC3 para uma que a tenha."
 
 msgid "BINDING"
 msgstr "VINCULAÇÃO"
@@ -324,6 +345,9 @@ msgstr "Voltar ao que o efeito declara"
 
 msgid "Back to what this material's preset pins"
 msgstr "Voltar ao que a predefinição deste material fixa"
+
+msgid "Background"
+msgstr "Fundo"
 
 msgid "Base"
 msgstr "Base"
@@ -397,6 +421,12 @@ msgstr "Cortes de câmera"
 msgid "Cameras"
 msgstr "Câmeras"
 
+msgid "Cannot preview {format}\n(format not yet decodable for {width}×{height})"
+msgstr "Não é possível pré-visualizar {format}\n(formato ainda não decodificável para {width}×{height})"
+
+msgid "Carry this texture in the drawable itself"
+msgstr "Levar esta textura no próprio drawable"
+
 msgid "Cells"
 msgstr "Células"
 
@@ -453,6 +483,9 @@ msgstr "Clique para copiar."
 
 msgid "Click to unpin"
 msgstr "Clique para desafixar"
+
+msgid "Click: align view to {view}\nDrag the gizmo center: rotate the view"
+msgstr "Clique: alinhar a vista com {view}\nArrastar o centro do gizmo: rodar a vista"
 
 msgid "Close (Esc)"
 msgstr "Fechar (Esc)"
@@ -580,6 +613,9 @@ msgstr "Exibir no HUD"
 msgid "Documents"
 msgstr "Documentos"
 
+msgid "Double-click, or press Enter, to open it in its own document, at its row"
+msgstr "Clique duas vezes ou prima Enter para o abrir no seu próprio documento, na sua linha"
+
 msgid "Download failed: {e}"
 msgstr "O download falhou: {e}"
 
@@ -600,6 +636,15 @@ msgstr "Grupo de desenho"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "Desenhar a pose de vínculo ao lado da animada, em cinza.\nO jeito mais rápido de ver se um clipe faz algo, e o quê."
+
+msgid "Draw the bound the drawable embeds, as lines"
+msgstr "Desenha como linhas o bound que o drawable incorpora"
+
+msgid "Draw the game's sky of the time of day where nothing else is, in place of the background colour"
+msgstr "Desenha o céu do jogo à hora do dia onde não há mais nada, em vez da cor de fundo"
+
+msgid "Draw the skeleton as lines in front of the model; click a line to select its bone"
+msgstr "Desenha o esqueleto como linhas à frente do modelo; clique numa linha para selecionar o seu osso"
 
 msgid "Draw the skeleton as lines over the mesh: at rest until a clip poses it,\nand a click on a line selects its bone"
 msgstr "Desenhar o esqueleto como linhas sobre a malha: em repouso até um clipe posá-lo,\ne um clique numa linha seleciona seu osso"
@@ -682,6 +727,9 @@ msgstr "Arestas"
 msgid "Edit clip fields"
 msgstr "Editar campos do clipe"
 
+msgid "Edit entry {index}"
+msgstr "Editar a entrada {index}"
+
 msgid "Effect hash"
 msgstr "Hash do efeito"
 
@@ -696,6 +744,9 @@ msgstr "Efeitos, sons e animações"
 
 msgid "Elapsed · progress · frame"
 msgstr "Decorrido · progresso · quadro"
+
+msgid "Embed"
+msgstr "Incorporar"
 
 msgid "Embedded Model"
 msgstr "Modelo incorporado"
@@ -729,6 +780,9 @@ msgstr "Codificação"
 
 msgid "End time"
 msgstr "Tempo final"
+
+msgid "Enhanced textures cannot be edited yet: the texture editor writes only the Legacy layout."
+msgstr "As texturas Enhanced ainda não podem ser editadas: o editor de texturas grava apenas o layout Legacy."
 
 msgid "Entity archetype"
 msgstr "Arquétipo da entidade"
@@ -787,6 +841,9 @@ msgstr "Evoluções"
 msgid "Exit portals"
 msgstr "Portais de saída"
 
+msgid "Exp"
+msgstr "Exp."
+
 msgid "Export Movie as SWF"
 msgstr "Exportar o filme como SWF"
 
@@ -822,6 +879,9 @@ msgstr "Índice de arquivos"
 
 msgid "File time"
 msgstr "Hora do arquivo"
+
+msgid "Filter by hash (hex) or value…"
+msgstr "Filtrar por hash (hex) ou valor…"
 
 msgid "Filter by name, key (hex) or encoding…"
 msgstr "Filtrar por nome, chave (hex) ou codificação…"
@@ -864,6 +924,9 @@ msgstr "Ajustar"
 
 msgid "Fit the plan to the map"
 msgstr "Ajustar a planta ao mapa"
+
+msgid "Fit the texture to the panel"
+msgstr "Ajustar a textura ao painel"
 
 msgid "Floor"
 msgstr "Andar"
@@ -949,6 +1012,9 @@ msgstr "Incremento da grade em metros"
 msgid "Ground height in metres"
 msgstr "Altura do solo em metros"
 
+msgid "Ground under a model or an effect"
+msgstr "Chão sob um modelo ou um efeito"
+
 msgid "Guid"
 msgstr "GUID"
 
@@ -1033,6 +1099,9 @@ msgstr "Interior"
 msgid "Invert the filter"
 msgstr "Inverter o filtro"
 
+msgid "Isolate a channel. Decoded pixels are spec-exact, so packed masks show up in whichever channel really holds them."
+msgstr "Isola um canal. Os pixels decodificados seguem exatamente a especificação, por isso as máscaras empacotadas aparecem no canal que realmente as contém."
+
 msgid "It places an interior"
 msgstr "Ela posiciona um interior"
 
@@ -1071,6 +1140,9 @@ msgstr "Faixas"
 
 msgid "Largest value"
 msgstr "Maior valor"
+
+msgid "Lay a ground under a model or a particle effect, for its shadow and its lights to land on"
+msgstr "Coloca um chão sob um modelo ou um efeito de partículas, onde caem a sua sombra e as suas luzes"
 
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "Deixar as trilhas de movimento do clipe deslocarem a figura.\nDesligado, um ciclo de caminhada toca no lugar — geralmente o que você quer para examiná-lo."
@@ -1119,6 +1191,9 @@ msgstr "MALHAS"
 
 msgid "Made of"
 msgstr "Composto de"
+
+msgid "Make again"
+msgstr "Refazer"
 
 msgid "Make again the change to a map that Undo took back"
 msgstr "Refazer a alteração em um mapa que Desfazer reverteu"
@@ -1188,6 +1263,9 @@ msgstr "Mip {level}"
 
 msgid "Mips cut"
 msgstr "Mips removidos"
+
+msgid "Mips to keep"
+msgstr "Mips a manter"
 
 msgid "Mirror"
 msgstr "Espelho"
@@ -1276,6 +1354,9 @@ msgstr "Nenhum clipe corresponde ao filtro."
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "Nenhuma cutscene encontrada: as pastas cinemáticas dos pacotes da história não têm nome"
 
+msgid "No document"
+msgstr "Nenhum documento"
+
 msgid "No edge leads into or out of it"
 msgstr "Nenhuma aresta entra ou sai dele"
 
@@ -1284,6 +1365,12 @@ msgstr "Nenhum efeito tem esse nome"
 
 msgid "No entity in this set can be copied: add the first from a map file that has one"
 msgstr "Nenhuma entidade deste conjunto pode ser copiada: adicione a primeira a partir de um arquivo de mapa que tenha uma"
+
+msgid "No entries match the filter."
+msgstr "Nenhuma entrada corresponde ao filtro."
+
+msgid "No global text table open"
+msgstr "Nenhuma tabela de texto global aberta"
 
 msgid "No group"
 msgstr "Sem grupo"
@@ -1378,6 +1465,9 @@ msgstr "Nenhuma adicionada — o drawable próprio do esqueleto é mostrado no l
 msgid "None added."
 msgstr "Nenhuma adicionada."
 
+msgid "Normal (rebuild Z)"
+msgstr "Normal (reconstruir Z)"
+
 msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
 msgstr "Normal para um clipe parcial — uma animação só do rosto ou das mãos move só parte do rig."
 
@@ -1417,6 +1507,9 @@ msgstr "Um float constante para o bloco inteiro."
 msgid "One name per line, in the file's order: the sibling .dat holds each as its hash and may address it by index. Edit them in the center panel."
 msgstr "Um nome por linha, na ordem do arquivo: o .dat vizinho guarda cada um como seu hash e pode se referir a ele pelo índice. Edite-os no painel central."
 
+msgid "One vertex channel, unlit — pick which below"
+msgstr "Um canal de vértice, sem iluminação — escolha qual abaixo"
+
 msgid "Only channels with animation"
 msgstr "Somente canais com animação"
 
@@ -1443,6 +1536,9 @@ msgstr "Abra um dicionário de clipes (.ycd) para configurar uma pré-visualiza�
 
 msgid "Open a clip dictionary (.ycd) to see its timeline"
 msgstr "Abra um dicionário de clipes (.ycd) para ver a sua linha do tempo"
+
+msgid "Open a texture dictionary, a model or particle effects to preview their textures"
+msgstr "Abra um dicionário de texturas, um modelo ou efeitos de partículas para pré-visualizar as suas texturas"
 
 msgid "Open the animations in Animation"
 msgstr "Abrir as animações em Animação"
@@ -1669,6 +1765,9 @@ msgstr "Repor"
 msgid "Put the most recently removed payload back. Discarded after the next visual edit lands."
 msgstr "Recolocar o último conteúdo removido. É descartado após a próxima edição visual."
 
+msgid "RGB (as stored)"
+msgstr "RGB (como armazenado)"
+
 msgid "Rain"
 msgstr "Chuva"
 
@@ -1680,6 +1779,9 @@ msgstr "Classificar os esqueletos abertos pelas etiquetas de osso deste clipe e\
 
 msgid "Rate"
 msgstr "Velocidade"
+
+msgid "Re-encode in place. The dictionary entry keeps its name."
+msgstr "Recodifica no local. A entrada do dicionário mantém o nome."
 
 msgid "Re-pointing a texture binding is not an edit this panel can make."
 msgstr "Redirecionar um vínculo de textura não é uma edição que este painel pode fazer."
@@ -1707,6 +1809,9 @@ msgstr "Lendo os mapas…"
 
 msgid "Reading the weapons…"
 msgstr "Lendo as armas…"
+
+msgid "Recenter and reset zoom (or middle-double-click)"
+msgstr "Recentrar e repor o zoom (ou clique duplo com o botão do meio)"
 
 msgid "Redo map change"
 msgstr "Refazer alteração do mapa"
@@ -1756,8 +1861,17 @@ msgstr "Substituir o fluxo a partir de WAV"
 msgid "Replace the movie with an SWF saved from an editor"
 msgstr "Substitui o filme por um SWF salvo de um editor"
 
+msgid "Replace these pixels from a {formats} file. The entry keeps its name and its usage classification."
+msgstr "Substitui estes pixels a partir de um ficheiro {formats}. A entrada mantém o nome e a classificação de uso."
+
 msgid "Replaced the movie from {path}"
 msgstr "Filme substituído a partir de {path}"
+
+msgid "Reset to format default"
+msgstr "Repor o padrão do formato"
+
+msgid "Reset to native pixel scale (1:1)"
+msgstr "Repor a escala nativa de pixels (1:1)"
 
 msgid "Resolved from {origin}.\nPin a dictionary below to decide this explicitly."
 msgstr "Resolvida a partir de {origin}.\nFixe um dicionário abaixo para decidir isso explicitamente."
@@ -1767,6 +1881,12 @@ msgstr "Revisão"
 
 msgid "Rivers"
 msgstr "Rios"
+
+msgid "Run the day"
+msgstr "Fazer correr o dia"
+
+msgid "Run the day, an hour a second: the sky, the moon and the clouds follow"
+msgstr "Faz correr o dia, uma hora por segundo: o céu, a lua e as nuvens acompanham"
 
 msgid "SWF tag"
 msgstr "Tag SWF"
@@ -1807,8 +1927,14 @@ msgstr "Predição linear por segmentos com deltas em codificação Rice."
 msgid "Select a clip in {name} to play it"
 msgstr "Selecione um clipe em {name} para reproduzi-lo"
 
+msgid "Select a texture in {name}"
+msgstr "Selecione uma textura em {name}"
+
 msgid "Select every record"
 msgstr "Selecionar todos os registros"
+
+msgid "Selected texture is no longer available"
+msgstr "A textura selecionada já não está disponível"
 
 msgid "Selection details reuse the drawable section views above."
 msgstr "Os detalhes da seleção reutilizam as vistas das seções do drawable acima."
@@ -1819,11 +1945,26 @@ msgstr "Serializador"
 msgid "Set this pointer to null. The current contents are kept aside so you can Restore them with one click."
 msgstr "Definir este ponteiro como nulo. O conteúdo atual é guardado à parte para que você possa restaurá-lo com um clique."
 
+msgid "Shaded — the game's own passes, from the baked SPIR-V pack"
+msgstr "Sombreado — as passagens do próprio jogo, do pacote SPIR-V pré-compilado"
+
+msgid "Shaded — the game's own shaders. Bake them first (Automate ▸ Bake game shaders); until then it draws as Material"
+msgstr "Sombreado — os shaders do próprio jogo. Pré-compile-os primeiro (Automatizar ▸ Pré-compilar shaders do jogo); até lá desenha como Material"
+
+msgid "Show one stored mip level as the file holds it"
+msgstr "Mostra um nível de mip armazenado tal como o ficheiro o contém"
+
 msgid "Showing {shown} of {total}"
 msgstr "A mostrar {shown} de {total}"
 
 msgid "Skinned"
 msgstr "Com skinning"
+
+msgid "Sky"
+msgstr "Céu"
+
+msgid "Sky background"
+msgstr "Céu de fundo"
 
 msgid "Social Club Metadata"
 msgstr "Metadados do Social Club"
@@ -1833,6 +1974,9 @@ msgstr "Tempo inicial"
 
 msgid "State machines ({count})"
 msgstr "Máquinas de estados ({count})"
+
+msgid "Stop carrying it. The material keeps naming it, so it resolves through an open dictionary instead."
+msgstr "Deixar de a levar. O material continua a nomeá-la, por isso passa a ser resolvida através de um dicionário aberto."
 
 msgid "Stream"
 msgstr "Fluxo"
@@ -1858,6 +2002,15 @@ msgstr "Prédio mais alto"
 msgid "Techniques"
 msgstr "Técnicas"
 
+msgid "Texture format"
+msgstr "Formato da textura"
+
+msgid "Texture not found"
+msgstr "Textura não encontrada"
+
+msgid "Texture quality"
+msgstr "Qualidade da textura"
+
 msgid "Texture references ({count})"
 msgstr "Referências de textura ({count})"
 
@@ -1879,6 +2032,9 @@ msgstr "O arquivo não guarda nenhuma cor: o jogo desenha os postes de luz em um
 msgid "The game passes this file to the Social Club library. Only its header is measured; the body is kept and saved as it was read."
 msgstr "O jogo passa este arquivo para a biblioteca do Social Club. Só o cabeçalho foi medido; o corpo é mantido e salvo como foi lido."
 
+msgid "The level of detail drawn, and the distance the game draws it to"
+msgstr "O nível de detalhe desenhado e a distância até à qual o jogo o desenha"
+
 msgid "The physics bounds and children of this fragment keep their own matrices: they do not move with the bone."
 msgstr "Os bounds de física e os filhos deste fragmento mantêm suas próprias matrizes: não se movem com o osso."
 
@@ -1897,6 +2053,12 @@ msgstr "Terceira coluna"
 msgid "This clip dictionary is empty."
 msgstr "Este dicionário de clipes está vazio."
 
+msgid "This document has no editable Legacy texture dictionary."
+msgstr "Este documento não tem nenhum dicionário de texturas Legacy editável."
+
+msgid "This document has no picture to show"
+msgstr "Este documento não tem imagem para mostrar"
+
 msgid "This document will not encode, so saving it would either fail or write something the game cannot read:\n\n{why}\n\nFix the field named above, or edit the document in the Text tab."
 msgstr "Este documento não pode ser codificado, então salvá-lo falharia ou gravaria algo que o jogo não consegue ler:\n\n{why}\n\nCorrija o campo indicado acima ou edite o documento na aba Texto."
 
@@ -1905,6 +2067,9 @@ msgstr "Este arquivo não define o campo. Adicione-o com seu valor padrão."
 
 msgid "This plugin's panel is not running"
 msgstr "O painel deste plugin não está em execução"
+
+msgid "This table is empty."
+msgstr "Esta tabela está vazia."
 
 msgid "Three constant floats for the whole block."
 msgstr "Três floats constantes para o bloco inteiro."
@@ -1923,6 +2088,9 @@ msgstr "Árvores"
 
 msgid "Tri indices"
 msgstr "Índices de triângulos"
+
+msgid "Unembed"
+msgstr "Desincorporar"
 
 msgid "Unknown elements ({count})"
 msgstr "Elementos desconhecidos ({count})"
@@ -1966,8 +2134,14 @@ msgstr "Com colisão"
 msgid "With geometry"
 msgstr "Com geometria"
 
+msgid "Write the mip on screen as a PNG, or every mip as a DDS"
+msgstr "Grava o mip no ecrã como PNG, ou todos os mips como DDS"
+
 msgid "Write the movie as a standard SWF for an editor such as JPEXS"
 msgstr "Grava o filme como um SWF padrão para um editor como o JPEXS"
+
+msgid "Wrote {path}. Not called exact: {how}"
+msgstr "{path} gravado. Não considerada exata: {how}"
 
 msgid "`{name}` decoded to no fields — switch to the Text tab to view the raw document."
 msgstr "`{name}` foi decodificado sem campos: mude para a aba Texto para ver o documento bruto."
@@ -2019,6 +2193,12 @@ msgstr "flag {flag} definida"
 
 msgid "insert key"
 msgstr "inserir chave"
+
+msgid "mip {level} • {width}×{height}"
+msgstr "mip {level} • {width}×{height}"
+
+msgid "mips"
+msgstr "mips"
 
 msgid "movie"
 msgstr "filme"
@@ -2134,6 +2314,9 @@ msgstr "{cols} × {rows} blocos"
 msgid "{edition}, version {version} when saved; the file is version {opened}"
 msgstr "{edition}, versão {version} ao salvar; o arquivo é a versão {opened}"
 
+msgid "{format} has no encoder in this build. BC7 needs the bc7-encode feature, which is off by default."
+msgstr "{format} não tem codificador nesta compilação. BC7 precisa da funcionalidade bc7-encode, que está desativada por padrão."
+
 msgid "{icon} Add"
 msgstr "{icon} Adicionar"
 
@@ -2188,11 +2371,23 @@ msgstr "{index} (não existe essa sala)"
 msgid "{index} of {count}"
 msgstr "{index} de {count}"
 
+msgid "{keys} frames everything"
+msgstr "{keys} enquadra tudo"
+
+msgid "{keys} frames the selection"
+msgstr "{keys} enquadra a seleção"
+
 msgid "{models}, {vertices}, to {distance}"
 msgstr "{models}, {vertices}, até {distance}"
 
 msgid "{name} (no node at its offset)"
 msgstr "{name} (nenhum nó no seu deslocamento)"
+
+msgid "{name} LOD to {distance} m"
+msgstr "LOD {name} até {distance} m"
+
+msgid "{name} is no longer in the document"
+msgstr "{name} já não está no documento"
 
 msgid "{selected} selected"
 msgstr "{selected} selecionados"
@@ -2220,6 +2415,9 @@ msgstr "→ {target}, {duration} {modifier}, quando {when}"
 
 msgid "● unsaved"
 msgstr "● não salvo"
+
+msgid "⚠ Re-encoding {format} loses detail"
+msgstr "⚠ Recodificar {format} perde detalhe"
 
 msgid "⚠ no schema"
 msgstr "⚠ sem esquema"
@@ -2298,6 +2496,16 @@ msgid_plural "{count} special links"
 msgstr[0] "{count} ligação especial"
 msgstr[1] "{count} ligações especiais"
 
+msgid "{count} surface drawn"
+msgid_plural "{count} surfaces drawn"
+msgstr[0] "{count} superfície desenhada"
+msgstr[1] "{count} superfícies desenhadas"
+
+msgid "{count} surface drawn, {left} left out:"
+msgid_plural "{count} surfaces drawn, {left} left out:"
+msgstr[0] "{count} superfície desenhada, {left} deixadas de fora:"
+msgstr[1] "{count} superfícies desenhadas, {left} deixadas de fora:"
+
 msgid "{count} vertex"
 msgid_plural "{count} vertices"
 msgstr[0] "{count} vértice"
@@ -2347,6 +2555,11 @@ msgid "{visible} of {count} texture matches"
 msgid_plural "{visible} of {count} textures match"
 msgstr[0] "{visible} de {count} textura corresponde"
 msgstr[1] "{visible} de {count} texturas correspondem"
+
+msgid "{width}×{height} • {format} • {count} mip"
+msgid_plural "{width}×{height} • {format} • {count} mips"
+msgstr[0] "{width}×{height} • {format} • {count} mip"
+msgstr[1] "{width}×{height} • {format} • {count} mips"
 
 msgid "Removed since load"
 msgstr "Removidos desde o carregamento"

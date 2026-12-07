@@ -1750,7 +1750,7 @@ fn draw_footer(
                                 .color(theme::WARNING)
                                 .strong(),
                         )
-                        .on_hover_text("Unsaved changes");
+                        .on_hover_text(tr!("Unsaved changes"));
                     }
                     // ⚠ The editor's own answer: a document read-only for its view can still take its text.
                     if let Some(why) = doc.read_only.filter(|_| read_only) {

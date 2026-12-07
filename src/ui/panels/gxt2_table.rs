@@ -31,12 +31,12 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     let typed = or_io::hash::string_hash(query.trim().as_bytes());
 
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(format!("{total} entries")).strong());
+        ui.label(egui::RichText::new(tr_n!("{count} entry", "{count} entries", total)).strong());
         ui.add_space(theme::SPACING_DEFAULT);
         ui.label("🔎");
         let resp = ui.add(
             egui::TextEdit::singleline(&mut query)
-                .hint_text("Filter by hash (hex) or value…")
+                .hint_text(tr!("Filter by hash (hex) or value…"))
                 .desired_width(240.0),
         );
         if resp.changed() {
@@ -46,7 +46,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         if !query.is_empty()
             && ui
                 .button(egui_phosphor::regular::X)
-                .on_hover_text("Clear filter")
+                .on_hover_text(tr!("Clear filter"))
                 .clicked()
         {
             query.clear();
@@ -130,9 +130,9 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         ui.add_space(theme::SPACING_DEFAULT);
         ui.label(
             egui::RichText::new(if total == 0 {
-                "This table is empty."
+                tr!("This table is empty.")
             } else {
-                "No entries match the filter."
+                tr!("No entries match the filter.")
             })
             .color(theme::TEXT_SECONDARY),
         );
@@ -141,9 +141,13 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 
     if filtered.is_some() {
         ui.label(
-            egui::RichText::new(format!("Showing {shown} of {total}"))
-                .small()
-                .color(theme::TEXT_SECONDARY),
+            egui::RichText::new(tr!(
+                "Showing {shown} of {total}",
+                shown = shown,
+                total = total
+            ))
+            .small()
+            .color(theme::TEXT_SECONDARY),
         );
     }
 
@@ -234,7 +238,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         let change = crate::state::Change::part(format!("entry {entry_idx}"), before, move |p| {
             entry_value(p, entry_idx)
         });
-        state.record(doc_id, format!("Edit entry {entry_idx}"), change);
+        state.record(doc_id, tr!("Edit entry {index}", index = entry_idx), change);
     }
 }
 
@@ -281,5 +285,5 @@ fn contains_ascii_lowercase(haystack: &str, needle: &str) -> bool {
 }
 
 fn empty_state(ui: &mut egui::Ui) {
-    theme::empty_message(ui, "No global text table open");
+    theme::empty_message(ui, tr!("No global text table open"));
 }

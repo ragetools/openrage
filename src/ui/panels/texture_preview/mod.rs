@@ -14,8 +14,9 @@ use edit::draw_encoding_bar;
 pub(crate) use edit::{export, replace_from_image, selected_texture};
 
 /// Why Apply, Replace from image, Embed and Unembed are greyed over an Enhanced texture: the texture editor writes the Legacy layout.
-pub(crate) const ENHANCED_TEXTURES: &str =
-    "Enhanced textures cannot be edited yet: the texture editor writes only the Legacy layout.";
+pub(crate) const ENHANCED_TEXTURES: &str = tr_key!(
+    "Enhanced textures cannot be edited yet: the texture editor writes only the Legacy layout."
+);
 
 fn channel_picker(ui: &mut egui::Ui, default: ChannelView, view: &mut ChannelView) {
     let label = match view {
@@ -29,19 +30,19 @@ fn channel_picker(ui: &mut egui::Ui, default: ChannelView, view: &mut ChannelVie
 
     let selected = egui::RichText::new(label).small();
     combo_box(ui, "texture_preview_channel", 56.0, selected, true, |ui| {
-        ui.selectable_value(view, ChannelView::Rgba, "RGB (as stored)");
-        ui.selectable_value(view, ChannelView::Grey(Channel::R), "Red");
-        ui.selectable_value(view, ChannelView::Grey(Channel::G), "Green");
-        ui.selectable_value(view, ChannelView::Grey(Channel::B), "Blue");
-        ui.selectable_value(view, ChannelView::AlphaOnly, "Alpha");
-        ui.selectable_value(view, ChannelView::NormalMapRg, "Normal (rebuild Z)");
+        ui.selectable_value(view, ChannelView::Rgba, tr!("RGB (as stored)"));
+        ui.selectable_value(view, ChannelView::Grey(Channel::R), tr!("Red"));
+        ui.selectable_value(view, ChannelView::Grey(Channel::G), tr!("Green"));
+        ui.selectable_value(view, ChannelView::Grey(Channel::B), tr!("Blue"));
+        ui.selectable_value(view, ChannelView::AlphaOnly, tr!("Alpha"));
+        ui.selectable_value(view, ChannelView::NormalMapRg, tr!("Normal (rebuild Z)"));
         ui.separator();
-        if ui.button("Reset to format default").clicked() {
+        if ui.button(tr!("Reset to format default")).clicked() {
             *view = default;
             ui.close();
         }
     })
-    .on_hover_text("Isolate a channel. Decoded pixels are spec-exact, so packed masks show up in whichever channel really holds them.");
+    .on_hover_text(tr!("Isolate a channel. Decoded pixels are spec-exact, so packed masks show up in whichever channel really holds them."));
 }
 
 /// A combo box at least `width` wide, in a slot of its own size: egui lays a
@@ -110,7 +111,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     let Some(doc_id) = state.active_document.filter(|_| shows) else {
         empty(
             ui,
-            "Open a texture dictionary, a model or particle effects to preview their textures",
+            tr!("Open a texture dictionary, a model or particle effects to preview their textures"),
         );
         return;
     };
@@ -130,7 +131,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 
     let (texture_name, source) = {
         let Some(doc) = state.document(doc_id) else {
-            empty(ui, "No document");
+            empty(ui, tr!("No document"));
             return;
         };
         let resolution = match (selection_id, textures::sole_texture(&doc.payload)) {
@@ -142,7 +143,10 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                 textures::texture_for_selection(&doc.payload, selection_id)
             }
             (None, None) => {
-                empty(ui, &format!("Select a texture in {}", doc.file_name()));
+                empty(
+                    ui,
+                    &tr!("Select a texture in {name}", name = doc.file_name()),
+                );
                 return;
             }
         };
@@ -153,7 +157,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                 return;
             }
             TextureResolution::Missing => {
-                empty(ui, "Selected texture is no longer available");
+                empty(ui, tr!("Selected texture is no longer available"));
                 return;
             }
         }
@@ -181,7 +185,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     };
 
     let Some(doc) = state.document(doc_id) else {
-        empty(ui, "No document");
+        empty(ui, tr!("No document"));
         return;
     };
     let refused = crate::state::ttpf_document::refused(&state.gta6.ttpf, doc, &texture_name);
@@ -226,7 +230,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                 ui,
                 &tr!("{name} is not shown: {why}", name = texture_name, why = why),
             ),
-            None => empty(ui, "Texture not found"),
+            None => empty(ui, tr!("Texture not found")),
         }
         return;
     };
@@ -283,21 +287,27 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                         .color(theme::ACCENT_TEXT)
                         .strong(),
                 );
-                let mip_text = if texture.mip_count() > 1 {
-                    format!(" • {} mips", texture.mip_count())
+                let facts = if texture.mip_count() > 1 {
+                    tr_n!(
+                        "{width}×{height} • {format} • {count} mip",
+                        "{width}×{height} • {format} • {count} mips",
+                        texture.mip_count(),
+                        width = texture.width(),
+                        height = texture.height(),
+                        format = format!("{:?}", texture.format())
+                    )
                 } else {
-                    String::new()
-                };
-                ui.label(
-                    egui::RichText::new(format!(
-                        "{}×{} • {:?}{}",
+                    format!(
+                        "{}×{} • {:?}",
                         texture.width(),
                         texture.height(),
-                        texture.format(),
-                        mip_text
-                    ))
-                    .small()
-                    .color(theme::TEXT_SECONDARY),
+                        texture.format()
+                    )
+                };
+                ui.label(
+                    egui::RichText::new(facts)
+                        .small()
+                        .color(theme::TEXT_SECONDARY),
                 );
                 // A picture through fitted tables is not the one the game decodes, and says so.
                 if let Some(how) = &estimate {
@@ -359,11 +369,11 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         cached,
         &mut view,
         || {
-            format!(
-                "Cannot preview {:?}\n(format not yet decodable for {}×{})",
-                texture.format(),
-                texture.width(),
-                texture.height()
+            tr!(
+                "Cannot preview {format}\n(format not yet decodable for {width}×{height})",
+                format = format!("{:?}", texture.format()),
+                width = texture.width(),
+                height = texture.height()
             )
         },
         Some(menu),
@@ -447,7 +457,7 @@ fn draw_document_image(
         ui,
         cached,
         &mut view,
-        || "This document has no picture to show".to_string(),
+        || tr!("This document has no picture to show").to_string(),
         None::<fn(&mut egui::Ui)>,
     );
 
@@ -462,7 +472,12 @@ fn mip_picker(ui: &mut egui::Ui, texture: &textures::Texture<'_>, levels: u32, m
     let format = texture.format();
     let label = |level: u32| {
         let (w, h) = format.mip_dimensions(width, height, level);
-        format!("mip {level} • {w}×{h}")
+        tr!(
+            "mip {level} • {width}×{height}",
+            level = level,
+            width = w,
+            height = h
+        )
     };
     let width = ui.spacing().combo_width;
     let selected = egui::RichText::new(label(*mip)).small();
@@ -471,7 +486,7 @@ fn mip_picker(ui: &mut egui::Ui, texture: &textures::Texture<'_>, levels: u32, m
             ui.selectable_value(mip, level, label(level));
         }
     })
-    .on_hover_text("Show one stored mip level as the file holds it");
+    .on_hover_text(tr!("Show one stored mip level as the file holds it"));
 }
 
 /// Zoom, fit, the alpha checker and the channel, over whatever the canvas shows.
@@ -482,22 +497,22 @@ fn view_controls(
     default: ChannelView,
 ) {
     let reset = ui
-        .small_button("Reset")
-        .on_hover_text("Recenter and reset zoom (or middle-double-click)");
+        .small_button(tr!("Reset"))
+        .on_hover_text(tr!("Recenter and reset zoom (or middle-double-click)"));
     if reset.clicked() {
         *view = ViewState::default();
     }
     if ui
         .small_button("100%")
-        .on_hover_text("Reset to native pixel scale (1:1)")
+        .on_hover_text(tr!("Reset to native pixel scale (1:1)"))
         .clicked()
     {
         view.zoom = 1.0;
         view.exact_pixels = true;
     }
     if ui
-        .small_button("Fit")
-        .on_hover_text("Fit the texture to the panel")
+        .small_button(tr!("Fit"))
+        .on_hover_text(tr!("Fit the texture to the panel"))
         .clicked()
     {
         *view = ViewState::default();

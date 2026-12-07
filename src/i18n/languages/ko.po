@@ -55,8 +55,14 @@ msgstr "(알 수 없는 열거형 {type_name})"
 msgid "(unknown: {tag})"
 msgstr "(알 수 없음: {tag})"
 
+msgid "1 to {ceiling} for {width}x{height}. Dropping the top mip is how a half-resolution variant is derived."
+msgstr "{width}x{height}에서는 1~{ceiling}. 맨 위 밉을 빼면 해상도가 절반인 변형이 됩니다."
+
 msgid "1 to {lines}"
 msgstr "1～{lines}"
+
+msgid "3D viewport"
+msgstr "3D 뷰포트"
 
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "GTA VI 본문은 어느 GTA V 에디션에도 속하지 않으므로 변환되지 않습니다"
@@ -223,11 +229,17 @@ msgstr "일치하지 않는 스켈레톤 허용"
 msgid "Along each of the bone's own axes, after its rotation; 1 leaves it as it is, and 0 is refused"
 msgstr "회전 후 본 자신의 각 축을 따라 적용됩니다. 1은 그대로 두고 0은 거부됩니다"
 
+msgid "Alpha"
+msgstr "알파"
+
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "엔진의 내부 관리 정보도 나열합니다. 실행 중에 엔진이 채우는 워드, 개수, 참조 횟수, 패딩, 주소, 바이너리 형식 코드, 버텍스 스트라이드 등이 해당됩니다."
 
 msgid "Also write each binary metadata file as XML and index it. Slow, and the index grows."
 msgstr "각 바이너리 메타데이터 파일도 XML로 쓰고 인덱싱합니다. 느리고 인덱스가 커집니다."
+
+msgid "An Enhanced texture cannot be carried by a Legacy drawable"
+msgstr "Enhanced 텍스처는 Legacy 드로어블에 담을 수 없습니다"
 
 msgid "An empty map pack, with the Map screen to fill it."
 msgstr "맵 화면에서 채울 수 있는 빈 맵 팩입니다."
@@ -243,6 +255,9 @@ msgstr "애니메이션"
 
 msgid "Another weapon is called {name}: the game resolves a name once"
 msgstr "다른 무기의 이름이 {name}입니다: 게임은 이름을 한 번만 해석합니다"
+
+msgid "Apply decodes the texture and compresses it again. Replace from image… with the original image to keep its detail."
+msgstr "적용은 텍스처를 디코딩한 뒤 다시 압축합니다. 디테일을 유지하려면 원본 이미지로 이미지에서 교체…를 사용하세요."
 
 msgid "Apply preset"
 msgstr "프리셋 적용"
@@ -301,11 +316,17 @@ msgstr "오디오 월드 섹터"
 msgid "Audio tracks"
 msgstr "오디오 트랙"
 
+msgid "Automatic"
+msgstr "자동"
+
 msgid "BB max"
 msgstr "BB 최대"
 
 msgid "BB min"
 msgstr "BB 최소"
+
+msgid "BC1 for an image with no transparency, BC3 for one that has it."
+msgstr "투명도가 없는 이미지는 BC1, 있는 이미지는 BC3."
 
 msgid "BINDING"
 msgstr "바인딩"
@@ -324,6 +345,9 @@ msgstr "효과가 선언하는 값으로 돌아갑니다"
 
 msgid "Back to what this material's preset pins"
 msgstr "이 머티리얼의 프리셋이 고정하는 값으로 돌아갑니다"
+
+msgid "Background"
+msgstr "배경"
 
 msgid "Base"
 msgstr "기반"
@@ -397,6 +421,12 @@ msgstr "카메라 컷"
 msgid "Cameras"
 msgstr "카메라"
 
+msgid "Cannot preview {format}\n(format not yet decodable for {width}×{height})"
+msgstr "{format}을(를) 미리 볼 수 없습니다\n({width}×{height}에서 아직 디코딩할 수 없는 형식)"
+
+msgid "Carry this texture in the drawable itself"
+msgstr "이 텍스처를 드로어블 자체에 담습니다"
+
 msgid "Cells"
 msgstr "셀"
 
@@ -453,6 +483,9 @@ msgstr "클릭하여 복사합니다."
 
 msgid "Click to unpin"
 msgstr "클릭하여 고정 해제"
+
+msgid "Click: align view to {view}\nDrag the gizmo center: rotate the view"
+msgstr "클릭: 뷰를 {view}에 맞춤\n기즈모 중심 드래그: 뷰 회전"
 
 msgid "Close (Esc)"
 msgstr "닫기 (Esc)"
@@ -580,6 +613,9 @@ msgstr "HUD에 표시"
 msgid "Documents"
 msgstr "문서"
 
+msgid "Double-click, or press Enter, to open it in its own document, at its row"
+msgstr "두 번 클릭하거나 Enter 키를 누르면 자체 문서에서 해당 행으로 엽니다"
+
 msgid "Download failed: {e}"
 msgstr "다운로드 실패: {e}"
 
@@ -600,6 +636,15 @@ msgstr "그리기 버킷"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "바인드 포즈를 애니메이션 포즈와 나란히 회색으로 그립니다.\n클립이 무언가를 하는지, 무엇을 하는지 가장 빨리 보는 방법입니다."
+
+msgid "Draw the bound the drawable embeds, as lines"
+msgstr "드로어블에 포함된 바운드를 선으로 그립니다"
+
+msgid "Draw the game's sky of the time of day where nothing else is, in place of the background colour"
+msgstr "아무것도 없는 곳에 배경색 대신 그 시각의 게임 하늘을 그립니다"
+
+msgid "Draw the skeleton as lines in front of the model; click a line to select its bone"
+msgstr "스켈레톤을 모델 앞에 선으로 그립니다. 선을 클릭하면 그 본을 선택합니다"
 
 msgid "Draw the skeleton as lines over the mesh: at rest until a clip poses it,\nand a click on a line selects its bone"
 msgstr "스켈레톤을 메시 위에 선으로 그립니다: 클립이 포즈를 줄 때까지 쉬는 자세이며,\n선을 클릭하면 그 본을 선택합니다"
@@ -682,6 +727,9 @@ msgstr "에지"
 msgid "Edit clip fields"
 msgstr "클립 필드 편집"
 
+msgid "Edit entry {index}"
+msgstr "항목 {index} 편집"
+
 msgid "Effect hash"
 msgstr "효과 해시"
 
@@ -696,6 +744,9 @@ msgstr "이펙트, 사운드, 애니메이션"
 
 msgid "Elapsed · progress · frame"
 msgstr "경과 · 진행률 · 프레임"
+
+msgid "Embed"
+msgstr "포함"
 
 msgid "Embedded Model"
 msgstr "포함된 모델"
@@ -729,6 +780,9 @@ msgstr "인코딩"
 
 msgid "End time"
 msgstr "종료 시간"
+
+msgid "Enhanced textures cannot be edited yet: the texture editor writes only the Legacy layout."
+msgstr "Enhanced 텍스처는 아직 편집할 수 없습니다. 텍스처 편집기는 Legacy 레이아웃만 기록합니다."
 
 msgid "Entity archetype"
 msgstr "엔티티 아키타입"
@@ -787,6 +841,9 @@ msgstr "에볼루션"
 msgid "Exit portals"
 msgstr "출구 포털"
 
+msgid "Exp"
+msgstr "노출"
+
 msgid "Export Movie as SWF"
 msgstr "무비를 SWF로 내보내기"
 
@@ -822,6 +879,9 @@ msgstr "파일 색인"
 
 msgid "File time"
 msgstr "파일 시간"
+
+msgid "Filter by hash (hex) or value…"
+msgstr "해시(16진수) 또는 값으로 필터…"
 
 msgid "Filter by name, key (hex) or encoding…"
 msgstr "이름, 키(16진수) 또는 인코딩으로 필터…"
@@ -864,6 +924,9 @@ msgstr "맞춤"
 
 msgid "Fit the plan to the map"
 msgstr "평면도를 맵에 맞춤"
+
+msgid "Fit the texture to the panel"
+msgstr "텍스처를 패널에 맞춤"
 
 msgid "Floor"
 msgstr "층"
@@ -949,6 +1012,9 @@ msgstr "격자 간격(미터)"
 msgid "Ground height in metres"
 msgstr "지면 높이(미터)"
 
+msgid "Ground under a model or an effect"
+msgstr "모델이나 효과 아래의 지면"
+
 msgid "Guid"
 msgstr "Guid"
 
@@ -1033,6 +1099,9 @@ msgstr "인테리어"
 msgid "Invert the filter"
 msgstr "필터 반전"
 
+msgid "Isolate a channel. Decoded pixels are spec-exact, so packed masks show up in whichever channel really holds them."
+msgstr "채널 하나를 분리합니다. 디코딩한 픽셀은 사양과 정확히 일치하므로, 묶인 마스크는 실제로 그것을 담은 채널에 나타납니다."
+
 msgid "It places an interior"
 msgstr "인테리어를 배치합니다"
 
@@ -1071,6 +1140,9 @@ msgstr "차로"
 
 msgid "Largest value"
 msgstr "최댓값"
+
+msgid "Lay a ground under a model or a particle effect, for its shadow and its lights to land on"
+msgstr "모델이나 파티클 효과 아래에 지면을 깔아 그림자와 빛이 닿게 합니다"
 
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "클립의 이동 트랙이 인물을 옮기게 합니다.\n끄면 걷기 주기가 제자리에서 재생됩니다 — 살펴볼 때는 대개 이것을 원합니다."
@@ -1119,6 +1191,9 @@ msgstr "메시"
 
 msgid "Made of"
 msgstr "구성 부품"
+
+msgid "Make again"
+msgstr "다시 만들기"
 
 msgid "Make again the change to a map that Undo took back"
 msgstr "실행 취소한 맵 변경을 다시 실행합니다"
@@ -1188,6 +1263,9 @@ msgstr "밉 {level}"
 
 msgid "Mips cut"
 msgstr "잘린 밉"
+
+msgid "Mips to keep"
+msgstr "유지할 밉"
 
 msgid "Mirror"
 msgstr "미러"
@@ -1276,6 +1354,9 @@ msgstr "필터와 일치하는 클립이 없습니다."
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "컷신을 찾지 못했습니다: 스토리 팩의 시네마틱 폴더 이름이 없습니다"
 
+msgid "No document"
+msgstr "문서 없음"
+
 msgid "No edge leads into or out of it"
 msgstr "들어오거나 나가는 변이 없습니다"
 
@@ -1284,6 +1365,12 @@ msgstr "해당 이름의 이펙트가 없습니다"
 
 msgid "No entity in this set can be copied: add the first from a map file that has one"
 msgstr "이 세트에는 복사할 수 있는 엔티티가 없습니다. 엔티티가 있는 맵 파일에서 첫 엔티티를 추가하십시오"
+
+msgid "No entries match the filter."
+msgstr "필터와 일치하는 항목이 없습니다."
+
+msgid "No global text table open"
+msgstr "열린 전역 텍스트 테이블이 없습니다"
 
 msgid "No group"
 msgstr "그룹 없음"
@@ -1378,6 +1465,9 @@ msgstr "추가된 것이 없습니다 — 대신 스켈레톤 자체의 drawable
 msgid "None added."
 msgstr "추가된 것이 없습니다."
 
+msgid "Normal (rebuild Z)"
+msgstr "노멀(Z 재구성)"
+
 msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
 msgstr "부분 클립에서는 정상입니다 — 얼굴이나 손만의 애니메이션은 리그의 일부만 움직입니다."
 
@@ -1417,6 +1507,9 @@ msgstr "블록 전체에 상수 float 1개."
 msgid "One name per line, in the file's order: the sibling .dat holds each as its hash and may address it by index. Edit them in the center panel."
 msgstr "한 줄에 이름 하나씩, 파일의 순서대로입니다. 옆의 .dat는 각 이름을 해시로 가지며 인덱스로 가리킬 수 있습니다. 편집은 가운데 패널에서 합니다."
 
+msgid "One vertex channel, unlit — pick which below"
+msgstr "정점 채널 하나, 조명 없음 — 아래에서 고르세요"
+
 msgid "Only channels with animation"
 msgstr "애니메이션이 있는 채널만"
 
@@ -1443,6 +1536,9 @@ msgstr "미리 보기를 설정하려면 클립 사전(.ycd)을 여세요"
 
 msgid "Open a clip dictionary (.ycd) to see its timeline"
 msgstr "타임라인을 보려면 클립 딕셔너리(.ycd)를 여세요"
+
+msgid "Open a texture dictionary, a model or particle effects to preview their textures"
+msgstr "텍스처를 미리 보려면 텍스처 딕셔너리, 모델 또는 파티클 효과를 여세요"
 
 msgid "Open the animations in Animation"
 msgstr "애니메이션에서 애니메이션 열기"
@@ -1669,6 +1765,9 @@ msgstr "되돌리기"
 msgid "Put the most recently removed payload back. Discarded after the next visual edit lands."
 msgstr "가장 최근에 제거한 페이로드를 되돌립니다. 다음 시각적 편집이 적용되면 버려집니다."
 
+msgid "RGB (as stored)"
+msgstr "RGB(저장된 그대로)"
+
 msgid "Rain"
 msgstr "비"
 
@@ -1680,6 +1779,9 @@ msgstr "열린 스켈레톤을 이 클립의 본 태그로 순위를 매기고\n
 
 msgid "Rate"
 msgstr "속도"
+
+msgid "Re-encode in place. The dictionary entry keeps its name."
+msgstr "제자리에서 다시 인코딩합니다. 딕셔너리 항목은 이름을 유지합니다."
 
 msgid "Re-pointing a texture binding is not an edit this panel can make."
 msgstr "텍스처 바인딩의 대상을 바꾸는 것은 이 패널이 할 수 있는 편집이 아닙니다."
@@ -1707,6 +1809,9 @@ msgstr "맵 읽는 중…"
 
 msgid "Reading the weapons…"
 msgstr "무기 읽는 중…"
+
+msgid "Recenter and reset zoom (or middle-double-click)"
+msgstr "가운데로 맞추고 확대/축소 재설정(또는 가운데 버튼 두 번 클릭)"
 
 msgid "Redo map change"
 msgstr "맵 변경 다시 실행"
@@ -1756,8 +1861,17 @@ msgstr "WAV에서 스트림 교체"
 msgid "Replace the movie with an SWF saved from an editor"
 msgstr "편집기에서 저장한 SWF로 무비를 교체합니다"
 
+msgid "Replace these pixels from a {formats} file. The entry keeps its name and its usage classification."
+msgstr "이 픽셀을 {formats} 파일에서 교체합니다. 항목은 이름과 용도 분류를 유지합니다."
+
 msgid "Replaced the movie from {path}"
 msgstr "{path}에서 무비를 교체했습니다"
+
+msgid "Reset to format default"
+msgstr "형식 기본값으로 재설정"
+
+msgid "Reset to native pixel scale (1:1)"
+msgstr "원래 픽셀 배율로 재설정(1:1)"
 
 msgid "Resolved from {origin}.\nPin a dictionary below to decide this explicitly."
 msgstr "{origin}에서 확인했습니다.\n명시적으로 정하려면 아래에서 사전을 고정하십시오."
@@ -1767,6 +1881,12 @@ msgstr "리비전"
 
 msgid "Rivers"
 msgstr "강"
+
+msgid "Run the day"
+msgstr "하루 진행"
+
+msgid "Run the day, an hour a second: the sky, the moon and the clouds follow"
+msgstr "하루를 1초에 1시간씩 진행합니다. 하늘, 달, 구름이 따라 움직입니다"
 
 msgid "SWF tag"
 msgstr "SWF 태그"
@@ -1807,8 +1927,14 @@ msgstr "Rice 부호화된 델타를 쓰는 구간별 선형 예측."
 msgid "Select a clip in {name} to play it"
 msgstr "재생하려면 {name}에서 클립을 선택하세요"
 
+msgid "Select a texture in {name}"
+msgstr "{name}에서 텍스처를 선택하세요"
+
 msgid "Select every record"
 msgstr "모든 레코드 선택"
+
+msgid "Selected texture is no longer available"
+msgstr "선택한 텍스처를 더 이상 사용할 수 없습니다"
 
 msgid "Selection details reuse the drawable section views above."
 msgstr "선택 항목의 세부 정보는 위의 drawable 섹션 보기를 사용합니다."
@@ -1819,11 +1945,26 @@ msgstr "직렬화기"
 msgid "Set this pointer to null. The current contents are kept aside so you can Restore them with one click."
 msgstr "이 포인터를 null로 설정합니다. 현재 내용은 따로 보관되므로 한 번의 클릭으로 복원할 수 있습니다."
 
+msgid "Shaded — the game's own passes, from the baked SPIR-V pack"
+msgstr "셰이디드 — 베이크된 SPIR-V 팩에서 가져온 게임 자체 패스"
+
+msgid "Shaded — the game's own shaders. Bake them first (Automate ▸ Bake game shaders); until then it draws as Material"
+msgstr "셰이디드 — 게임 자체 셰이더. 먼저 베이크하세요(자동화 ▸ 게임 셰이더 베이크). 그때까지는 머티리얼로 그립니다"
+
+msgid "Show one stored mip level as the file holds it"
+msgstr "저장된 밉 수준 하나를 파일에 담긴 그대로 보여 줍니다"
+
 msgid "Showing {shown} of {total}"
 msgstr "{total}개 중 {shown}개 표시"
 
 msgid "Skinned"
 msgstr "스키닝됨"
+
+msgid "Sky"
+msgstr "하늘"
+
+msgid "Sky background"
+msgstr "하늘 배경"
 
 msgid "Social Club Metadata"
 msgstr "Social Club 메타데이터"
@@ -1833,6 +1974,9 @@ msgstr "시작 시간"
 
 msgid "State machines ({count})"
 msgstr "상태 머신({count})"
+
+msgid "Stop carrying it. The material keeps naming it, so it resolves through an open dictionary instead."
+msgstr "더 이상 담지 않습니다. 머티리얼이 계속 이름으로 가리키므로 대신 열린 딕셔너리를 통해 찾습니다."
 
 msgid "Stream"
 msgstr "스트림"
@@ -1858,6 +2002,15 @@ msgstr "가장 높은 건물"
 msgid "Techniques"
 msgstr "테크닉"
 
+msgid "Texture format"
+msgstr "텍스처 형식"
+
+msgid "Texture not found"
+msgstr "텍스처를 찾을 수 없습니다"
+
+msgid "Texture quality"
+msgstr "텍스처 품질"
+
 msgid "Texture references ({count})"
 msgstr "텍스처 참조({count})"
 
@@ -1879,6 +2032,9 @@ msgstr "파일에는 색이 저장되지 않습니다. 게임은 시각 설정�
 msgid "The game passes this file to the Social Club library. Only its header is measured; the body is kept and saved as it was read."
 msgstr "게임은 이 파일을 Social Club 라이브러리에 넘깁니다. 헤더만 측정되었으며, 본문은 읽은 그대로 유지되고 저장됩니다."
 
+msgid "The level of detail drawn, and the distance the game draws it to"
+msgstr "그려지는 세부 수준과 게임이 그것을 그리는 거리"
+
 msgid "The physics bounds and children of this fragment keep their own matrices: they do not move with the bone."
 msgstr "이 프래그먼트의 물리 바운드와 자식은 자체 행렬을 유지하므로 본과 함께 움직이지 않습니다."
 
@@ -1897,6 +2053,12 @@ msgstr "세 번째 열"
 msgid "This clip dictionary is empty."
 msgstr "이 클립 딕셔너리는 비어 있습니다."
 
+msgid "This document has no editable Legacy texture dictionary."
+msgstr "이 문서에는 편집할 수 있는 Legacy 텍스처 딕셔너리가 없습니다."
+
+msgid "This document has no picture to show"
+msgstr "이 문서에는 표시할 그림이 없습니다"
+
 msgid "This document will not encode, so saving it would either fail or write something the game cannot read:\n\n{why}\n\nFix the field named above, or edit the document in the Text tab."
 msgstr "이 문서는 인코딩되지 않으므로 저장하면 실패하거나 게임이 읽을 수 없는 내용을 씁니다:\n\n{why}\n\n위에 표시된 필드를 수정하거나 텍스트 탭에서 문서를 편집하십시오."
 
@@ -1905,6 +2067,9 @@ msgstr "이 파일은 이 필드를 설정하지 않습니다. 기본값으로 �
 
 msgid "This plugin's panel is not running"
 msgstr "이 플러그인의 패널이 실행되고 있지 않습니다"
+
+msgid "This table is empty."
+msgstr "이 테이블은 비어 있습니다."
 
 msgid "Three constant floats for the whole block."
 msgstr "블록 전체에 상수 float 3개."
@@ -1923,6 +2088,9 @@ msgstr "나무"
 
 msgid "Tri indices"
 msgstr "삼각형 인덱스"
+
+msgid "Unembed"
+msgstr "포함 해제"
 
 msgid "Unknown elements ({count})"
 msgstr "알 수 없는 요소 ({count})"
@@ -1966,8 +2134,14 @@ msgstr "충돌 있음"
 msgid "With geometry"
 msgstr "지오메트리 있음"
 
+msgid "Write the mip on screen as a PNG, or every mip as a DDS"
+msgstr "화면의 밉을 PNG로, 또는 모든 밉을 DDS로 기록합니다"
+
 msgid "Write the movie as a standard SWF for an editor such as JPEXS"
 msgstr "JPEXS 같은 편집기용 표준 SWF로 무비를 씁니다"
+
+msgid "Wrote {path}. Not called exact: {how}"
+msgstr "{path}을(를) 기록했습니다. 정확하다고 표시되지 않음: {how}"
 
 msgid "`{name}` decoded to no fields — switch to the Text tab to view the raw document."
 msgstr "`{name}`이(가) 필드 없이 디코딩되었습니다. 텍스트 탭으로 전환하면 원본 문서를 볼 수 있습니다."
@@ -2019,6 +2193,12 @@ msgstr "플래그 {flag} 설정됨"
 
 msgid "insert key"
 msgstr "키 삽입"
+
+msgid "mip {level} • {width}×{height}"
+msgstr "밉 {level} • {width}×{height}"
+
+msgid "mips"
+msgstr "밉"
 
 msgid "movie"
 msgstr "movie"
@@ -2134,6 +2314,9 @@ msgstr "{cols} × {rows} 타일"
 msgid "{edition}, version {version} when saved; the file is version {opened}"
 msgstr "{edition}, 저장하면 버전 {version}. 파일은 버전 {opened}입니다"
 
+msgid "{format} has no encoder in this build. BC7 needs the bc7-encode feature, which is off by default."
+msgstr "이 빌드에는 {format} 인코더가 없습니다. BC7에는 bc7-encode 기능이 필요한데, 기본적으로 꺼져 있습니다."
+
 msgid "{icon} Add"
 msgstr "{icon} 추가"
 
@@ -2188,11 +2371,23 @@ msgstr "{index} (해당 방 없음)"
 msgid "{index} of {count}"
 msgstr "{count}개 중 {index}"
 
+msgid "{keys} frames everything"
+msgstr "{keys}: 전체에 맞춤"
+
+msgid "{keys} frames the selection"
+msgstr "{keys}: 선택 항목에 맞춤"
+
 msgid "{models}, {vertices}, to {distance}"
 msgstr "{models}, {vertices}, {distance}까지"
 
 msgid "{name} (no node at its offset)"
 msgstr "{name}(해당 오프셋에 노드 없음)"
+
+msgid "{name} LOD to {distance} m"
+msgstr "LOD {name}({distance}m까지)"
+
+msgid "{name} is no longer in the document"
+msgstr "{name}이(가) 더 이상 문서에 없습니다"
 
 msgid "{selected} selected"
 msgstr "{selected}개 선택됨"
@@ -2220,6 +2415,9 @@ msgstr "→ {target}, {duration} {modifier}, 조건 {when}"
 
 msgid "● unsaved"
 msgstr "● 저장 안 됨"
+
+msgid "⚠ Re-encoding {format} loses detail"
+msgstr "⚠ {format}을(를) 다시 인코딩하면 디테일이 손실됩니다"
 
 msgid "⚠ no schema"
 msgstr "⚠ 스키마 없음"
@@ -2298,6 +2496,16 @@ msgid_plural "{count} special links"
 msgstr[0] "특수 링크 {count}개"
 msgstr[1] "특수 링크 {count}개"
 
+msgid "{count} surface drawn"
+msgid_plural "{count} surfaces drawn"
+msgstr[0] "표면 {count}개 그림"
+msgstr[1] "표면 {count}개 그림"
+
+msgid "{count} surface drawn, {left} left out:"
+msgid_plural "{count} surfaces drawn, {left} left out:"
+msgstr[0] "표면 {count}개 그림, {left}개 제외:"
+msgstr[1] "표면 {count}개 그림, {left}개 제외:"
+
 msgid "{count} vertex"
 msgid_plural "{count} vertices"
 msgstr[0] "정점 {count}개"
@@ -2347,6 +2555,11 @@ msgid "{visible} of {count} texture matches"
 msgid_plural "{visible} of {count} textures match"
 msgstr[0] "텍스처 {count}개 중 {visible}개 일치"
 msgstr[1] "텍스처 {count}개 중 {visible}개 일치"
+
+msgid "{width}×{height} • {format} • {count} mip"
+msgid_plural "{width}×{height} • {format} • {count} mips"
+msgstr[0] "{width}×{height} • {format} • 밉 {count}개"
+msgstr[1] "{width}×{height} • {format} • 밉 {count}개"
 
 msgid "Removed since load"
 msgstr "불러온 뒤 제거됨"

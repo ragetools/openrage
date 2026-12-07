@@ -50,16 +50,16 @@ pub(super) fn draw_encoding_bar(
         .unwrap_or(false);
     let enhanced = matches!(texture, textures::Texture::Enhanced(_));
     let why_not_edited = if enhanced {
-        ENHANCED_TEXTURES.to_string()
+        crate::i18n::tr(ENHANCED_TEXTURES).to_string()
     } else if let Some(Err(why)) = bound {
         why.to_string()
     } else {
         why_not_encodable(encodable, editable, choice.format)
     };
     let why_not_carried = if enhanced {
-        ENHANCED_TEXTURES
+        crate::i18n::tr(ENHANCED_TEXTURES)
     } else {
-        "Only a drawable or fragment can carry textures"
+        tr!("Only a drawable or fragment can carry textures")
     };
 
     // What Apply reads is not offered where Apply cannot write
@@ -85,10 +85,10 @@ pub(super) fn draw_encoding_bar(
             format,
             inputs_live && (!pack || reshapes),
             |ui| {
-                ui.selectable_value(&mut choice.format, FormatChoice::Automatic, "Automatic")
-                    .on_hover_text(
-                        "BC1 for an image with no transparency, BC3 for one that has it.",
-                    );
+                ui.selectable_value(&mut choice.format, FormatChoice::Automatic, tr!("Automatic"))
+                    .on_hover_text(tr!(
+                        "BC1 for an image with no transparency, BC3 for one that has it."
+                    ));
                 for format in ENCODE_TARGETS {
                     ui.selectable_value(
                         &mut choice.format,
@@ -98,8 +98,8 @@ pub(super) fn draw_encoding_bar(
                 }
             },
         );
-        named(format_box, "Texture format")
-            .on_hover_text("Re-encode in place. The dictionary entry keeps its name.")
+        named(format_box, tr!("Texture format"))
+            .on_hover_text(tr!("Re-encode in place. The dictionary entry keeps its name."))
             .on_disabled_hover_text(why_not_reencoded);
 
         let quality = egui::RichText::new(format!("{:?}", choice.quality)).small();
@@ -119,7 +119,7 @@ pub(super) fn draw_encoding_bar(
                 }
             },
         );
-        named(quality_box, "Texture quality").on_disabled_hover_text(&why_not_edited);
+        named(quality_box, tr!("Texture quality")).on_disabled_hover_text(&why_not_edited);
 
         let ceiling = or_io::codec::texture::max_mip_levels(
             u32::from(texture.width()),
@@ -129,14 +129,14 @@ pub(super) fn draw_encoding_bar(
             inputs_live && (!pack || reshapes),
             egui::DragValue::new(&mut choice.mip_levels)
                 .range(1..=ceiling.max(1))
-                .prefix("mips "),
+                .prefix(format!("{} ", tr!("mips"))),
         );
-        named(mips, "Mips to keep")
-            .on_hover_text(format!(
-                "1 to {ceiling} for {}x{}. Dropping the top mip is how a \
-             half-resolution variant is derived.",
-                texture.width(),
-                texture.height()
+        named(mips, tr!("Mips to keep"))
+            .on_hover_text(tr!(
+                "1 to {ceiling} for {width}x{height}. Dropping the top mip is how a half-resolution variant is derived.",
+                ceiling = ceiling,
+                width = texture.width(),
+                height = texture.height()
             ))
             .on_disabled_hover_text(why_not_reencoded);
 
@@ -145,7 +145,7 @@ pub(super) fn draw_encoding_bar(
 
         let apply_button = ui.add_enabled(
             encodable && editable && !pack,
-            egui::Button::new("Apply").small(),
+            egui::Button::new(tr!("Apply")).small(),
         );
         if apply_button
             .on_disabled_hover_text(why_not_reencoded)
@@ -157,12 +157,11 @@ pub(super) fn draw_encoding_bar(
         if ui
             .add_enabled(
                 encodable && editable,
-                egui::Button::new("Replace from image…").small(),
+                egui::Button::new(tr!("Replace from image…")).small(),
             )
-            .on_hover_text(format!(
-                "Replace these pixels from a {} file. The entry keeps its name \
-                 and its usage classification.",
-                or_io::authoring::texture_import::SourceFormat::ALL
+            .on_hover_text(tr!(
+                "Replace these pixels from a {formats} file. The entry keeps its name and its usage classification.",
+                formats = or_io::authoring::texture_import::SourceFormat::ALL
                     .map(|f| f.label())
                     .join(" / ")
             ))
@@ -173,8 +172,8 @@ pub(super) fn draw_encoding_bar(
         }
 
         if ui
-            .button(egui::RichText::new("Export…").small())
-            .on_hover_text("Write the mip on screen as a PNG, or every mip as a DDS")
+            .button(egui::RichText::new(tr!("Export…")).small())
+            .on_hover_text(tr!("Write the mip on screen as a PNG, or every mip as a DDS"))
             .clicked()
         {
             export = true;
@@ -185,19 +184,18 @@ pub(super) fn draw_encoding_bar(
                 ui.separator();
             }
             if ui
-                .add_enabled(carrier, egui::Button::new("Embed").small())
-                .on_hover_text("Carry this texture in the drawable itself")
+                .add_enabled(carrier, egui::Button::new(tr!("Embed")).small())
+                .on_hover_text(tr!("Carry this texture in the drawable itself"))
                 .on_disabled_hover_text(why_not_carried)
                 .clicked()
             {
                 embed = true;
             }
             if ui
-                .add_enabled(carrier, egui::Button::new("Unembed").small())
-                .on_hover_text(
-                    "Stop carrying it. The material keeps naming it, so it resolves \
-                     through an open dictionary instead.",
-                )
+                .add_enabled(carrier, egui::Button::new(tr!("Unembed")).small())
+                .on_hover_text(tr!(
+                    "Stop carrying it. The material keeps naming it, so it resolves through an open dictionary instead."
+                ))
                 .on_disabled_hover_text(why_not_carried)
                 .clicked()
             {
@@ -207,12 +205,14 @@ pub(super) fn draw_encoding_bar(
     });
     let format = texture.format();
     if format.is_compressed() {
-        let warning = format!("⚠ Re-encoding {format:?} loses detail");
+        let warning = tr!(
+            "⚠ Re-encoding {format} loses detail",
+            format = format!("{format:?}")
+        );
         ui.label(egui::RichText::new(warning).small().color(theme::WARNING))
-            .on_hover_text(
-                "Apply decodes the texture and compresses it again. Replace from image… with the original \
-                 image to keep its detail.",
-            );
+            .on_hover_text(tr!(
+                "Apply decodes the texture and compresses it again. Replace from image… with the original image to keep its detail."
+            ));
     }
 
     ui.data_mut(|d| d.insert_temp(opts_id, choice));
@@ -228,7 +228,7 @@ pub(super) fn draw_encoding_bar(
         report(state, outcome);
     }
     if import {
-        let picked = crate::platform::file_dialogs::pick_source_image("Replace from image");
+        let picked = crate::platform::file_dialogs::pick_source_image(tr!("Replace from image"));
         if let (Some(path), Some(_)) = (&picked, bound) {
             let (name, options) = (texture.name(), choice.build_options());
             state.replace_bound_texture(doc_id, name, path, choice.format, &options);
@@ -249,7 +249,7 @@ pub(super) fn draw_encoding_bar(
         }
     }
     if export {
-        if let Some(path) = crate::platform::file_dialogs::ask("Export Texture", |dialog| {
+        if let Some(path) = crate::platform::file_dialogs::ask(tr!("Export Texture"), |dialog| {
             dialog
                 .set_file_name(format!("{}.png", texture.name()))
                 .add_filter("PNG", &["png"])
@@ -275,7 +275,7 @@ pub(super) fn draw_encoding_bar(
             }
             textures::Texture::Owned(t) => state.embed_texture(doc_id, t.clone().into_owned()),
             textures::Texture::Enhanced(_) => {
-                Err("An Enhanced texture cannot be carried by a Legacy drawable".to_string())
+                Err(tr!("An Enhanced texture cannot be carried by a Legacy drawable").to_string())
             }
         };
         report(state, outcome);
@@ -312,12 +312,12 @@ fn wrote(
             path = path.display(),
             how = how
         ),
-        (None, Some(how)) => format!(
-            "Wrote {}. {}",
-            path.display(),
-            tr!("Not called exact: {how}", how = how)
+        (None, Some(how)) => tr!(
+            "Wrote {path}. Not called exact: {how}",
+            path = path.display(),
+            how = how
         ),
-        (None, None) => format!("Wrote {}", path.display()),
+        (None, None) => tr!("Wrote {path}", path = path.display()),
     }
 }
 
@@ -366,12 +366,12 @@ pub(crate) fn replace_from_image(
     path: Option<std::path::PathBuf>,
 ) {
     let Some(texture) = owned_texture(state, doc_id, source, name) else {
-        state.show_error_toast(format!("{name} is no longer in the document"));
+        state.show_error_toast(tr!("{name} is no longer in the document", name = name));
         return;
     };
     let choice = EncodeChoice::from(&texture);
     let refusal = if matches!(texture, textures::Texture::Enhanced(_)) {
-        ENHANCED_TEXTURES.to_string()
+        crate::i18n::tr(ENHANCED_TEXTURES).to_string()
     } else {
         let editable = state.texture_dictionary_is_editable(doc_id, source);
         why_not_encodable(choice.format.is_encodable(), editable, choice.format)
@@ -380,7 +380,7 @@ pub(crate) fn replace_from_image(
         state.show_error_toast(refusal);
         return;
     }
-    let picked = || crate::platform::file_dialogs::pick_source_image("Replace from image");
+    let picked = || crate::platform::file_dialogs::pick_source_image(tr!("Replace from image"));
     let Some(path) = path.or_else(picked) else {
         return;
     };
@@ -407,10 +407,10 @@ pub(crate) fn export(
     name: &str,
 ) {
     let Some(texture) = owned_texture(state, doc_id, source, name) else {
-        state.show_error_toast(format!("{name} is no longer in the document"));
+        state.show_error_toast(tr!("{name} is no longer in the document", name = name));
         return;
     };
-    let asked = crate::platform::file_dialogs::ask("Export Texture", |dialog| {
+    let asked = crate::platform::file_dialogs::ask(tr!("Export Texture"), |dialog| {
         dialog
             .set_file_name(format!("{name}.png"))
             .add_filter("PNG", &["png"])
@@ -447,20 +447,19 @@ const ENCODE_TARGETS: [GrcTextureFormat; 7] = [
 
 fn format_label(choice: FormatChoice) -> String {
     match choice {
-        FormatChoice::Automatic => "Automatic".to_string(),
+        FormatChoice::Automatic => tr!("Automatic").to_string(),
         FormatChoice::Fixed(format) => format!("{format:?}"),
     }
 }
 
 fn why_not_encodable(encodable: bool, editable: bool, choice: FormatChoice) -> String {
     if !editable {
-        return "This document has no editable Legacy texture dictionary.".to_string();
+        return tr!("This document has no editable Legacy texture dictionary.").to_string();
     }
     if !encodable {
-        return format!(
-            "{} has no encoder in this build. BC7 needs the bc7-encode feature, \
-             which is off by default.",
-            format_label(choice)
+        return tr!(
+            "{format} has no encoder in this build. BC7 needs the bc7-encode feature, which is off by default.",
+            format = format_label(choice)
         );
     }
     String::new()
