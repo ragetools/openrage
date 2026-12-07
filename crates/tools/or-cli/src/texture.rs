@@ -128,41 +128,19 @@ fn read_image(path: &Path) -> Result<RgbaImage, String> {
 }
 
 fn cmd_export(args: &[String]) -> Result<(), String> {
-    let mut as_dds = false;
-    let mut all_mips = false;
-    let mut only: Option<String> = None;
-    let mut positional = Vec::new();
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--format" | "-f" => {
-                let raw = args
-                    .get(i + 1)
-                    .map(String::as_str)
-                    .ok_or("--format needs a value")?;
-                as_dds = match raw.to_ascii_lowercase().as_str() {
-                    "dds" => true,
-                    "png" => false,
-                    other => return Err(format!("--format expects png or dds, got '{other}'")),
-                };
-                i += 2;
-            }
-            "--name" | "-n" => {
-                only = Some(args.get(i + 1).cloned().ok_or("--name needs a value")?);
-                i += 2;
-            }
-            "--all-mips" => {
-                all_mips = true;
-                i += 1;
-            }
-            other if other.starts_with('-') => return Err(format!("unknown option '{other}'")),
-            other => {
-                positional.push(other.to_string());
-                i += 1;
-            }
-        }
-    }
+    let parsed = crate::args::parse(args, &["--format|-f", "--name|-n"], &["--all-mips"])?;
+    let as_dds = match parsed
+        .value("--format")
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("dds") => true,
+        None | Some("png") => false,
+        Some(other) => return Err(format!("--format expects png or dds, got '{other}'")),
+    };
+    let only = parsed.value("--name").map(String::from);
+    let all_mips = parsed.has("--all-mips");
+    let positional = parsed.positional;
 
     let (input, out_dir) = match positional.as_slice() {
         [input, out_dir] => (PathBuf::from(input), PathBuf::from(out_dir)),
