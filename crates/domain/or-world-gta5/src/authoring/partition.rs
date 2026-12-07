@@ -8,8 +8,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::content_flags::content;
-use crate::map_data::MapData;
+use crate::map::content_flags::content;
+use crate::map::map_data::MapData;
 
 /// The streaming policy a map declares.
 ///

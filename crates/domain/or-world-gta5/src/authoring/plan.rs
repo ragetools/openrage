@@ -2,7 +2,7 @@
 //!
 //! ⚠ A map name names a set of files and a manifest names the map, so each
 //! half of a create or delete can be individually valid and collectively
-//! wrong — which [`crate::write::refuse_if_broken`], handed one document,
+//! wrong — which [`crate::authoring::write::refuse_if_broken`], handed one document,
 //! cannot see. [`Plan::check`] answers what the resulting [`MapGroup`] and
 //! manifests would be wrong about, before anything is written.
 //!
@@ -13,8 +13,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::group::MapGroup;
-use crate::manifest::StatedDependencies;
+use crate::map::group::MapGroup;
+use crate::streaming::manifest::StatedDependencies;
 
 /// One intended change to a set of world files.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -27,7 +27,7 @@ or-world-registry.workspace = true
 or-world-gta5.workspace = true
 # GTA VI's world: the edit of a map's entities across the maps that name it, for `rpf map-entity`.
 or-world-gta6.workspace = true
-# The vector type `or_world_gta5::generate` takes a drawable's bounds in.
+# The vector type `or_world_gta5::authoring::generate` takes a drawable's bounds in.
 glam.workspace = true
 # The dependency graph over a mount, for openrage-cli depends.
 or-depends.workspace = true

@@ -9,8 +9,8 @@ use or_io::gta5::{CNavMesh, CPathRegion, PhBoundAny, Vector3};
 use or_world::collision::BoundCollider;
 use or_world::layers::Shape;
 
-use crate::collision::bound_collider;
-use crate::world_index::{parse, Span};
+use crate::archetypes::collision::bound_collider;
+use crate::streaming::world_index::{parse, Span};
 use crate::MapData;
 
 /// How many of a path node's stored units make a metre, across the ground and in height.
@@ -163,10 +163,10 @@ fn map(bytes: &[u8]) -> Result<MapRecords, String> {
     };
     let distant = map.distant_lod_lights();
     Ok(MapRecords {
-        box_occluders: (crate::beside::occluder_boxes(&map).iter())
+        box_occluders: (crate::map::beside::occluder_boxes(&map).iter())
             .map(|placed| box_of(&placed.rows))
             .collect(),
-        occlude_models: (crate::beside::occlude_meshes(&map).into_iter())
+        occlude_models: (crate::map::beside::occlude_meshes(&map).into_iter())
             .map(|mesh| mesh.map(triangles))
             .collect(),
         car_generators: map.car_generators().filter_map(car).collect(),

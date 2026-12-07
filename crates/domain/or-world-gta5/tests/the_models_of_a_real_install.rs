@@ -16,10 +16,10 @@ use std::time::{Duration, Instant};
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_title::vfs::{build_mounted_game, DlcCutoff, FileStamp};
 use or_title::{GtaInstall, MountedGame};
-use or_world_gta5::find::{names_of, place_maps, SearchNames};
-use or_world_gta5::model_catalogue::{Query, Sort};
-use or_world_gta5::vehicles::VehicleQuery;
-use or_world_gta5::world_index::{refresh, KeptState};
+use or_world_gta5::archetypes::model_catalogue::{Query, Sort};
+use or_world_gta5::archetypes::vehicles::VehicleQuery;
+use or_world_gta5::streaming::find::{names_of, place_maps, SearchNames};
+use or_world_gta5::streaming::world_index::{refresh, KeptState};
 use or_world_gta5::ArchetypeKind;
 use or_world_gta5::{
     Kind, ModelCatalogue, ModelContents, MountedWorld, PlacementIndex, VehicleCatalogue,

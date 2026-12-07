@@ -8,12 +8,12 @@
 //! [`crate::operation`], which [`apply`] does whole or not at all and whose inverses put every file back byte for byte.
 //!
 //! The typed roots save with no schema snapshot, so the deletion is written on any machine; the links are followed the way
-//! `or_world_gta5::execute` follows them over value trees.
+//! `or_world_gta5::authoring::execute` follows them over value trees.
 //!
 //! ⚠ **A plan sees the sources of the pack and nothing else.** A map whose parent is one of these and that is not among the sources
 //! keeps the indexes it had, which then name other entities. What the sources themselves show of that is said as a [`Note`]: a link
 //! into a map that is not among them, and a count of children they do not hold. A parent that counts children no source holds stays.
-//! `plan_reaching_held` is the plan of a caller that holds more, the map files of a mounted install: it asks a [`Beyond`] for the parent
+//! `plan_reaching_held` is the plan of a caller that holds more, the map files of a mounted install: it asks the install for the parent
 //! map such a note names, and for the maps under a map that loses an entity, until the chain is whole.
 //!
 //! ⚠ **A plan is of the files as they were read.** Its operations name entities by index, so a plan applied after another edit of
@@ -37,9 +37,10 @@ use or_world_gta5::MapData;
 
 use crate::edit::in_parent_map;
 use crate::facts::{map_name, named_paths, stays_inside, Name};
+use crate::first_edit::Reach;
 use crate::model::{self, Maps};
 use crate::operation::{self, Applied, EntityAddress, Operation};
-use or_world_gta5::script_text::{self, ScriptForm};
+use or_world_gta5::authoring::script_text::{self, ScriptForm};
 
 /// Why a deletion was not planned.
 #[derive(Debug, thiserror::Error)]
@@ -407,16 +408,6 @@ impl Reached {
     pub fn map(&self) -> &CMapData {
         &self.0.map
     }
-}
-
-/// What lies beyond the pack, which a plan asks for the map files its links lead into: the caller that has the mount answers.
-// ⚠ An error stops the plan: a map file that is there and does not read may hold links a deletion would break.
-pub trait Beyond {
-    /// The map file of the map called `name`, by the hash of its file's name; none where there is no such map.
-    fn named(&mut self, name: u32) -> Result<Option<Reached>, String>;
-
-    /// The map files of the maps that name `parent` as their parent map.
-    fn under(&mut self, parent: u32) -> Result<Vec<Reached>, String>;
 }
 
 /// An entity of the files: the file by its place in the list, and the index.
@@ -838,7 +829,7 @@ pub fn plan_in(
     plan_over(&files, chosen, &|hash| model.name_of(hash))
 }
 
-/// [`plan`] over the map files of the pack and the map files `reached` beside them, with every map file `beyond` holds that the chain leads into, each source `held` gives read as what holds it open leaves it in place of the file its XML on disk cooks to; the plan, and the map files read beside the pack's.
+/// [`plan`] over the map files of the pack and the map files `reached` beside them, with every map file of the install `beyond` reads that the chain leads into, each source `held` gives read as what holds it open leaves it in place of the file its XML on disk cooks to; the plan, and the map files read beside the pack's.
 // A map file is asked of `beyond` when an entity that goes names a parent in it, and when a file loses an entity, whose index the maps
 // under it may name and whose children they may hold. A map the files already hold under its name is not taken again, so a source of
 // the pack stands for the game's file it was made of.
@@ -848,7 +839,7 @@ pub(crate) fn plan_reaching_held(
     folder: &Path,
     reached: Vec<Reached>,
     chosen: &[EntityAddress],
-    beyond: &mut dyn Beyond,
+    beyond: &mut Reach<'_>,
     held: &mut dyn FnMut(&str) -> Option<HeldMap>,
 ) -> Result<(Deletion, Vec<Reached>), Error> {
     let model = Maps::read(folder)?;

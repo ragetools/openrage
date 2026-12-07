@@ -22,8 +22,8 @@ use or_io::meta::binary::parse_meta_binary_full;
 use or_io::meta::{DecodeGaps, MetaInstance, Value};
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
-use or_world_gta5::map_data::{Entity, MapData};
-use or_world_gta5::prefab::{self, same_rotation, Catalogue, EntityShape, PrefabError};
+use or_world_gta5::authoring::prefab::{self, same_rotation, Catalogue, EntityShape, PrefabError};
+use or_world_gta5::map::map_data::{Entity, MapData};
 
 const WHAT: &str = "a_prefab_round_trips_every_map";
 
@@ -297,9 +297,9 @@ fn measure(root: &Path, stride: usize) -> Option<Report> {
         let expected: Vec<u32> = back.iter().map(|e| e.archetype()).collect();
         // A writer that cannot lay the result out refuses with its reason
         // and writes nothing; that is counted, not called a failure.
-        let encoded = match or_world_gta5::write::encode(&target, &layout) {
+        let encoded = match or_world_gta5::authoring::write::encode(&target, &layout) {
             Ok(b) => b,
-            Err(or_world_gta5::write::WriteError::Meta(e)) => {
+            Err(or_world_gta5::authoring::write::WriteError::Meta(e)) => {
                 *report.write_refused.entry(e.to_string()).or_default() += 1;
                 continue;
             }

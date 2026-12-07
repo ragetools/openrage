@@ -144,7 +144,7 @@ impl AwcFile {
         record[0x1A..0x1C].copy_from_slice(&peaks[0].to_le_bytes());
         let edited = self.with_record_replaced(stream, record, &peaks[1..], payload)?;
         // What is written reads back as codec 2, a signal block's bin 0 included.
-        (edited.streams[stream].coded_format()).map_err(|e| Refused(e.to_string()))?;
+        (edited.streams[stream].coded_format())?;
         Ok(edited)
     }
 
@@ -161,7 +161,7 @@ impl AwcFile {
         let mut set = |kind, payload| {
             edited
                 .set_chunk_payload(stream, kind, payload)
-                .map_err(|e| Refused(e.to_string()))
+                .map_err(Refused::from)
         };
         set(AwcChunkKind::OpusFormat, record)?;
         if self.streams[stream].chunk(AwcChunkKind::Peak).is_some() {

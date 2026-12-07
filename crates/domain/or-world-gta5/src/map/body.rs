@@ -9,9 +9,9 @@
 use std::any::Any;
 use std::sync::Arc;
 
-use crate::world_forest::read::{self, DrawnBy, Placed, ReadMap};
-use crate::world_forest::{self, NoModel, Unread};
-use crate::world_index::{self, Map};
+use crate::streaming::world_forest::read::{self, DrawnBy, Placed, ReadMap};
+use crate::streaming::world_forest::{self, NoModel, Unread};
+use crate::streaming::world_index::{self, Map};
 use crate::MapData;
 use crate::WorldSource;
 use or_world::contract::{MapBody, MapReader, OwnMap, Worker, WorldError};
@@ -21,15 +21,15 @@ use or_world::model::{
 };
 use or_world::streaming::{Category, Extent, Kind, Level, Node, ParentRef};
 
-use crate::beside::{beside, Beside};
-use crate::index::{linked, map_of};
-use crate::install::Gta5World;
-use crate::models::BOX;
+use crate::archetypes::models::BOX;
+use crate::map::beside::{beside, Beside};
+use crate::streaming::index::{linked, map_of};
+use crate::streaming::install::Gta5World;
 
-/// How many words of its own GTA V gives an instance: the name of its archetype, then its level in the low byte and above it why it stands as a box, then what the game's programs are told of it for a draw ([`crate::profile::EntityWord`]).
+/// How many words of its own GTA V gives an instance: the name of its archetype, then its level in the low byte and above it why it stands as a box, then what the game's programs are told of it for a draw ([`crate::map::profile::EntityWord`]).
 pub const WORDS: usize = 3;
 /// The third word of an instance of a grass list: a list states no ambient byte, no tint row and no interior, so it is drawn as an entity that states none.
-const GRASS_DRAWN: u32 = crate::profile::EntityWord::UNSTATED.packed();
+const GRASS_DRAWN: u32 = crate::map::profile::EntityWord::UNSTATED.packed();
 /// The second word's bits above the level for an instance whose entity names no archetype.
 pub const BOXED_UNNAMED: u32 = 1 << 8;
 /// The second word's bits above the level for an instance whose archetype no type file declares.
@@ -56,7 +56,7 @@ pub struct Body {
 }
 
 /// The node of the grass list `list`: its box, drawn within its distance of the box's centre grown by half the box's diagonal.
-fn grass_node(list: &crate::grass::GrassList) -> Node {
+fn grass_node(list: &crate::map::grass::GrassList) -> Node {
     let radius = (list.max - list.min).length() / 2.0;
     Node {
         position: (list.min + list.max) / 2.0,
@@ -84,13 +84,13 @@ fn reach((min, max): (glam::Vec3, glam::Vec3)) -> f32 {
 // ⚠ A grass list whose archetype no model draws is counted with the lists not laid out, and is no node.
 fn grass_drawn(world: &world_index::WorldIndex, beside: &mut Beside) -> Vec<f32> {
     let stated = beside.grass.len();
-    let draws = |list: &crate::grass::GrassList| {
+    let draws = |list: &crate::map::grass::GrassList| {
         let what = read::what_of(world, list.archetype, false);
         matches!(what, DrawnBy::Model(_)) && list.archetype != 0
     };
     beside.grass.retain(draws);
     beside.lists += (stated - beside.grass.len()) as u32;
-    let radius = |list: &crate::grass::GrassList| {
+    let radius = |list: &crate::map::grass::GrassList| {
         let span = world.archetype(list.archetype).and_then(|a| a.span);
         span.map_or(0.0, reach)
     };
@@ -156,7 +156,7 @@ fn draws_of(what: &DrawnBy, archetype: u32) -> Draws {
 
 impl Body {
     /// The grass lists it lays out, in the order of their nodes, and the number of the node of the first: a list's instances are laid under that node.
-    pub fn grass(&self) -> (u32, &[crate::grass::GrassList]) {
+    pub fn grass(&self) -> (u32, &[crate::map::grass::GrassList]) {
         (self.placed.len() as u32, &self.beside.grass)
     }
 
@@ -264,7 +264,7 @@ impl MapBody for Body {
                         fade,
                         words: &[grass.archetype, Level::OrphanHd as u32, GRASS_DRAWN],
                     },
-                    crate::grass::tint(packed.colour),
+                    crate::map::grass::tint(packed.colour),
                 );
             }
         }
@@ -469,7 +469,7 @@ pub(crate) fn world_of(index: &Index) -> Result<&crate::WorldIndex, WorldError> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::grass::{tests::batch, GrassList};
+    use crate::map::grass::{tests::batch, GrassList};
     use glam::Vec3;
     use or_world::streaming::ListDraw;
 

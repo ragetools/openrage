@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::{Mutex, PoisonError};
 
-use crate::world_forest::streams_in;
+use crate::streaming::world_forest::streams_in;
 use crate::{WorldCollision, WorldSource};
 use glam::Vec3;
 use or_io::gta5::data::visual_settings::VisualSettings;
@@ -26,8 +26,8 @@ use or_world::sentence;
 use or_world::slots::{Extras, SwitchKind, WeatherKind};
 use or_world::streaming::{Children, Crossing, NodeId};
 
-use crate::body::{world_of, WORDS};
-use crate::source::Source;
+use crate::map::body::{world_of, WORDS};
+use crate::streaming::source::Source;
 
 /// The bytes of bounds an ask about the ground or the collision holds let go of: each ask stands alone, so none is.
 const BOUNDS_BUDGET: u64 = 0;
@@ -68,15 +68,15 @@ fn fade_bands_of(game: &MountedGame) -> [f32; or_world::streaming::Level::COUNT]
     let text = game.vfs.open(VISUAL_SETTINGS);
     let settings = text.map(|bytes| VisualSettings::parse(&String::from_utf8_lossy(&bytes)));
     let settings = settings.unwrap_or_default();
-    crate::profile::fade_bands(&|name, default| settings.get_f32(name, default))
+    crate::map::profile::fade_bands(&|name, default| settings.get_f32(name, default))
 }
 
 /// A GTA V install, mounted.
 pub struct Gta5World {
     pub(crate) source: Source,
     pub(crate) policy: StreamPolicy,
-    /// What the files of its layers gave, within [`crate::layers::KEPT_BYTES`].
-    layers: Mutex<crate::layers::Kept>,
+    /// What the files of its layers gave, within [`crate::streaming::layers::KEPT_BYTES`].
+    layers: Mutex<crate::streaming::layers::Kept>,
 }
 
 impl Gta5World {
@@ -140,7 +140,8 @@ impl WorldLook for Gta5World {
             id: u64::from(or_io::string_hash(name.as_bytes())),
             name: name.to_string(),
         };
-        let rest = (crate::state::WEATHER_NAMES.iter()).filter(|name| **name != FIRST_WEATHER);
+        let rest =
+            (crate::streaming::state::WEATHER_NAMES.iter()).filter(|name| **name != FIRST_WEATHER);
         let mut all: Vec<WeatherKind> = [FIRST_WEATHER].iter().chain(rest).map(kind).collect();
         let gated = index.maps().iter().filter_map(|row| match &row.gate {
             Gate::When { weathers, .. } => Some(weathers),
@@ -182,9 +183,9 @@ impl WorldInstall for Gta5World {
 
     fn extras(&self) -> Extras {
         Extras {
-            layers: crate::layers::kinds(),
-            presets: crate::layers::presets(),
-            finds: crate::find::neutral::kinds(),
+            layers: crate::streaming::layers::kinds(),
+            presets: crate::streaming::layers::presets(),
+            finds: crate::streaming::find::neutral::kinds(),
             ..Extras::default()
         }
     }
@@ -196,10 +197,10 @@ impl WorldInstall for Gta5World {
         ask: &FindAsk,
         _worker: &mut Worker,
     ) -> Result<FindAnswer, WorldError> {
-        let linked = crate::index::linked(index)?;
+        let linked = crate::streaming::index::linked(index)?;
         let kept = (linked.found)
-            .get_or_init(|| crate::find::neutral::Kept::of(&linked.world, &self.source));
-        crate::find::neutral::ask(&linked.world, &self.source, kept, ask)
+            .get_or_init(|| crate::streaming::find::neutral::Kept::of(&linked.world, &self.source));
+        crate::streaming::find::neutral::ask(&linked.world, &self.source, kept, ask)
     }
 
     fn layers(
@@ -211,7 +212,7 @@ impl WorldInstall for Gta5World {
     ) -> Result<LayersAnswer, WorldError> {
         // What a question that panicked left is whole files, each read or not: it is kept.
         let mut kept = (self.layers.lock()).unwrap_or_else(PoisonError::into_inner);
-        crate::layers::ask(world_of(index)?, &self.source, &mut kept, at, asks)
+        crate::streaming::layers::ask(world_of(index)?, &self.source, &mut kept, at, asks)
     }
 
     fn inputs(&self) -> Inputs {
@@ -291,15 +292,15 @@ impl WorldInstall for Gta5World {
         body: &dyn MapBody,
         node: u32,
     ) -> Result<NodeName, WorldError> {
-        crate::named::name_of(index, key, body, node)
+        crate::map::named::name_of(index, key, body, node)
     }
 
     fn node_at(&self, index: &Index, address: &str) -> Result<NodeId, WorldError> {
-        crate::named::node_at(index, address)
+        crate::map::named::node_at(index, address)
     }
 
     fn node_in(&self, body: &dyn MapBody, address: &str) -> Option<u32> {
-        crate::named::node_in(body, address)
+        crate::map::named::node_in(body, address)
     }
 
     fn overlap(

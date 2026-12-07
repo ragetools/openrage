@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use or_renderer::world::WorldSea;
 use or_title::TimecycleData;
-use or_world_gta5::sea::sea_of;
+use or_world_gta5::map::sea::sea_of;
 
 /// The sea `data` states under the weather named `weather`; none where the install holds no water file or no tuning for it.
 pub(super) fn world_sea(data: &TimecycleData, weather: Option<&str>) -> Option<Arc<WorldSea>> {

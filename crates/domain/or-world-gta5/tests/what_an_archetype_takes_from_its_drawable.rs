@@ -1,5 +1,5 @@
 //! Every shipped archetype whose drawable the mount can find, held against it:
-//! the oracle for each field `or_world_gta5::generate` derives.
+//! the oracle for each field `or_world_gta5::authoring::generate` derives.
 //!
 //! Point `OPENRAGE_GAME_ROOT` at one or more install roots, `;`-separated.
 //! `OPENRAGE_ARCHETYPE_LIMIT` caps how many archetypes an install compares.
@@ -21,8 +21,8 @@ use or_io::meta::DecodeGaps;
 use or_io::Generation;
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
-use or_world_gta5::generate::{Agreement, AssetKind, Closeness, DrawableFacts};
-use or_world_gta5::map_types::{ArchetypeKind, MapTypes};
+use or_world_gta5::archetypes::map_types::{ArchetypeKind, MapTypes};
+use or_world_gta5::authoring::generate::{Agreement, AssetKind, Closeness, DrawableFacts};
 
 const WHAT: &str = "what_an_archetype_takes_from_its_drawable";
 
@@ -437,7 +437,7 @@ fn census() -> Option<Census> {
     Some(census)
 }
 
-/// The claims `or_world_gta5::generate` rests on, each over what was compared.
+/// The claims `or_world_gta5::authoring::generate` rests on, each over what was compared.
 ///
 /// Measured over both retail installs: 317,514 archetypes compared out of
 /// 3,414 type files, every drawable they name found and read. `name` is

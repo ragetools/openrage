@@ -13,9 +13,9 @@ use std::path::Path;
 use or_io::meta::{MetaDocument, MetaInstance, Value};
 pub use or_project::content::facts::{stays_inside, Depth};
 use or_source::SourceKind;
-use or_world_gta5::keys;
-use or_world_gta5::map_types::ArchetypeKind;
-use or_world_gta5::{field, MapData, MapTypes};
+use or_world_gta5::archetypes::map_types::ArchetypeKind;
+use or_world_gta5::map::keys;
+use or_world_gta5::{map::field, MapData, MapTypes};
 
 use crate::model::Maps;
 
@@ -206,12 +206,12 @@ pub struct MapInside {
     pub flags: u32,
     pub content_flags: u32,
     pub entities: Vec<EntityFact>,
-    /// The archetype each entity and each grass batch places, which is what the manifest's derivation reads (`or_world_gta5::manifest::placed`).
+    /// The archetype each entity and each grass batch places, which is what the manifest's derivation reads (`or_world_gta5::streaming::manifest::placed`).
     pub placed: Vec<u32>,
     /// The extents the file states, none where it states none.
     pub stored_entities: Option<([f32; 3], [f32; 3])>,
     pub stored_streaming: Option<([f32; 3], [f32; 3])>,
-    /// What the engine would misread of the LOD hierarchy of the file, one sentence each (`or_world_gta5::validate`).
+    /// What the engine would misread of the LOD hierarchy of the file, one sentence each (`or_world_gta5::authoring::validate`).
     pub problems: Vec<String>,
     /// What the engine would misread of the records the file holds beside its entities, its far lights and its occlude models, one sentence each.
     pub record_problems: Vec<String>,
@@ -514,7 +514,7 @@ pub fn entity_fact_of(
 
 fn read_map(map: &MapData<'_>, names: Names<'_>) -> MapInside {
     let root = map.instance();
-    let found = or_world_gta5::validate::check(map);
+    let found = or_world_gta5::authoring::validate::check(map);
     let said = |of_a_record: bool| -> Vec<String> {
         (found.iter())
             .filter(|problem| problem.is_of_a_record() == of_a_record)
@@ -535,7 +535,7 @@ fn read_map(map: &MapData<'_>, names: Names<'_>) -> MapInside {
         entities: (map.entities())
             .map(|entity| entity_fact(&entity, names))
             .collect(),
-        placed: or_world_gta5::manifest::placed(map),
+        placed: or_world_gta5::streaming::manifest::placed(map),
         stored_entities: map
             .stored_entities_extents()
             .map(|(min, max)| (min.to_array(), max.to_array())),
@@ -608,7 +608,7 @@ fn read_interior(interior: &or_world_gta5::Interior<'_>) -> InteriorFact {
             .collect(),
         entity_sets: interior.entity_set_count(),
         entities: interior.entity_count(),
-        problems: or_world_gta5::validate::check_interior(interior)
+        problems: or_world_gta5::authoring::validate::check_interior(interior)
             .iter()
             .map(ToString::to_string)
             .collect(),

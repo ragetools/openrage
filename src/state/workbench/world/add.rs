@@ -21,8 +21,8 @@ use or_source::game_import::Created;
 use or_world::contract::{Address, EditError};
 use or_world::streaming::Level;
 use or_world::transform::Pose;
-use or_world_gta5::find::SearchNames;
-use or_world_gta5::map_types::ArchetypeKind;
+use or_world_gta5::archetypes::map_types::ArchetypeKind;
+use or_world_gta5::streaming::find::SearchNames;
 use or_world_gta5::Addressed;
 
 use super::super::maps::Step;
@@ -101,7 +101,7 @@ impl AppState {
                 search
             }
         };
-        or_world_gta5::find::models_typed(&text, &linked.world, &search, SUGGESTED)
+        or_world_gta5::streaming::find::models_typed(&text, &linked.world, &search, SUGGESTED)
     }
 
     /// Ask for `model` to be added where the centre of a view `aspect` wide for its height meets the world: it is placed once the session answers.

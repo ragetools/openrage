@@ -16,9 +16,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use or_io::meta::MetaInstance;
 
 use crate::archetypes::ArchetypeIndex;
-use crate::field;
-use crate::keys;
-use crate::map_data::MapData;
+use crate::map::field;
+use crate::map::keys;
+use crate::map::map_data::MapData;
 
 /// A `CPackFileMetaData`, borrowed.
 #[derive(Debug, Clone, Copy)]

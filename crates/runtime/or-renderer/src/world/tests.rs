@@ -530,7 +530,7 @@ fn a_frame_does_not_wait_for_a_pipeline_and_an_entity_is_drawn_once_its_own_is_b
     // A square whose shader is the synthetic pack's effect of a G-buffer technique, placed twice.
     let fed = FedMaterial {
         effect: or_io::hash::string_hash_str("placed"),
-        bucket: or_world_gta5::profile::bucket::OPAQUE,
+        bucket: or_world_gta5::map::profile::bucket::OPAQUE,
         skinned: false,
         parameters: Vec::new(),
         textures: Vec::new(),
@@ -585,7 +585,7 @@ fn a_frame_does_not_wait_for_a_pipeline_and_an_entity_is_drawn_once_its_own_is_b
 /// What a Shaded frame of four squares says it drew by `pack`: one of the effect `placed`, one of an effect with no technique of the G-buffer, one of an effect the pack does not hold, and one whose bucket no step of the frame draws.
 fn refusals(pack: crate::game_shaders::test_pack::PackBuilder) -> Option<FedReport> {
     use crate::game_shaders::pack::GamePack;
-    use or_world_gta5::profile::bucket;
+    use or_world_gta5::map::profile::bucket;
     let (device, queue) = gpu("a_material_whose_pass_cannot_be_picked")?;
     let dir = pack.write();
     let pack = Arc::new(GamePack::open(dir.path()).expect("the pack opens"));
@@ -690,7 +690,7 @@ const SHARED_BUFFERS: [&str; 6] = [
 fn every_variable_a_forward_program_reads_of_the_engine_is_fed_or_listed() {
     use crate::game_shaders::fed::frame_names;
     use crate::game_shaders::quad::pair_of;
-    use or_world_gta5::profile::{forward_techniques, PER_DRAW};
+    use or_world_gta5::map::profile::{forward_techniques, PER_DRAW};
     const WHAT: &str = "every_variable_a_forward_program_reads_of_the_engine_is_fed_or_listed";
     let Some(pack) = crate::game_shaders::test_pack::real_pack(WHAT) else {
         return;

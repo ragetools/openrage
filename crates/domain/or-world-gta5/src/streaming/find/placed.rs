@@ -3,14 +3,14 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use crate::script_text::{self, heading_of, ScriptForm, ScriptObject};
-use crate::{field, keys, Entity, MapData};
+use crate::authoring::script_text::{self, heading_of, ScriptForm, ScriptObject};
+use crate::{map::field, map::keys, Entity, MapData};
 use glam::Vec3;
 use or_world::transform::Pose;
 
 use super::Install;
-use crate::placement::{Placed, PlacementIndex};
-use crate::world_index::{parse, WorldIndex, WorldSource};
+use crate::streaming::placement::{Placed, PlacementIndex};
+use crate::streaming::world_index::{parse, WorldIndex, WorldSource};
 
 /// How much of a model's placements is listed, and how much is read to say it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -271,7 +271,7 @@ mod tests {
     use or_io::meta::{MetaInstance, Value};
 
     use super::*;
-    use crate::tests_support::map_placing;
+    use crate::test_fixtures::tests_support::map_placing;
 
     #[test]
     fn an_entity_is_numbered_by_its_place_in_the_array_whatever_stands_before_it() {
@@ -285,7 +285,7 @@ mod tests {
         entities.insert(0, Value::UInt(7));
         let held = entities.len();
         let places: Vec<Option<&MetaInstance>> =
-            entities.iter().map(crate::field::as_struct).collect();
+            entities.iter().map(crate::map::field::as_struct).collect();
         let wanted = places.iter().rposition(Option::is_some).expect("an entity");
         assert_eq!((held, wanted), (4, 3));
 

@@ -7,8 +7,8 @@ use glam::{Affine3A, Quat, Vec2, Vec3};
 use or_io::meta::instance::HashedString;
 use or_io::meta::{MetaInstance, Value};
 use or_world::collision::{BoundCollider, CollisionSet};
-use or_world_gta5::collision::bound_collider;
-use or_world_gta5::doors::{
+use or_world_gta5::archetypes::collision::bound_collider;
+use or_world_gta5::map::doors::{
     clearance, find, pair, read_leaf, Blocked, Blocker, EntityAt, Found, FoundBy, HingeSide, Leaf,
     Motion, NamePatterns, Reason, Unread, Way, WidthAxis, ARC_SILL, ARC_SKIN, HINGE_EDGE_SHARE,
     LIFT_MIN_WIDTH,

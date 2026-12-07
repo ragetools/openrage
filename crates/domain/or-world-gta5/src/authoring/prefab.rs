@@ -14,9 +14,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use glam::{Quat, Vec3};
 use or_io::meta::{MetaInstance, Value};
 
-use crate::field;
-use crate::keys;
-use crate::map_data::MapData;
+use crate::map::field;
+use crate::map::keys;
+use crate::map::map_data::MapData;
 
 use super::execute::set_hash;
 
@@ -100,7 +100,7 @@ impl EntityShape {
 
     /// How many members the plain entity type carries, or the widest type's.
     pub fn len(&self) -> usize {
-        let plain = field::name_hash(crate::keys::types::C_ENTITY_DEF);
+        let plain = field::name_hash(crate::map::keys::types::C_ENTITY_DEF);
         self.0
             .get(&plain)
             .or_else(|| self.0.values().max_by_key(|m| m.len()))
@@ -233,7 +233,7 @@ pub fn capturable(source: &MetaInstance) -> Vec<usize> {
     let mut ok = vec![None::<bool>; ents.len()];
     fn resolve(
         i: usize,
-        ents: &[crate::map_data::Entity<'_>],
+        ents: &[crate::map::map_data::Entity<'_>],
         ok: &mut [Option<bool>],
         depth: usize,
     ) -> bool {

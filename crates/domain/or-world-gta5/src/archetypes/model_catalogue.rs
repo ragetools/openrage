@@ -17,9 +17,9 @@ use crate::ArchetypeKind;
 use glam::Vec3;
 use or_world::place::Refused;
 
-use crate::catalogue::Kind;
-use crate::find::{models_ranked, FileNamed, Rank, SearchNames};
-use crate::world_index::{tree::is_a_box, Span, WorldIndex};
+use crate::archetypes::catalogue::Kind;
+use crate::streaming::find::{models_ranked, FileNamed, Rank, SearchNames};
+use crate::streaming::world_index::{tree::is_a_box, Span, WorldIndex};
 
 /// One model: an archetype as the last type file to declare it does.
 #[derive(Debug, Clone, PartialEq)]

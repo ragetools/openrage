@@ -14,7 +14,7 @@ use std::sync::Arc;
 use or_io::container::rpf::crypto::RpfCryptoProvider;
 use or_title::vfs::{build_mounted_game, DlcCutoff};
 use or_title::GtaInstall;
-use or_world_gta5::world_forest::{request_of, Request};
+use or_world_gta5::streaming::world_forest::{request_of, Request};
 use or_world_gta5::{MountedWorld, WorldForest, WorldIndex};
 use world_fixture::{
     ground_at_the_road_nodes, held_to_its_mount, models_held_to_their_maps, stated_by_the_files,

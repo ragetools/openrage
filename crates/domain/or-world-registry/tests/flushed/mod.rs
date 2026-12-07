@@ -475,9 +475,10 @@ pub fn an_inverse_whose_record_the_projects_own_map_cannot_hold_is_refused_whole
             .expect("a list has a JSON")
             .into(),
     };
-    let Err(EditError::Refused(why)) = session.apply(&wider) else {
+    let Err(EditError::Title(why)) = session.apply(&wider) else {
         panic!("a record the map cannot hold was put into it");
     };
+    let why = why.to_string();
     assert!(why.contains("the save would drop it"), "{why}");
     let drawn = |session: &dyn EditSession| session.body(maps[0]).map(|body| body.nodes().len());
     assert_eq!(drawn(&*session), Some(1));

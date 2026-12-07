@@ -16,10 +16,10 @@ use or_world::sentence;
 use or_world::sentence::Sentence;
 use or_world::streaming::NodeId;
 
-use crate::body::Body;
-use crate::index::{linked, map_of, Holding, Linked};
-use crate::models::held_at;
-use crate::world_forest::read::{DrawnBy, Placed};
+use crate::archetypes::models::held_at;
+use crate::map::body::Body;
+use crate::streaming::index::{linked, map_of, Holding, Linked};
+use crate::streaming::world_forest::read::{DrawnBy, Placed};
 
 /// What stands between the path and the entity's place, between that and its guid, and before a place inside an interior.
 const WORDS: [&str; 3] = ["  entity ", "  guid ", "  interior entity "];
@@ -50,11 +50,12 @@ fn named_by_its_file(linked: &Linked, archetype: u32) -> Option<String> {
 
 /// The names a search of the models of `index` reads: each archetype by the model file called by it.
 // ⚠ Every archetype of the mount is looked up for it: made once a world and kept.
-pub fn model_search(index: &Index) -> Result<crate::find::SearchNames, WorldError> {
+pub fn model_search(index: &Index) -> Result<crate::streaming::find::SearchNames, WorldError> {
     let linked = linked(index)?;
-    Ok(crate::find::SearchNames::named_by(&linked.world, |hash| {
-        named_by_its_file(linked, hash)
-    }))
+    Ok(crate::streaming::find::SearchNames::named_by(
+        &linked.world,
+        |hash| named_by_its_file(linked, hash),
+    ))
 }
 
 /// The address of the entity at `place` of the map file at `logical`, which states `guid` for it.

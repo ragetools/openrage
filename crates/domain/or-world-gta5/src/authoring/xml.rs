@@ -14,7 +14,7 @@ use or_io::meta::binary::{write_meta_binary, BinaryFormat, MetaLayout};
 use or_io::meta::canonical::{self, Converged, NotCanonical};
 use or_io::meta::{default_library, MetaInstance, SchemaLibrary};
 
-use crate::write::{refuse_if_broken, WriteError};
+use crate::authoring::write::{refuse_if_broken, WriteError};
 
 /// The XML a world file read with `layout` exports as.
 pub fn export(root: &MetaInstance, layout: &MetaLayout) -> Result<String, WriteError> {

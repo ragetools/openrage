@@ -11,8 +11,8 @@ use or_io::decl::{Gen8, Gen9, Resource as _};
 use or_io::gta5::{GtaDrawable, PgDictionary, PhBoundAny};
 use or_title::MountedGame;
 
-use crate::archetype_assets::ArchetypeAssetIndex;
-use crate::catalogue::{Catalogue, Kind};
+use crate::archetypes::archetype_assets::ArchetypeAssetIndex;
+use crate::archetypes::catalogue::{Catalogue, Kind};
 
 use or_title::vfs::Vfs;
 

@@ -20,10 +20,10 @@ use super::{
     answering, find, names_of, placements_of, Budget, Detail, FindScope, GroundFound, Install,
     MapFound, SearchNames,
 };
-use crate::catalogue::Catalogue;
-use crate::placement::PlacementIndex;
-use crate::world_collision::WorldCollision;
-use crate::world_index::{parse, WorldIndex, WorldSource};
+use crate::archetypes::catalogue::Catalogue;
+use crate::archetypes::world_collision::WorldCollision;
+use crate::streaming::placement::PlacementIndex;
+use crate::streaming::world_index::{parse, WorldIndex, WorldSource};
 use crate::MapData;
 
 /// The bytes of map files read to say what only its map states of each placement listed.
@@ -141,7 +141,7 @@ fn placed_of(
     let rows = found.listed.iter().map(|placement| {
         let address = match (&placement.logical, placement.detail) {
             (Some(logical), Detail::Entity { index, guid, .. }) => {
-                Some(crate::named::address(logical, index, guid))
+                Some(crate::map::named::address(logical, index, guid))
             }
             _ => None,
         };

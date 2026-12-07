@@ -8,7 +8,7 @@ use or_maps::edit::pose_of;
 use or_maps::sample::{map_file, Entity};
 use or_world::place::{read_pasted, Pasted, PastedPlace};
 use or_world::transform::Pose;
-use or_world_gta5::script_text::{heading_of, ScriptForms};
+use or_world_gta5::authoring::script_text::{heading_of, ScriptForms};
 use or_world_gta5::Placement;
 
 fn forms() -> ScriptForms {

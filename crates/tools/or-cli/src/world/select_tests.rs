@@ -9,7 +9,7 @@ use crate::forest_fixture::{
 };
 use crate::world_fixture::{cube, mount};
 
-use or_world_gta5::state::{flags as group_flags, NOT_BY_DEFAULT};
+use or_world_gta5::streaming::state::{flags as group_flags, NOT_BY_DEFAULT};
 
 use super::*;
 
@@ -395,7 +395,7 @@ fn a_view_says_what_gave_nothing_what_an_interior_brought_and_why_a_parent_is_wa
         [format!(
             "m_bad  {}: the file does not read as metadata: {}",
             logical("levels/m_bad.ymap"),
-            or_world_gta5::world_index::parse(b"no map at all").expect_err("no map")
+            or_world_gta5::streaming::world_index::parse(b"no map at all").expect_err("no map")
         )]
     );
     let hex = |name: &str| format!("{:#010X}", or_io::string_hash(name.as_bytes()));

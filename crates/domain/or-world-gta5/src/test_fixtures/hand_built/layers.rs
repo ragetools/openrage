@@ -3,7 +3,7 @@
 
 use std::mem::size_of;
 
-use crate::layers;
+use crate::streaming::layers;
 use glam::Vec3;
 use or_io::decl::{Element, File, Owned, Param, Plain, Raw};
 use or_io::gta5::navmesh::CHUNK_BYTES;

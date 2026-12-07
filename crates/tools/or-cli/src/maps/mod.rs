@@ -506,7 +506,7 @@ fn keep_manifest(args: &[String]) -> Result<ExitCode, Failure> {
         }
     };
     for (shown, bytes) in &incoming {
-        let stated = or_world_gta5::manifest_build::stated_in(bytes)
+        let stated = or_world_gta5::authoring::manifest_build::stated_in(bytes)
             .map_err(|e| Run(format!("{shown}: {e}")))?;
         let kept =
             or_maps::manifest::keep(&folder, bytes).map_err(|e| Run(format!("{shown}: {e}")))?;
@@ -545,7 +545,7 @@ fn stating(
         .filter_map(|path| {
             let bytes = game.vfs.open(&path)?;
             // ⚠ A `.ymf` that is no manifest a build can write from is passed by: the install holds a few in another container.
-            let stated = or_world_gta5::manifest_build::stated_in(&bytes).ok()?;
+            let stated = or_world_gta5::authoring::manifest_build::stated_in(&bytes).ok()?;
             wanted
                 .iter()
                 .any(|map| stated.contains_key(map))
@@ -704,10 +704,10 @@ fn delete(args: &[String]) -> Result<ExitCode, Failure> {
                     "--radius takes metres above nought, and `{text}` is none"
                 ))
             })?,
-        None => or_world_gta5::script_text::HIDE_RADIUS,
+        None => or_world_gta5::authoring::script_text::HIDE_RADIUS,
     };
-    let forms =
-        or_world_gta5::script_text::ScriptForms::built_in().map_err(|e| Run(e.to_string()))?;
+    let forms = or_world_gta5::authoring::script_text::ScriptForms::built_in()
+        .map_err(|e| Run(e.to_string()))?;
     let form_id = flags.get("--script").map_or("lua", String::as_str);
     let form = forms.form(form_id).ok_or_else(|| {
         let known: Vec<&str> = forms.forms.iter().map(|form| form.id.as_str()).collect();

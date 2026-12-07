@@ -48,7 +48,7 @@ pub enum Error {
     #[error("{0}")]
     Io(#[from] or_io::Error),
     #[error("{0}")]
-    Create(#[from] or_world_gta5::create::CreateError),
+    Create(#[from] or_world_gta5::authoring::create::CreateError),
     #[error("entity {index} is past the {held} the map holds")]
     EntityOutOfRange { index: usize, held: usize },
     #[error("a position, rotation or scale that is not a finite number cannot be stored")]
@@ -174,7 +174,7 @@ pub fn add_entity(
         Some(text) => HashedString::new(text),
         None => HashedString::from_hash(archetype.hash),
     };
-    entity.guid = or_world_gta5::create::free_guid(map);
+    entity.guid = or_world_gta5::authoring::create::free_guid(map);
     entity.parent_index = -1;
     entity.num_children = 0;
     set_pose(&mut entity, pose);
@@ -190,9 +190,9 @@ pub(crate) fn in_parent_map(flags: u32) -> bool {
 /// Add an entity to `map` that is no copy: `placed`, with no parent, no children and a guid of its own; its index. The save refuses it in an RBM map that holds no entity.
 pub fn add_new_entity(
     map: &mut CMapData,
-    placed: &or_world_gta5::create::Placed,
+    placed: &or_world_gta5::authoring::create::Placed,
 ) -> Result<usize, Error> {
-    Ok(or_world_gta5::create::place(map, placed)?)
+    Ok(or_world_gta5::authoring::create::place(map, placed)?)
 }
 
 /// Take the entity `index` out of `map`, with the LOD links renumbered: what named it as a parent has none now, a parent it named has one child fewer, and what named an entity after it names the one before.
@@ -273,7 +273,7 @@ pub fn add_archetype(
     Ok(types.archetypes.len() - 1)
 }
 
-/// Add `archetype` to `types`, a record that is no copy (`or_world_gta5::create::archetype`); its index. A name the type file declares is refused, and the save refuses it in an RBM type file that holds none.
+/// Add `archetype` to `types`, a record that is no copy (`or_world_gta5::authoring::create::archetype`); its index. A name the type file declares is refused, and the save refuses it in an RBM type file that holds none.
 pub fn add_new_archetype(
     types: &mut CMapTypes,
     archetype: CBaseArchetypeDefAny,

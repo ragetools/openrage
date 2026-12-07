@@ -5,7 +5,7 @@
 
 use or_title::install::vehicles::{MountedVehicle, VehicleFile, Vehicles};
 
-use crate::find::{NameOrder, Rank, Work};
+use crate::streaming::find::{NameOrder, Rank, Work};
 
 /// One question a browser of vehicles asks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

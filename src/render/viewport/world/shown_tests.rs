@@ -60,7 +60,7 @@ fn wall() -> One {
     ];
     let shader = Shader {
         effect: or_io::string_hash(b"default"),
-        bucket: or_world_gta5::profile::bucket::OPAQUE,
+        bucket: or_world_gta5::map::profile::bucket::OPAQUE,
         skinned: false,
         parameters: Vec::new(),
     };

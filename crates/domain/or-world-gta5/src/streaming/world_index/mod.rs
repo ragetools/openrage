@@ -34,10 +34,10 @@ use or_io::meta::{DecodeGaps, ErrorMode, MetaError, MetaInstance};
 use or_title::vfs::{EntryFacts, Vfs};
 use or_world::model::EVERY_HOUR;
 
-use crate::archetype_assets::DependencyReason;
-use crate::catalogue::{map_of_bound_stem, Kind};
-use crate::contents::ModelContents;
-use crate::tables::{stated_bounds, InstallTables, NamedBounds};
+use crate::archetypes::archetype_assets::DependencyReason;
+use crate::archetypes::catalogue::{map_of_bound_stem, Kind};
+use crate::archetypes::contents::ModelContents;
+use crate::archetypes::tables::{stated_bounds, InstallTables, NamedBounds};
 
 pub use kept::{refresh, Kept, KeptError, RULES, VERSION};
 pub use mounted::MountedWorld;
@@ -1276,8 +1276,8 @@ impl WorldIndex {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::placement::PlacementIndex;
-    use crate::tests_support::map_placing;
+    use crate::streaming::placement::PlacementIndex;
+    use crate::test_fixtures::tests_support::map_placing;
 
     #[test]
     fn a_map_counts_each_archetype_its_entities_and_its_grass_batches_place_and_none_named_zero() {

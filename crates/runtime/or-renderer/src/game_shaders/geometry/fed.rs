@@ -10,7 +10,7 @@ use std::sync::Arc;
 use glam::Mat4;
 use or_io::gta5::shaders::spirv_pack::{ConstantBuffer, Effect, Pass, Program, Technique};
 use or_world::model::VertexLayout;
-use or_world_gta5::wind::{self, TreeWind};
+use or_world_gta5::map::wind::{self, TreeWind};
 use wgpu::util::DeviceExt as _;
 
 use crate::game_shaders::bindings::{requirements, Requirement, Resource};
@@ -48,8 +48,8 @@ pub type PerDraw = (&'static str, bool);
 
 /// The variables a frame gives every batch of grass a value for: the clock its blades move by, and how far the wind leans them.
 pub const OF_THE_GRASS: [&str; 2] = [
-    or_world_gta5::grass::FADE_AND_TIMER,
-    or_world_gta5::grass::WIND_BENDING,
+    or_world_gta5::map::grass::FADE_AND_TIMER,
+    or_world_gta5::map::grass::WIND_BENDING,
 ];
 
 /// Every variable a frame gives a value: the engine's, what the cascades of the sun's shadow give a program that reads their map, what the screen and the map of what is reflected give one that reads them, and what the grass moves by.

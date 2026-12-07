@@ -3,10 +3,12 @@
 use std::collections::BTreeSet;
 
 use or_io::gta5::data::asset_name::AssetName;
-use or_world_gta5::archetype_assets::{ArchetypeAssetIndex, ArchetypeAssets, DependencyReason};
-use or_world_gta5::catalogue::{Catalogue, Kind, Located};
-use or_world_gta5::contents::ModelContents;
-use or_world_gta5::tables::InstallTables;
+use or_world_gta5::archetypes::archetype_assets::{
+    ArchetypeAssetIndex, ArchetypeAssets, DependencyReason,
+};
+use or_world_gta5::archetypes::catalogue::{Catalogue, Kind, Located};
+use or_world_gta5::archetypes::contents::ModelContents;
+use or_world_gta5::archetypes::tables::InstallTables;
 use or_world_gta5::AssetType;
 
 /// Where the install holds what an edge points at.

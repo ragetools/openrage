@@ -121,7 +121,7 @@ fn odd_files() -> Files {
         ..ent("lamp", [3000.0, y, 0.0])
     };
     let far_lod = forest_fixture::MapOf {
-        flags: or_world_gta5::state::NOT_BY_DEFAULT,
+        flags: or_world_gta5::streaming::state::NOT_BY_DEFAULT,
         streaming: cube([9000.0, 9000.0, 0.0], 10.0),
         extents: cube([9001.0, 9001.0, 1.0], 1.0),
         ..map_around(

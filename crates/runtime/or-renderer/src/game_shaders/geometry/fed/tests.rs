@@ -10,7 +10,7 @@ use crate::game_shaders::test_pack::{draw_into, gpu, real_pack, variable};
 
 /// The variables GTA V's profile says the game sets for a draw.
 fn per_draw() -> Vec<PerDraw> {
-    let listed = or_world_gta5::profile::PER_DRAW.iter();
+    let listed = or_world_gta5::map::profile::PER_DRAW.iter();
     listed.map(|set| (set.name, set.of_view)).collect()
 }
 

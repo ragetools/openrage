@@ -8,9 +8,9 @@ use std::time::Instant;
 
 use glam::Vec3;
 use or_title::{MapMode, MountedGame};
-use or_world_gta5::find::Rank;
-use or_world_gta5::model_catalogue::{Model, Page, Query, Sort};
-use or_world_gta5::vehicles::{VehiclePage, VehicleQuery};
+use or_world_gta5::archetypes::model_catalogue::{Model, Page, Query, Sort};
+use or_world_gta5::archetypes::vehicles::{VehiclePage, VehicleQuery};
+use or_world_gta5::streaming::find::Rank;
 use or_world_gta5::ArchetypeKind;
 use or_world_gta5::{Kind, ModelCatalogue, VehicleCatalogue};
 use serde_json::json;
@@ -321,7 +321,7 @@ fn models_json(
     let named = |hash: u32| {
         (hash != 0).then(|| json!({ "hash": hex(hash), "name": catalogue.dictionary_name(hash) }))
     };
-    let declaration = |declared: &or_world_gta5::model_catalogue::Declared<'_>| {
+    let declaration = |declared: &or_world_gta5::archetypes::model_catalogue::Declared<'_>| {
         json!({
             "typeFile": declared.type_file.name,
             "logical": declared.type_file.logical,

@@ -10,7 +10,7 @@ use or_world::collision::{
     associate, Association, AssociationOptions, CollisionSet, LeafAssociation, OrientedBox, Reason,
     BOX_SLACK, GROUND_STEP, SHARED_CORNER,
 };
-use or_world_gta5::collision::bound_collider;
+use or_world_gta5::archetypes::collision::bound_collider;
 
 #[path = "support/bounds.rs"]
 mod bounds;

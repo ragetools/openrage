@@ -109,14 +109,12 @@ impl AwcFile {
         record[0x1E..0x20].fill(0);
 
         let mut recoded = self.clone();
-        (recoded.set_chunk_payload(stream, AwcChunkKind::OpusFormat, record))
-            .map_err(|e| Refused(e.to_string()))?;
+        (recoded.set_chunk_payload(stream, AwcChunkKind::OpusFormat, record))?;
         let mut edited = recoded.with_opus_replaced(stream, opus, peaks, &[])?;
         if let Some(old) = s.chunk(AwcChunkKind::Peak) {
             let held = held_peaks(&peaks[1..], old.payload.len() / 2);
             let payload = held.iter().flat_map(|p| p.to_le_bytes()).collect();
-            (edited.set_chunk_payload(stream, AwcChunkKind::Peak, payload))
-                .map_err(|e| Refused(e.to_string()))?;
+            (edited.set_chunk_payload(stream, AwcChunkKind::Peak, payload))?;
         }
         let mut clamped = 0;
         match markers {
@@ -127,8 +125,7 @@ impl AwcFile {
                     let (moved, past) = rescaled(&old.payload, heard, opus.samples)?;
                     clamped = past;
                     // The same length, so nothing after it moves.
-                    (edited.set_chunk_payload(stream, AwcChunkKind::Markers, moved))
-                        .map_err(|e| Refused(e.to_string()))?;
+                    (edited.set_chunk_payload(stream, AwcChunkKind::Markers, moved))?;
                 }
             }
             XmaMarkers::Drop => edited.without(stream, &XMA_POSITIONED),
@@ -156,7 +153,7 @@ impl AwcFile {
 /// A markers chunk with each position moved from a stream of `from` samples to one of `to`, and
 /// how many stood past `from` and were clamped to `to`.
 fn rescaled(payload: &[u8], from: u32, to: u32) -> Result<(Vec<u8>, usize), Refused> {
-    crate::awc::markers(payload).map_err(|e| Refused(e.to_string()))?;
+    crate::awc::markers(payload)?;
     if from == 0 {
         return refuse(
             "the XMA record states no samples heard, so its markers have no length to be moved \

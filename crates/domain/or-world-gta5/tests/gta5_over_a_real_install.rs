@@ -34,8 +34,8 @@ use or_world::model::{
 };
 use or_world::slots::OptionValue;
 use or_world::streaming::NodeState;
-use or_world_gta5::world_forest::read;
-use or_world_gta5::world_index::refresh;
+use or_world_gta5::streaming::world_forest::read;
+use or_world_gta5::streaming::world_index::refresh;
 use or_world_gta5::{
     ArchetypeKind, Body, Gta5Title, Gta5World, Holding, Linked, Materials, BOX, ENHANCED, LEGACY,
     LEVEL, TITLE,
@@ -257,7 +257,7 @@ fn the_rules_of_the_kit_that_take_no_built_scene_hold_over_a_real_install() {
             for hash in seen.wanted.keys().filter(|map| !seen.unread.contains(map)) {
                 let map = linked.world.map(*hash).expect("a map of the index");
                 let bytes = source.open(map.archive, &map.logical).expect("its file");
-                let root = or_world_gta5::world_index::parse(&bytes).expect("a map");
+                let root = or_world_gta5::streaming::world_index::parse(&bytes).expect("a map");
                 let data = or_world_gta5::MapData::new(&root).expect("a map");
                 occluders += data.box_occluder_count() + data.occlude_model_count();
                 lights += data.lod_lights().map_or(0, |far| far.len());
@@ -937,8 +937,8 @@ const LIT_CAMERAS: [Vec3; 2] = [
 
 #[test]
 fn by_night_no_far_light_is_lit_where_a_light_of_a_streamed_model_stands_at_fixed_cameras() {
-    use or_world_gta5::lights::{entity_lights, far_lights, CoronaScales, FrameLight, LitFor};
-    use or_world_gta5::profile::EntityWord;
+    use or_world_gta5::map::lights::{entity_lights, far_lights, CoronaScales, FrameLight, LitFor};
+    use or_world_gta5::map::profile::EntityWord;
     let Some((root, id, exe)) = install(NIGHT_LIGHTS) else {
         return;
     };

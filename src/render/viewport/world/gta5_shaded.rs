@@ -11,8 +11,8 @@ use or_renderer::world::{FedEntity, FedMaterial, WorldBatch, WorldLights};
 use or_renderer::{Frustum, WorldMesh};
 use or_world::model::Instances;
 use or_world::streaming::NodeId;
-use or_world_gta5::grass::{GrassList, RAW_INSTANCE};
-use or_world_gta5::profile::{self, EntityWord};
+use or_world_gta5::map::grass::{GrassList, RAW_INSTANCE};
+use or_world_gta5::map::profile::{self, EntityWord};
 
 use super::host;
 use super::plain::MapKey;

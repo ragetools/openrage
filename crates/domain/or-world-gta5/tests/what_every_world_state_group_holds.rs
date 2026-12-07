@@ -21,8 +21,8 @@ use or_io::meta::binary::parse_meta_binary_full;
 use or_io::meta::DecodeGaps;
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::game::Game;
-use or_world_gta5::map_data::MapData;
-use or_world_gta5::state::{weather_name, Gate, StateGroups, WorldState, WEATHER_NAMES};
+use or_world_gta5::map::map_data::MapData;
+use or_world_gta5::streaming::state::{weather_name, Gate, StateGroups, WorldState, WEATHER_NAMES};
 use or_world_gta5::Manifest;
 
 const WHAT: &str = "what_every_world_state_group_holds";

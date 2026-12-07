@@ -9,7 +9,7 @@
 //! once an earlier operation of the same list has built its soup again.
 //!
 //! ⚠ **The versions of an area are written together.** The game reads an area's collision from up to three files, told apart by
-//! their names as the dependency index reads a map's static bounds: `<area>`, `hi@<area>` and `ma@<area>` (`or_world_gta5::catalogue::VERSION_PREFIXES`).
+//! their names as the dependency index reads a map's static bounds: `<area>`, `hi@<area>` and `ma@<area>` (`or_world_gta5::archetypes::catalogue::VERSION_PREFIXES`).
 //! An operation names one of them, and every bounds source beside it that is a version of the same area takes the same change, on
 //! the polygons with the same corners to within [`SAME_CORNER`]. A version that lacks one of the polygons, or the soup, makes the
 //! operation refuse and is named, and so is a bound the source cannot build again; nothing is then written.
@@ -36,8 +36,8 @@ use or_io::gta5::PhBoundAny;
 use or_source::bounds::edit::{leaves, write_files, Leaf, Polygon, Soup};
 use or_source::bounds::Inputs;
 use or_world::collision::{associate, Association, AssociationOptions, CollisionSet, OrientedBox};
-use or_world_gta5::catalogue::area_of;
-use or_world_gta5::collision::bound_collider;
+use or_world_gta5::archetypes::catalogue::area_of;
+use or_world_gta5::archetypes::collision::bound_collider;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::edit;

@@ -35,7 +35,7 @@ use or_source::asset::{folder_name, sha256_hex, AssetManifest, MANIFEST};
 use or_source::game_import::{tree_digest, Created};
 use serde::{Deserialize, Serialize};
 
-use crate::delete::{self, Beyond, Deletion, Reached};
+use crate::delete::{self, Deletion, Reached};
 use crate::edit::pose_of;
 use crate::facts::{named_paths, stays_inside};
 use crate::import::{self, Incoming};
@@ -492,7 +492,7 @@ struct Fetched {
 }
 
 /// The map files of the game a deletion asks for, read through [`Game`] and kept by the source each is to be.
-struct Reach<'a> {
+pub(crate) struct Reach<'a> {
     game: &'a dyn Game,
     fetched: BTreeMap<String, Fetched>,
     /// Why a file the game lists was not read, which stops the plan.
@@ -539,13 +539,16 @@ impl Reach<'_> {
     }
 }
 
-impl Beyond for Reach<'_> {
-    fn named(&mut self, name: u32) -> Result<Option<Reached>, String> {
+// ⚠ An error stops a plan: a map file that is there and does not read may hold links a deletion would break.
+impl Reach<'_> {
+    /// The map file of the map called `name`, by the hash of its file's name; none where there is no such map.
+    pub(crate) fn named(&mut self, name: u32) -> Result<Option<Reached>, String> {
         let logical: Vec<String> = self.game.map_file(name).into_iter().collect();
         self.fetch_all(logical).map(|mut one| one.pop())
     }
 
-    fn under(&mut self, parent: u32) -> Result<Vec<Reached>, String> {
+    /// The map files of the maps that name `parent` as their parent map.
+    pub(crate) fn under(&mut self, parent: u32) -> Result<Vec<Reached>, String> {
         let logical = self.game.maps_under(parent);
         self.fetch_all(logical)
     }

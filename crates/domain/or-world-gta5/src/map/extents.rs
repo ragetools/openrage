@@ -18,8 +18,8 @@ pub use or_world::aabb::agreement;
 use or_world::{transform, Aabb};
 
 use crate::archetypes::ArchetypeIndex;
-use crate::map_data::{self, BoxOccluder, GrassBatch, MapData};
-use crate::transform::Placement;
+use crate::map::map_data::{self, BoxOccluder, GrassBatch, MapData};
+use crate::map::transform::Placement;
 
 /// What a recomputation produced, and how much of it it could see.
 #[derive(Debug, Clone, Copy)]

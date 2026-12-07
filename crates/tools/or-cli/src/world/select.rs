@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use glam::Vec3;
 use or_title::{MapMode, MountedGame};
 use or_world::streaming::{Level, NodeState, View};
-use or_world_gta5::world_forest::{ForestReason, Instance, Model, Selected, Streamed};
+use or_world_gta5::streaming::world_forest::{ForestReason, Instance, Model, Selected, Streamed};
 use or_world_gta5::WorldState;
 use or_world_gta5::{Catalogue, Kind, MountedWorld, WorldForest, WorldIndex, WorldSource};
 use serde_json::json;
@@ -340,7 +340,8 @@ pub(super) fn select_json(
     let unread: Vec<_> = (streamed.unread.iter())
         .map(|(map, why)| json!({ "name": map.name, "logical": map.logical, "why": why.to_string() }))
         .collect();
-    let interior = |at: &or_world_gta5::world_forest::InteriorAt, why: Option<String>| {
+    let interior = |at: &or_world_gta5::streaming::world_forest::InteriorAt,
+                    why: Option<String>| {
         json!({
             "archetype": hex(at.archetype),
             "map": map_name(index, at.map),

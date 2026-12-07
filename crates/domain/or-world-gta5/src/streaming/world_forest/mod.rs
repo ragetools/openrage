@@ -13,12 +13,12 @@ pub mod read;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use crate::state::Gate;
+use crate::streaming::state::Gate;
 use crate::WorldState;
 use glam::{Affine3A, Vec3};
 use or_world::streaming::{Children, Crossing, Forest, Level, MapBox, NodeId, NodeState, View};
 
-use crate::world_index::{tree, Map, WorldIndex, WorldSource};
+use crate::streaming::world_index::{tree, Map, WorldIndex, WorldSource};
 use read::{DrawnBy, Placed, ReadMap};
 
 /// The bit of a forest key that says it names an interior's entities, not a map's.

@@ -230,7 +230,7 @@ fn the_active_install_decides_whose_world_is_opened_and_another_drops_the_one_he
 fn a_map_a_weather_gates_is_in_under_that_weather_and_out_under_the_one_the_world_opens_with() {
     use crate::forest_fixture::{ent, install, manifest_bytes, map_around, map_file, MapOf};
     use crate::world_fixture::{cube, hash};
-    use or_world_gta5::state::{flags, NOT_BY_DEFAULT};
+    use or_world_gta5::streaming::state::{flags, NOT_BY_DEFAULT};
     // One map, held for a group the rain alone lets in: two things placed that no type file declares.
     let map = MapOf {
         flags: NOT_BY_DEFAULT,

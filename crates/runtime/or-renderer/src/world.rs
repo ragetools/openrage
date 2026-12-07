@@ -283,7 +283,7 @@ pub(crate) struct World {
     /// The world as the game's own programs draw it, where a pack was given.
     fed: Option<fed::FedWorld>,
     /// The wind a host stated for the world, kept for a pack given after it.
-    wind: Option<or_world_gta5::wind::WorldWind>,
+    wind: Option<or_world_gta5::map::wind::WorldWind>,
     /// The sea a host read for the world, and what draws it by the game's water effect once a pack was given.
     sea_given: Option<Arc<water_fed::WorldSea>>,
     sea: Option<water_fed::FedSea>,
@@ -1005,12 +1005,12 @@ impl ViewportRenderer {
         views[0].values.extend(self.screen_values(camera, &engine));
         // What every batch of grass moves by: the clock, and how far the frame's wind leans it.
         let seconds = self.game_clock();
-        let timer = or_world_gta5::grass::fade_and_timer(seconds).to_vec();
-        (views[0].values).insert(or_world_gta5::grass::FADE_AND_TIMER, timer);
+        let timer = or_world_gta5::map::grass::fade_and_timer(seconds).to_vec();
+        (views[0].values).insert(or_world_gta5::map::grass::FADE_AND_TIMER, timer);
         if let Some(wind) = &self.world.wind {
-            let [across, along] = or_world_gta5::wind::grass_bending(wind.velocity);
+            let [across, along] = or_world_gta5::map::wind::grass_bending(wind.velocity);
             let lean = vec![across, along, 0.0, 0.0];
-            (views[0].values).insert(or_world_gta5::grass::WIND_BENDING, lean);
+            (views[0].values).insert(or_world_gta5::map::grass::WIND_BENDING, lean);
         }
         let of_the_camera = views[0].clone();
         let named = self.forward_maps(cascades.is_some()).into_iter();
@@ -1058,7 +1058,7 @@ impl ViewportRenderer {
         // ⚠ The game asks a map of its own, which holds its rivers as well; that map is not read.
         let water_at = |x: f32, y: f32| {
             let sheets = sea_given.iter().flat_map(|given| &given.sea.sheets);
-            let over = |sheet: &&or_world_gta5::sea::Sheet| {
+            let over = |sheet: &&or_world_gta5::map::sea::Sheet| {
                 (sheet.min[0]..=sheet.max[0]).contains(&x)
                     && (sheet.min[1]..=sheet.max[1]).contains(&y)
             };
@@ -1104,7 +1104,7 @@ impl ViewportRenderer {
     }
 
     /// The wind the trees of a Shaded frame of the world are bent by, or none: a tree's programs then read their effect's own values, as one drawable's do.
-    pub fn set_world_wind(&mut self, wind: Option<or_world_gta5::wind::WorldWind>) {
+    pub fn set_world_wind(&mut self, wind: Option<or_world_gta5::map::wind::WorldWind>) {
         if let Some(fed) = &mut self.world.fed {
             fed.set_wind(wind.clone());
         }

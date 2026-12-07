@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use or_io::gta5::data::water::{CWaterData, CWaterQuad};
 use or_io::gta5::data::watertune::CMainWaterTune;
-use or_world_gta5::sea;
+use or_world_gta5::map::sea;
 
 use super::tests::bytes_test_device;
 use super::*;

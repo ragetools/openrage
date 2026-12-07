@@ -14,17 +14,17 @@ mod placed;
 
 use std::collections::HashSet;
 
-use crate::script_text::{self, ScriptForm};
+use crate::authoring::script_text::{self, ScriptForm};
 use glam::Vec3;
 use or_io::names::HashFlavour;
 use or_io::NameIndex;
 use or_world::collision::GroundProbe;
 use or_world::place::{read_pasted, spell_hash, HashSpellings, Pasted, PastedPlace, Refused};
 
-use crate::catalogue::{Catalogue, Kind};
-use crate::placement::{Placed, PlacementIndex};
-use crate::world_collision::WorldCollision;
-use crate::world_index::{Map, Span, WorldIndex, WorldSource};
+use crate::archetypes::catalogue::{Catalogue, Kind};
+use crate::archetypes::world_collision::WorldCollision;
+use crate::streaming::placement::{Placed, PlacementIndex};
+use crate::streaming::world_index::{Map, Span, WorldIndex, WorldSource};
 
 pub use placed::{
     place_maps, placements_of, Budget, Detail, ModelPlacements, PlacementFound, Unread,

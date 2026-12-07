@@ -7,10 +7,10 @@
 use glam::{Quat, Vec3};
 use or_io::meta::{MetaInstance, Value};
 
-use crate::extension::Extension;
-use crate::field;
-use crate::keys;
-use crate::transform::Placement;
+use crate::map::extension::Extension;
+use crate::map::field;
+use crate::map::keys;
+use crate::map::transform::Placement;
 use or_world::streaming::Level;
 use or_world::transform;
 
@@ -327,7 +327,7 @@ pub struct LodLights<'a> {
 }
 
 impl LodLights<'_> {
-    /// How many lights the first array holds; [`crate::validate`] says where another holds fewer.
+    /// How many lights the first array holds; [`crate::authoring::validate`] says where another holds fewer.
     pub fn len(&self) -> usize {
         field::array_at(self.inst, keys::DIRECTION).len()
     }
@@ -372,7 +372,7 @@ pub struct DistantLodLights<'a> {
 }
 
 impl DistantLodLights<'_> {
-    /// How many lights the first array holds; [`crate::validate`] says where the other holds fewer.
+    /// How many lights the first array holds; [`crate::authoring::validate`] says where the other holds fewer.
     pub fn len(&self) -> usize {
         field::array_at(self.inst, keys::POSITION).len()
     }
@@ -659,7 +659,7 @@ impl<'a> Entity<'a> {
     }
 
     pub fn extensions(&self) -> impl Iterator<Item = Extension<'a>> + 'a {
-        crate::extension::extensions_of(self.inst)
+        crate::map::extension::extensions_of(self.inst)
     }
 
     /// The world-space corners of a local box placed by this entity.

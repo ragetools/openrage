@@ -27,16 +27,13 @@ pub use dlc::{
 };
 pub use game::{ContainerFamily, DlcPolicy, Game, GameId, GamePaths, GameProfile, InstallLayout};
 pub use gta5::{Gta5, InstallError};
-pub use install::shaders as shader_extract;
+pub use install::shaders::{ShaderExtractError, DEFAULT_SHADER_DIR};
 pub use install::{
-    classify_leaf, load_clip_regions,
-    load_from_gta_install as load_material_palette_from_gta_install, load_timecycle,
-    read_sky_textures, read_textures_files, read_water_textures, scan_install_names,
-    timecycle_of_documents, ClipRegionLoadError, GtaInstall, InstalledNameKind,
-    MaterialPaletteLoadError, TimecycleData, CLIP_REGIONS_VFS_PATH, SKY_TEXTURES_FILE,
-    WATER_TEXTURES_FILE,
+    classify_leaf, load_clip_regions, load_from_gta_install, load_timecycle, read_sky_textures,
+    read_textures_files, read_water_textures, scan_install_names, timecycle_of_documents,
+    ClipRegionLoadError, GtaInstall, InstalledNameKind, MaterialPaletteLoadError, TimecycleData,
+    CLIP_REGIONS_VFS_PATH, SKY_TEXTURES_FILE, WATER_TEXTURES_FILE,
 };
-pub use shader_extract::{ShaderExtractError, DEFAULT_SHADER_DIR};
 pub use vfs::{
     build_mounted_game, build_mounted_game_with, build_vfs_for_install, build_vfs_for_install_with,
     is_under_overlay, mount_shadow, record_file, refresh_plan, stale_copies, ArchiveDevice,

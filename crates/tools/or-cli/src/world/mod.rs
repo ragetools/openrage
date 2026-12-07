@@ -16,8 +16,8 @@ use or_io::meta::binary::parse_meta_binary_full;
 use or_io::meta::{DecodeGaps, ErrorMode, MetaInstance};
 pub(crate) use or_world_gta5::name_or_hash;
 use or_world_gta5::{
-    archetypes::ArchetypeIndex, content_flags, extents, map_data::MapData, map_types::MapTypes,
-    validate, MapGroup,
+    archetypes::map_types::MapTypes, archetypes::ArchetypeIndex, authoring::validate,
+    map::content_flags, map::extents, map::map_data::MapData, MapGroup,
 };
 
 pub fn run(args: &[String]) -> ExitCode {
@@ -159,7 +159,7 @@ fn report_map(map: &MapData<'_>) {
 }
 
 fn report_types(types: &MapTypes<'_>) {
-    use or_world_gta5::map_types::ArchetypeKind;
+    use or_world_gta5::archetypes::map_types::ArchetypeKind;
 
     let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
     let mut rooms = 0;
@@ -635,7 +635,8 @@ fn cmd_manifest(args: &[String]) -> ExitCode {
     // the whole map's statement and reports 456 disagreements that are one
     // map each. Only the fold is kept, never a parsed tree.
     let limit = limit_of(args);
-    let mut derived_by_name: BTreeMap<u32, or_world_gta5::manifest::Dependencies> = BTreeMap::new();
+    let mut derived_by_name: BTreeMap<u32, or_world_gta5::streaming::manifest::Dependencies> =
+        BTreeMap::new();
     let mut files = 0usize;
     for path in &world_paths {
         if !path.to_ascii_lowercase().ends_with(".ymap") {
@@ -654,7 +655,7 @@ fn cmd_manifest(args: &[String]) -> ExitCode {
             continue;
         };
         files += 1;
-        let derived = or_world_gta5::manifest::dependencies_of(&map, &index);
+        let derived = or_world_gta5::streaming::manifest::dependencies_of(&map, &index);
         let slot = derived_by_name.entry(map.name()).or_default();
         slot.types.extend(derived.types);
         slot.unresolved += derived.unresolved;
@@ -664,8 +665,8 @@ fn cmd_manifest(args: &[String]) -> ExitCode {
         derived_by_name.len()
     );
 
-    let resident = or_world_gta5::manifest::resident_type_files();
-    let mut agreement = or_world_gta5::manifest::Agreement::default();
+    let resident = or_world_gta5::streaming::manifest::resident_type_files();
+    let mut agreement = or_world_gta5::streaming::manifest::Agreement::default();
     let mut unstated_types: BTreeMap<u32, u64> = BTreeMap::new();
     for (&name, derived) in &derived_by_name {
         let before = agreement.derived_extra;
@@ -749,7 +750,7 @@ fn cmd_to_xml(args: &[String]) -> ExitCode {
         }
     };
     if !args.iter().any(|a| a == "--anyway") {
-        let why = match or_world_gta5::xml::converge(&bytes) {
+        let why = match or_world_gta5::authoring::xml::converge(&bytes) {
             Ok(c) if c.values_moved => Some("re-importing its XML loses a value".to_string()),
             Ok(_) => None,
             Err(e) => Some(e.to_string()),
@@ -766,7 +767,7 @@ fn cmd_to_xml(args: &[String]) -> ExitCode {
     let xml = parse_meta_binary_full(crate::meta::schema(), &bytes, &mut diags)
         .map_err(|e| e.to_string())
         .and_then(|(root, layout)| {
-            or_world_gta5::xml::export(&root, &layout).map_err(|e| e.to_string())
+            or_world_gta5::authoring::xml::export(&root, &layout).map_err(|e| e.to_string())
         });
     let xml = match xml {
         Ok(x) => x,
@@ -837,7 +838,7 @@ fn cmd_from_xml(args: &[String]) -> ExitCode {
             .map(|d| d.format)
             .unwrap_or(or_io::meta::BinaryFormat::Rbm),
     };
-    match or_world_gta5::xml::import(&xml, format, donor.as_ref()) {
+    match or_world_gta5::authoring::xml::import(&xml, format, donor.as_ref()) {
         Ok(bytes) => match std::fs::write(out, &bytes) {
             Ok(()) => {
                 eprintln!("Wrote {out} ({} bytes, {})", bytes.len(), format.label());
@@ -945,8 +946,8 @@ fn cmd_create(args: &[String]) -> ExitCode {
     // one to would refuse every map that places a blade of grass.
     let types = {
         let map = MapData::new(&root).expect("checked above");
-        let derived = or_world_gta5::manifest::dependencies_of(&map, &index);
-        let resident = or_world_gta5::manifest::resident_type_files();
+        let derived = or_world_gta5::streaming::manifest::dependencies_of(&map, &index);
+        let resident = or_world_gta5::streaming::manifest::resident_type_files();
         derived.types.difference(&resident).copied().collect()
     };
     let plan = or_world_gta5::Plan::new().with(or_world_gta5::Edit::CreateMap {
@@ -963,10 +964,10 @@ fn cmd_create(args: &[String]) -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    set_hash(&mut root, or_world_gta5::keys::NAME, name_hash);
-    set_hash(&mut root, or_world_gta5::keys::PARENT, parent_hash);
+    set_hash(&mut root, or_world_gta5::map::keys::NAME, name_hash);
+    set_hash(&mut root, or_world_gta5::map::keys::PARENT, parent_hash);
 
-    let encoded = match or_world_gta5::write::encode(&root, &layout) {
+    let encoded = match or_world_gta5::authoring::write::encode(&root, &layout) {
         Ok(bytes) => bytes,
         Err(e) => {
             eprintln!("Error: {e}");
@@ -1012,7 +1013,7 @@ fn cmd_create(args: &[String]) -> ExitCode {
 }
 
 fn set_hash(root: &mut MetaInstance, key: u32, hash: u32) {
-    if let Some(slot) = or_world_gta5::field::get_mut(root, key) {
+    if let Some(slot) = or_world_gta5::map::field::get_mut(root, key) {
         match slot {
             or_io::meta::Value::Hash(h) => {
                 h.hash = hash;
@@ -1081,14 +1082,14 @@ fn cmd_partition(args: &[String]) -> ExitCode {
             "other"
         };
 
-        let counts = or_world_gta5::partition::LayerCounts::of(&map);
+        let counts = or_world_gta5::authoring::partition::LayerCounts::of(&map);
         if counts.is_single_layer() {
             single += 1;
         } else {
             mixed += 1;
         }
-        if or_world_gta5::partition::StreamingClass::of(&map)
-            == or_world_gta5::partition::StreamingClass::Critical
+        if or_world_gta5::authoring::partition::StreamingClass::of(&map)
+            == or_world_gta5::authoring::partition::StreamingClass::Critical
         {
             critical += 1;
         }

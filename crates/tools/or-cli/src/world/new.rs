@@ -8,9 +8,9 @@ use or_io::decl::File as _;
 use or_io::meta::instance::HashedString;
 use or_io::meta::typed::CMapData;
 use or_io::meta::{BinaryFormat, ErrorMode};
+use or_world_gta5::archetypes::map_types::MapTypes;
 use or_world_gta5::archetypes::ArchetypeIndex;
-use or_world_gta5::create::{self, Placed};
-use or_world_gta5::map_types::MapTypes;
+use or_world_gta5::authoring::create::{self, Placed};
 
 const USAGE: &str = "world new-map --name <map-name> [--entity <archetype> --at <x,y,z> \
                      --lod-dist <distance> [--turn <x,y,z degrees>] [--scale <xy>[,<z>]] \

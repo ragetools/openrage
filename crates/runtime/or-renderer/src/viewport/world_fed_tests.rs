@@ -159,8 +159,8 @@ fn world_of(
     (camera, placed): (&OrbitCamera, &[Mat4]),
 ) -> ViewportRenderer {
     let bucket = match stated.1 {
-        Coverage::Cutout => or_world_gta5::profile::bucket::CUTOUT,
-        _ => or_world_gta5::profile::bucket::OPAQUE,
+        Coverage::Cutout => or_world_gta5::map::profile::bucket::CUTOUT,
+        _ => or_world_gta5::map::profile::bucket::OPAQUE,
     };
     let entities: Vec<(&Stated, u8, Mat4)> =
         placed.iter().map(|at| (stated, bucket, *at)).collect();
@@ -635,7 +635,7 @@ fn an_entity_out_of_the_cameras_sight_is_cast_into_the_cascades_and_drawn_in_no_
 fn an_entity_inside_its_fade_band_covers_the_share_of_pixels_its_stipple_states_and_takes_the_ambient_its_bytes_scale(
 ) {
     use crate::world::FedEntity;
-    use or_world_gta5::profile::{coverage, draw_values, EntityWord};
+    use or_world_gta5::map::profile::{coverage, draw_values, EntityWord};
     const WHAT: &str = "an_entity_inside_its_fade_band_covers_the_share_its_stipple_states";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -684,7 +684,7 @@ fn an_entity_inside_its_fade_band_covers_the_share_of_pixels_its_stipple_states_
     // Inside its band it is drawn by the technique that clips, and covers the share of pixels its stipple states: none, a quarter, a half, three quarters, and the whole in the band's last steps.
     for fade in [0.02f32, 0.2, 0.5, 0.75, 0.9] {
         let values = draw_values(EntityWord::UNSTATED, fade);
-        let wanted = coverage(or_world_gta5::profile::alpha_of(fade));
+        let wanted = coverage(or_world_gta5::map::profile::alpha_of(fade));
         assert!(values.fading && (wanted < 1.0 || fade == 0.9));
         let (faded, technique) = drawn(values.into());
         assert_eq!(technique, "deferredalphaclip_draw", "{fade}");
@@ -733,7 +733,7 @@ fn differing_in(before: &[u8], after: &[u8], channels: [bool; 4]) -> (usize, usi
 #[test]
 fn a_decal_over_a_wall_changes_the_targets_its_pass_writes_where_its_alpha_covers_and_no_other() {
     use or_io::gta5::shaders::render_state as rs;
-    use or_world_gta5::profile::bucket;
+    use or_world_gta5::map::profile::bucket;
     const WHAT: &str = "a_decal_over_a_wall_changes_the_targets_its_pass_writes";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -896,7 +896,7 @@ pub(super) fn flat(rgb: [u8; 3], alpha: u8) -> Image {
 fn what_blends_is_blended_as_its_pass_states_and_by_its_entitys_alpha() {
     use crate::world::FedEntity;
     use or_io::gta5::shaders::render_state as rs;
-    use or_world_gta5::profile::{bucket, draw_values, EntityWord};
+    use or_world_gta5::map::profile::{bucket, draw_values, EntityWord};
     const WHAT: &str = "what_blends_is_blended_as_its_pass_states_and_by_its_entitys_alpha";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -986,7 +986,7 @@ fn what_blends_is_blended_as_its_pass_states_and_by_its_entitys_alpha() {
 )]
 #[test]
 fn what_blends_reads_the_suns_shadow_of_the_cascades_for_itself() {
-    use or_world_gta5::profile::bucket;
+    use or_world_gta5::map::profile::bucket;
     const WHAT: &str = "what_blends_reads_the_suns_shadow_of_the_cascades_for_itself";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -1090,7 +1090,7 @@ fn a_surface_that_glows_writes_how_much_into_the_gbuffer_by_its_own_program() {
 #[test]
 fn a_window_is_drawn_by_its_glass_effect_after_the_lit_frame_and_the_wall_behind_shows_through_it()
 {
-    use or_world_gta5::profile::bucket;
+    use or_world_gta5::map::profile::bucket;
     const WHAT: &str = "a_window_is_drawn_by_its_glass_effect_after_the_lit_frame";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -1192,7 +1192,7 @@ fn a_window_is_drawn_by_its_glass_effect_after_the_lit_frame_and_the_wall_behind
     let listed: Vec<(&str, &str)> = (report.by_default.keys())
         .map(|(effect, why)| (effect.as_str(), why.as_str()))
         .collect();
-    let why = or_world_gta5::profile::unfed_effect("mirror_default").expect("a reason");
+    let why = or_world_gta5::map::profile::unfed_effect("mirror_default").expect("a reason");
     assert_eq!(listed, [("mirror_default", why)]);
     let over = record.pass("viewport-blended-pass").expect("the pass");
     let drew: Vec<&str> = over.draws.iter().map(|draw| draw.effect.as_str()).collect();
@@ -1208,7 +1208,7 @@ fn a_river_and_a_pool_are_drawn_by_their_own_technique_with_the_sea_and_a_river_
 ) {
     use crate::game_shaders::lighting::Day;
     use crate::game_shaders::water::WaterTextures;
-    use or_world_gta5::profile::{bucket, WATER_TECHNIQUES};
+    use or_world_gta5::map::profile::{bucket, WATER_TECHNIQUES};
     const WHAT: &str = "a_river_and_a_pool_are_drawn_by_their_own_technique_with_the_sea";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -1326,7 +1326,7 @@ fn a_river_and_a_pool_are_drawn_by_their_own_technique_with_the_sea_and_a_river_
     let listed: Vec<(&str, &str)> = (report.refused.keys())
         .map(|(effect, why)| (effect.as_str(), why.as_str()))
         .collect();
-    let why = or_world_gta5::profile::unfed_effect("water_riverfoam").expect("a reason");
+    let why = or_world_gta5::map::profile::unfed_effect("water_riverfoam").expect("a reason");
     assert_eq!(listed, [("water_riverfoam", why)]);
     assert_eq!(report.water_draws, 0);
 }
@@ -1338,7 +1338,7 @@ fn a_river_and_a_pool_are_drawn_by_their_own_technique_with_the_sea_and_a_river_
 #[test]
 fn a_far_pane_of_glass_is_fogged_as_the_wall_beside_it_is() {
     use crate::game_shaders::lighting::Day;
-    use or_world_gta5::profile::bucket;
+    use or_world_gta5::map::profile::bucket;
     const WHAT: &str = "a_far_pane_of_glass_is_fogged_as_the_wall_beside_it_is";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -1443,7 +1443,7 @@ fn a_far_pane_of_glass_is_fogged_as_the_wall_beside_it_is() {
 )]
 #[test]
 fn a_far_tree_card_that_states_no_alpha_to_cut_under_is_left_out_of_the_frame_and_listed() {
-    use or_world_gta5::profile::{bucket, left_out, ALPHA_TEST};
+    use or_world_gta5::map::profile::{bucket, left_out, ALPHA_TEST};
     const WHAT: &str = "a_far_tree_card_that_states_no_alpha_to_cut_under_is_left_out";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
@@ -1503,7 +1503,7 @@ fn a_far_tree_card_that_states_no_alpha_to_cut_under_is_left_out_of_the_frame_an
 fn a_lamp_of_a_world_lights_a_wall_within_its_reach_by_the_games_own_pass_and_nothing_past_it() {
     use crate::world::WorldLights;
     use crate::{CapsuleLight, PointLight, SpotLight};
-    use or_world_gta5::profile::bucket;
+    use or_world_gta5::map::profile::bucket;
     const WHAT: &str = "a_lamp_of_a_world_lights_a_wall_within_its_reach";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;

@@ -1,6 +1,6 @@
 //! The lights a Shaded world of GTA V is lit by, gathered for a frame: the lights the models on the device carry, each on its entities, and the far lights of the maps the selection stands on, culled to what the camera's view can show and held to a cap.
 //!
-//! ⚠ Host code: it picks which lights a frame draws and hands each to the game's own pass for a light of its shape. What a light is, when it is lit and how it fades is `or_world_gta5::lights`.
+//! ⚠ Host code: it picks which lights a frame draws and hands each to the game's own pass for a light of its shape. What a light is, when it is lit and how it fades is `or_world_gta5::map::lights`.
 
 use std::collections::HashSet;
 
@@ -8,8 +8,8 @@ use glam::{Mat4, Vec3};
 use or_renderer::world::WorldLights;
 use or_renderer::{CapsuleLight, Corona, CoronaLook, Frustum, PointLight, SpotLight};
 use or_world::model::{Instances, Light, LightKind};
-use or_world_gta5::lights::{self, CoronaScales, FrameLight, LitFor, ModelLight};
-use or_world_gta5::profile::EntityWord;
+use or_world_gta5::map::lights::{self, CoronaScales, FrameLight, LitFor, ModelLight};
+use or_world_gta5::map::profile::EntityWord;
 
 /// The most lights a frame draws as volumes, the nearest kept: the game holds a frame to a number of its own, which no rule read states.
 pub(super) const MOST_LIGHTS: usize = 1024;

@@ -8,8 +8,8 @@ use glam::Vec3;
 use or_io::gta5::data::materials_palette::MaterialPalette;
 use or_title::{DlcCutoff, MapMode, MountOptions, MountedGame};
 use or_world::collision::GroundProbe;
-use or_world_gta5::world_collision::{GroundAnswer, WorldCollision};
-use or_world_gta5::world_index::Bound;
+use or_world_gta5::archetypes::world_collision::{GroundAnswer, WorldCollision};
+use or_world_gta5::streaming::world_index::Bound;
 use or_world_gta5::MountedWorld;
 use serde_json::json;
 
@@ -357,7 +357,7 @@ pub(crate) fn cmd_ground(args: &[String]) -> ExitCode {
     };
     // A material's name is the install's own, so with no table that reads it is left unsaid.
     let install = or_title::GtaInstall { root: root.clone() };
-    let palette = match or_title::load_material_palette_from_gta_install(&install, crypto) {
+    let palette = match or_title::load_from_gta_install(&install, crypto) {
         Ok(palette) => palette,
         Err(e) => {
             eprintln!("note: materials are not named: {e}");

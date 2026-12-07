@@ -10,9 +10,9 @@ use glam::Mat4;
 use or_io::gta5::shaders::render_state::RenderState;
 use or_io::gta5::shaders::spirv_pack::{Effect, Pass, Technique};
 use or_world::model::VertexLayout;
-use or_world_gta5::grass;
-use or_world_gta5::profile::{self, EntityFacts, MaterialFacts, Step};
-use or_world_gta5::wind::{tree_wind, WorldWind};
+use or_world_gta5::map::grass;
+use or_world_gta5::map::profile::{self, EntityFacts, MaterialFacts, Step};
+use or_world_gta5::map::wind::{tree_wind, WorldWind};
 
 use super::{Placed, WorldDraw};
 use crate::game_shaders::deferred::{gbuffer_target, GBUFFER_TARGETS};

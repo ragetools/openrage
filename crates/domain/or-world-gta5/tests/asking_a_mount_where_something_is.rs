@@ -14,12 +14,12 @@ use or_io::NameIndex;
 use or_title::vfs::EntryFacts;
 use or_world::place::{read_pasted, Pasted, PastedPlace};
 use or_world::transform::Pose;
-use or_world_gta5::find::{
+use or_world_gta5::authoring::script_text::{heading_of, ScriptForms};
+use or_world_gta5::streaming::find::{
     find, names_of, place_maps, placements_of, Budget, Detail, FindScope, Found, Install, Rank,
     SearchNames, Unread,
 };
-use or_world_gta5::script_text::{heading_of, ScriptForms};
-use or_world_gta5::world_index::Archive;
+use or_world_gta5::streaming::world_index::Archive;
 use or_world_gta5::{Catalogue, MountedWorld, PlacementIndex, WorldIndex, WorldSource};
 use world_fixture::{
     cube, hash, level_square, manifest_bytes, mesh_bound_bytes, mount, placing_map_bytes,
@@ -559,7 +559,7 @@ fn cost(scratch: &Path, models: usize) -> (usize, usize, usize, f64) {
     (names, placements, opened, seconds)
 }
 
-/// The profile of a question over a mount of `n` names, counted by [`or_world_gta5::find::Work`]: two binary searches of about
+/// The profile of a question over a mount of `n` names, counted by [`or_world_gta5::streaming::find::Work`]: two binary searches of about
 /// log2 n names each, for the name and its prefix and for a prefix of a part after an underscore, then at most one pass over
 /// the n names for text only contained, which ends at the count asked for; once over the models and once over the maps. A
 /// hash compares no name. The placements visited are those of the rows listed, and a model's placements open the maps that

@@ -16,12 +16,12 @@ use or_io::meta::typed::{world_types, CMapData};
 use or_io::meta::{MetaInstance, SchemaLibrary, Value};
 
 use crate::archetypes::ArchetypeIndex;
-use crate::content_flags::ContentFlags;
-use crate::extents;
-use crate::field;
-use crate::keys;
-use crate::map_data::MapData;
-use crate::validate::{self, Problem};
+use crate::authoring::validate::{self, Problem};
+use crate::map::content_flags::ContentFlags;
+use crate::map::extents;
+use crate::map::field;
+use crate::map::keys;
+use crate::map::map_data::MapData;
 
 /// Why a world file would not be written.
 #[derive(Debug, thiserror::Error)]
@@ -344,10 +344,10 @@ mod tests {
     #[test]
     fn growing_and_shrinking_a_map_synthesises_without_a_schema_snapshot() {
         let empty = SchemaLibrary::default();
-        let mut typed = crate::create::map("hills");
-        crate::create::place(
+        let mut typed = crate::authoring::create::map("hills");
+        crate::authoring::create::place(
             &mut typed,
-            &crate::create::Placed::at(HashedString::new("prop_x"), Vec3::ZERO, 60.0),
+            &crate::authoring::create::Placed::at(HashedString::new("prop_x"), Vec3::ZERO, 60.0),
         )
         .expect("places entity");
         let pso_bytes = typed.to_bytes().expect("saves as PSO without snapshot");
@@ -414,7 +414,7 @@ mod tests {
             let (ws_doc, ws_layout) =
                 parse_meta_binary_full(&empty, bytes, &mut DecodeGaps::lenient()).expect("reads");
             let map_hash = or_io::string_hash(b"hills");
-            let mut ws = crate::execute::WorkingSet::new();
+            let mut ws = crate::authoring::execute::WorkingSet::new();
             ws.add(label, ws_doc, ws_layout);
             ws.add_entities(map_hash, vec![first_entity])
                 .expect("adds entity");
@@ -431,7 +431,7 @@ mod tests {
                 "{label}"
             );
 
-            let mut ws_shrink = crate::execute::WorkingSet::new();
+            let mut ws_shrink = crate::authoring::execute::WorkingSet::new();
             ws_shrink.add(label, back_doc, back_layout);
             ws_shrink
                 .delete_entity(map_hash, 1)
@@ -454,7 +454,7 @@ mod tests {
 
         // Growing an empty PSO map (whose own type table does not yet state CEntityDef) falls back
         // to the world classes declared in `or-io` without needing a schema snapshot.
-        let empty_pso = crate::create::map("empty_hills")
+        let empty_pso = crate::authoring::create::map("empty_hills")
             .to_bytes()
             .expect("empty PSO map saves");
         let (mut empty_doc, empty_layout) =
@@ -479,17 +479,17 @@ mod tests {
 
     #[test]
     fn typed_flags_are_additive_and_broken_typed_maps_are_refused() {
-        let mut typed = crate::create::map("hills");
-        crate::create::place(
+        let mut typed = crate::authoring::create::map("hills");
+        crate::authoring::create::place(
             &mut typed,
-            &crate::create::Placed::at(HashedString::new("prop_x"), Vec3::ZERO, 60.0),
+            &crate::authoring::create::Placed::at(HashedString::new("prop_x"), Vec3::ZERO, 60.0),
         )
         .expect("placed");
-        typed.content_flags = crate::content_flags::content::CRITICAL;
+        typed.content_flags = crate::map::content_flags::content::CRITICAL;
         assert!(apply_flags_typed(&mut typed));
         assert_eq!(
             typed.content_flags,
-            crate::content_flags::content::CRITICAL | crate::content_flags::content::HD
+            crate::map::content_flags::content::CRITICAL | crate::map::content_flags::content::HD
         );
         assert!(!apply_flags_typed(&mut typed), "idempotent");
 

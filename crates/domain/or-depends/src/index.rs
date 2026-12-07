@@ -107,7 +107,7 @@ impl DependencyIndex {
                 continue;
             };
             let Some(root) = parse(&bytes) else { continue };
-            if or_world_gta5::tables::is_txd_relationships(&root) {
+            if or_world_gta5::archetypes::tables::is_txd_relationships(&root) {
                 tables.add_relationships(&root);
             }
         }

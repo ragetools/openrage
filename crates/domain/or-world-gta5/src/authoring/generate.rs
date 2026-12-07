@@ -14,9 +14,9 @@ use glam::Vec3;
 use or_io::meta::instance::HashedString;
 use or_io::meta::{MetaInstance, Value};
 
-use crate::field;
-use crate::keys;
-use crate::map_types::Archetype;
+use crate::archetypes::map_types::Archetype;
+use crate::map::field;
+use crate::map::keys;
 
 /// Which asset an archetype names, as `CBaseArchetypeDef::assetType` spells it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -209,7 +209,8 @@ pub fn type_file(
     name: u32,
     archetypes: Vec<MetaInstance>,
 ) -> Result<MetaInstance, GenerateError> {
-    let types = crate::map_types::MapTypes::new(donor).ok_or(GenerateError::NotATypeFile)?;
+    let types =
+        crate::archetypes::map_types::MapTypes::new(donor).ok_or(GenerateError::NotATypeFile)?;
     if !types
         .archetypes()
         .any(|a| field::is_type(a.instance(), keys::types::C_BASE_ARCHETYPE_DEF))
@@ -241,7 +242,7 @@ pub fn type_file(
 
 /// The asset-type enum's type name as `donor`'s archetypes spell it.
 pub fn asset_type_enum_of(donor: &MetaInstance) -> Option<String> {
-    let types = crate::map_types::MapTypes::new(donor)?;
+    let types = crate::archetypes::map_types::MapTypes::new(donor)?;
     types
         .archetypes()
         .find_map(|a| match field::get(a.instance(), keys::ASSET_TYPE) {

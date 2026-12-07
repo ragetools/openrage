@@ -19,8 +19,8 @@ use or_world::contract::{GameId, Keys, Opening, Worker, WorldInstall, WorldSpec,
 use or_world::kept;
 use or_world::layers::{LayerAsk, LayerKind, LayersAnswer, Shape};
 use or_world::model::Index;
-use or_world_gta5::content_flags::content;
-use or_world_gta5::layers::{self, cell_of_navmesh, cell_of_path_region};
+use or_world_gta5::map::content_flags::content;
+use or_world_gta5::streaming::layers::{self, cell_of_navmesh, cell_of_path_region};
 use or_world_gta5::{linked, Gta5Title, Gta5World, MapData, ENHANCED, LEGACY, TITLE};
 
 /// A city crossroads, open country and the coast, each as the column it is asked in.
@@ -221,7 +221,7 @@ fn the_layers_of_a_real_install_at_three_places() {
             let Some(bytes) = own.source().open(map.archive, &map.logical) else {
                 continue;
             };
-            let Ok(root) = or_world_gta5::world_index::parse(&bytes) else {
+            let Ok(root) = or_world_gta5::streaming::world_index::parse(&bytes) else {
                 continue;
             };
             let Some(data) = MapData::new(&root) else {

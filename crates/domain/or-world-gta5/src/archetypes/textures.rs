@@ -20,9 +20,9 @@ use or_world::model::{AssetKey, Index, Texture, TextureAsk, TextureFormat};
 use or_world::sentence;
 use or_world::sentence::Sentence;
 
-use crate::index::{linked, Holding};
-use crate::install::Gta5World;
-use crate::models::{drawables_of, held_at, NoModel, Opened, Target};
+use crate::archetypes::models::{drawables_of, held_at, NoModel, Opened, Target};
+use crate::streaming::index::{linked, Holding};
+use crate::streaming::install::Gta5World;
 
 /// The bit of a scope that says it names the dictionary a model carries, by the name of the model's archetype in its low 32 bits; without it a scope is the name of a texture dictionary.
 pub const EMBEDDED: u64 = 1 << 33;

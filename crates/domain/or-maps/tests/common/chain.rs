@@ -26,7 +26,7 @@ use or_maps::import::{add_files, Incoming};
 use or_maps::operation::{apply, apply_all, inverses, EntityAddress, Operation, PoseData, Record};
 use or_maps::put_back;
 use or_world::transform::Pose;
-use or_world_gta5::execute::{identity, links_by_identity, Key};
+use or_world_gta5::authoring::execute::{identity, links_by_identity, Key};
 use or_world_gta5::{GroupProblem, MapData, MapGroup};
 
 /// How many threads the files and the trees of an install are spread over, as `what_the_rules_say_of_the_install` spreads its files.
@@ -210,7 +210,7 @@ fn problems<'a>(trees: impl Iterator<Item = &'a MetaInstance>) -> BTreeSet<Strin
             continue;
         };
         group.add(&map);
-        for problem in or_world_gta5::validate::check(&map) {
+        for problem in or_world_gta5::authoring::validate::check(&map) {
             found.insert(format!("{:#010X}: {problem}", map.name()));
         }
     }

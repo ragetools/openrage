@@ -1,7 +1,7 @@
 //! What an operation does where the pack holds less than it reads: an entity of an archetype no type file of the pack declares, the
 //! last entity or archetype of a file, and the first of a file that holds none.
 //!
-//! ⚠ The files are the crate's samples and what `or_world_gta5::create` makes, so the clean checkout runs this.
+//! ⚠ The files are the crate's samples and what `or_world_gta5::authoring::create` makes, so the clean checkout runs this.
 
 use std::path::{Path, PathBuf};
 

@@ -5,7 +5,7 @@ use std::thread;
 
 use or_io::container::RpfCryptoProvider;
 use or_io::gta5::data::materials_palette::{MaterialPalette, MaterialPaletteSource};
-use or_title::{load_material_palette_from_gta_install, GtaInstall, MaterialPaletteLoadError};
+use or_title::{load_from_gta_install, GtaInstall, MaterialPaletteLoadError};
 
 #[derive(Debug, Clone, Default)]
 pub enum MaterialPaletteStatus {
@@ -95,7 +95,7 @@ impl MaterialsPaletteController {
         ) = channel();
         self.rx = Some(rx);
         thread::spawn(move || {
-            let result = match load_material_palette_from_gta_install(&install, crypto) {
+            let result = match load_from_gta_install(&install, crypto) {
                 Ok(palette) => MaterialPaletteLoadResult::Success {
                     gta_root,
                     palette: Arc::new(palette),

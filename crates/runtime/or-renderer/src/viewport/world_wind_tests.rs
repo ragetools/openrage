@@ -5,7 +5,7 @@ use std::sync::Arc;
 use or_io::gta5::data::branch_bend::BranchBendAndTriWaveMicroMovementsGlobals;
 use or_io::gta5::data::weather::CWeatherTypeFromXmlFile;
 use or_world::model::{Element, ElementFormat, Semantic, VertexLayout};
-use or_world_gta5::wind::WorldWind;
+use or_world_gta5::map::wind::WorldWind;
 
 use super::tests::bytes_test_device;
 use super::world_fed_tests::{flat, prepared, targets, world_of_meshes, Stated};
@@ -105,7 +105,7 @@ fn a_weighted_vertex_of_a_tree_moves_with_the_clock_by_more_in_a_stronger_wind_a
     };
     // The G-buffer of a frame of the square at each of two times of the clock, in a wind.
     let frames = |colour: [u8; 4], wind: Option<WorldWind>| {
-        let bucket = or_world_gta5::profile::bucket::CUTOUT;
+        let bucket = or_world_gta5::map::profile::bucket::CUTOUT;
         let entities = [(&tree, bucket, Mat4::from_translation(stands))];
         let mut renderer = world_of_meshes(on, &pack, &entities, &camera, square(colour));
         renderer.set_shadows(false);
@@ -155,7 +155,7 @@ fn a_weighted_vertex_of_a_tree_moves_with_the_clock_by_more_in_a_stronger_wind_a
 fn batch_of(
     (device, queue): (&wgpu::Device, &wgpu::Queue),
     pack: &Arc<GamePack>,
-    list: &or_world_gta5::grass::GrassList,
+    list: &or_world_gta5::map::grass::GrassList,
     camera: &OrbitCamera,
 ) -> ViewportRenderer {
     let side = 128;
@@ -180,7 +180,7 @@ fn batch_of(
     let white = uploaded_view(device, queue, 1, 1, &[255; 4], false);
     let fed = FedMaterial {
         effect: named("grass_batch"),
-        bucket: or_world_gta5::profile::bucket::CUTOUT,
+        bucket: or_world_gta5::map::profile::bucket::CUTOUT,
         skinned: false,
         parameters: Vec::new(),
         textures: vec![(named("DiffuseSampler"), white)],
@@ -227,7 +227,7 @@ fn batch_of(
 #[test]
 fn a_batch_of_grass_is_one_draw_of_every_instance_by_the_grass_effect_and_each_lands_where_its_record_puts_it(
 ) {
-    use or_world_gta5::grass::{GrassList, Packed};
+    use or_world_gta5::map::grass::{GrassList, Packed};
     const WHAT: &str = "a_batch_of_grass_is_one_draw_of_every_instance_by_the_grass_effect";
     let Some((device, queue)) = bytes_test_device(WHAT) else {
         return;
