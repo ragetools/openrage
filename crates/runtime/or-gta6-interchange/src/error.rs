@@ -3,7 +3,6 @@
 use std::fmt::Display;
 use std::path::PathBuf;
 
-use or_interchange::gltf::read::ReadError;
 use or_io::container::rpf::Rpf9ScanError;
 use or_io::gta6::anim::AnimError;
 use or_io::gta6::headerless::{GeometryReplaceError, GeometryWriteError, HeaderlessError};
@@ -42,7 +41,7 @@ pub enum Error {
     #[error("{0}")]
     Pack(#[from] TtpfError),
     #[error("{0}")]
-    Gltf(#[from] ReadError),
+    Gltf(#[from] or_interchange::InterchangeError),
     /// What failed of one file, geometry or part, which `at` names.
     #[error("{at}: {source}")]
     At { at: String, source: Box<Error> },
