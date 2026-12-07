@@ -19,39 +19,24 @@ use super::verify::verify;
 use super::{no_writer, print_json_doc, resave, resave_dat_table, Subject};
 
 pub(super) fn cmd_batch(args: &[&String], json: bool) -> ExitCode {
-    let mut dir: Option<&str> = None;
-    let mut exts: Vec<String> = Vec::new();
-    let mut out_dir: Option<&str> = None;
-
-    let mut i = 0;
-    while i < args.len() {
-        let a = args[i].as_str();
-        if let Some(list) = a.strip_prefix("--ext=") {
-            exts = list
-                .split(',')
-                .map(|e| e.trim().trim_start_matches('.').to_ascii_lowercase())
-                .filter(|e| !e.is_empty())
-                .collect();
-        } else if a == "--out" {
-            i += 1;
-            match args.get(i) {
-                Some(v) => out_dir = Some(v.as_str()),
-                None => {
-                    eprintln!("Error: --out needs a directory");
-                    return ExitCode::from(2);
-                }
-            }
-        } else if a.starts_with("--") {
-            eprintln!("Error: unknown option {a}");
-            return ExitCode::from(2);
-        } else if dir.is_none() {
-            dir = Some(a);
-        } else {
-            eprintln!("Error: unexpected argument {a}");
+    let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+    let parsed = match crate::args::parse(&args, &["--ext", "--out"], &[]) {
+        Ok(parsed) => parsed,
+        Err(e) => {
+            eprintln!("Error: {e}");
             return ExitCode::from(2);
         }
-        i += 1;
+    };
+    let exts: Vec<String> = (parsed.value("--ext").unwrap_or_default().split(','))
+        .map(|e| e.trim().trim_start_matches('.').to_ascii_lowercase())
+        .filter(|e| !e.is_empty())
+        .collect();
+    let out_dir = parsed.value("--out");
+    if let Some(extra) = parsed.positional.get(1) {
+        eprintln!("Error: unexpected argument {extra}");
+        return ExitCode::from(2);
     }
+    let dir = parsed.positional.first().map(String::as_str);
 
     let Some(dir) = dir else {
         eprintln!("Error: Missing directory argument");
