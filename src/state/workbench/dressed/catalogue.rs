@@ -44,6 +44,13 @@ struct Request {
 /// What a worker made of one garment: how many files it wrote, or why it wrote none.
 type Made = Result<usize, String>;
 
+/// What draws garment `id` of a scene turned `turn` radians as a `size`-pixel square picture, and writes it to a file.
+pub type Painter =
+    Box<dyn FnMut(&DressedScene, &str, Option<Slot>, u32, f32, &Path) -> Result<(), String>>;
+
+/// What makes a [`Painter`] on a device of the calling thread's own, or says why it cannot.
+pub type NewPainter = fn() -> Result<Painter, String>;
+
 /// A catalogue being made, or just made.
 pub struct Catalogue {
     pub out: PathBuf,
@@ -99,25 +106,30 @@ fn file_names(stem: &str, turns: u32) -> Vec<String> {
     }
 }
 
-/// Draw each request on a device of this thread's own, and say what became of each.
-fn work(requests: Receiver<Request>, made: std::sync::mpsc::Sender<Made>, out: &Path, turns: u32) {
-    let mut bridge = crate::render::headless::bridge();
+/// Draw each request with a painter `paint` makes on this thread, and say what became of each.
+fn work(
+    requests: Receiver<Request>,
+    made: std::sync::mpsc::Sender<Made>,
+    out: &Path,
+    turns: u32,
+    paint: NewPainter,
+) {
+    let mut painter = paint();
     for request in requests {
-        let result = match &mut bridge {
+        let result = match &mut painter {
             Err(why) => Err(why.clone()),
-            Ok(bridge) => (0..turns.max(1))
+            Ok(painter) => (0..turns.max(1))
                 .zip(file_names(&request.name, turns))
                 .try_for_each(|(k, file)| {
                     let turn = std::f32::consts::TAU * k as f32 / turns.max(1) as f32;
-                    crate::photo::picture_of_garment(
-                        bridge,
+                    painter(
                         &request.scene,
                         &request.id,
                         request.slot,
                         SIZE,
                         turn,
+                        &out.join(file),
                     )
-                    .and_then(|image| crate::photo::save(&image, &out.join(file)))
                 })
                 .map(|()| turns.max(1) as usize),
         };
@@ -128,8 +140,13 @@ fn work(requests: Receiver<Request>, made: std::sync::mpsc::Sender<Made>, out: &
 }
 
 impl AppState {
-    /// Draw a picture of each garment of the Wardrobe's pack, `turns` of them round it, into `out`.
-    pub fn start_catalogue(&mut self, out: PathBuf, turns: u32) -> Result<(), String> {
+    /// Draw a picture of each garment of the Wardrobe's pack, `turns` of them round it, into `out`, with what `paint` makes.
+    pub fn start_catalogue(
+        &mut self,
+        out: PathBuf,
+        turns: u32,
+        paint: NewPainter,
+    ) -> Result<(), String> {
         let pack = self.wardrobe_pack().ok_or(tr!("no clothing is open"))?;
         let read = pack
             .read
@@ -158,10 +175,10 @@ impl AppState {
         if waiting.is_empty() {
             return Err(tr!("the pack has no garment with a model to draw").into());
         }
-        self.begin_catalogue(out, turns, waiting)
+        self.begin_catalogue(out, turns, waiting, paint)
     }
 
-    /// Draw each garment that differs between two versions of the pack as each version held it, `<name>_before` and `<name>_after`, into `out`.
+    /// Draw each garment that differs between two versions of the pack as each version held it, `<name>_before` and `<name>_after`, into `out`, with what `paint` makes.
     ///
     /// A garment added has only an after and one removed only a before; one with no model has no picture.
     pub fn start_review_pictures(
@@ -170,6 +187,7 @@ impl AppState {
         review: &or_wardrobe::shop::review::Review,
         before: &or_wardrobe::Wardrobe,
         after: &or_wardrobe::Wardrobe,
+        paint: NewPainter,
     ) -> Result<(), String> {
         let mut taken = HashSet::new();
         let mut waiting: VecDeque<Order> = VecDeque::new();
@@ -190,15 +208,16 @@ impl AppState {
         if waiting.is_empty() {
             return Err(tr!("no garment that differs has a model to draw").into());
         }
-        self.begin_catalogue(out, 1, waiting)
+        self.begin_catalogue(out, 1, waiting, paint)
     }
 
-    /// Start the worker that draws `waiting` into `out`, `turns` pictures of each.
+    /// Start the worker that draws `waiting` into `out`, `turns` pictures of each, with what `paint` makes.
     fn begin_catalogue(
         &mut self,
         out: PathBuf,
         turns: u32,
         waiting: VecDeque<Order>,
+        paint: NewPainter,
     ) -> Result<(), String> {
         if !self.gate_permits_unasked(&out) {
             return Ok(());
@@ -208,7 +227,7 @@ impl AppState {
         let (sender, requests) = sync_channel(READ_AHEAD);
         let (reply, made) = channel();
         let (to, turns) = (out.clone(), turns.max(1));
-        std::thread::spawn(move || work(requests, reply, &to, turns));
+        std::thread::spawn(move || work(requests, reply, &to, turns, paint));
         self.workbench.wardrobe.dressed.catalogue = Some(Catalogue {
             out,
             turns,

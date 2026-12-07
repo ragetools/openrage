@@ -278,7 +278,7 @@ fn pictures(ui: &mut egui::Ui, state: &mut AppState) {
     }
     if let Some(turns) = start {
         if let Some(folder) = file_dialogs::pick_folder(tr!("Write the pictures into")) {
-            if let Err(why) = state.start_catalogue(folder, turns) {
+            if let Err(why) = state.start_catalogue(folder, turns, crate::photo::garment_painter) {
                 state.show_info_toast(&why);
             }
         }

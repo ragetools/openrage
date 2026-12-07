@@ -319,7 +319,7 @@ fn a_turntable_batch_draws_one_picture_of_each_garment_and_no_two_pictures_are_t
     for turns in [1u32, 4] {
         let folder = f._dir.path().join(format!("pictures-{turns}"));
         f.state
-            .start_catalogue(folder.clone(), turns)
+            .start_catalogue(folder.clone(), turns, crate::photo::garment_painter)
             .expect("the pack has two garments with models");
         until_noted(&mut f.state, "the catalogue", |s| {
             (s.workbench.wardrobe.dressed.catalogue.as_ref()).is_some_and(|c| c.is_finished())

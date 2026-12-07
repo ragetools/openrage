@@ -27,14 +27,10 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 ];
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
-const STATE_TO_RENDER: &[(&str, &str)] =
-    &[("workbench/dressed/catalogue.rs", "the headless device")];
+const STATE_TO_RENDER: &[(&str, &str)] = &[];
 
 /// The non-test files under `src/state/` that name `crate::photo`, each with what it takes.
-const STATE_TO_PHOTO: &[(&str, &str)] = &[(
-    "workbench/dressed/catalogue.rs",
-    "picture_of_garment and save",
-)];
+const STATE_TO_PHOTO: &[(&str, &str)] = &[];
 
 /// Each layer above state, with the state files that name it today.
 const LAYERS: [(&str, &[(&str, &str)]); 3] = [

@@ -716,6 +716,16 @@ pub(crate) fn picture_of_garment(
     Ok(shrink(&large, &framing(&large), size))
 }
 
+/// A painter of garment pictures on a headless device of this thread's own, which the catalogue's worker makes.
+pub(crate) fn garment_painter(
+) -> Result<crate::state::workbench::dressed::catalogue::Painter, String> {
+    let mut bridge = crate::render::headless::bridge()?;
+    Ok(Box::new(move |scene, id, slot, size, turn, to| {
+        picture_of_garment(&mut bridge, scene, id, slot, size, turn)
+            .and_then(|image| save(&image, to))
+    }))
+}
+
 /// The parts garment `id` wears in `scene`, as `look` shows them, each texture made opaque or cut out.
 ///
 /// ⚠ A garment's diffuse alpha is not how clear the cloth is: a shirt the game draws solid states 16
