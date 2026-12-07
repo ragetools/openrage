@@ -58,31 +58,26 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let mut options = Options::default();
-    let mut words: Vec<&str> = Vec::new();
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        let value = |it: &mut std::slice::Iter<'_, String>| it.next().cloned();
-        match arg.as_str() {
-            "--json" => options.json = true,
-            "--kits" => options.kits = true,
-            "--show-covered" => options.show_covered = true,
-            "--keys" | "--exe" | "--names" | "--gltf" | "--filter" => {
-                let Some(v) = value(&mut it) else {
-                    return usage(&format!("{arg} needs a value"));
-                };
-                match arg.as_str() {
-                    "--keys" => options.keys = Some(PathBuf::from(v)),
-                    "--exe" => options.exe = Some(PathBuf::from(v)),
-                    "--names" => options.names = Some(PathBuf::from(v)),
-                    "--gltf" => options.gltf = Some(PathBuf::from(v)),
-                    _ => options.filter = Some(v),
-                }
-            }
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => words.push(other),
-        }
-    }
+    let parsed = match crate::args::parse(
+        rest,
+        &["--keys", "--exe", "--names", "--gltf", "--filter"],
+        &["--json", "--kits", "--show-covered"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let options = Options {
+        keys: path("--keys"),
+        exe: path("--exe"),
+        names: path("--names"),
+        gltf: path("--gltf"),
+        filter: parsed.value("--filter").map(String::from),
+        kits: parsed.has("--kits"),
+        json: parsed.has("--json"),
+        show_covered: parsed.has("--show-covered"),
+    };
+    let words: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let done = match (verb.as_str(), words.as_slice()) {
         ("list", [root]) => list(Path::new(root), &options),
         ("assemble", [root, ids @ ..]) if !ids.is_empty() => {

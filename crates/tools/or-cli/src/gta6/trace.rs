@@ -241,39 +241,46 @@ fn drawable_of(read: &Resource, entry: Option<u32>) -> Option<&Drawable> {
 pub(crate) fn cmd_trace(args: &[String]) -> Result<(), Failure> {
     let (limit, args) = crate::rpf::split_limit(args).map_err(Usage)?;
     let (effects, args) = crate::rpf::split_effects(&args).map_err(Usage)?;
-    let (mut entry, mut size, mut png, mut words) = (None, None, None, Vec::new());
-    let (mut stated, mut reduced, mut split) = (None, false, Split::default());
-    let mut args = args.iter();
-    while let Some(arg) = args.next() {
-        let mut value = || args.next().ok_or(Usage(USAGE.to_string()));
-        match arg.as_str() {
-            "--entry" => {
-                let code = crate::rpf::parse_offset(value()?).map_err(Usage)?;
-                entry = Some(u32::try_from(code).map_err(|_| Usage(USAGE.to_string()))?);
-            }
-            "--size" => {
-                let parsed = value()?
-                    .parse::<usize>()
-                    .ok()
-                    .filter(|n| (2..=4096).contains(n));
-                size = Some(parsed.ok_or(Usage("--size takes 2 to 4096".to_string()))?);
-            }
-            "--level" => {
-                let parsed = value()?.parse::<usize>().ok().filter(|n| *n < 4);
-                stated = Some(parsed.ok_or(Usage("--level takes 0 to 3".to_string()))?);
-            }
-            "--reduced" => reduced = true,
-            "--split" => {
-                split = match value()?.as_str() {
-                    "median" => Split::Median,
-                    "area" => Split::SurfaceArea,
-                    _ => return Err(Usage("--split takes median or area".to_string())),
-                }
-            }
-            "--png" => png = Some(PathBuf::from(value()?)),
-            _ => words.push(arg),
+    let parsed = crate::args::parse(
+        &args,
+        &["--entry", "--size", "--level", "--split", "--png"],
+        &["--reduced"],
+    )
+    .map_err(Usage)?;
+    let entry = match parsed.value("--entry") {
+        Some(word) => {
+            let code = crate::rpf::parse_offset(word).map_err(Usage)?;
+            Some(u32::try_from(code).map_err(|_| Usage(USAGE.to_string()))?)
         }
-    }
+        None => None,
+    };
+    let size = match parsed.value("--size") {
+        Some(word) => Some(
+            (word.parse::<usize>().ok())
+                .filter(|n| (2..=4096).contains(n))
+                .ok_or(Usage("--size takes 2 to 4096".to_string()))?,
+        ),
+        None => None,
+    };
+    let stated = match parsed.value("--level") {
+        Some(word) => Some(
+            (word.parse::<usize>().ok())
+                .filter(|n| *n < 4)
+                .ok_or(Usage("--level takes 0 to 3".to_string()))?,
+        ),
+        None => None,
+    };
+    let split = match parsed.value("--split") {
+        None => Split::default(),
+        Some("median") => Split::Median,
+        Some("area") => Split::SurfaceArea,
+        Some(_) => return Err(Usage("--split takes median or area".to_string())),
+    };
+    let (png, reduced) = (
+        parsed.value("--png").map(PathBuf::from),
+        parsed.has("--reduced"),
+    );
+    let words: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let [path, offset] = words[..] else {
         return Err(Usage(USAGE.to_string()));
     };

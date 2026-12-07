@@ -48,42 +48,39 @@ told a pack exists (no pack list is written).";
 
 /// `dlc create-gta6`: parse the arguments, build the pack into a new file, keep its names.
 pub(crate) fn run(args: &[String]) -> Result<(), String> {
-    let (mut src, mut out, mut name, mut key_from, mut keys_path, mut exe) =
-        (None, None, None, None, None, None);
-    let mut file_types = BTreeMap::new();
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        let mut value = || {
-            it.next()
-                .cloned()
-                .ok_or_else(|| format!("{arg} needs a value"))
-        };
-        match arg.as_str() {
-            "-h" | "--help" | "help" => {
-                eprintln!("{USAGE}");
-                return Ok(());
-            }
-            "--out" => out = Some(PathBuf::from(value()?)),
-            "--name" => name = Some(value()?),
-            "--key-from" => key_from = Some(PathBuf::from(value()?)),
-            "--keys" => keys_path = Some(PathBuf::from(value()?)),
-            "--exe" => exe = Some(PathBuf::from(value()?)),
-            "--file-type" => {
-                let (ext, named) = file_type_arg(&value()?)?;
-                file_types.insert(ext, named);
-            }
-            other if other.starts_with("--") => {
-                return Err(format!("unknown option {other}\n{USAGE}"))
-            }
-            other if src.is_none() => src = Some(PathBuf::from(other)),
-            other => return Err(format!("unexpected argument {other:?}\n{USAGE}")),
-        }
+    let parsed = crate::args::parse(
+        args,
+        &[
+            "--out",
+            "--name",
+            "--key-from",
+            "--keys",
+            "--exe",
+            "--file-type",
+        ],
+        &["--help|-h|help"],
+    )
+    .map_err(|e| format!("{e}\n{USAGE}"))?;
+    if parsed.has("--help") {
+        eprintln!("{USAGE}");
+        return Ok(());
     }
-    let src: PathBuf =
-        src.ok_or_else(|| format!("give the folder of the pack's files\n{USAGE}"))?;
-    let out: PathBuf = out.ok_or("--out names the new archive to write")?;
-    let device: String = name.ok_or("--name gives the pack's device name")?;
-    let like: PathBuf = key_from.ok_or(
+    let mut file_types = BTreeMap::new();
+    for given in parsed.values("--file-type") {
+        let (ext, named) = file_type_arg(given)?;
+        file_types.insert(ext, named);
+    }
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let (keys_path, exe) = (path("--keys"), path("--exe"));
+    let src: PathBuf = match parsed.positional.as_slice() {
+        [] => return Err(format!("give the folder of the pack's files\n{USAGE}")),
+        [src] => PathBuf::from(src),
+        [_, other, ..] => return Err(format!("unexpected argument {other:?}\n{USAGE}")),
+    };
+    let out: PathBuf = path("--out").ok_or("--out names the new archive to write")?;
+    let device: String =
+        (parsed.value("--name").map(String::from)).ok_or("--name gives the pack's device name")?;
+    let like: PathBuf = path("--key-from").ok_or(
         "--key-from names an archive of the same build, whose table key the new one takes",
     )?;
     if !src.is_dir() {

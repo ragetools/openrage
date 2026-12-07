@@ -68,23 +68,15 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
     let Some((verb, rest)) = args.split_first() else {
         return usage("give a verb");
     };
-    let mut positionals = Vec::new();
-    let mut dry_run = false;
-    let mut values: BTreeMap<&str, String> = BTreeMap::new();
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        match arg.as_str() {
-            "--dry-run" => dry_run = true,
-            flag if VALUES.contains(&flag) => match it.next() {
-                Some(value) => {
-                    values.insert(flag, value.clone());
-                }
-                None => return usage(&format!("{arg} needs a value")),
-            },
-            other if other.starts_with("--") => return usage(&format!("unknown option {other}")),
-            other => positionals.push(PathBuf::from(other)),
-        }
-    }
+    let parsed = match crate::args::parse(rest, &VALUES, &["--dry-run"]) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let dry_run = parsed.has("--dry-run");
+    let values: BTreeMap<&str, String> = (parsed.values.iter())
+        .map(|(flag, value)| (flag.as_str(), value.clone()))
+        .collect();
+    let positionals: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     let path = |flag: &str| values.get(flag).map(PathBuf::from);
     let (keys, exe) = (path("--keys"), path("--exe"));
     let packing = values.contains_key("--from-export");

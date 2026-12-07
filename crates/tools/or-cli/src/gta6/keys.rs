@@ -69,19 +69,18 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
 }
 
 fn run_gta6(rest: &[String]) -> ExitCode {
-    let mut exe = None;
-    let mut out = None;
-    let mut force = false;
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        match arg.as_str() {
-            "--exe" => exe = it.next().map(PathBuf::from),
-            "--out" => out = it.next().map(PathBuf::from),
-            "--force" => force = true,
-            other => return usage(&format!("unknown argument {other:?}")),
-        }
+    let parsed = match crate::args::parse(rest, &["--exe", "--out"], &["--force"]) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    if let Some(other) = parsed.positional.first() {
+        return usage(&format!("unknown argument {other:?}"));
     }
-    let Some(exe) = exe else {
+    let (out, force) = (
+        parsed.value("--out").map(PathBuf::from),
+        parsed.has("--force"),
+    );
+    let Some(exe) = parsed.value("--exe").map(PathBuf::from) else {
         return usage("--exe needs the GTA VI executable");
     };
     let named = out.is_some();

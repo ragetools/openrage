@@ -33,37 +33,34 @@ pub(crate) fn run(args: &[String]) -> ExitCode {
     let Some((verb, rest)) = args.split_first() else {
         return usage("say list or info");
     };
-    let mut options = Options::default();
-    let mut words: Vec<&str> = Vec::new();
-    let mut it = rest.iter();
-    while let Some(arg) = it.next() {
-        let mut value = || it.next().cloned().ok_or(format!("{arg} needs a value"));
-        let taken = match arg.as_str() {
-            "--json" => {
-                options.json = true;
-                Ok(())
-            }
-            "--keys" => value().map(|v| options.keys = Some(PathBuf::from(v))),
-            "--exe" => value().map(|v| options.exe = Some(PathBuf::from(v))),
-            "--names" => value().map(|v| options.names = Some(PathBuf::from(v))),
-            "--filter" => value().map(|v| options.filter = Some(v)),
-            "--playlist" => value().and_then(|v| {
-                let n = v
-                    .parse()
-                    .map_err(|_| format!("--playlist takes a number, not {v}"))?;
-                options.playlist = Some(n);
-                Ok(())
-            }),
-            other if other.starts_with("--") => Err(format!("unknown option {other}")),
-            other => {
-                words.push(other);
-                Ok(())
-            }
-        };
-        if let Err(why) = taken {
-            return usage(&why);
-        }
-    }
+    let parsed = match crate::args::parse(
+        rest,
+        &["--keys", "--exe", "--names", "--filter", "--playlist"],
+        &["--json"],
+    ) {
+        Ok(parsed) => parsed,
+        Err(e) => return usage(&e),
+    };
+    let playlist = (parsed.value("--playlist"))
+        .map(|v| {
+            v.parse()
+                .map_err(|_| format!("--playlist takes a number, not {v}"))
+        })
+        .transpose();
+    let playlist = match playlist {
+        Ok(playlist) => playlist,
+        Err(why) => return usage(&why),
+    };
+    let path = |flag: &str| parsed.value(flag).map(PathBuf::from);
+    let options = Options {
+        keys: path("--keys"),
+        exe: path("--exe"),
+        names: path("--names"),
+        filter: parsed.value("--filter").map(String::from),
+        playlist,
+        json: parsed.has("--json"),
+    };
+    let words: Vec<&str> = parsed.positional.iter().map(String::as_str).collect();
     let done = match (verb.as_str(), words.as_slice()) {
         ("list", [root]) => list(Path::new(root), &options),
         ("info", [root, name]) => info(Path::new(root), name, &options),
