@@ -743,19 +743,6 @@ pub(crate) fn limit_of(parsed: &Parsed) -> Result<u64, String> {
         .map_or(Ok(SCAN_BODY_LIMIT), parse_offset)
 }
 
-/// The `--limit <bytes>` a scanned-body verb takes, and its other words.
-pub(crate) fn split_limit(args: &[String]) -> Result<(u64, Vec<String>), String> {
-    match args.iter().position(|a| a == "--limit") {
-        Some(i) => {
-            let word = args.get(i + 1).ok_or("--limit needs a byte count")?;
-            let mut rest = args.to_vec();
-            rest.drain(i..i + 2);
-            Ok((parse_offset(word)?, rest))
-        }
-        None => Ok((SCAN_BODY_LIMIT, args.to_vec())),
-    }
-}
-
 /// An archive's path and the offset of a body in it.
 type AtOffset = (String, u64);
 
@@ -786,12 +773,6 @@ fn effects_at_offset(
         "gta6",
         std::slice::from_ref(&container),
     ))
-}
-
-/// Whether `flag` is among `args`, and the other words.
-pub(crate) fn split_flag(args: &[String], flag: &str) -> (bool, Vec<String>) {
-    let rest: Vec<String> = args.iter().filter(|a| *a != flag).cloned().collect();
-    (rest.len() < args.len(), rest)
 }
 
 /// The GTA VI resource role a scanned body's signature names, if any.
@@ -834,23 +815,6 @@ pub(crate) fn write_and_reread_rpf9(
     let back = Rpf9Sections::of(&find, &bytes)
         .ok_or_else(|| "the written resource does not read back".to_string())?;
     Ok((saved, back))
-}
-
-/// The value after `flag`, and the other words.
-pub(crate) fn split_value(
-    args: &[String],
-    flag: &str,
-) -> Result<(Option<String>, Vec<String>), String> {
-    match args.iter().position(|a| a == flag) {
-        Some(i) => {
-            let value = args.get(i + 1).ok_or(format!("{flag} needs a value"))?;
-            let mut rest = args.to_vec();
-            let value = value.clone();
-            rest.drain(i..i + 2);
-            Ok((Some(value), rest))
-        }
-        None => Ok((None, args.to_vec())),
-    }
 }
 
 /// The XML of a scanned metadata body: a PSO or RBF document, or a headerless RBM resource.

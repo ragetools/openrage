@@ -34,12 +34,15 @@ struct Ask {
 }
 
 pub(crate) fn cmd_scan_texture(args: &[String]) -> Result<(), String> {
-    let (limit, args) = crate::rpf::split_limit(args)?;
-    let (image, args) = crate::rpf::split_value(&args, "--image")?;
-    let (slice, args) = crate::rpf::split_value(&args, "--slice")?;
-    let (add, args) = crate::rpf::split_flag(&args, "--add");
-    let (remove, args) = crate::rpf::split_flag(&args, "--remove");
-    let (encode, words) = crate::texture::parse_flags(&args)?;
+    let (parsed, rest) = crate::args::parse_known(
+        args,
+        &["--limit", "--image", "--slice"],
+        &["--add", "--remove"],
+    )?;
+    let limit = crate::rpf::limit_of(&parsed)?;
+    let (image, slice) = (parsed.value("--image"), parsed.value("--slice"));
+    let (add, remove) = (parsed.has("--add"), parsed.has("--remove"));
+    let (encode, words) = crate::texture::parse_flags(&rest)?;
     let [path, offset, name, out] = words.as_slice() else {
         return Err(USAGE.to_string());
     };
@@ -54,7 +57,7 @@ pub(crate) fn cmd_scan_texture(args: &[String]) -> Result<(), String> {
         None => 0,
     };
     let image = match image {
-        Some(file) => Some(texture_import::load(&file).map_err(|e| format!("{file}: {e}"))?),
+        Some(file) => Some(texture_import::load(file).map_err(|e| format!("{file}: {e}"))?),
         None => None,
     };
     let ask = Ask {

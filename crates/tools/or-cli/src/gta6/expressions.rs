@@ -90,8 +90,9 @@ fn parse_hash(word: &str) -> Option<u32> {
 }
 
 pub(crate) fn cmd_scan_expressions(args: &[String]) -> Result<(), Failure> {
-    let (limit, args) = crate::rpf::split_limit(args).map_err(Usage)?;
-    let (path, offset, edit) = parsed(&args).ok_or_else(|| Usage(USAGE.to_string()))?;
+    let (known, rest) = crate::args::parse_known(args, &["--limit"], &[]).map_err(Usage)?;
+    let limit = crate::rpf::limit_of(&known).map_err(Usage)?;
+    let (path, offset, edit) = parsed(&rest).ok_or_else(|| Usage(USAGE.to_string()))?;
     let offset = crate::rpf::parse_offset(offset).map_err(Usage)?;
     if let Some((.., out)) = edit.filter(|(.., out)| crate::navmesh_edit::same_file(path, out)) {
         return Err(Usage(format!(

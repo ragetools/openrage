@@ -812,10 +812,10 @@ fn cmd_replace(args: &[String]) -> Result<(), String> {
     const USAGE: &str = "usage: ttpf replace <file.ttpf> <#index|hash_KEY|name> <image> \
                          -o <out.ttpf> [--format F] [--mips N] [--quality Q] [--filter F] \
                          [--srgb|--linear] [--slice N]";
-    let (slice, args) = crate::rpf::split_value(args, "--slice")?;
-    let slice = (slice.map(|word| word.parse::<u32>()).transpose())
+    let (parsed, rest) = crate::args::parse_known(args, &["--slice"], &[])?;
+    let slice = (parsed.value("--slice").map(str::parse::<u32>).transpose())
         .map_err(|_| "--slice expects a number".to_string())?;
-    let (opts, positional) = crate::texture::parse_flags(&args)?;
+    let (opts, positional) = crate::texture::parse_flags(&rest)?;
     let [input, texture, image] = positional.as_slice() else {
         return Err(USAGE.into());
     };
