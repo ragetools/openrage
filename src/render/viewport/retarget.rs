@@ -1,6 +1,6 @@
 //! Which mesh is paired with which skeleton, and moving the skinning across.
 
-use crate::render::meshes::MeshUpload;
+use crate::state::meshes::MeshUpload;
 use crate::state::AppState;
 
 /// A key over the mesh sources and the skeleton source, so the mesh cache

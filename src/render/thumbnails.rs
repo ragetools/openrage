@@ -3,7 +3,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 
 use or_renderer::{MeshDraw, OrbitCamera, ShadingMode, ViewportRenderer};
 
-use crate::render::meshes::{MeshUpload, TileJob};
+use crate::state::meshes::{MeshUpload, TileJob};
 use crate::state::{DocumentId, SelectionKey};
 
 pub const TILE_PX: u32 = 256;

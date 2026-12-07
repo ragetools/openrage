@@ -7,7 +7,7 @@ use super::models::ModelListing;
 use super::selection::SelectionKey;
 use super::textures::{TextureListing, TextureResolution, TextureSource};
 use super::AppState;
-use crate::render::meshes::MeshUpload;
+use crate::state::meshes::MeshUpload;
 
 pub type SelectionSummaryFn = fn(&DocPayload, SelectionKey) -> String;
 

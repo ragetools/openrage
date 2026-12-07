@@ -22,10 +22,10 @@ use crate::render::bound_meshes::{
     append_polygon_box, append_polygon_capsule, append_polygon_cylinder, append_polygon_sphere,
     append_polygon_triangle, build_bound_meshes,
 };
-use crate::render::meshes::{face_normals, MeshUpload};
 use crate::state::capabilities::GeometryRequest;
 use crate::state::debug_channel::DebugChannel;
 use crate::state::gta6::bodies::resource::{drawable_of, texture_name};
+use crate::state::meshes::{face_normals, MeshUpload};
 use crate::state::{AppState, DocPayload, DocumentId};
 use or_renderer::gta6::overrides::Part;
 

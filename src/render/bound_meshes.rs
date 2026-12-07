@@ -5,7 +5,7 @@ use or_io::gta5::data::materials_palette::{MaterialPalette, MATERIAL_PALETTE_DEF
 use or_io::gta5::{Mat34V, PhBound, PhBoundAny, PhBoundComposite, PhBoundGeometry};
 use or_renderer::MeshVertex;
 
-use crate::render::meshes::MeshUpload;
+use crate::state::meshes::MeshUpload;
 
 const SEGMENTS: usize = 32;
 

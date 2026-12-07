@@ -241,7 +241,7 @@ fn cast_model(
     };
     let mut uploads = Vec::new();
     for key in keys {
-        let job = crate::render::meshes::tile_job(&payload, SelectionKey::dict_entry(key), 0, None);
+        let job = crate::state::meshes::tile_job(&payload, SelectionKey::dict_entry(key), 0, None);
         if let Some(job) = job {
             uploads.extend(job());
         }

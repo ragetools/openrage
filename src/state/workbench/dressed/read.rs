@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 
 use super::scene::{Aux, Diffuse, Geometry, Model, LEVELS};
 use super::{Kind, Loaded, Mounted, Need, Thumb, IDS, THUMB};
-use crate::render::meshes::{meshes_of_asset_in, MeshUpload};
 use crate::state::debug_channel::DebugChannel;
+use crate::state::meshes::{meshes_of_asset_in, MeshUpload};
 use crate::state::textures::Texture;
 use crate::state::{DocPayload, DocumentKind};
 

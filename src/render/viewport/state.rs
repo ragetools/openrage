@@ -7,7 +7,7 @@ use or_renderer::{LineVertex, MeshDraw, OrbitCamera, ShadingMode};
 
 use super::game_shaders::GameSceneReport;
 use super::{LinesCacheKey, MeshCacheKey};
-use crate::render::meshes::MeshUpload;
+use crate::state::meshes::MeshUpload;
 use crate::state::CameraInputs;
 use crate::state::DocumentId;
 

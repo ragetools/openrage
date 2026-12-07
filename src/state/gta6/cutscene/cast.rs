@@ -17,11 +17,11 @@ use or_world_gta6::index::{ArchetypeRow, WorldIndex};
 
 use super::{Frame, Played};
 use crate::render::gta6::drawable::{meshes_at, skinned_parts};
-use crate::render::meshes::MeshUpload;
 use crate::state::gta6::bodies::resource::drawable_of;
 use crate::state::gta6::characters::{assemble_character, read_parts, Loaded};
 use crate::state::gta6::session::Gta6Session;
 use crate::state::jobs::lock;
+use crate::state::meshes::MeshUpload;
 
 /// The most bytes a model's body is read to.
 const MOST_BODY: u64 = 256 << 20;

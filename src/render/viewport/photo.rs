@@ -226,7 +226,7 @@ impl RenderBridge {
         let (lod, channel) = (state.preview_scene.lod, state.preview_scene.debug_channel);
         let next = self.photo.thumbnails.next_to_draw(|key| {
             let payload = &state.document(key.doc)?.payload;
-            crate::render::meshes::tile_job(payload, key.selection, lod, channel)
+            crate::state::meshes::tile_job(payload, key.selection, lod, channel)
         });
         if let Some((key, built)) = next {
             let uploads = match built {

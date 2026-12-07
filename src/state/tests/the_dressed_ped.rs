@@ -45,7 +45,7 @@ fn switching_the_level_of_detail_changes_what_is_drawn_and_what_is_counted() {
     // The levels the file holds models at, which the scene says the garment holds.
     let expected: [usize; 4] = std::array::from_fn(|lod| {
         let asset = or_io::open(&models[0]).expect("a staged model opens");
-        usize::from(!crate::render::meshes::meshes_of_asset_at(&asset, lod).is_empty())
+        usize::from(!crate::state::meshes::meshes_of_asset_at(&asset, lod).is_empty())
     });
     let Some(mut f) = fitted_from(models) else {
         return;
@@ -109,7 +109,7 @@ fn a_replaced_model_is_drawn_without_reopening_and_its_undo_draws_the_old_one_ag
             let Ok(asset) = or_io::open(path) else {
                 return false;
             };
-            crate::render::meshes::meshes_of_asset(&asset)
+            crate::state::meshes::meshes_of_asset(&asset)
                 .first()
                 .is_some_and(|m| (m.vertices.len(), m.indices.len()) != before)
         })

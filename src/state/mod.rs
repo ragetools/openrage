@@ -44,6 +44,7 @@ mod load_error;
 mod materials_palette;
 mod media_playback;
 pub mod memory;
+pub mod meshes;
 pub(crate) mod meta_edit;
 pub mod mod_manager;
 pub mod models;

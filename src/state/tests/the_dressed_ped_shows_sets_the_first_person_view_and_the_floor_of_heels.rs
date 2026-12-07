@@ -59,7 +59,7 @@ fn with_an_alternate_for_the_jacket(f: &mut Fitted, alternate: &Path) {
 /// What the first mesh of the first drawable of `path` is made of.
 fn mesh_of(path: &Path) -> (usize, usize) {
     let asset = or_io::open(path).unwrap();
-    let mesh = &crate::render::meshes::meshes_of_asset_at(&asset, 0)[0];
+    let mesh = &crate::state::meshes::meshes_of_asset_at(&asset, 0)[0];
     (mesh.vertices.len(), mesh.indices.len())
 }
 

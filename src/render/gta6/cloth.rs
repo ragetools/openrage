@@ -10,7 +10,8 @@ use or_io::container::rpf::{Rpf9Resource, Rpf9Role, Rpf9Signature};
 use or_io::gta6::headerless::{read_cloth, Cloth, ClothKind, Resource};
 use or_renderer::{LineVertex, MeshVertex};
 
-use crate::render::meshes::{face_normals, MeshUpload, CLOTH_SURFACE};
+use crate::render::meshes::CLOTH_SURFACE;
+use crate::state::meshes::{face_normals, MeshUpload};
 use crate::state::DocPayload;
 
 const EDGE: [f32; 4] = [0.45, 0.85, 0.90, 0.90];

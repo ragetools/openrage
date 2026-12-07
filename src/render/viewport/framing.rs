@@ -1,7 +1,7 @@
 use glam::Vec3;
 use or_io::gta5::{DrawableTarget, FragType, GtaDrawable, PgDictionary, PhBound, RmcDrawable};
 
-use crate::render::meshes::{on_model, Model};
+use crate::state::meshes::{on_model, Model};
 use crate::state::selection::lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
@@ -247,7 +247,7 @@ fn ypt_world_sphere(
 /// ⚠ Not the bounds sphere the model ships, which some models outgrow: a camera framed on it
 /// lands inside them.
 fn model_sphere<T: DrawableTarget>(model: &RmcDrawable<T>, lod: usize) -> Option<(Vec3, f32)> {
-    use crate::render::meshes::{drawable_parts, level_drawn};
+    use crate::state::meshes::{drawable_parts, level_drawn};
     let parts = drawable_parts(model, level_drawn(model, lod), None);
     let uploads: Vec<_> = parts.into_iter().map(|(_, upload)| upload).collect();
     crate::render::thumbnails::bounding_sphere(&uploads)

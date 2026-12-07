@@ -13,8 +13,8 @@ use crate::render::bound_meshes::{
     self, capsule_extent, cylinder_extent, disc_margin, geometry_positions, header_aabb,
     header_centroid,
 };
-use crate::render::meshes::{on_model, Model};
 use crate::state::capabilities::{self, GeometryRequest};
+use crate::state::meshes::{on_model, Model};
 use crate::state::selection::lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
@@ -94,7 +94,7 @@ pub fn document_lines(state: &AppState, wireframe: bool) -> Vec<LineVertex> {
 }
 
 /// The edges of every triangle of `meshes`, in `colour`.
-fn mesh_edges(meshes: &[crate::render::meshes::MeshUpload], colour: [f32; 4]) -> Vec<LineVertex> {
+fn mesh_edges(meshes: &[crate::state::meshes::MeshUpload], colour: [f32; 4]) -> Vec<LineVertex> {
     let mut out = Vec::new();
     for mesh in meshes {
         let at = |i: u32| mesh.vertices.get(i as usize).map(|v| v.position);
@@ -357,7 +357,7 @@ fn build_ypt_lines(
 fn drawable_lines<T: DrawableTarget>(drawable: &RmcDrawable<T>, lod: usize) -> Vec<LineVertex> {
     use or_io::codec::mesh::VertexSource;
     let mut out = Vec::new();
-    let level = crate::render::meshes::level_drawn(drawable, lod);
+    let level = crate::state::meshes::level_drawn(drawable, lod);
     for geom in drawable.lod_group.lods[level]
         .models
         .iter()

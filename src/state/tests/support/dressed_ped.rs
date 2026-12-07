@@ -42,7 +42,7 @@ pub(crate) fn staged(extension: &str, count: usize) -> Option<Vec<PathBuf>> {
                 return false;
             };
             match extension {
-                "ydd" => !crate::render::meshes::meshes_of_asset(&asset).is_empty(),
+                "ydd" => !crate::state::meshes::meshes_of_asset(&asset).is_empty(),
                 _ => true,
             }
         })
@@ -80,7 +80,7 @@ pub(crate) fn staged_with_levels() -> Option<Vec<PathBuf>> {
         .find_or_skip(WHAT)?;
     files.sort_by_key(|p| std::fs::metadata(p).map_or(u64::MAX, |m| m.len()));
     let triangles = |asset: &or_io::Asset, lod| -> usize {
-        (crate::render::meshes::meshes_of_asset_at(asset, lod).iter())
+        (crate::state::meshes::meshes_of_asset_at(asset, lod).iter())
             .map(|m| m.indices.len() / 3)
             .sum()
     };

@@ -28,11 +28,7 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
 const STATE_TO_RENDER: &[(&str, &str)] = &[
-    ("cutscene/load.rs", "the mesh tile job"),
-    (
-        "gta6/cutscene/cast.rs",
-        "meshes_at, skinned_parts and MeshUpload",
-    ),
+    ("gta6/cutscene/cast.rs", "meshes_at and skinned_parts"),
     ("gta6/drawable/shaders/layer_index.rs", "the meshlets shown"),
     ("gta6/world/map/links/mod.rs", "meshes_at"),
     ("gta6/world/view/worldview/model/mod.rs", "meshes_at"),
@@ -46,10 +42,7 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
         "the game scene's carried parts",
     ),
     ("workbench/dressed/catalogue.rs", "the headless device"),
-    (
-        "workbench/dressed/read.rs",
-        "surfaces_of_asset and the mesh builders",
-    ),
+    ("workbench/dressed/read.rs", "surfaces_of_asset"),
 ];
 
 /// The non-test files under `src/state/` that name `crate::photo`, each with what it takes.

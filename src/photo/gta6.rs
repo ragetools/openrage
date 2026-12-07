@@ -3,8 +3,8 @@
 
 use super::gta6_shaded::{capture_shaded, draw_shaded, finalize_shaded, LATER_SETTLE};
 use super::*;
-use crate::render::meshes::MeshUpload;
 use crate::state::jobs::lock;
+use crate::state::meshes::MeshUpload;
 
 /// CLI options controlling a GTA VI photography run.
 #[derive(Debug, Default, PartialEq)]
