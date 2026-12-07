@@ -10,6 +10,7 @@ pub(crate) mod gltf_import;
 pub(crate) mod head;
 pub(crate) mod material_declared;
 pub(crate) mod material_layout;
+pub(crate) mod meshes;
 pub(crate) mod morph;
 pub(crate) mod selected;
 pub(crate) mod shaders;

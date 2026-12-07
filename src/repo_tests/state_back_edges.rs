@@ -28,10 +28,7 @@ const STATE_TO_UI: &[(&str, &str)] = &[
 
 /// The non-test files under `src/state/` that name `crate::render`, each with what it takes.
 const STATE_TO_RENDER: &[(&str, &str)] = &[
-    ("gta6/cutscene/cast.rs", "meshes_at and skinned_parts"),
     ("gta6/drawable/shaders/layer_index.rs", "the meshlets shown"),
-    ("gta6/world/map/links/mod.rs", "meshes_at"),
-    ("gta6/world/view/worldview/model/mod.rs", "meshes_at"),
     ("rpf/rpf9_scan/payload.rs", "the GTA VI cloth reader"),
     (
         "workbench/dressed/alone.rs",
