@@ -67,24 +67,18 @@ pub(crate) fn accepts(args: &[String]) -> Result<(), String> {
 }
 
 fn parse(args: &[String]) -> Result<Option<Options>, String> {
-    let (mut input, mut out, mut shader_defs) = (None, None, None);
-    let mut args = args.iter();
-    while let Some(arg) = args.next() {
-        let mut value = |flag: &str| {
-            (args.next().map(PathBuf::from)).ok_or_else(|| format!("{flag} needs a value"))
-        };
-        match arg.as_str() {
-            "--out" => out = Some(value("--out")?),
-            "--shader-defs" => shader_defs = Some(value("--shader-defs")?),
-            "-h" | "--help" => {
-                print_usage();
-                return Ok(None);
-            }
-            a if a.starts_with("--") => return Err(format!("unknown option {a}")),
-            a if input.is_none() => input = Some(PathBuf::from(a)),
-            a => return Err(format!("unexpected argument {a}")),
-        }
+    let parsed = crate::args::parse(args, &["--out", "--shader-defs"], &["--help|-h"])?;
+    if parsed.has("--help") {
+        print_usage();
+        return Ok(None);
     }
+    let input = match parsed.positional.as_slice() {
+        [] => None,
+        [input] => Some(PathBuf::from(input)),
+        [_, a, ..] => return Err(format!("unexpected argument {a}")),
+    };
+    let out = parsed.value("--out").map(PathBuf::from);
+    let shader_defs = parsed.value("--shader-defs").map(PathBuf::from);
     Ok(Some(Options {
         input: input.ok_or("missing the folder to convert")?,
         out: out.ok_or("missing --out")?,

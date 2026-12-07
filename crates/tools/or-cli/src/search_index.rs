@@ -41,53 +41,36 @@ struct Args {
 }
 
 fn parse(args: &[String]) -> Result<Args, String> {
-    let mut parsed = Args {
-        install: None,
-        keys: None,
-        metadata: false,
-        kinds: Vec::new(),
-        lang: None,
-        limit: DEFAULT_LIMIT,
-        json: false,
-        words: Vec::new(),
+    let parsed = crate::args::parse(
+        args,
+        &["--install|--game", "--keys", "--lang", "--limit", "--kind"],
+        &["--metadata", "--json", "--index", "--help|-h"],
+    )?;
+    if parsed.has("--help") {
+        return Err(String::new());
+    }
+    let limit = match parsed.value("--limit") {
+        Some(raw) => raw
+            .parse()
+            .map_err(|_| format!("--limit {raw} is no number"))?,
+        None => DEFAULT_LIMIT,
     };
-    let mut it = args.iter();
-    while let Some(arg) = it.next() {
-        let mut value = |flag: &str| {
-            it.next()
-                .cloned()
-                .ok_or_else(|| format!("{flag} needs a value"))
-        };
-        match arg.as_str() {
-            "--install" | "--game" => parsed.install = Some(PathBuf::from(value(arg)?)),
-            "--keys" => parsed.keys = Some(PathBuf::from(value(arg)?)),
-            "--metadata" => parsed.metadata = true,
-            "--json" => parsed.json = true,
-            "--index" => {}
-            "--lang" => parsed.lang = Some(value(arg)?),
-            "--limit" => {
-                let raw = value(arg)?;
-                parsed.limit = raw
-                    .parse()
-                    .map_err(|_| format!("--limit {raw} is no number"))?;
-            }
-            "--kind" => {
-                for word in value(arg)?
-                    .split(',')
-                    .map(str::trim)
-                    .filter(|w| !w.is_empty())
-                {
-                    let kind =
-                        Kind::from_word(word).ok_or_else(|| format!("--kind {word} is no kind"))?;
-                    parsed.kinds.push(kind);
-                }
-            }
-            "-h" | "--help" => return Err(String::new()),
-            flag if flag.starts_with("--") => return Err(format!("unknown flag {flag}")),
-            word => parsed.words.push(word.to_owned()),
+    let mut kinds = Vec::new();
+    for given in parsed.values("--kind") {
+        for word in given.split(',').map(str::trim).filter(|w| !w.is_empty()) {
+            kinds.push(Kind::from_word(word).ok_or_else(|| format!("--kind {word} is no kind"))?);
         }
     }
-    Ok(parsed)
+    Ok(Args {
+        install: parsed.value("--install").map(PathBuf::from),
+        keys: parsed.value("--keys").map(PathBuf::from),
+        metadata: parsed.has("--metadata"),
+        kinds,
+        lang: parsed.value("--lang").map(String::from),
+        limit,
+        json: parsed.has("--json"),
+        words: parsed.positional,
+    })
 }
 
 fn usage(msg: &str) -> ExitCode {
