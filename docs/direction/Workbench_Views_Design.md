@@ -79,7 +79,7 @@ Every door that exists for the Wardrobe is the door of the next view, and none i
 
 ### What a kind of content hands to a build
 
-A kind plugs into the project through the `Content` trait in `crates/domain/or-project/src/content.rs`, which is a recogniser (it says whether a folder is its own), a `contribution` to a plan and a `start` for an empty folder, and through one line in `kinds` of `crates/domain/or-content/src/lib.rs`. A `Contribution` (`crates/domain/or-project/src/contribution.rs`) is data: files and documents at their paths in the resource, manifest lines, names the game resolves once (claims), named figures, items with a stable id, problems and notes.
+A kind plugs into the project through the `Content` trait in `crates/domain/or-project/src/content/mod.rs`, which is a recogniser (it says whether a folder is its own), a `contribution` to a plan and a `start` for an empty folder, and through one line in `kinds` of `crates/domain/or-content/src/lib.rs`. A `Contribution` (`crates/domain/or-project/src/contribution.rs`) is data: files and documents at their paths in the resource, manifest lines, names the game resolves once (claims), named figures, items with a stable id, problems and notes.
 
 The crate of a small kind has a fixed shape, which `crates/domain/or-addonped/src` shows: a model, facts read off the disk, rules as data with a code, a severity and a waiver (`crates/domain/or-addonped/src/rules.rs`), a plan, a verifier that reads a built folder back, a recogniser and an `openrage-cli` verb. A view's kind follows that shape, and its screen is thin: every rule and every write is the crate's.
 

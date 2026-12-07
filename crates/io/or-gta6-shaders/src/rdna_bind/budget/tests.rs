@@ -2,9 +2,7 @@ use super::*;
 
 // The translator's test interpreter, which runs a module here: a stage before and after a merge
 // is run on the same bytes.
-#[allow(dead_code, clippy::duplicate_mod)]
-#[path = "../../rdna/tests/interp.rs"]
-mod interp;
+use crate::rdna::interp;
 
 /// What fills a buffer of a stage, in dwords, by its binding.
 type Filled = BTreeMap<At, Vec<u32>>;

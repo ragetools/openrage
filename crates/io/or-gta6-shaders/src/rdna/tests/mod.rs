@@ -3,12 +3,12 @@
 use naga::valid::{Capabilities, ValidationFlags, Validator};
 use or_io::gta5::shaders::xdat::{XdatProgram, XdatStage};
 
+use super::interp;
 use super::*;
 
 mod equal;
 mod exact;
 mod hand;
-mod interp;
 mod link;
 mod pass_aa;
 mod pass_ac;
