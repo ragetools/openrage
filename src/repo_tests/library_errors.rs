@@ -205,7 +205,7 @@ fn every_crate_but_the_exempt_is_held() {
 /// sites and why.
 const TEXT_ALLOWED: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/domain/or-interchange/src/gltf/read.rs",
+        "crates/domain/or-interchange/src/gltf/read/mod.rs",
         "InterchangeError::Model",
         2,
         "serde_json's error said with which part of the glTF it was reading; `Model` is the one refusal of a scene a caller shows",
