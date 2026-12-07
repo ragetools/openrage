@@ -591,5 +591,4 @@ pub fn refresh_with(
 }
 
 #[cfg(test)]
-#[path = "kept_tests.rs"]
 mod tests;

@@ -191,13 +191,13 @@ The build changed these parts; the others stand as the plan of 2026-11-26 set th
 
 ### The driver and the kept file, as built
 
-`Driver` of `crates/domain/or-world/src/driver.rs` is a synchronous machine around `Forest`, and it is `Send`:
+`Driver` of `crates/domain/or-world/src/driver/mod.rs` is a synchronous machine around `Forest`, and it is `Send`:
 
 - **Its calls.** `want` gives the maps a view wants whose body is to be read, nearest first, taking from the edit session any it holds. `give` hands a body or a refusal back. `settle` puts what came in into the forest and reads nothing: it lists the interiors it waits for, which the caller reads from `placing` and hands back with `give_interior`. `stream` does all three on the caller's thread. `select` returns the instances, the models waited for and the bodies in the forest.
 - **Reads may come back late or twice.** A read for a map the session holds is ignored, as is a refusal for a map whose body is held (`a_refusal_given_after_a_body_leaves_the_body_in_the_forest`); an interior read from a body an edit has replaced is dropped and asked for again.
 - **What is open in it.** Wanted maps are found by a scan of every row, where GTA V's forest asks a box tree; over 200 maps of 500,000 nodes, all drawn, a select took 346 ms against the forest's 196 ms, on a loaded machine. An interior's refusal is kept by the interior's name for the world's life, which is wrong for a refusal that depends on the instance. Interiors' bodies are not counted in the budget. A map the session holds enters the forest afresh at each apply, so its far model fades in again.
 
-`crates/domain/or-world/src/kept.rs` is the one kept-file mechanism: a head (the title's id, the world's identity, the version of the adapter's rules, a stamp for each input), a section of rows for each archive and one derived across them. `refresh` reads only the archives whose stamp changed, and answers absent, current, changed, foreign or refused. ⚠ An archive with no stamp is read at every open; archives in another order are not read again, but the derived section is made again; and the file's name is a hash of the world's identity, which differs between platforms for one path.
+`crates/domain/or-world/src/kept/mod.rs` is the one kept-file mechanism: a head (the title's id, the world's identity, the version of the adapter's rules, a stamp for each input), a section of rows for each archive and one derived across them. `refresh` reads only the archives whose stamp changed, and answers absent, current, changed, foreign or refused. ⚠ An archive with no stamp is read at every open; archives in another order are not read again, but the derived section is made again; and the file's name is a hash of the world's identity, which differs between platforms for one path.
 
 ### What is still to come
 

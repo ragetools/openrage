@@ -695,5 +695,4 @@ impl<'w> Driver<'w> {
 }
 
 #[cfg(test)]
-#[path = "driver_tests.rs"]
 mod tests;

@@ -378,5 +378,4 @@ pub fn describe(
 }
 
 #[cfg(test)]
-#[path = "pick_tests.rs"]
 mod tests;

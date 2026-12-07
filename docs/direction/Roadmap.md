@@ -11080,7 +11080,7 @@ command table, and placement rows as a capability, GTA VI's in place of the Map 
 [R70f](#r70f-layers-of-what-the-game-hides)) are built on GTA V, pick and the edits on GTA VI; detail in [Crate_Reference.md](../reference/Crate_Reference.md#the-world-session) and
 [GTA_V_World_Viewer.md](../features/GTA_V_World_Viewer.md).
 
-*The pick.* `crates/domain/or-world/src/pick.rs` meets a ray with a selection's instances by a
+*The pick.* `crates/domain/or-world/src/pick/mod.rs` meets a ray with a selection's instances by a
 model's triangles and names what it met (`a_node_is_named_by_an_address_that_names_it_alone`),
 passing through what the world names none for.
 
