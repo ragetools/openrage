@@ -154,32 +154,20 @@ fn kind_name(kind: u8) -> String {
 
 fn cmd_info(args: &[String]) -> Result<(), String> {
     const USAGE: &str = "usage: ttpf info <file.ttpf> [--name NAME]... [--names FILE]";
-    let (mut path, mut names) = (None, HashMap::new());
+    let parsed = crate::args::parse(args, &["--name|-n", "--names"], &[])?;
+    let [path] = parsed.positional.as_slice() else {
+        return Err(USAGE.into());
+    };
+    let path = PathBuf::from(path);
+    let mut names: HashMap<u64, String> = (parsed.values("--name"))
+        .map(|name| (name_hash64(name.as_bytes()), name.to_string()))
+        .collect();
     let mut stems = String::new();
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--name" | "-n" => {
-                let name = args.get(i + 1).ok_or("--name needs a value")?;
-                names.insert(name_hash64(name.as_bytes()), name.clone());
-                i += 2;
-            }
-            "--names" => {
-                let file = args.get(i + 1).ok_or("--names needs a file")?;
-                let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
-                stems.push_str(&text);
-                stems.push('\n');
-                i += 2;
-            }
-            other if other.starts_with('-') => return Err(format!("unknown option '{other}'")),
-            other if path.is_none() => {
-                path = Some(PathBuf::from(other));
-                i += 1;
-            }
-            _ => return Err(USAGE.into()),
-        }
+    for file in parsed.values("--names") {
+        let text = std::fs::read_to_string(file).map_err(|e| format!("{file}: {e}"))?;
+        stems.push_str(&text);
+        stems.push('\n');
     }
-    let path = path.ok_or(USAGE)?;
     let pack = open(&path)?;
     // Each line names a texture or a drawable, whose stem the naming rules expand as the app does.
     let keys: HashSet<u64> = (pack.entries.iter()).map(|e| e.key).collect();
@@ -274,36 +262,24 @@ fn cmd_info(args: &[String]) -> Result<(), String> {
 }
 
 fn cmd_export(args: &[String]) -> Result<(), String> {
-    let mut as_dds = false;
-    let mut only: Option<usize> = None;
-    let mut positional = Vec::new();
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--format" | "-f" => {
-                let raw = args.get(i + 1).ok_or("--format needs a value")?;
-                as_dds = match raw.to_ascii_lowercase().as_str() {
-                    "dds" => true,
-                    "png" => false,
-                    other => return Err(format!("--format expects png or dds, got '{other}'")),
-                };
-                i += 2;
-            }
-            "--index" | "-i" => {
-                let raw = args.get(i + 1).ok_or("--index needs a value")?;
-                only = Some(
-                    raw.parse()
-                        .map_err(|_| format!("--index expects a number, got '{raw}'"))?,
-                );
-                i += 2;
-            }
-            other if other.starts_with('-') => return Err(format!("unknown option '{other}'")),
-            other => {
-                positional.push(PathBuf::from(other));
-                i += 1;
-            }
-        }
-    }
+    let parsed = crate::args::parse(args, &["--format|-f", "--index|-i"], &[])?;
+    let as_dds = match parsed
+        .value("--format")
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("dds") => true,
+        None | Some("png") => false,
+        Some(other) => return Err(format!("--format expects png or dds, got '{other}'")),
+    };
+    let only: Option<usize> = match parsed.value("--index") {
+        Some(raw) => Some(
+            raw.parse()
+                .map_err(|_| format!("--index expects a number, got '{raw}'"))?,
+        ),
+        None => None,
+    };
+    let positional: Vec<PathBuf> = parsed.positional.iter().map(PathBuf::from).collect();
     let [input, out_dir] = positional.as_slice() else {
         return Err(
             "usage: ttpf export <file.ttpf> <outdir> [--format png|dds] [--index N]".into(),
