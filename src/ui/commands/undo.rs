@@ -17,7 +17,7 @@ fn of_the_screen(state: &AppState, undo: bool) -> Option<&'static Spec> {
         return None;
     }
     // The World screen's edits are steps of the maps' stack, as the Map screen's are.
-    if state.active_workspace == crate::ui::dock::Workspace::World {
+    if state.active_workspace == crate::state::Workspace::World {
         return spec(if undo {
             Action::UndoMaps
         } else {

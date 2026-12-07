@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-pub use crate::state::clipboard::staging_dir;
+use crate::state::clipboard::staging_dir;
 use crate::state::os_drop::{drop_asks_to_reopen, is_an_image, DropTarget};
 use crate::state::{AppState, DocPayload, DocumentId, RpfNodeId};
 use crate::ui::panels::hierarchy;
@@ -94,7 +94,7 @@ pub fn draw(ctx: &egui::Context, state: &mut AppState) {
 /// land in a folder that happened to be drawn there earlier.
 fn target_at(ctx: &egui::Context, state: &mut AppState, p: egui::Pos2) -> DropTarget {
     // ⚠ The Wardrobe's panel as drawn this frame, and only while its workspace is the one on screen.
-    if state.active_workspace == crate::ui::dock::Workspace::Wardrobe
+    if state.active_workspace == crate::state::Workspace::Wardrobe
         && crate::ui::panels::wardrobe::accepts_drop_at(ctx, state, p)
     {
         // A tile of a texture variation takes the image for its own texture; the rest of the Wardrobe adds clothes.
@@ -105,19 +105,19 @@ fn target_at(ctx: &egui::Context, state: &mut AppState, p: egui::Pos2) -> DropTa
         return DropTarget::Wardrobe;
     }
     // ⚠ The same for the Weapons screen's list and its assembled weapon.
-    if state.active_workspace == crate::ui::dock::Workspace::Weapons
+    if state.active_workspace == crate::state::Workspace::Weapons
         && crate::ui::panels::weapons::accepts_drop_at(ctx, state, p)
     {
         return DropTarget::Weapons;
     }
     // ⚠ And for the Map screen's list, plan and scene.
-    if state.active_workspace == crate::ui::dock::Workspace::Map
+    if state.active_workspace == crate::state::Workspace::Map
         && crate::ui::panels::maps::accepts_drop_at(ctx, state, p)
     {
         return DropTarget::Maps;
     }
     // ⚠ And for the Effects panel of the Particle screen, which is also the editor of a file: only while the project holds particles.
-    if state.active_workspace == crate::ui::dock::Workspace::Particle
+    if state.active_workspace == crate::state::Workspace::Particle
         && state.has_particles()
         && crate::ui::panels::particles::accepts_drop_at(ctx, state, p)
     {
@@ -141,7 +141,7 @@ fn target_at(ctx: &egui::Context, state: &mut AppState, p: egui::Pos2) -> DropTa
         return DropTarget::Folder { doc, folder };
     }
     // ⚠ Anywhere else on the Project workspace a drop is put in the project; on every other screen it opens.
-    if state.active_workspace == crate::ui::dock::Workspace::Project
+    if state.active_workspace == crate::state::Workspace::Project
         && project_area(ctx, state).is_some_and(|area| area.contains(p))
     {
         return DropTarget::Project;

@@ -8,7 +8,7 @@ use crate::state::panel_ids::PanelId;
 use crate::state::AppState;
 use crate::ui::panel_registry::{self, PanelContext};
 
-pub use crate::state::Workspace;
+use crate::state::Workspace;
 
 impl Workspace {
     pub fn label(&self) -> &'static str {

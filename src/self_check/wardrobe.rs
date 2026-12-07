@@ -13,7 +13,8 @@ use crate::state::os_drop::DropTarget;
 use crate::state::panel_ids as ids;
 use crate::state::workbench::{Fix, Question, ViewMode};
 use crate::state::AppState;
-use crate::ui::dock::{Tab, Workspace};
+use crate::state::Workspace;
+use crate::ui::dock::Tab;
 
 const MODEL: &str = "mp_m_freemode_01_mp_m_check^jbib_00";
 

@@ -582,7 +582,7 @@ fn every_context_menu_offers_its_app_commands_with_the_registrys_label_binding_a
 
     // ⚠ Its items are the transport's own, so the menu is walked for what it draws beside them.
     state.set_active_document(ypt);
-    state.active_workspace = crate::ui::dock::Workspace::Particle;
+    state.active_workspace = crate::state::Workspace::Particle;
     let at = find(&ctx, &mut state, shell, in_the_timeline, "Timeline");
     let drawn = right_click(&ctx, &mut state, at, shell);
     let mut labels: Vec<&str> = drawn.iter().map(|d| d.label.as_str()).collect();

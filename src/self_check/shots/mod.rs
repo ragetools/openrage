@@ -31,8 +31,8 @@ pub(crate) use waits::{activate_game_and_wait, open_and_wait};
 use crate::render::RenderBridge;
 use crate::state::front_door::Offer;
 use crate::state::prefs::Game;
+use crate::state::Workspace;
 use crate::state::{AfterClose, AppState, LoadingState};
-use crate::ui::dock::Workspace;
 use crate::ui::panels::settings::SettingsUiState;
 
 const FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;

@@ -425,7 +425,7 @@ impl Shell {
             std::fs::write(dir.path().join(name), bytes).expect("a file in the folder");
         }
         std::fs::create_dir(dir.path().join("folder")).expect("a folder in the folder");
-        self.state.active_workspace = crate::ui::dock::Workspace::Browse;
+        self.state.active_workspace = crate::state::Workspace::Browse;
         let ctx = self.ctx.clone();
         let mut time = 100.0;
         crate::self_check::shots::open_and_wait(&mut self.state, dir.path(), |state| {

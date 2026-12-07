@@ -3,7 +3,7 @@
 //! window keeps, read through AccessKit from whole frames of the shell.
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::{a_project_shell, write};
 use crate::ui::tests::support::shell::{shows, Shell};
 

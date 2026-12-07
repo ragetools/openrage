@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::state::front_door::{NewProject, Template};
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::accessibility::mute;
 use crate::ui::tests::support::shell::{a_clothing_shell, names, shows, Shell};
 

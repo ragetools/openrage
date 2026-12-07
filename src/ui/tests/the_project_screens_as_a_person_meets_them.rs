@@ -12,7 +12,7 @@ use egui::epaint::ClippedShape;
 
 use crate::state::front_door::{NewProject, Template};
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 use crate::ui::tests::support::wardrobe::a_shell_with_two_jackets;

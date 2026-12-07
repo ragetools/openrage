@@ -76,8 +76,9 @@ pub fn draws_the_body_of(state: &AppState, doc: DocumentId) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::state::Workspace;
     use crate::state::{DocPayload, HexDocument};
-    use crate::ui::dock::{Tab, Workspace};
+    use crate::ui::dock::Tab;
 
     const BANNER: &str = "no reader for probe.bin";
 

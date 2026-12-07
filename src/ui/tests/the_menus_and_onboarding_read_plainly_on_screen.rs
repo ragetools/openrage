@@ -7,8 +7,8 @@ use egui::accesskit::Role;
 
 use crate::state::front_door::{Template, TOUR};
 use crate::state::ThemeChoice;
+use crate::state::Workspace;
 use crate::ui::commands::{self, Action};
-use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::{a_first_launch, a_project};
 use crate::ui::tests::support::shell::{names, shows, Shell};
 

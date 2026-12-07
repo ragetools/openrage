@@ -7,8 +7,8 @@ use egui::Key;
 use super::table::{a_project, none_if, Action, Place, Spec, BASE};
 use crate::platform::file_dialogs;
 use crate::state::workbench::Kept;
+use crate::state::Workspace;
 use crate::state::{AppState, PROJECT_EXTENSION};
-use crate::ui::dock::Workspace;
 use crate::ui::shortcuts::ShortcutMods;
 
 const CTRL: ShortcutMods = ShortcutMods::ctrl();
@@ -160,7 +160,7 @@ pub(super) const UNDO_IMPORT: Spec = Spec {
 
 /// Whether Edit's Undo and Redo are the project's: the Project workspace is about the project, not about the document last clicked.
 pub(super) fn undo_is_the_projects(state: &AppState) -> bool {
-    state.project_path.is_some() && state.active_workspace == crate::ui::dock::Workspace::Project
+    state.project_path.is_some() && state.active_workspace == crate::state::Workspace::Project
 }
 
 pub(super) fn can_undo_project(state: &AppState) -> Result<(), &'static str> {
@@ -742,7 +742,7 @@ pub(super) fn save_project_as(state: &mut AppState, _: &egui::Context) {
 
 /// Whether Save (Ctrl+S) writes the project and not the document in front: no document is open, or the Map screen shows the project's maps with an edit nothing wrote.
 fn saves_the_project(state: &AppState) -> bool {
-    use crate::ui::dock::Workspace;
+    use crate::state::Workspace;
     // The World screen's edits are held in the maps' sessions too.
     let map_edits = matches!(state.active_workspace, Workspace::Map | Workspace::World)
         && state.workbench.maps.gta6.scanned.is_none()

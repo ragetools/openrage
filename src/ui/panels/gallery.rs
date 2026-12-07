@@ -2,12 +2,12 @@ use or_io::codec::texture::ChannelView;
 
 use crate::render::RenderBridge;
 use crate::state::gta6::textures::bindings;
+use crate::state::Workspace;
 use crate::state::{
     models, textures, AppState, ClothingVariant, DocPayload, DocumentId, DocumentModel,
     DocumentTexture, ModelListing, RpfNodeId, TextureListing, TextureSource, Tile,
 };
 use crate::ui::commands::{self, Action, Target};
-use crate::ui::dock::Workspace;
 use crate::ui::panels::hierarchy::pictures::{picture, Shown};
 use crate::ui::panels::inspector::plural;
 use crate::ui::theme;

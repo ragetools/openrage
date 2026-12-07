@@ -9,7 +9,7 @@ use egui::accesskit::Role;
 use egui::{pos2, Rect};
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::shell::Shell;
 use crate::ui::{panel_registry, theme};
 

@@ -15,7 +15,7 @@ use or_title::game::Game;
 use or_title::{build_mounted_game, DlcCutoff, GtaInstall};
 
 use crate::state::front_door::Template;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::front_door::a_project;
 use crate::ui::tests::support::task_screens::write;
 

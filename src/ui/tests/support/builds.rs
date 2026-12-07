@@ -4,7 +4,7 @@ use crate::state::front_door::{NewProject, Template};
 use crate::state::panel_ids as ids;
 use crate::state::workbench::BuiltPart;
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::write;
 use crate::ui::tests::support::shell::Shell;
 use std::path::{Path, PathBuf};

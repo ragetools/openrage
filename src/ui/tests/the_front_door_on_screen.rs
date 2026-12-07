@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use crate::platform::file_dialogs;
 use crate::state::front_door::Template;
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::front_door::{a_first_launch, a_project, click_on, waits_for};
 use crate::ui::tests::support::shell::{names, shows, Shell};
 

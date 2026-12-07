@@ -17,8 +17,8 @@ use std::collections::BTreeMap;
 use egui::epaint::{ClippedShape, TextShape};
 use egui::{Color32, Rect, Rgba, Shape};
 
+use crate::state::Workspace;
 use crate::state::{AppearancePrefs, ThemeChoice};
-use crate::ui::dock::Workspace;
 use crate::ui::panels::settings::SettingsCategory;
 use crate::ui::tests::support::shell::{key, Shell};
 use crate::ui::theme::{self, contrast, AA};

@@ -13,7 +13,7 @@ use or_world::gizmo::{Axis, Gizmo, Mode, View};
 use crate::state::front_door::cards::read_card;
 use crate::state::front_door::Template;
 use crate::state::workbench::{Pick, PickKind};
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::front_door::a_project;
 use crate::ui::tests::support::project_screens::centre_of;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};

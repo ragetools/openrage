@@ -6,7 +6,7 @@
 //! info, so AccessKit knows them only as something that takes the keyboard.
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::accessibility::speakable;
 use crate::ui::tests::support::shell::{key, Shell};
 use crate::ui::theme;

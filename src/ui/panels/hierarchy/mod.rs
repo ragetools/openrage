@@ -61,12 +61,12 @@ use crate::platform::file_dialogs;
 use crate::state::explorer::{self, SortKey, SortOrder};
 use crate::state::navigation::Location;
 use crate::state::selection::lookup::texture_selection_key;
+use crate::state::Workspace;
 use crate::state::{
     capabilities, AppState, DictPart, DocPayload, Document, DocumentId, DocumentKind,
     RpfNodeBacking, RpfNodeId, RpfSessionNode, SelectionKey, YptDomainKind,
 };
 use crate::ui::commands::{self, Action, Command, Target};
-use crate::ui::dock::Workspace;
 use crate::ui::icons::{self, YdrSection, YptItem};
 use crate::ui::theme;
 use egui_phosphor::regular as ph;

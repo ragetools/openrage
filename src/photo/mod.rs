@@ -16,7 +16,7 @@ use crate::state::models::{models_in, ModelListing};
 use crate::state::textures::resolution::wanted_dictionaries;
 use crate::state::workbench::dressed::scene::{Diffuse, DressedScene, Geometry, ScenePart};
 use crate::state::AppState;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use or_renderer::game_shaders::mesh::{Image, Material as GameMaterial, Surface};
 use or_renderer::MeshVertex;
 

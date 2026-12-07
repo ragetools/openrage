@@ -10,7 +10,8 @@ use super::{draw_unit, Outcome, Painted, Report};
 use crate::state::panel_ids as ids;
 use crate::state::workbench::Question;
 use crate::state::AppState;
-use crate::ui::dock::{Tab, Workspace};
+use crate::state::Workspace;
+use crate::ui::dock::Tab;
 
 /// The panels of the Project workspace, each drawn alone over the open project.
 const PANELS: [crate::state::panel_ids::PanelId; 7] = [

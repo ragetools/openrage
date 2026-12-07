@@ -116,7 +116,7 @@ pub(super) fn section_drawable_textures(
     rows: &[TextureRow],
     id_root: egui::Id,
 ) {
-    use crate::ui::dock::Workspace;
+    use crate::state::Workspace;
 
     let filter_active = !super::ui_state(state).filter.is_empty();
     let filter_lc = super::ui_state(state).filter.to_ascii_lowercase();

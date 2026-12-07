@@ -38,9 +38,9 @@ pub use properties::draw as draw_properties;
 pub use questions::draw as draw_questions;
 
 use crate::state::workbench::{AssetRow, AssetState, Kept, Severity};
+use crate::state::Workspace;
 use crate::state::{AppState, DocumentKind};
 use crate::ui::commands::{self, Action};
-use crate::ui::dock::Workspace;
 use crate::ui::theme::{self, Themed};
 
 /// How often a panel that shows the disk asks to be drawn again while it is on screen.

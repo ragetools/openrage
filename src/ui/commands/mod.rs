@@ -33,8 +33,8 @@ pub use target::{focused_document, Hits, Target};
 use crate::state::panel_ids::PanelId;
 use crate::state::toasts::ToastAction;
 use crate::state::workbench::NEEDS_A_PROJECT;
+use crate::state::Workspace;
 use crate::state::{AppState, EditMode, RecentFile};
-use crate::ui::dock::Workspace;
 use crate::ui::dock_commands::{self, Placement};
 use crate::ui::shortcuts;
 
@@ -388,7 +388,7 @@ pub fn selected(state: &AppState) -> Result<Target, &'static str> {
 
 /// The command that brings the panel `id` forward in the side column of the screen in front, named `label`: what a room of the rail runs, and nothing a menu lists.
 /// The command that goes to the workspace `ws`, where the window offers it.
-pub fn workspace(state: &AppState, ws: crate::ui::dock::Workspace) -> Option<Command> {
+pub fn workspace(state: &AppState, ws: crate::state::Workspace) -> Option<Command> {
     let id = format!("workspace: {}", ws.label());
     workspaces(state)
         .into_iter()

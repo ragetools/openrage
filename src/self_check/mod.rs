@@ -19,7 +19,8 @@ use std::panic::AssertUnwindSafe;
 use std::sync::Mutex;
 
 use crate::state::AppState;
-use crate::ui::dock::{Tab, Workspace};
+use crate::state::Workspace;
+use crate::ui::dock::Tab;
 use crate::ui::panel_registry;
 
 mod front_door;

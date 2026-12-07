@@ -3,9 +3,9 @@ use or_io::codec::texture::{Channel, ChannelView};
 use crate::state::gta6::textures::bindings;
 use crate::state::textures::TextureSource;
 use crate::state::SelectionKey;
+use crate::state::Workspace;
 use crate::state::{textures, AppState, CachedTexture, DocPayload, TextureResolution};
 use crate::ui::accessible_name::named;
-use crate::ui::dock::Workspace;
 use crate::ui::theme;
 
 mod edit;

@@ -1,7 +1,7 @@
 //! Shells on a map pack, a particle pack and a weapon pack.
 
 use crate::state::front_door::Template;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::front_door::a_project;
 use crate::ui::tests::support::shell::Shell;
 use or_maps::sample::{map_file, types_file, Archetype, Entity};

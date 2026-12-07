@@ -4,7 +4,7 @@ use super::table::{a_project, none_if, Action, Spec, BASE};
 use crate::platform::file_dialogs;
 use crate::state::workbench::Wanting;
 use crate::state::AppState;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 
 const NO_CLOTHING: &str =
     tr_key!("The project holds no clothing: Project ▸ Add a clothing pack… adds one");

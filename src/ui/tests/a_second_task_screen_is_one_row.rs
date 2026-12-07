@@ -7,8 +7,9 @@ use or_project::{Module, ModuleKind};
 
 use super::super::task_screens::{with_a_second_row, TaskScreen};
 use crate::state::front_door::Template;
+use crate::state::Workspace;
 use crate::ui::commands::Action;
-use crate::ui::dock::{Tab, Workspace};
+use crate::ui::dock::Tab;
 use crate::ui::tests::support::front_door::{a_first_launch, a_project};
 use crate::ui::tests::support::shell::Shell;
 

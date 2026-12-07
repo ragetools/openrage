@@ -14,9 +14,9 @@ use or_weapons::facts::SourceFact;
 use super::action_button;
 use super::fields::{rows, Cell, Group};
 use crate::state::AppState;
+use crate::state::Workspace;
 use crate::ui::accessible_name::named;
 use crate::ui::commands::Action;
-use crate::ui::dock::Workspace;
 use crate::ui::theme;
 
 /// The info of the weapon as its metadata states it, read once for the file as it stands.

@@ -2,7 +2,7 @@
 
 use super::super::guide_links::CHECK_ON_THE_PED;
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::{a_project_shell, centre_of};
 use crate::ui::tests::support::shell::Shell;
 

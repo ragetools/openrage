@@ -8,8 +8,9 @@ use or_gta6_script::Level;
 
 use super::{draw_unit, Report};
 use crate::state::panel_ids as ids;
+use crate::state::Workspace;
 use crate::state::{AppState, DocPayload, DocumentKind, Gta6ScriptDocument};
-use crate::ui::dock::{Tab, Workspace};
+use crate::ui::dock::Tab;
 
 /// Written here; nothing of a game.
 const SOURCE: &str = "// program 0x0A0B0C0D\n\nclass Demo\n{\n    void Run(int count)\n    {\n        DEMO.TICK(count);\n    }\n}\n\nvoid main()\n{\n    func_000040(15.0f);\n}\n";

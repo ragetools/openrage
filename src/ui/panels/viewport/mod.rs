@@ -239,7 +239,7 @@ fn draw_preview_options(ui: &mut egui::Ui, rect: egui::Rect, state: &mut AppStat
         state.active_document().map(|d| &d.payload),
         Some(crate::state::DocPayload::Resource(or_io::Asset::Clips(_)))
     );
-    if state.active_workspace != crate::ui::dock::Workspace::Animation || !clips {
+    if state.active_workspace != crate::state::Workspace::Animation || !clips {
         return;
     }
     // ⚠ The words go when the pills at the right would meet them, and the glyph stays.

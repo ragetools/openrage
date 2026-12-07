@@ -146,7 +146,7 @@ fn edit_mode_banner(ui: &mut egui::Ui, state: &mut AppState) {
 /// What the banner says, and its hover: the mode's words over the install, the project's over what the mode does not guard, and nothing where there is nothing to guard.
 fn what_the_banner_says(state: &AppState) -> Option<(theme::Themed, String, String)> {
     use crate::state::EditMode;
-    use crate::ui::dock::Workspace;
+    use crate::state::Workspace;
 
     let in_a_project = state.project_path.is_some();
     // ⚠ A second window on a project another window writes says so, since the mode's words are about the game and not about this.
@@ -195,7 +195,7 @@ fn what_the_banner_says(state: &AppState) -> Option<(theme::Themed, String, Stri
 
 /// The document the screen on show draws: none on the start page, and none on the Project workspace unless it is a file of the project.
 fn document_on_show(state: &AppState) -> Option<&crate::state::Document> {
-    use crate::ui::dock::Workspace;
+    use crate::state::Workspace;
 
     if state.front_door.raised(state.active_workspace) {
         return None;
@@ -530,7 +530,7 @@ fn workspace_buttons(ui: &mut egui::Ui, state: &mut AppState) {
 
     let mut after_a_file_kind = false;
     for &i in &visible {
-        let task = crate::ui::dock::Workspace::ALL
+        let task = crate::state::Workspace::ALL
             .iter()
             .any(|ws| ws.label() == in_strip[i].label && ws.is_task_screen());
         // The screens of a kind of content follow a separator from the screens of a kind of file.
@@ -843,7 +843,7 @@ mod tests {
             );
         }
         click(&ctx, &mut state, "Texture");
-        assert_eq!(state.active_workspace, crate::ui::dock::Workspace::Texture);
+        assert_eq!(state.active_workspace, crate::state::Workspace::Texture);
     }
 
     /// ⚠ Each is offered, and waits with its reason until the focused panel has a row to act on.

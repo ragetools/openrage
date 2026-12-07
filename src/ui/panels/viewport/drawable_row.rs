@@ -6,10 +6,10 @@ use crate::render::lines::embedded_bound;
 use crate::render::viewport::bones;
 use crate::render::viewport::pick::levels;
 use crate::state::gta6::bodies::resource::{dictionary_drawables, drawable_of};
+use crate::state::Workspace;
 use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::accessible_name::named;
 use crate::ui::commands::{self, Action, Command, Target};
-use crate::ui::dock::Workspace;
 use crate::ui::panels::hierarchy::LOD_LABELS;
 use egui_phosphor::regular as ph;
 

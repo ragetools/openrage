@@ -191,7 +191,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     }
     if go_to_problems {
         state.workspace_docks.reveal(
-            crate::ui::dock::Workspace::Project,
+            crate::state::Workspace::Project,
             crate::state::panel_ids::PROBLEMS,
         );
     }
