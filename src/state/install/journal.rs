@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use or_project::install::journal::{InstallJournal, JournalStep, StepId, JOURNAL_DIR};
 use or_title::OVERLAY_DIR;
 
-use super::{AppState, GateOutcome};
+use crate::state::{AppState, GateOutcome};
 
 /// The steps of one install's journal, as last read.
 #[derive(Debug, Clone)]
@@ -86,14 +86,14 @@ impl AppState {
     }
 
     /// Everything read from the install's folder, read again after a write into it.
-    pub(super) fn after_install_write(&mut self, root: &Path) {
+    pub(in crate::state) fn after_install_write(&mut self, root: &Path) {
         self.recheck_overlay_loader(root);
         self.refresh_mods();
         self.refresh_install_history();
     }
 
     /// The journal of `root`, or `None` with a toast saying why it did not open.
-    pub(super) fn open_install_journal(&mut self, root: &Path) -> Option<InstallJournal> {
+    pub(in crate::state) fn open_install_journal(&mut self, root: &Path) -> Option<InstallJournal> {
         match InstallJournal::open(root) {
             Ok(journal) => Some(journal),
             Err(e) => {
@@ -104,7 +104,7 @@ impl AppState {
     }
 
     /// Why `path` cannot be moved now, if a tab or a job holds something under it.
-    pub(super) fn install_path_held(&self, path: &Path) -> Result<(), String> {
+    pub(in crate::state) fn install_path_held(&self, path: &Path) -> Result<(), String> {
         if let Some(open) =
             (self.documents.iter()).find(|d| d.path.as_deref().is_some_and(|p| p.starts_with(path)))
         {

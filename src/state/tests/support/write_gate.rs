@@ -65,7 +65,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "moving a mod's folder between the mods overlay and mods_",
     ),
     (
-        "install_journal.rs",
+        "install/journal.rs",
         "undo_install_steps",
         "undoing steps of the install journal, which moves files back inside the install",
     ),

@@ -1,10 +1,11 @@
-use super::jobs::{JobKind, Outcome, Then};
-use super::*;
+use crate::state::jobs::{JobKind, Outcome, Then};
+use crate::state::*;
 use or_io::container::rpf::Rdr2CryptoProvider;
 
 impl AppState {
     pub fn set_active_game(&mut self, game: Game, install_root: PathBuf) {
-        if let Some(why) = super::gta6::install::gta_vi::refused_install(game, &install_root) {
+        if let Some(why) = crate::state::gta6::install::gta_vi::refused_install(game, &install_root)
+        {
             self.show_error_toast(why);
             return;
         }
@@ -74,14 +75,15 @@ impl AppState {
     }
 
     /// [`Self::request_game_switch`], then open `file` once the switch is made; a switch the user cancels opens nothing.
-    pub(super) fn switch_game_then(
+    pub(in crate::state) fn switch_game_then(
         &mut self,
         game: Game,
         install_root: PathBuf,
         file: Option<PathBuf>,
     ) {
         // ⚠ Before the close request, which would close the install that is open for nothing.
-        if let Some(why) = super::gta6::install::gta_vi::refused_install(game, &install_root) {
+        if let Some(why) = crate::state::gta6::install::gta_vi::refused_install(game, &install_root)
+        {
             self.show_error_toast(why);
             return;
         }
@@ -173,8 +175,8 @@ impl AppState {
             }
         }
         let refused = (install_root.as_deref())
-            .filter(|root| !super::gta6::install::gta_vi::holds_unsupported(game, root))
-            .and_then(|root| super::gta6::install::gta_vi::refused_install(game, root));
+            .filter(|root| !crate::state::gta6::install::gta_vi::holds_unsupported(game, root))
+            .and_then(|root| crate::state::gta6::install::gta_vi::refused_install(game, root));
         if let Some(why) = refused {
             self.show_error_toast(why);
             return;
@@ -229,7 +231,7 @@ impl AppState {
     /// Start the background walk that fills the metadata editor's name
     /// pickers, if there is an install to walk and keys to read it with.
     ///
-    /// Idempotent: [`NameIndex::start_scan`](super::name_index::NameIndex::start_scan)
+    /// Idempotent: [`NameIndex::start_scan`](crate::state::name_index::NameIndex::start_scan)
     /// refuses a second walk over a root it has already started.
     pub fn maybe_start_name_scan(&mut self) {
         if !self.keys.has_keys() {
