@@ -294,12 +294,13 @@ pub static FORMATS: &[Format] = &[
     },
 ];
 
-/// The formats whose Legacy files a save gives the page map their root's `pgBase.first_node` leads to.
+/// The formats whose files, at either target, a save gives the page map their root's `pgBase.first_node` leads to.
 ///
-/// ⚠ Every Legacy file of these the game ships carries one, and a streamed resource without one makes the engine log
-/// `tried to get a blockmap from a streaming entry without blockmap` each time its defragmenter reaches it. A format is listed
-/// once its root begins with a `pgBase` (`a_save_writes_the_page_map`): the others write `first_node` null (`census::RULED`),
-/// and `.ynd`, `.ynv`, `.yvr` and `.ywr` declare their page map as a field.
+/// ⚠ Every file of these the game ships carries one, Enhanced's with the counts and the pointer of Legacy's, and a Legacy
+/// resource streamed without one makes the engine log `tried to get a blockmap from a streaming entry without blockmap` each
+/// time its defragmenter reaches it. A format is listed once its root begins with a `pgBase` (`a_save_writes_the_page_map`):
+/// the others write `first_node` null (`census::RULED`), and `.ynd`, `.ynv`, `.yvr` and `.ywr` declare their page map
+/// as a field.
 const PAGE_MAPPED: &[&str] = &["ytd", "ydd", "ydr", "yft", "ypt"];
 
 /// How many times a save builds a file that has to carry a page map: once, and again with room reserved for it, whose pages may
@@ -522,9 +523,9 @@ impl Format {
         })
     }
 
-    /// Whether a save of a file at `target` leads its root's `first_node` to a page map (see `PAGE_MAPPED`).
-    pub fn writes_a_page_map(&self, target: Generation) -> bool {
-        target == Generation::Gen8 && PAGE_MAPPED.contains(&self.ext)
+    /// Whether a save leads its root's `first_node` to a page map (see `PAGE_MAPPED`).
+    pub fn writes_a_page_map(&self) -> bool {
+        PAGE_MAPPED.contains(&self.ext)
     }
 
     /// The canonical form of `value` as a whole RSC7 file, refused if the game would misread it.
@@ -609,7 +610,7 @@ impl Format {
         if let Some(ref sizes) = virtual_sizes {
             spec = spec.with_sizes(sizes, physical_sizes.as_ref());
         }
-        let page_map = self.writes_a_page_map(target).then_some(allocated);
+        let page_map = self.writes_a_page_map().then_some(allocated);
         if let Some(allocated) = page_map {
             spec = spec.with_page_map(allocated);
         }

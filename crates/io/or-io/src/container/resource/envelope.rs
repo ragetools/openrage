@@ -161,7 +161,7 @@ pub struct Authoring<'a> {
     pub virtual_sizes: Option<&'a DatResourceSizeInfo>,
     pub physical_sizes: Option<&'a DatResourceSizeInfo>,
     pub compression: Compression,
-    /// The bytes of the virtual half the save allocated, where it is given the page map a Legacy root's `first_node` leads to.
+    /// The bytes of the virtual half the save allocated, where it is given the page map its root's `first_node` leads to.
     pub page_map: Option<usize>,
 }
 

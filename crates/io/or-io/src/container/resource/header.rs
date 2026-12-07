@@ -142,7 +142,7 @@ pub(super) struct ResourceWriteOptions<'a> {
     pub page_map: Option<usize>,
 }
 
-/// What a Legacy resource's `first_node` leads to: `{ null, virtual pages, physical pages, subtype 0 }`, then a slot per page.
+/// What a resource's `first_node` leads to: `{ null, virtual pages, physical pages, subtype 0 }`, then a slot per page.
 const PAGE_MAP_HEAD: usize = 0x10;
 /// ⚠ The game keeps three pointers a page (FiveM's `rage::PageMap::pageInfo`), so that is the room a map is given.
 const PAGE_MAP_PER_PAGE: usize = 3 * 8;

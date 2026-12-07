@@ -69,9 +69,9 @@ const REASONS: &[Reason] = &[
         ty: "PgBase",
         region: "first_node",
         carried: None,
-        why: "pgBase's list head, a word from the process that wrote the file: a Legacy save of a format \
-              with a page map leads the root's to it ([`Fate::Rebuilt`]) and writes a nested one null; \
-              every other save writes it null",
+        why: "pgBase's list head, a word from the process that wrote the file: a save of a format with a \
+              page map leads the root's to it ([`Fate::Rebuilt`]) and writes a nested one null; every \
+              other save writes it null",
     },
     Reason {
         formats: &["ybn", "ydr"],
@@ -369,7 +369,7 @@ fn census_of(ext: &str) -> Vec<String> {
             let recorded = reason(ext, &key.0, &key.1);
             // A format that writes a page map leads its root's first_node to it.
             let page_map = (key.0.as_str(), key.1.as_str()) == ("PgBase", "first_node")
-                && fmt.writes_a_page_map(target);
+                && fmt.writes_a_page_map();
             let listed = listed(ext, slug, &key.0, &key.1).filter(|_| !page_map);
             let fate = if page_map {
                 Some(Fate::Rebuilt)

@@ -1,10 +1,13 @@
-//! A Legacy resource a save writes carries the page map its root's `first_node` leads to, as
+//! A resource a save writes, Legacy or Enhanced, carries the page map its root's `first_node` leads to, as
 //! the files the game ships do: `{ null, virtual pages, physical pages, subtype 0 }` and room for
 //! a slot per page. Authored as plain Rust values with invented content: needs no game file.
 
 use or_io::container::resource::{ResourceEnvelope, Rsc7};
-use or_io::decl::{File, Gen8};
+use or_io::decl::{File, Gen8, Gen9, Open};
 use or_io::gta5::gen8::GrcTexture;
+use or_io::gta5::gen9::{
+    GrcTextureG9, PixelFormat, ShaderResourceViewG9, TextureDimension, TileMode,
+};
 use or_io::gta5::{GtaDrawable, GtaFragType, PgDictionary, PtxFxList};
 
 /// The pages a flag word describes: the four tails, and the counts of the five sizes of a leaf.
@@ -183,5 +186,77 @@ fn a_page_map_is_written_whatever_padding_the_pages_leave() {
     assert!(
         sizes.len() > 1,
         "the sweep crosses a page boundary: {sizes:?}"
+    );
+}
+
+fn enhanced_textures() -> PgDictionary<GrcTextureG9> {
+    let mut t = GrcTextureG9 {
+        name: "stone".into(),
+        width: 8,
+        height: 8,
+        depth: 1,
+        dimension: Open::new(TextureDimension::Texture2D),
+        format: Open::new(PixelFormat::Bc1Unorm),
+        tile_mode: Open::new(TileMode::Auto),
+        mip_levels: 1,
+        pixels: (0..0x80).map(|i| i as u8).collect(),
+        view: ShaderResourceViewG9 {
+            view_dimension: 0x41,
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    t.set_block_stride(8);
+    PgDictionary {
+        codes: vec![or_io::hash::string_hash_str("stone")],
+        entries: vec![Some(Box::new(t))],
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_saved_enhanced_resource_carries_a_page_map_too() {
+    let ytd = enhanced_textures().to_bytes().unwrap();
+    assert!(
+        page_map(&ytd).is_some(),
+        "a saved Enhanced .ytd has a page map"
+    );
+    let ydd = PgDictionary::<GtaDrawable<Gen9>> {
+        codes: vec![or_io::hash::string_hash_str("police")],
+        entries: vec![Some(Box::new(GtaDrawable::default()))],
+        ..Default::default()
+    }
+    .to_bytes()
+    .unwrap();
+    assert!(
+        page_map(&ydd).is_some(),
+        "a saved Enhanced .ydd has a page map"
+    );
+    let ydr = GtaDrawable::<Gen9>::default().to_bytes().unwrap();
+    assert!(
+        page_map(&ydr).is_some(),
+        "a saved Enhanced .ydr has a page map"
+    );
+    let yft = GtaFragType::<Gen9>::default().to_bytes().unwrap();
+    assert!(
+        page_map(&yft).is_some(),
+        "a saved Enhanced .yft has a page map"
+    );
+    let ypt = PtxFxList::<Gen9>::default().to_bytes().unwrap();
+    assert!(
+        page_map(&ypt).is_some(),
+        "a saved Enhanced .ypt has a page map"
+    );
+}
+
+#[test]
+fn an_enhanced_ytd_with_a_page_map_reopens_and_saves_to_a_fixed_point() {
+    let first = enhanced_textures().to_bytes().unwrap();
+    let again = PgDictionary::<GrcTextureG9>::from_bytes(&first).unwrap();
+    assert_eq!(again, enhanced_textures());
+    let second = again.to_bytes().unwrap();
+    assert_eq!(
+        Rsc7::open(&first).unwrap().data,
+        Rsc7::open(&second).unwrap().data
     );
 }
