@@ -40,7 +40,6 @@ const STATE_TO_RENDER: &[(&str, &str)] = &[
     ("gta6/drawable/shaders/layer_index.rs", "the meshlets shown"),
     ("gta6/world/map/links/mod.rs", "meshes_at"),
     ("gta6/world/view/worldview/model/mod.rs", "meshes_at"),
-    ("gta6/world/view/worldview/texture/mod.rs", "CpuTexture"),
     ("rpf/rpf9_scan/payload.rs", "the GTA VI cloth reader"),
     (
         "workbench/dressed/alone.rs",

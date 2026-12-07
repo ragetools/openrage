@@ -13,9 +13,24 @@ use or_io::gta6::headerless::{read_dictionary, Entry};
 use or_io::gta6::{Texture, TexturePack};
 use wgpu::TextureFormat;
 
-pub use crate::render::viewport::CpuTexture;
 use crate::state::gta6::textures::texture_index::DictionaryPlaces;
 use crate::state::jobs::lock;
+
+/// A texture on the CPU: its levels, the largest first, each half the last.
+pub struct CpuTexture {
+    pub width: u32,
+    pub height: u32,
+    /// `Rgba8Unorm` or `Rgba8UnormSrgb` for decoded levels; a `Bc*` format for levels of whole block rows.
+    pub format: TextureFormat,
+    pub levels: Vec<Vec<u8>>,
+}
+
+impl CpuTexture {
+    /// The bytes of its levels.
+    pub fn bytes(&self) -> u64 {
+        self.levels.iter().map(|level| level.len() as u64).sum()
+    }
+}
 
 /// The most a dictionary body read for one of its textures inflates to.
 const BODY_LIMIT: u64 = 1 << 28;
