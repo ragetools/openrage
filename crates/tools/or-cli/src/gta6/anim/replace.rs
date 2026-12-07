@@ -70,34 +70,42 @@ fn bones_of(path: &str, offset: &str) -> Result<HashMap<String, u32>, String> {
 }
 
 fn replace(args: &[String]) -> Result<(), String> {
-    let (out, args) = crate::rpf::split_value(args, "--out")?;
-    let (name, args) = crate::rpf::split_value(&args, "--animation")?;
-    let (from, args) = crate::rpf::split_value(&args, "--from")?;
-    let (source, args) = crate::rpf::split_value(&args, "--from-animation")?;
-    let (frames, args) = crate::rpf::split_value(&args, "--frames")?;
-    let (tolerance, args) = crate::rpf::split_value(&args, "--tolerance")?;
+    let parsed = crate::args::parse_with_pairs(
+        args,
+        &[
+            "--out",
+            "--animation",
+            "--from",
+            "--from-animation",
+            "--frames",
+            "--tolerance",
+        ],
+        &["--skeleton"],
+        &["--add-tracks"],
+    )?;
+    let value = |flag: &str| parsed.value(flag).map(String::from);
+    let (out, name, from) = (value("--out"), value("--animation"), value("--from"));
     let mut how = AnimReplace {
-        source,
-        add_tracks: args.iter().any(|a| a == "--add-tracks"),
+        source: value("--from-animation"),
+        add_tracks: parsed.has("--add-tracks"),
         ..AnimReplace::default()
     };
-    how.frames = (frames.map(|w| w.parse::<u16>()).transpose())
-        .map_err(|_| "--frames takes a count of frames from 1 to 65,535")?;
-    how.tolerance = (tolerance.map(|w| w.parse::<f32>()).transpose())
-        .map_err(|_| "--tolerance takes a number")?;
-    let mut rest = Vec::new();
-    let mut it = args.iter().filter(|a| *a != "--add-tracks");
-    while let Some(arg) = it.next() {
-        if arg == "--skeleton" {
-            let (Some(path), Some(offset)) = (it.next(), it.next()) else {
-                return Err("--skeleton takes a file and the offset of its body".into());
-            };
-            how.bones = bones_of(path, offset)?;
-        } else {
-            rest.push(arg.clone());
-        }
+    how.frames = (parsed
+        .value("--frames")
+        .map(|w| w.parse::<u16>())
+        .transpose())
+    .map_err(|_| "--frames takes a count of frames from 1 to 65,535")?;
+    how.tolerance = (parsed
+        .value("--tolerance")
+        .map(|w| w.parse::<f32>())
+        .transpose())
+    .map_err(|_| "--tolerance takes a number")?;
+    if let Some((path, offset)) = parsed.pairs("--skeleton").last() {
+        how.bones = bones_of(path, offset)?;
     }
-    let ([input], Some(name), Some(from), Some(out)) = (rest.as_slice(), name, from, out) else {
+    let ([input], Some(name), Some(from), Some(out)) =
+        (parsed.positional.as_slice(), name, from, out)
+    else {
         return Err(USAGE.into());
     };
     if crate::navmesh_edit::same_file(input, &out) {

@@ -480,34 +480,19 @@ fn column_names(motion: &Motion, columns: &[or_io::gta6::anim::Column]) -> Strin
 /// drawable or fragment body, with the binding report and a pose, as `inspect anim` does a `.ycd`'s.
 pub(crate) fn cmd_scan_anim(args: &[String], limit: u64) -> Result<(), Failure> {
     const USAGE: &str = "usage: rpf scan-anim <archive.rpf> <offset> [--json] [--on <archive.rpf> <offset> [--clip <name>] [--at <seconds>]]";
-    let mut rest = Vec::new();
-    let (mut json, mut on, mut clip, mut at) = (false, None, None, None);
-    let mut i = 0;
-    while i < args.len() {
-        let next = |k: usize| (args.get(i + k).cloned()).ok_or_else(|| Usage(USAGE.to_string()));
-        match args[i].as_str() {
-            "--json" => json = true,
-            "--on" => {
-                on = Some((next(1)?, next(2)?));
-                i += 2;
-            }
-            "--clip" => {
-                clip = Some(next(1)?);
-                i += 1;
-            }
-            "--at" => {
-                let word = next(1)?;
-                at = Some(
-                    word.parse::<f32>()
-                        .map_err(|_| Usage(format!("--at takes seconds, not {word}")))?,
-                );
-                i += 1;
-            }
-            other => rest.push(other.to_string()),
-        }
-        i += 1;
-    }
-    let [path, offset] = rest.as_slice() else {
+    let parsed = crate::args::parse_with_pairs(args, &["--clip", "--at"], &["--on"], &["--json"])
+        .map_err(Usage)?;
+    let json = parsed.has("--json");
+    let on = (parsed.pairs("--on").last())
+        .map(|(archive, offset)| (archive.to_string(), offset.to_string()));
+    let clip = parsed.value("--clip").map(String::from);
+    let at = match parsed.value("--at") {
+        Some(word) => Some(
+            (word.parse::<f32>()).map_err(|_| Usage(format!("--at takes seconds, not {word}")))?,
+        ),
+        None => None,
+    };
+    let [path, offset] = parsed.positional.as_slice() else {
         return Err(Usage(USAGE.to_string()));
     };
     for word in std::iter::once(offset).chain(on.iter().map(|(_, offset)| offset)) {
