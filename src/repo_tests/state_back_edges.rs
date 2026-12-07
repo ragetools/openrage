@@ -18,10 +18,7 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "the inspector's declared rows and summary",
     ),
     ("front_door/cards.rs", "the task screens"),
-    (
-        "front_door/mod.rs",
-        "the dock layout's left_on and the status bar's elide_middle",
-    ),
+    ("front_door/mod.rs", "the status bar's elide_middle"),
     ("front_door/template.rs", "the task screens"),
     (
         "gta6/drawable/summaries.rs",
@@ -31,12 +28,11 @@ const STATE_TO_UI: &[(&str, &str)] = &[
         "gta6/world/view/worldview/mod.rs",
         "the log panel's grouping",
     ),
-    ("mod.rs", "WorkspaceDocks and the restored dock layout"),
+    ("mod.rs", "WorkspaceDocks"),
     (
         "plugins/surface.rs",
         "the plugin panel's registration and the shortcuts",
     ),
-    ("prefs/mod.rs", "SavedLayouts and KeysSeen"),
     (
         "workbench/strip.rs",
         "the task screens and the world viewer's offer",
