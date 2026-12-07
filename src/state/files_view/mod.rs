@@ -18,8 +18,8 @@ use or_io::container::RpfArchive;
 use super::document::{DocumentId, RpfNodeId};
 use super::explorer::{ColumnValue, SortKey};
 use super::navigation::{resolve_path, Location, Resolved};
-use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNode};
-use super::rpf::rpf_session::RpfEditSession;
+use super::rpf::node::{ArchiveSource, RpfNodeBacking, RpfSessionNode};
+use super::rpf::session::RpfEditSession;
 use super::selection::SelectionKey;
 use super::{AppState, DocPayload, DocumentKind};
 use crate::state::jobs::lock;
@@ -78,7 +78,7 @@ pub fn type_in_words(node: &RpfSessionNode) -> String {
     }
     match DocumentKind::from_path(Path::new(&node.name)) {
         Some(kind) => kind.info().noun.to_string(),
-        None => match super::extract_job::extension_of(&node.name) {
+        None => match super::extract::job::extension_of(&node.name) {
             ext if ext.is_empty() => tr!("File").to_string(),
             ext => format!("{} file", ext.to_ascii_uppercase()),
         },
@@ -240,7 +240,7 @@ fn encryption_label(encryption: RpfEncryption) -> &'static str {
 
 /// The edition a resource called `name` at RSC7 `version` is laid out for.
 fn edition_of(name: &str, version: u32) -> Option<&'static str> {
-    let ext = super::extract_job::extension_of(name);
+    let ext = super::extract::job::extension_of(name);
     let target = or_io::gta5::formats::format(&ext)?
         .target_of_version(version)
         .ok()?;
@@ -573,7 +573,7 @@ impl AppState {
             return;
         };
         let item =
-            super::extract_job::plan(&rpf.session, node, &super::extract_job::TypeFilter::All)
+            super::extract::job::plan(&rpf.session, node, &super::extract::job::TypeFilter::All)
                 .into_iter()
                 .next();
         let Some(item) = item else {
@@ -583,7 +583,7 @@ impl AppState {
         let Some(fixes) =
             fixes.or_else(|| self.export_fixes_for(std::slice::from_ref(&item), BodyForm::Decoded))
         else {
-            self.prompts.export_fixes = Some(super::extract_job::PendingExportFixes::ExportAs {
+            self.prompts.export_fixes = Some(super::extract::job::PendingExportFixes::ExportAs {
                 doc_id: doc,
                 node,
                 path,
@@ -676,7 +676,7 @@ mod tests {
         use or_io::container::RpfArchive;
 
         use super::super::*;
-        use crate::state::rpf::rpf_archive_open::gta6_session;
+        use crate::state::rpf::archive_open::gta6_session;
 
         fn size(session: &RpfEditSession, id: RpfNodeId) -> Option<u64> {
             row_facts(session, id).and_then(|facts| facts.size)

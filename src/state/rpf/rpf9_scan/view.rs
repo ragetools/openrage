@@ -48,7 +48,7 @@ impl View {
             Self::Archive => "rpf",
             Self::TextTable => "rsc",
             Self::AudioData => "rel",
-            Self::Identified(body) => crate::state::gta6::bodies::gta6_other_bodies::ext(body),
+            Self::Identified(body) => crate::state::gta6::bodies::other_bodies::ext(body),
             Self::Effects => "rsc",
             Self::Bytes => "bin",
         }
@@ -69,7 +69,7 @@ pub fn view_of(find: &Rpf9ScanFind) -> Result<View, String> {
             }
             Rpf9Content::TextTable => Ok(View::TextTable),
             Rpf9Content::AudioData => Ok(View::AudioData),
-            Rpf9Content::Identified(body) => crate::state::gta6::bodies::gta6_other_bodies::view(body),
+            Rpf9Content::Identified(body) => crate::state::gta6::bodies::other_bodies::view(body),
             Rpf9Content::ResourceShaped => Ok(match run.signature {
                 Some(s) if s.role().is_some_and(drawn) => View::Drawable,
                 signature => signature.map_or(View::Headerless, View::Facts),
@@ -109,8 +109,8 @@ pub fn view_of(find: &Rpf9ScanFind) -> Result<View, String> {
             archive = format!("{archive:#X}"),
             end = format!("{:#X}", find.offset + find.span),
         )),
-        Rpf9BodyKind::FirstEntry { .. } if crate::state::gta6::install::gta6_first_entry::ends(find) => {
-            Err(crate::state::gta6::install::gta6_first_entry::banner(find))
+        Rpf9BodyKind::FirstEntry { .. } if crate::state::gta6::install::first_entry::ends(find) => {
+            Err(crate::state::gta6::install::first_entry::banner(find))
         }
         Rpf9BodyKind::FirstEntry { .. } => Err(tr!(
             "The first entry after an archive's table, where its header puts it. Its bytes start no format the scan knows and where it ends is not known, so no view shows it."

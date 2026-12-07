@@ -175,7 +175,7 @@ pub(super) fn draw_scan_rows(ui: &mut egui::Ui, state: &mut AppState, doc_id: Do
     list.seek(&found.rows);
     let filtering = list.filtering(found.rows.len());
     let (jumped, scroll) = (list.jumped, std::mem::take(&mut list.scroll));
-    let names = crate::state::gta6::install::gta6_names::labels(&state.gta6.install, &scan.path);
+    let names = crate::state::gta6::install::names::labels(&state.gta6.install, &scan.path);
     let name_of = |row: &Row| match row {
         Row::Body(find) => names.get(&find.offset).map(String::as_str),
         Row::Missing { .. } => None,
@@ -518,7 +518,7 @@ pub(super) fn draw_scan_origin(ui: &mut egui::Ui, state: &AppState, doc_id: Docu
             row(ui, tr!("Shown as bytes"), &hex.banner);
         }
         if let Some(note) =
-            crate::state::gta6::audio::gta6_dialogue::strict_note(&state.gta6.audio, path)
+            crate::state::gta6::audio::dialogue::strict_note(&state.gta6.audio, path)
         {
             row(ui, tr!("Strict tree"), &note);
         }
@@ -570,9 +570,7 @@ fn kind_label(find: &Rpf9ScanFind) -> String {
             Rpf9Content::PipelineCache => tr!("GTA VI pipeline cache"),
             Rpf9Content::TextTable => tr!("GTA VI text table"),
             Rpf9Content::AudioData => tr!("GTA VI audio game data"),
-            Rpf9Content::Identified(body) => {
-                crate::state::gta6::bodies::gta6_other_bodies::label(body)
-            }
+            Rpf9Content::Identified(body) => crate::state::gta6::bodies::other_bodies::label(body),
             Rpf9Content::Other => tr!("zlib, not known"),
         },
         Rpf9BodyKind::StoredRsc8 { .. } => tr!("stored RSC8"),
@@ -601,7 +599,7 @@ fn headerless_label(signature: or_io::container::rpf::Rpf9Signature) -> String {
     match signature.role() {
         Some(role) => tr!(
             "headerless {role}",
-            role = crate::state::gta6::bodies::gta6_resource::role_name(Some(role))
+            role = crate::state::gta6::bodies::resource::role_name(Some(role))
         ),
         None => tr!("headerless, signature {signature}", signature = signature),
     }

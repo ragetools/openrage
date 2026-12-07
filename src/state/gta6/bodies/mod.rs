@@ -7,12 +7,12 @@ use or_io::gta5::shaders::shader_defs::ShaderDefinitions;
 
 use crate::state::gta6::session::Shared;
 
-pub(crate) mod gta6_meta_save;
-pub(crate) mod gta6_other_bodies;
-pub(crate) mod gta6_other_bodies_save;
-pub(crate) mod gta6_resource;
-pub(crate) mod gta6_resource_save;
-pub(crate) mod gta6_save;
+pub(crate) mod meta_save;
+pub(crate) mod other_bodies;
+pub(crate) mod other_bodies_save;
+pub(crate) mod resource;
+pub(crate) mod resource_save;
+pub(crate) mod save;
 
 #[derive(Default)]
 pub(super) struct EffectsCache {
@@ -39,8 +39,8 @@ pub(super) struct EffectsSession {
 #[derive(Clone, Default)]
 pub(crate) struct BodiesSession {
     pub(super) effects: EffectsSession,
-    save: gta6_save::SaveCipherCache,
-    outlines: gta6_other_bodies::nodes::OutlinesCache,
+    save: save::SaveCipherCache,
+    outlines: other_bodies::nodes::OutlinesCache,
 }
 
 /// The role's name, or that it is not known.

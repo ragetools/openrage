@@ -15,8 +15,8 @@ use crate::platform::file_dialogs;
 use crate::state::document::{ArchiveId, RpfNodeId};
 use crate::state::jobs::lock;
 use crate::state::jobs::{JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::node::{ArchiveSource, RpfNodeBacking};
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::{AppState, DocPayload};
 
 /// The manifest a package folder holds.

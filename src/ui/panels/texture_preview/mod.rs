@@ -1,6 +1,6 @@
 use or_io::codec::texture::{Channel, ChannelView};
 
-use crate::state::gta6::textures::gta6_textures;
+use crate::state::gta6::textures::bindings;
 use crate::state::textures::TextureSource;
 use crate::state::SelectionKey;
 use crate::state::{textures, AppState, CachedTexture, DocPayload, TextureResolution};
@@ -211,8 +211,8 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         1 => texture_name.clone(),
         _ => format!("{texture_name}@slice{slice}"),
     };
-    let texture = texture
-        .or_else(|| gta6_textures::resolved_for_gta6(state, doc_id, selection_id, &texture_name));
+    let texture =
+        texture.or_else(|| bindings::resolved_for_gta6(state, doc_id, selection_id, &texture_name));
     let Some(texture) = texture else {
         // A pack's texture, or a scanned dictionary's, is there and may not read; it says why.
         let why = match state.document(doc_id).map(|d| &d.payload) {

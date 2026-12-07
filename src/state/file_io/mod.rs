@@ -728,7 +728,7 @@ impl AppState {
         let DocPayload::Rpf(rpf) = &mut doc.payload else {
             return Ok(fs_path);
         };
-        let read_back = super::rpf::rpf_archive_open::open_archive_from_disk(
+        let read_back = super::rpf::archive_open::open_archive_from_disk(
             &fs_path,
             Arc::clone(&rpf.session.crypto),
         )
@@ -772,7 +772,7 @@ impl AppState {
                     archive_id = archive_id
                 )
             })?;
-            super::rpf::rpf_archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
+            super::rpf::archive_open::tree_verbs::refuse_in_place(&slot.archive)?;
             let fs_path = slot.fs_path.clone().ok_or_else(|| {
                 tr!(
                     "Archive {archive_id} has no on-disk path",
@@ -958,7 +958,7 @@ impl AppState {
         };
         // A console story save's file `1` states its file `0`, so it is written again with it.
         let sealed = matches!(&source, SaveSource::Payload(payload)
-            if crate::state::gta6::bodies::gta6_save::is_sealed(payload));
+            if crate::state::gta6::bodies::save::is_sealed(payload));
         self.start_save(path, move |cancel| {
             let serialized = source.into_bytes(rpf_mode, crypto, repair);
             if cancel.is_set() {

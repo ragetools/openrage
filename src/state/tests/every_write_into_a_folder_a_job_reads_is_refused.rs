@@ -9,7 +9,7 @@
 use or_io::container::rpf::BodyForm;
 
 use crate::state::compare::Ended;
-use crate::state::extract_job::TypeFilter;
+use crate::state::extract::job::TypeFilter;
 use crate::state::jobs::JobKind;
 use crate::state::tests::support::archives::{errors, folder_of};
 use crate::state::tests::support::convert::written_by_the_job;

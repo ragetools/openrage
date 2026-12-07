@@ -19,11 +19,11 @@ use or_job::{Cancel, Progress};
 
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::{file_name, JobKind, Outcome, RunningJob, Then};
-use crate::state::rpf::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
-use crate::state::rpf::rpf_archive_open::tree_verbs::{
+use crate::state::rpf::archive_open::tree_verbs::{
     as_read_said, patched_said, plan_save, with_kept, write_planned, Found as RowAt, Replaced,
     Saved,
 };
+use crate::state::rpf::rpf9_scan::{body_path, rpf9_table, scanned_body, View};
 use crate::state::{AppState, DocumentId};
 
 /// The most bytes a text table read by the search inflates to.
@@ -134,7 +134,7 @@ pub(in crate::state) fn stop(modding: &super::ModdingSession) {
 
 /// The languages a change set registers, as the dialogue index read them; none where it has not.
 fn registered_languages(audio: &crate::state::gta6::audio::AudioSession) -> Vec<String> {
-    let languages = crate::state::gta6::audio::gta6_dialogue::lines(audio).languages();
+    let languages = crate::state::gta6::audio::dialogue::lines(audio).languages();
     languages
         .into_iter()
         .filter(|l| !l.starts_with('#'))
@@ -455,7 +455,7 @@ impl AppState {
         };
         let path = body_path(&line.archive, table.offset, View::Bytes);
         let rpf9 = self.gta6.rpf9.clone();
-        crate::state::rpf::rpf_archive_open::tree_open::leave(
+        crate::state::rpf::archive_open::tree_open::leave(
             &self.gta6.rpf9,
             &path,
             &place,

@@ -250,7 +250,7 @@ impl RenderBridge {
         let weather = state.drivers.weather.state;
         let days = state.drivers.time_of_day.days;
         let exposure = state.drivers.exposure.value;
-        let tables = crate::state::gta6::drawable::gta6_shaders::timecycle::timecycle(state);
+        let tables = crate::state::gta6::drawable::shaders::timecycle::timecycle(state);
         let by_cycles = (tables.as_ref()).and_then(|tables| {
             sky_by_cycles(
                 &mut self.game_scene.gta6_sky_cache,

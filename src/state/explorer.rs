@@ -7,8 +7,8 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 
 use super::document::RpfNodeId;
-use super::rpf::rpf_node::{RpfNodeBacking, RpfSessionNode};
-use super::rpf::rpf_session::RpfEditSession;
+use super::rpf::node::{RpfNodeBacking, RpfSessionNode};
+use super::rpf::session::RpfEditSession;
 use or_io::container::rpf::{Gta6Kind, Rpf9Kind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -183,7 +183,7 @@ fn trim_zeros(digits: &[u8]) -> &[u8] {
 }
 
 fn extension(name: &str) -> String {
-    super::extract_job::extension_of(name)
+    super::extract::job::extension_of(name)
 }
 
 /// [`extension`] before its case is folded, borrowed from `name`.

@@ -9,7 +9,7 @@ use super::pick::{nearest_polygon, Hit, Named, Ray};
 use crate::render::bound_meshes::bound_node_meshes;
 use crate::render::lines::{bound_node_lines, build_bound_lines, embedded_bound, physics_bound};
 use crate::render::skeleton_lines::{bone_lines, ghost_lines};
-use crate::state::selection_lookup::physics_bound_hash;
+use crate::state::selection::lookup::physics_bound_hash;
 use crate::state::{
     AppState, DictPart, DocPayload, DocumentId, SelectionKey, SkeletonSource, Workspace,
 };

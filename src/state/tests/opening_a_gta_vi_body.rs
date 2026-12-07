@@ -42,10 +42,10 @@ fn the_cells_across_a_gta_vi_cell_s_borders_are_found_in_its_scan_as_a_job_and_o
         .expect("a path");
     let physics = state.gta6.physics.clone();
     let joins = || {
-        let m = crate::state::gta6::physics::gta6_navmesh::scanned_cell(&physics, &path)
-            .expect("the cell");
-        let near = crate::state::gta6::physics::gta6_navmesh::neighbours(&physics, &path, &m);
-        crate::state::gta6::physics::gta6_navmesh::join_lines(&m, &near).join("\n")
+        let m =
+            crate::state::gta6::physics::navmesh::scanned_cell(&physics, &path).expect("the cell");
+        let near = crate::state::gta6::physics::navmesh::neighbours(&physics, &path, &m);
+        crate::state::gta6::physics::navmesh::join_lines(&m, &near).join("\n")
     };
     let east_unjoined = format!("Cell {}, across the east border, has no body", here + 1);
     assert!(joins().contains(&east_unjoined), "{}", joins());
@@ -68,7 +68,7 @@ fn the_cells_across_a_gta_vi_cell_s_borders_are_found_in_its_scan_as_a_job_and_o
     let stopped = or_job::Cancel::new();
     stopped.set();
     let progress = or_job::Progress::new();
-    let found = crate::state::gta6::physics::gta6_navmesh::find_cells(
+    let found = crate::state::gta6::physics::navmesh::find_cells(
         &archive,
         &finds,
         &[here + 1],

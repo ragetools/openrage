@@ -588,7 +588,7 @@ impl AppState {
         nodes: &[RpfNodeId],
         staging: &Path,
     ) -> Result<Vec<PathBuf>, String> {
-        use super::extract_job::{
+        use super::extract::job::{
             plan_named_rows, run_extraction, total_size, OnClash, PendingExportFixes, TypeFilter,
         };
         self.open_rows_for_drag(doc, nodes)?;

@@ -45,7 +45,7 @@ impl RenderBridge {
         };
         // A map decoded from here on is taken on by a later frame.
         self.gta6.maps.seen = now;
-        let read = crate::render::gta6_meshlets::meshlets(
+        let read = crate::render::gta6::meshlets::meshlets(
             state,
             &mut self.gta6.session,
             &self.gta6.overrides,

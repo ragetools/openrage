@@ -112,12 +112,10 @@ impl MeshCacheKey {
             packs: crate::state::ttpf_document::packs_epoch(state),
             texture_names: crate::state::ttpf_document::names_known(&state.gta6.ttpf),
             ground: state.drivers.world_background.ground,
-            gta6_posed_on: crate::state::gta6::anim::gta6_anim_play::gta6_model_drawn(state)
-                .or_else(|| {
-                    crate::state::gta6::anim::gta6_anim_play::gta6_posed(state)
-                        .map(|p| (p.model, true))
-                }),
-            terrain_tiles: crate::state::gta6::drawable::gta6_shaders::terrain_tile::reads_ended(
+            gta6_posed_on: crate::state::gta6::anim::anim_play::gta6_model_drawn(state).or_else(
+                || crate::state::gta6::anim::anim_play::gta6_posed(state).map(|p| (p.model, true)),
+            ),
+            terrain_tiles: crate::state::gta6::drawable::shaders::terrain_tile::reads_ended(
                 &state.gta6.drawable,
             ),
         }
@@ -251,7 +249,7 @@ impl RenderBridge {
             self.renderer.set_particle_batches(Vec::new());
             self.renderer.set_trail_batches(Vec::new());
             self.renderer.set_model_batches(Vec::new());
-            crate::render::particle_air::clear(&mut self.renderer);
+            crate::render::particles::air::clear(&mut self.renderer);
             return;
         };
         self.particles.textures.invalidate_for_doc(doc_id);
@@ -281,7 +279,7 @@ impl RenderBridge {
         );
         self.renderer.set_trail_batches(trail_batches);
 
-        let model_batches = crate::render::particle_models::build_model_batches(
+        let model_batches = crate::render::particles::models::build_model_batches(
             &state.gta6,
             &mut self.particles.model_meshes,
             &mut self.particles.textures,
@@ -292,7 +290,7 @@ impl RenderBridge {
         );
         self.renderer.set_model_batches(model_batches);
 
-        crate::render::particle_air::give(&mut self.renderer, &state.sim.sinks);
+        crate::render::particles::air::give(&mut self.renderer, &state.sim.sinks);
     }
 
     pub fn texture_id(&self) -> Option<egui::TextureId> {
@@ -418,7 +416,7 @@ impl RenderBridge {
             let wire = self.dressed_wire_lines();
             self.doc_cache.lines.extend(wire);
         }
-        crate::render::particle_gizmos::append_gizmo_lines(
+        crate::render::particles::gizmos::append_gizmo_lines(
             &mut self.doc_cache.lines,
             &state.sim.manager,
         );
@@ -465,7 +463,7 @@ impl RenderBridge {
                 .is_some_and(|d| d.kind() == crate::state::DocumentKind::Ynv)
             || state
                 .active_document()
-                .is_some_and(|d| crate::render::gta6_cloth::is_cloth(&d.payload));
+                .is_some_and(|d| crate::render::gta6::cloth::is_cloth(&d.payload));
         let Some(doc_id) = state.active_document else {
             self.doc_cache.cached_doc_lines.clear();
             self.doc_cache.doc_lines_key = None;

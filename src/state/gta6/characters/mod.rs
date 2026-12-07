@@ -15,7 +15,7 @@ use or_io::gta6::headerless::{Resource, Skeleton};
 use or_io::gta6::ped_assets::{self, drawable_word, PedAssetList, PedTextures};
 use or_io::gta6::ped_catalogue::{PedCatalogue, SetMember};
 
-use crate::state::gta6::drawable::gta6_shaders::ped_assets as index;
+use crate::state::gta6::drawable::shaders::ped_assets as index;
 use crate::state::jobs::lock;
 use crate::state::{AppState, DocumentId, Gta6Model};
 use or_renderer::gta6::overrides::Part;
@@ -273,7 +273,7 @@ pub(crate) fn assemble_members(
 
 /// The name of the 32-bit hash `hash`, as the vocabulary or the schema's names give it.
 pub(crate) fn said(state: &AppState, hash: u32) -> String {
-    crate::state::gta6::install::gta6_names::said32(&state.gta6.install, hash)
+    crate::state::gta6::install::names::said32(&state.gta6.install, hash)
 }
 
 impl AppState {
@@ -337,7 +337,7 @@ impl AppState {
             return;
         };
         if loaded.named
-            || crate::state::gta6::install::gta6_names::vocabulary(&self.gta6.install).is_empty()
+            || crate::state::gta6::install::names::vocabulary(&self.gta6.install).is_empty()
         {
             return;
         }
@@ -488,9 +488,8 @@ impl AppState {
             .file_stem()
             .map_or_else(|| "character".into(), |s| s.to_string_lossy().into_owned());
         let effect =
-            |hash| crate::state::gta6::bodies::gta6_resource::effect_name(&self.gta6.bodies, hash);
-        let texture =
-            |key| crate::state::gta6::bodies::gta6_resource::texture_name(&self.gta6, key);
+            |hash| crate::state::gta6::bodies::resource::effect_name(&self.gta6.bodies, hash);
+        let texture = |key| crate::state::gta6::bodies::resource::texture_name(&self.gta6, key);
         let names = or_gta6_interchange::export::Names {
             effect: &effect,
             texture: &texture,
@@ -498,7 +497,7 @@ impl AppState {
         let mut scenes = Vec::new();
         for (part, skeleton) in shown.parts.iter().zip(&shown.skeletons) {
             let Some(drawable) =
-                crate::state::gta6::bodies::gta6_resource::drawable_of(&part.resource, None)
+                crate::state::gta6::bodies::resource::drawable_of(&part.resource, None)
             else {
                 continue;
             };
@@ -644,7 +643,7 @@ fn load(gta6: &crate::state::gta6::session::Gta6Session, root: &Path) -> Result<
             search: String::new(),
         });
     }
-    let named = !crate::state::gta6::install::gta6_names::vocabulary(&gta6.install).is_empty();
+    let named = !crate::state::gta6::install::names::vocabulary(&gta6.install).is_empty();
     for row in &mut rows {
         name_row(gta6, row);
     }
@@ -664,7 +663,7 @@ fn load(gta6: &crate::state::gta6::session::Gta6Session, root: &Path) -> Result<
 }
 
 fn name_row(gta6: &crate::state::gta6::session::Gta6Session, row: &mut KitRow) {
-    let said = |hash: u32| crate::state::gta6::install::gta6_names::said32(&gta6.install, hash);
+    let said = |hash: u32| crate::state::gta6::install::names::said32(&gta6.install, hash);
     row.name = said(row.id);
     row.category_name = match row.category {
         0 => said(row.kind),
@@ -696,9 +695,7 @@ pub(crate) fn read_parts(parts: &[WornPart]) -> Result<ReadParts, String> {
             tracing::info!(model = %model.name, "a character's part did not read");
             continue;
         };
-        if let Some(drawable) =
-            crate::state::gta6::bodies::gta6_resource::drawable_of(&resource, None)
-        {
+        if let Some(drawable) = crate::state::gta6::bodies::resource::drawable_of(&resource, None) {
             let size =
                 (glam::Vec3::from(drawable.box_max) - glam::Vec3::from(drawable.box_min)).length();
             if size > largest {

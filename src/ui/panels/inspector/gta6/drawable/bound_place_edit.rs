@@ -6,7 +6,7 @@ use glam::{EulerRot, Mat3, Quat, Vec3};
 use or_io::gta6::headerless::Bound;
 
 use super::*;
-use crate::state::gta6::physics::gta6_physics_edit::BoundEdit;
+use crate::state::gta6::physics::physics_edit::BoundEdit;
 
 /// Three numbers in a row after `label`, dragged at `speed`; whether one was edited.
 pub(super) fn triple(ui: &mut egui::Ui, label: &str, values: &mut [f32; 3], speed: f64) -> bool {

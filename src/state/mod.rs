@@ -24,8 +24,7 @@ mod edit_history;
 pub mod entry_preview;
 mod expander;
 pub mod explorer;
-pub mod extract_job;
-pub mod extract_planning;
+pub mod extract;
 pub mod file_index;
 pub(crate) mod file_io;
 pub mod files_view;
@@ -36,8 +35,7 @@ pub mod game_discovery;
 mod game_pack;
 pub mod gltf;
 pub(crate) mod gta6;
-pub mod install_journal;
-mod install_lifecycle;
+pub mod install;
 pub mod jobs;
 mod keys;
 pub mod kinds;
@@ -53,9 +51,7 @@ pub mod name_index;
 pub mod navigation;
 mod navmesh_edit;
 pub mod os_drop;
-pub mod overlay_copy;
-pub mod overlay_loader;
-pub mod overlay_refresh;
+pub mod overlay;
 pub mod pack_edit;
 pub mod panel_ids;
 pub mod panel_state;
@@ -76,10 +72,8 @@ pub mod retail;
 pub mod rpf;
 pub mod save_destination;
 mod scaleform;
-pub mod search_index;
-pub mod search_session;
-mod selection;
-pub mod selection_lookup;
+pub mod search;
+pub mod selection;
 mod shader_defs;
 pub mod sim;
 pub mod sinks;
@@ -119,7 +113,7 @@ pub use edit_history::{Change, ClipFieldSnapshot, EditDirection, EditHistory, Sw
 pub use expander::{
     DiskScanItem, ExpansionRequest, ExpansionResult, ResolvedArchive, WorkerArchiveSource,
 };
-pub use extract_job::{PendingExportFixes, TypeFilter};
+pub use extract::job::{PendingExportFixes, TypeFilter};
 pub use game_pack::GamePackStatus;
 pub use keys::{
     apply_successful_extraction, gta_install_root_from_prefs, rpf_needs_keys, ExtractionResult,
@@ -144,8 +138,8 @@ pub use prefs::{
 };
 pub use preview_scene::{MeshSource, PreviewScene, SkeletonSource};
 pub use project::{ProjectDocument, PROJECT_EXTENSION};
-pub use rpf::rpf_node::{ArchiveSource, RpfNodeBacking, RpfSessionNode, RpfSessionNodeKind};
-pub use rpf::rpf_session::{RpfDocument, RpfEditSession, RpfEntryBinding};
+pub use rpf::node::{ArchiveSource, RpfNodeBacking, RpfSessionNode, RpfSessionNodeKind};
+pub use rpf::session::{RpfDocument, RpfEditSession, RpfEntryBinding};
 pub use selection::{DictPart, Selection, SelectionKey, YptDomainKind};
 pub use shader_defs::ShaderDefsStatus;
 pub use textures::cache::{CachedTexture, DEFAULT_BUDGET_MIB};
@@ -669,7 +663,7 @@ impl AppState {
             ttpf_document::texture_naming_work(&self.documents, &doc.payload)
         {
             (self.gta6_finders.texture_naming).push(
-                gta6::textures::gta6_texture_naming::TextureNaming::start(
+                gta6::textures::texture_naming::TextureNaming::start(
                     self.gta6.ttpf.clone(),
                     names,
                     keys,
@@ -680,9 +674,9 @@ impl AppState {
             self.io_queue.file_watcher.watch(path.clone());
         }
         // A dictionary opens on its first entry: the viewport draws an entry only while it is selected.
-        let first_entry = selection_lookup::ydd_first_entry_hash(&doc.payload);
+        let first_entry = selection::lookup::ydd_first_entry_hash(&doc.payload);
         self.documents.push(doc);
-        gta6::drawable::gta6_head::trim(&self.gta6.drawable, &self.documents);
+        gta6::drawable::head::trim(&self.gta6.drawable, &self.documents);
         self.remember_where_the_front_document_is_seen(id);
         self.active_document = Some(id);
         self.hide_start_page();

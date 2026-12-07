@@ -90,7 +90,7 @@ pub(crate) fn gta6_models_and_kits(
         // A weapon's parts are found by the names of the bodies beside it.
         let labels = std::mem::take(&mut walk.labels);
         if !labels.is_empty() {
-            super::gta6::install::gta6_names::add_labels(&gta6.install, path, labels);
+            super::gta6::install::names::add_labels(&gta6.install, path, labels);
         }
     }
     let models = found.into_values().map(|(_, model)| model).collect();
@@ -241,7 +241,7 @@ impl AppState {
             return Err("holds no model".into());
         }
         // A ped's part is a dictionary of one drawable, drawn only while it is selected.
-        let entry = super::selection_lookup::ydd_first_entry_hash(&payload);
+        let entry = super::selection::lookup::ydd_first_entry_hash(&payload);
         let id = self.alloc_doc_id();
         self.documents.push(Document::new(id, Some(path), payload));
         if let Some(hash) = entry {

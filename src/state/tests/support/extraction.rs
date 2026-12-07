@@ -1,6 +1,6 @@
 //! Extractions run to their end, and what they left on disk.
 
-use crate::state::extract_planning::Counting;
+use crate::state::extract::planning::Counting;
 use crate::state::tests::support::archives::{archive, opened};
 use crate::state::tests::support::resources::node_at;
 use crate::state::{AppState, DocumentId, RpfNodeId};

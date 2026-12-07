@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use or_io::container::rpf::BodyForm;
 
-use crate::state::extract_job::{ExtractStart, TypeFilter};
+use crate::state::extract::job::{ExtractStart, TypeFilter};
 use crate::state::tests::support::archives::errors;
 use crate::state::tests::support::extraction::{
     counted, files_under, run_to_completion, sub_of_unopened_archives,
@@ -191,7 +191,7 @@ fn a_folder_mended_after_a_drag_told_it_would_not_list_is_opened_by_the_next_dra
 /// counting again by every menu that opens, and each click would toast the same failure.
 #[test]
 fn a_folder_the_count_could_not_list_is_told_once_and_left_out_of_the_unread_count() {
-    use crate::state::extract_planning::Counting;
+    use crate::state::extract::planning::Counting;
     let dir = tempfile::tempdir().expect("a scratch directory");
     let gone = dir.path().join("mods").join("sub").join("gone");
     std::fs::create_dir_all(&gone).expect("the folder");
@@ -231,7 +231,7 @@ fn a_folder_the_count_could_not_list_is_told_once_and_left_out_of_the_unread_cou
 /// `census_of` was its tick: closed mid-count, it was parked with rows in flight.
 #[test]
 fn a_count_goes_on_while_the_submenu_that_started_it_is_closed() {
-    use crate::state::extract_planning::Counting;
+    use crate::state::extract::planning::Counting;
     let dir = tempfile::tempdir().expect("a scratch directory");
     let (mut state, doc, row) = sub_of_unopened_archives(
         dir.path(),

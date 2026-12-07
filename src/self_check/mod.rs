@@ -532,7 +532,7 @@ fn run_removing(options: Options, scratch: Option<std::path::PathBuf>) -> i32 {
     report.record(
         "extraction clash question",
         draw_file_prompt(&mut state, options.frames, |state| {
-            state.bg.extract_jobs.clash = Some(crate::state::extract_job::ExtractClash {
+            state.bg.extract_jobs.clash = Some(crate::state::extract::job::ExtractClash {
                 doc_id: crate::state::DocumentId(0),
                 nodes: Vec::new(),
                 dest: "out".into(),

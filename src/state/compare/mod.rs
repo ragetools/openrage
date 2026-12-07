@@ -23,9 +23,9 @@ use or_title::vfs::{ArchiveDevice, FileDevice};
 pub use found::{By, Change, FieldChange, Found, LinePair};
 
 use super::document::{DocumentId, RpfNodeId};
-use super::extract_job::{plan, ExtractItem, TypeFilter};
+use super::extract::job::{plan, ExtractItem, TypeFilter};
 use super::jobs::{JobKind, Outcome, RunningJob, Then};
-use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
+use super::rpf::node::{ArchiveSource, RpfNodeBacking};
 use super::{document, retail, AppState, DocPayload, Document, DocumentKind, RpfEditSession};
 
 /// How many levels of parts a resource comparison reads: more than the inspector's outline, since a comparison lists a difference and cannot leave a deep part to be opened.
@@ -231,8 +231,7 @@ impl Side {
         let Some(inner) = inner else {
             return (std::fs::read(file).map(Some)).map_err(|e| format!("{}: {e}", file.display()));
         };
-        let archive =
-            super::rpf::rpf_archive_open::open_archive_from_disk(file, Arc::clone(crypto))?;
+        let archive = super::rpf::archive_open::open_archive_from_disk(file, Arc::clone(crypto))?;
         let device = ArchiveDevice::new(archive);
         if !device.exists(inner) {
             return Ok(None);

@@ -35,9 +35,8 @@ pub(super) fn draw_ynv(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
         .as_deref()
         .map(|p| p.iter().collect())
         .unwrap_or_default();
-    let cell = (state.document(doc_id).and_then(|d| d.path.as_deref())).and_then(|p| {
-        crate::state::gta6::physics::gta6_navmesh::scanned_cell(&state.gta6.physics, p)
-    });
+    let cell = (state.document(doc_id).and_then(|d| d.path.as_deref()))
+        .and_then(|p| crate::state::gta6::physics::navmesh::scanned_cell(&state.gta6.physics, p));
     // A pick in the viewport opens the section its row is in
     if revealing(state, doc_id)
         .and_then(SelectionKey::nav_polygon)
@@ -54,11 +53,11 @@ pub(super) fn draw_ynv(ui: &mut egui::Ui, state: &mut AppState, doc_id: Document
             // Worked out only while the section is open. A scanned GTA VI cell names polygons past
             // the view's fifteen bits: it marks and counts them.
             let disabled = (cell.as_deref())
-                .and_then(|m| crate::state::gta6::physics::gta6_navmesh::disabled_polygons(mesh, m))
+                .and_then(|m| crate::state::gta6::physics::navmesh::disabled_polygons(mesh, m))
                 .unwrap_or_else(|| mesh.disabled_polygons());
             let links = cell
                 .as_deref()
-                .map(crate::state::gta6::physics::gta6_navmesh::link_runs);
+                .map(crate::state::gta6::physics::navmesh::link_runs);
             for (i, poly) in polys.iter().enumerate() {
                 let off = disabled.get(i).copied().unwrap_or(false);
                 let special = (links.as_ref())

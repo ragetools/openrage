@@ -87,7 +87,7 @@ fn every_kind_running(scratch: &Path) -> AppState {
         },
     );
     state.bg.overlay_copy.start(
-        crate::state::overlay_copy::OverlayCopyOffer {
+        crate::state::overlay::copy::OverlayCopyOffer {
             source: scratch.join("update.rpf"),
             dest: scratch.join("mods").join("update.rpf"),
             bytes: 2048,
@@ -100,9 +100,9 @@ fn every_kind_running(scratch: &Path) -> AppState {
         },
     );
     state.find.session.start(
-        crate::state::search_session::SearchRequest {
+        crate::state::search::session::SearchRequest {
             pattern: "railgun".into(),
-            mode: crate::state::search_session::SearchMode::Text,
+            mode: crate::state::search::session::SearchMode::Text,
             case_sensitive: false,
             extensions: Vec::new(),
             under: String::new(),
@@ -178,11 +178,11 @@ fn every_kind_running(scratch: &Path) -> AppState {
             crate::state::compare::Ended::Failed("stopped".into())
         });
     (state.gta6_finders.texture_naming).push(
-        crate::state::gta6::textures::gta6_texture_naming::TextureNaming::run(
+        crate::state::gta6::textures::texture_naming::TextureNaming::run(
             "Naming".into(),
             |cancel, _| {
                 until_stopped(cancel);
-                crate::state::gta6::textures::gta6_texture_naming::NamingEnded::Stopped
+                crate::state::gta6::textures::texture_naming::NamingEnded::Stopped
             },
         ),
     );
@@ -407,9 +407,9 @@ fn the_kinds_the_list_test_runs_are_those_no_other_test_holds() {
         include_str!("one_place_for_background_jobs.rs"),
         include_str!("opening_an_rpf9_archive.rs"),
         include_str!("opening_a_gta_vi_body.rs"),
-        include_str!("../gta6/anim/gta6_set_finding/tests.rs"),
-        include_str!("../gta6/world/gta6_map/tests.rs"),
-        include_str!("../gta6/audio/gta6_audio_links/tests.rs"),
+        include_str!("../gta6/anim/set_finding/tests.rs"),
+        include_str!("../gta6/world/map/tests.rs"),
+        include_str!("../gta6/audio/audio_links/tests.rs"),
         include_str!("opus_on_a_worker.rs"),
         include_str!("../ttpf_document/calibration.rs"),
         include_str!("../gta6/modding/text_search/tests.rs"),

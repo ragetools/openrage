@@ -1,11 +1,11 @@
 //! The viewport's row for the drawable it draws: which level of detail, to what distance, whether
 //! its collision shows and whether its bones do, and a GTA VI drawable's way out to glTF.
 
-use crate::render::gta6_drawable;
+use crate::render::gta6::drawable;
 use crate::render::lines::embedded_bound;
 use crate::render::viewport::bones;
 use crate::render::viewport::pick::levels;
-use crate::state::gta6::bodies::gta6_resource::{dictionary_drawables, drawable_of};
+use crate::state::gta6::bodies::resource::{dictionary_drawables, drawable_of};
 use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::accessible_name::named;
 use crate::ui::commands::{self, Action, Command, Target};
@@ -43,8 +43,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, rect: egui::Rect, top: f32, state: &mut Ap
         weapon: (state.active_document())
             .and_then(|doc| doc.path.as_deref())
             .is_some_and(|path| {
-                crate::state::gta6::drawable::gta6_weapon_parts::of(&state.gta6.drawable, path)
-                    .is_some()
+                crate::state::gta6::drawable::weapon_parts::of(&state.gta6.drawable, path).is_some()
             }),
         export: gta6_model(state)
             .and_then(|doc| commands::on(state, Action::ExportGltf, Target::Document(doc))),
@@ -64,7 +63,7 @@ fn gta6_model(state: &AppState) -> Option<DocumentId> {
 
 /// Whether the drawable on show holds a bound Collision draws.
 fn has_collision(state: &AppState) -> bool {
-    embedded_bound(state).is_some() || gta6_drawable::embedded_bound(state).is_some()
+    embedded_bound(state).is_some() || drawable::embedded_bound(state).is_some()
 }
 
 /// What the row offers for the drawable on show.

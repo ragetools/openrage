@@ -6,9 +6,9 @@ use std::sync::Arc;
 use or_io::container::rpf::BodyForm;
 
 use super::document::{DocumentId, RpfNodeId};
-use super::extract_job::{plan, TypeFilter};
+use super::extract::job::{plan, TypeFilter};
 use super::files_view::pictures::{PictureKind, PICTURE_LIMIT};
-use super::rpf::rpf_session::RpfEditSession;
+use super::rpf::session::RpfEditSession;
 use super::{AppState, DocPayload, RpfNodeBacking};
 
 /// Entries larger than this are described but not read.
@@ -77,7 +77,7 @@ pub struct EntryPreview {
 /// kilobytes sends it to the hex view; and an image that will not decode is
 /// shown as the bytes it is rather than as nothing.
 pub fn classify(name: &str, bytes: &[u8]) -> PreviewBody {
-    let ext = super::extract_job::extension_of(name);
+    let ext = super::extract::job::extension_of(name);
     if IMAGE_EXTENSIONS.contains(&ext.as_str()) {
         if let Ok(img) = image::load_from_memory(bytes) {
             if img.width() <= IMAGE_SIDE && img.height() <= IMAGE_SIDE {
@@ -161,7 +161,7 @@ fn folder_body(session: &RpfEditSession, id: RpfNodeId) -> PreviewBody {
             bytes += session.size_for(at).unwrap_or(0);
         }
     }
-    let mut census = super::extract_job::extension_census(session, id);
+    let mut census = super::extract::job::extension_census(session, id);
     census.truncate(6);
     PreviewBody::Folder {
         files,

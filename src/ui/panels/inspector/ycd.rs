@@ -6,7 +6,7 @@ pub(super) fn draw_ycd(
     doc_id: crate::state::DocumentId,
     selection: Option<SelectionKey>,
 ) {
-    use crate::state::selection_lookup::ycd_selected_clip_key;
+    use crate::state::selection::lookup::ycd_selected_clip_key;
     use or_anim::clip::{format_name, header, track_name};
     use or_io::gta5::CrClipAny;
 

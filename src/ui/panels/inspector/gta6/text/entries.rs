@@ -2,7 +2,7 @@
 //! every language: the keys found, a line per language, a line's text edited and the edits saved,
 //! each language into its own row, and a double-click opening that table at that key.
 
-use crate::state::gta6::audio::gta6_text::Gta6TextDocument;
+use crate::state::gta6::audio::text::Gta6TextDocument;
 use crate::state::gta6::modding::text_search::{self, Line};
 use crate::state::{AppState, DocPayload, DocumentId};
 use crate::ui::theme;

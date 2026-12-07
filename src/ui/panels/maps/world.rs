@@ -3,7 +3,7 @@
 //! the map's archive, from every map of it.
 //!
 //! ⚠ Thin by design, as the other panels of the screen are: what is drawn is what
-//! `state::gta6::world::gta6_world` keeps of the bodies read.
+//! `state::gta6::world::view` keeps of the bodies read.
 //!
 //! ⚠ A fill's entities are drawn from grids, by the cells in view: far off a cell is one square
 //! that says how many stand in it, and no frame walks every entity.
@@ -14,7 +14,7 @@ use or_io::gta6::map::world::{Grid, PlacementRow};
 use or_io::gta6::map::LOD_LEVELS;
 
 use crate::render::map_overlay::level_colour;
-use crate::state::gta6::world::gta6_world::{self, Area, Light};
+use crate::state::gta6::world::view::{self, Area, Light};
 use crate::state::AppState;
 use crate::ui::accessible_name::named;
 use crate::ui::theme;
@@ -53,10 +53,7 @@ impl Shown {
         pixels_per_metre: f32,
         taken: bool,
     ) {
-        self.picked = match (
-            taken || !self.others,
-            gta6_world::world(world).area.as_ref(),
-        ) {
+        self.picked = match (taken || !self.others, view::world(world).area.as_ref()) {
             (false, Some(area)) => area.pick(at, PICK_PIXELS / pixels_per_metre),
             _ => None,
         };
@@ -104,9 +101,8 @@ pub(super) fn tools(ui: &mut egui::Ui, state: &mut AppState, shown: &mut Shown) 
     let Some(scanned) = state.scanned_map() else {
         return;
     };
-    let area =
-        (gta6_world::world(&state.gta6.world).area.clone()).filter(|a| a.holds(&scanned.path));
-    let running = gta6_world::fill::running(&state.gta6.world);
+    let area = (view::world(&state.gta6.world).area.clone()).filter(|a| a.holds(&scanned.path));
+    let running = view::fill::running(&state.gta6.world);
     let mut asked = None;
     let mut hints: Vec<String> = Vec::new();
     ui.horizontal_wrapped(|ui| {
@@ -163,7 +159,7 @@ pub(super) fn tools(ui: &mut egui::Ui, state: &mut AppState, shown: &mut Shown) 
             ));
         }
         None => {
-            let mut world = gta6_world::world(&state.gta6.world);
+            let mut world = view::world(&state.gta6.world);
             if shown.lights && world.lights_of(scanned).is_empty() {
                 hints
                     .push(tr!("This map and the archetypes read so far hold no light").to_string());
@@ -190,7 +186,7 @@ pub(super) fn tools(ui: &mut egui::Ui, state: &mut AppState, shown: &mut Shown) 
     });
     if let Some((area, row, map)) = picked {
         ui.horizontal_wrapped(|ui| {
-            ui.monospace(gta6_world::archetype_name(&state.gta6.install, row));
+            ui.monospace(view::archetype_name(&state.gta6.install, row));
             ui.weak(tr!(
                 "{level}, in the map at {offset}",
                 level = LOD_LEVELS[usize::from(row.lod_level)],
@@ -213,7 +209,7 @@ pub(super) fn tools(ui: &mut egui::Ui, state: &mut AppState, shown: &mut Shown) 
                 state.show_info_toast(why);
             }
         }
-        Some(Asked::Stop) => gta6_world::fill::stop(&state.gta6.world),
+        Some(Asked::Stop) => view::fill::stop(&state.gta6.world),
         Some(Asked::Open(archive, offset)) => state.open_gta6_map_body(&archive, offset),
         None => {}
     }
@@ -387,13 +383,13 @@ pub(super) fn draw_on_plan(
     // The pixels a metre is, from two points a metre apart.
     let per_metre = (at([lo[0] + 1.0, lo[1]]).x - at(lo).x).abs();
     let area: Option<Arc<Area>> =
-        (gta6_world::world(&state.gta6.world).area.clone()).filter(|a| a.holds(&scanned.path));
+        (view::world(&state.gta6.world).area.clone()).filter(|a| a.holds(&scanned.path));
     if let Some(area) = area {
         let show_lod = state.workbench.maps.show_lod;
         draw_area(painter, &area, *shown, show_lod, (lo, hi), per_metre, &at);
         return;
     }
-    let mut world = gta6_world::world(&state.gta6.world);
+    let mut world = view::world(&state.gta6.world);
     if shown.others {
         let dot = theme::TEXT_SECONDARY.get();
         let except = Some(scanned.path.as_path());

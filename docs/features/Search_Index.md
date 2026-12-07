@@ -9,7 +9,7 @@ The index is one file per install, `search_index/<hash of the install path>.idx`
 configuration folder, written by an own inverted index: no full-text engine is in the lock, and
 the index needs only a token dictionary searched by substring, delta-coded postings and deflated
 texts. The engine is `crates/title/or-title/src/install/search_index/mod.rs`, the app's glue
-`src/state/search_index.rs`, the panel `src/ui/panels/search.rs` and the command line
+`src/state/search/index.rs`, the panel `src/ui/panels/search.rs` and the command line
 `crates/tools/or-cli/src/search_index.rs`.
 
 It holds, for every file of the install, loose or inside an archive at any depth:

@@ -151,7 +151,7 @@ fn opened(
     path: &Path,
 ) -> Vec<RpfNodeId> {
     let archive =
-        crate::state::rpf::rpf_archive_open::open_archive_from_disk(path, state.keys.provider())
+        crate::state::rpf::archive_open::open_archive_from_disk(path, state.keys.provider())
             .expect("open");
     let Some(DocPayload::Rpf(rpf)) = state.document_mut(doc_id).map(|d| &mut d.payload) else {
         panic!("an archive tree");

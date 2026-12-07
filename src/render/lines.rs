@@ -15,7 +15,7 @@ use crate::render::bound_meshes::{
 };
 use crate::render::meshes::{on_model, Model};
 use crate::state::capabilities::{self, GeometryRequest};
-use crate::state::selection_lookup::{
+use crate::state::selection::lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
 use crate::state::{AppState, DocPayload, SelectionKey};
@@ -86,9 +86,9 @@ pub fn document_lines(state: &AppState, wireframe: bool) -> Vec<LineVertex> {
                 .map(build_bound_lines)
                 .unwrap_or_default(),
         );
-        let meshes = crate::render::gta6_drawable::collision_meshes(state);
+        let meshes = crate::render::gta6::drawable::collision_meshes(state);
         lines.extend(mesh_edges(&meshes, BOUND_GEOMETRY));
-        lines.extend(crate::render::gta6_glass_panes::pane_lines(state));
+        lines.extend(crate::render::gta6::glass_panes::pane_lines(state));
     }
     lines
 }
@@ -214,19 +214,18 @@ pub(crate) mod rows {
     /// The edges of the triangles the model view draws of a scanned GTA VI body, a bound's child
     /// the Outline selects lit.
     pub(crate) fn gta6_drawable(req: &GeometryRequest<'_>) -> Vec<LineVertex> {
-        use crate::render::gta6_drawable::{child_meshes, meshes};
+        use crate::render::gta6::drawable::{child_meshes, meshes};
         use or_io::gta6::headerless::Resource;
         let bound = match &req.doc.payload {
             DocPayload::Gta6Drawable(r) => match &**r {
                 Resource::Bound(b) => Some(b),
-                Resource::Cloth(c) => return crate::render::gta6_cloth::lines(c),
+                Resource::Cloth(c) => return crate::render::gta6::cloth::lines(c),
                 _ => None,
             },
             _ => None,
         };
-        let lit = bound.and_then(|b| {
-            crate::state::gta6::physics::gta6_bound::selected_child(b, req.selection)
-        });
+        let lit = bound
+            .and_then(|b| crate::state::gta6::physics::bound::selected_child(b, req.selection));
         match (bound, lit) {
             (Some(b), Some((lit, _))) => (b.children.iter().enumerate())
                 .flat_map(|(i, child)| {

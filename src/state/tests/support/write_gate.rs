@@ -23,7 +23,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "files and folders dropped from Explorer into an archive folder",
     ),
     (
-        "extract_job.rs",
+        "extract/job.rs",
         "extract_rpf_nodes",
         "writing an archive's entries into a directory a picker chose, \
          which is the one write whose target the user aims freely",
@@ -55,7 +55,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
          loose file or the overlay, whichever the user chose",
     ),
     (
-        "overlay_copy.rs",
+        "overlay/copy.rs",
         "answer_overlay_copy",
         "copying a shipped archive into the mods overlay",
     ),
@@ -65,7 +65,7 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "moving a mod's folder between the mods overlay and mods_",
     ),
     (
-        "install_journal.rs",
+        "install/journal.rs",
         "undo_install_steps",
         "undoing steps of the install journal, which moves files back inside the install",
     ),
@@ -74,18 +74,14 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "apply_asi_action",
         "enabling, disabling, installing or removing an ASI plugin in the game folder",
     ),
+    ("rpf/tree.rs", "rpf_add_folder", "a folder in an archive"),
     (
-        "rpf/rpf_tree.rs",
-        "rpf_add_folder",
-        "a folder in an archive",
-    ),
-    (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_rename_node",
         "renaming an archive entry",
     ),
     (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_delete_node",
         "deleting an archive entry",
     ),
@@ -95,12 +91,12 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "the delete itself, once its question is answered",
     ),
     (
-        "rpf/rpf_moves.rs",
+        "rpf/moves.rs",
         "rpf_move_nodes",
         "moving archive entries or files on disk, one row or several",
     ),
     (
-        "rpf/rpf_tree.rs",
+        "rpf/tree.rs",
         "rpf_import_file_to_folder",
         "importing a file into an archive",
     ),
@@ -131,12 +127,12 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "writing what a batch makes of the rows into the folder a picker chose",
     ),
     (
-        "overlay_refresh.rs",
+        "overlay/refresh.rs",
         "refresh_overlay_copy",
         "rebuilding an overlay copy from the patched archive",
     ),
     (
-        "gta6/bodies/gta6_resource_save/mod.rs",
+        "gta6/bodies/resource_save/mod.rs",
         "save_edited_resource",
         "saving a GTA VI resource file's edited sections over it",
     ),
@@ -186,17 +182,17 @@ pub(crate) const WRITES: &[(&str, &str, &str)] = &[
         "writing a Scaleform movie as an SWF to a path a picker chose",
     ),
     (
-        "search_session.rs",
+        "search/session.rs",
         "export_search_results",
         "writing search results TSV to a path a picker chose",
     ),
     (
-        "gta6/textures/gta6_textures.rs",
+        "gta6/textures/bindings.rs",
         "export_texture_to",
         "writing a texture as PNG or DDS to a path a picker chose",
     ),
     (
-        "gta6/textures/gta6_textures.rs",
+        "gta6/textures/bindings.rs",
         "export_bound_texture",
         "writing a bound GTA VI texture to a path a picker chose",
     ),

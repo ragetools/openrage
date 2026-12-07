@@ -774,7 +774,7 @@ fn gta6_provider(
             if path.is_dir() {
                 folders.push(path);
             } else if ends_rpf(&entry.file_name().to_string_lossy()) && is_rpf9(&path) {
-                return super::rpf::rpf_archive_open::gta6_crypto(rpf9, &path);
+                return super::rpf::archive_open::gta6_crypto(rpf9, &path);
             }
         }
     }

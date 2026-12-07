@@ -147,11 +147,9 @@ fn a_refused_archive_in_the_mounted_install_is_not_written() {
     )
     .expect("archive bytes");
     std::fs::write(&shipped, &bytes).expect("archive");
-    let archive = crate::state::rpf::rpf_archive_open::open_archive_from_disk(
-        &shipped,
-        state.keys.provider(),
-    )
-    .expect("open the archive");
+    let archive =
+        crate::state::rpf::archive_open::open_archive_from_disk(&shipped, state.keys.provider())
+            .expect("open the archive");
 
     state.open_game_root(install.clone());
     let doc_id = state.documents[0].id;
@@ -227,11 +225,9 @@ fn read_only_refuses_saving_an_archive_in_the_overlay() {
     )
     .expect("archive bytes");
     std::fs::write(&overlay, &bytes).expect("archive");
-    let archive = crate::state::rpf::rpf_archive_open::open_archive_from_disk(
-        &overlay,
-        state.keys.provider(),
-    )
-    .expect("open the archive");
+    let archive =
+        crate::state::rpf::archive_open::open_archive_from_disk(&overlay, state.keys.provider())
+            .expect("open the archive");
 
     state.open_game_root(install.clone());
     let doc_id = state.documents[0].id;

@@ -30,7 +30,7 @@ fn shown_name(ctx: &EditorCtx, value: &Value) -> Option<String> {
             (ctx.text_names)
                 .then(|| {
                     wide_text_name(
-                        &crate::state::gta6::install::gta6_names::vocabulary(&ctx.install),
+                        &crate::state::gta6::install::names::vocabulary(&ctx.install),
                         *wide,
                     )
                 })

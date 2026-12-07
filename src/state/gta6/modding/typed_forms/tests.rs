@@ -105,7 +105,7 @@ fn saved_after_typing(every_field: bool) -> (Vec<u8>, bool) {
     let mut meta = meta.clone();
     meta.ensure_text_current();
     let saved =
-        crate::state::gta6::bodies::gta6_meta_save::meta_bytes(&meta, || None).expect("it saves");
+        crate::state::gta6::bodies::meta_save::meta_bytes(&meta, || None).expect("it saves");
     (saved, typed_form)
 }
 

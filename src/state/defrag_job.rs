@@ -13,8 +13,8 @@ use or_job::{Cancel, Progress};
 
 use super::document::{DocumentId, RpfNodeId};
 use super::jobs::{file_name, JobKind, Outcome as Ended, RunningJob, Then};
-use super::rpf::rpf_archive_open::open_archive_from_disk;
-use super::rpf::rpf_node::{ArchiveSource, RpfNodeBacking};
+use super::rpf::archive_open::open_archive_from_disk;
+use super::rpf::node::{ArchiveSource, RpfNodeBacking};
 use super::{AppState, DocPayload, PendingRetailEdit};
 
 /// A file's size and modification time, which must not move between the preview and the write.

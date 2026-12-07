@@ -26,7 +26,7 @@ game-side behaviours at full fidelity, and is neither re-derived nor cut
 | `crates/foundation/or-transport/src/lib.rs` | `Transport`, the clock animation playback shares, which the particle manager runs on |
 | `src/state/sim.rs` | `SimSession`: the manager on `AppState`, rebuilds, pins |
 | `src/state/drivers/` | Time of day, weather, exposure, world and LOD drivers that write evolutions and the environment |
-| `src/render/particles/` | Sprite batches (`build_batches`) and the particle texture cache; trails and models are `src/render/trails.rs` and `src/render/particle_models.rs` |
+| `src/render/particles/` | Sprite batches (`build_batches`) and the particle texture cache; trails and models are `src/render/trails.rs` and `src/render/particles/models.rs` |
 
 ## A frame
 

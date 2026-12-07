@@ -13,7 +13,7 @@ use super::delete_prompt::PendingDelete;
 use super::dependencies::Dependencies;
 use super::dlc_pack::DlcPacks;
 use super::expander::ExpansionWorker;
-use super::extract_job::{ExtractJobs, PendingExportFixes};
+use super::extract::job::{ExtractJobs, PendingExportFixes};
 use super::file_index::FileIndex;
 use super::file_io::watcher::FileWatcher;
 use super::file_io::SaveJob;
@@ -22,24 +22,24 @@ use super::game_discovery::DiscoveryWorker;
 use super::game_pack::GamePackController;
 use super::gltf::Interchange;
 use super::gta6::{
-    anim::{gta6_clip_finding, gta6_set_finding},
-    particles::gta6_particle_models,
-    physics::gta6_navmesh,
-    textures::{gta6_texture_index, gta6_texture_naming},
-    world::gta6_map,
+    anim::{clip_finding, set_finding},
+    particles::particle_models,
+    physics::navmesh,
+    textures::{texture_index, texture_naming},
+    world::map,
 };
 use super::keys::KeysController;
 use super::materials_palette::MaterialsPaletteController;
 use super::mod_manager::ModManager;
 use super::name_index::NameIndex;
-use super::overlay_copy::OverlayCopy;
-use super::overlay_loader::OverlayLoaderChecks;
+use super::overlay::copy::OverlayCopy;
+use super::overlay::loader::OverlayLoaderChecks;
 use super::pending_prompts::{PendingEnhancedOpen, PendingRetailEditPrompt};
 use super::prefs::{Game, Prefs};
 use super::preview_scene::AnimSession;
 use super::reference_names::{InstallInteriors, InstallTables};
 use super::save_destination::SaveDestinationChoice;
-use super::search_session::{SearchQuery, SearchSession};
+use super::search::session::{SearchQuery, SearchSession};
 use super::shader_defs::ShaderDefsController;
 use super::textures::cache::TextureCache;
 use super::textures::resolution::{AttachedDictionary, TextureResolutionReport};
@@ -175,13 +175,13 @@ impl TextureResolutionState {
 /// Background GTA VI lookup and search sessions owned by [`super::AppState`].
 #[derive(Default)]
 pub(super) struct Gta6Finders {
-    pub(super) texture_naming: Vec<gta6_texture_naming::TextureNaming>,
-    pub(super) texture_packs: gta6_texture_index::PackIndex,
-    pub(super) set_finding: Vec<gta6_set_finding::SetFinding>,
-    pub(super) clip_finding: Option<gta6_clip_finding::ClipFinding>,
-    pub(super) particle_model_finding: Option<gta6_particle_models::ModelFinding>,
-    pub(super) map_search: Vec<gta6_map::ArchetypeSearch>,
-    pub(super) neighbour_search: Option<gta6_navmesh::Search>,
+    pub(super) texture_naming: Vec<texture_naming::TextureNaming>,
+    pub(super) texture_packs: texture_index::PackIndex,
+    pub(super) set_finding: Vec<set_finding::SetFinding>,
+    pub(super) clip_finding: Option<clip_finding::ClipFinding>,
+    pub(super) particle_model_finding: Option<particle_models::ModelFinding>,
+    pub(super) map_search: Vec<map::ArchetypeSearch>,
+    pub(super) neighbour_search: Option<navmesh::Search>,
 }
 
 /// Asynchronous document load/save channels and on-disk reload watcher.

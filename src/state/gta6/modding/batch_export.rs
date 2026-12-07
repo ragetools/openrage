@@ -17,7 +17,7 @@ use super::ModdingSession;
 use crate::state::batch::Batch;
 use crate::state::gta6::session::Shared;
 use crate::state::jobs::JobKind;
-use crate::state::rpf::rpf_session::RpfEditSession;
+use crate::state::rpf::session::RpfEditSession;
 use crate::state::{
     AppState, ArchiveId, ArchiveSource, DocPayload, DocumentId, GateOutcome, RpfNodeBacking,
     RpfNodeId, RpfSessionNode,

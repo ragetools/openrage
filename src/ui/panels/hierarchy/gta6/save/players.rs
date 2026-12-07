@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 use or_io::gta6::save::story::{self, CASH_PLACES};
 
-use crate::state::gta6::bodies::gta6_save::{Players, SaveAction};
+use crate::state::gta6::bodies::save::{Players, SaveAction};
 
 /// A whole number in a text field: the number typed, once the field is left holding one that differs.
 fn number(ui: &mut egui::Ui, salt: impl std::hash::Hash, current: i64) -> Option<i64> {

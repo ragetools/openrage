@@ -8,7 +8,7 @@ use crate::state::debug_channel::{offered_by, DebugChannel};
 use or_renderer::MeshVertex;
 
 use crate::state::capabilities::{self, GeometryRequest};
-use crate::state::selection_lookup::{
+use crate::state::selection::lookup::{
     ydd_selected_entry_index, yld_selected_cloth, ypt_drawable_for_selection,
 };
 use crate::state::{AppState, DocPayload, MeshSource, SelectionKey};
@@ -145,7 +145,7 @@ pub(crate) fn build_meshes_for_active_document_with(
     if state.active_workspace == crate::state::Workspace::Animation {
         // A GTA VI animation draws the drawable picked for it, posed where it binds.
         if state.active_document().map(|d| d.kind()) == Some(crate::state::DocumentKind::Gta6Anim) {
-            let model = crate::state::gta6::anim::gta6_anim_play::gta6_model_drawn(state);
+            let model = crate::state::gta6::anim::anim_play::gta6_model_drawn(state);
             let Some(doc) = model.and_then(|(m, _)| state.document(m)) else {
                 return Vec::new();
             };
@@ -156,7 +156,7 @@ pub(crate) fn build_meshes_for_active_document_with(
                 entry: None,
                 beside,
             };
-            return crate::render::gta6_drawable::meshes(&request);
+            return crate::render::gta6::drawable::meshes(&request);
         }
         return build_meshes_for_preview_scene(state);
     }

@@ -315,7 +315,7 @@ impl AppState {
         source: TextureSource,
     ) -> bool {
         self.document_mut(doc).is_some_and(|document| {
-            let scanned = crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
+            let scanned = crate::state::gta6::drawable::edit::is_scanned_dictionary(document);
             scanned
                 || document.read_only.is_none()
                     && (matches!(document.payload, DocPayload::Dds(_) | DocPayload::Ttpf(_))
@@ -343,7 +343,7 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            crate::state::gta6::textures::gta6_dictionary_write::reencode(
+            crate::state::gta6::textures::dictionary_write::reencode(
                 &ttpf, d, name, format, options,
             )
         });
@@ -394,7 +394,7 @@ impl AppState {
         }
         let ttpf = self.gta6.ttpf.clone();
         let scanned = (self.document_mut(doc)).and_then(|d| {
-            crate::state::gta6::textures::gta6_dictionary_write::import(
+            crate::state::gta6::textures::dictionary_write::import(
                 &ttpf, d, name, image, format, options,
             )
         });
@@ -441,7 +441,7 @@ impl AppState {
         let Some(document) = self.document_mut(doc) else {
             return Err(tr!("That document is no longer open").to_string());
         };
-        let scanned = crate::state::gta6::drawable::gta6_edit::is_scanned_dictionary(document);
+        let scanned = crate::state::gta6::drawable::edit::is_scanned_dictionary(document);
         let Some(dictionary) = textures::legacy_dictionary_mut(&mut document.payload) else {
             return Err(crate::i18n::tr(NOT_A_LEGACY_DICTIONARY).to_string());
         };
@@ -462,7 +462,7 @@ impl AppState {
             .set_pixels(format, image, options)
             .map_err(|e| e.to_string())?;
         if scanned {
-            crate::state::gta6::textures::gta6_dictionary_write::can_add(&texture)?;
+            crate::state::gta6::textures::dictionary_write::can_add(&texture)?;
         }
         let mips = u32::from(texture.mip_count);
         dictionary.insert(texture);

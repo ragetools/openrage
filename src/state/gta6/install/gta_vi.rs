@@ -302,7 +302,7 @@ mod tests {
         let archive = dir.join("common.rpf");
         let found = std::fs::metadata(&archive).expect("the archive").len();
         let header = Rpf9Header::parse(&rpf9_head(418)).expect("the head parses");
-        let keys = crate::state::rpf::rpf_archive_open::tree_verbs::tests::synthetic_keys()
+        let keys = crate::state::rpf::archive_open::tree_verbs::tests::synthetic_keys()
             .expect("the synthetic snapshot parses");
         let keyed = |path: &Path| {
             let mut file = std::fs::File::open(path).expect("the archive");

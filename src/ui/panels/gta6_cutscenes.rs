@@ -273,7 +273,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 /// The controls, cast and timeline of the cutscene read.
 fn draw_played(ui: &mut egui::Ui, state: &mut AppState, played: &Arc<Played>) {
     let (camera_now, index) = {
-        let viewer = crate::state::gta6::world::gta6_world::worldview::viewer(&state.gta6.world);
+        let viewer = crate::state::gta6::world::view::worldview::viewer(&state.gta6.world);
         (viewer.camera.clone(), viewer.index.clone())
     };
     let sources = Sources {
@@ -395,8 +395,7 @@ fn draw_played(ui: &mut egui::Ui, state: &mut AppState, played: &Arc<Played>) {
     let camera = frame.camera;
     view.frame = frame;
     if let (true, Some(camera)) = (follow, camera) {
-        let mut viewer =
-            crate::state::gta6::world::gta6_world::worldview::viewer(&state.gta6.world);
+        let mut viewer = crate::state::gta6::world::view::worldview::viewer(&state.gta6.world);
         let forward = camera.forward;
         if forward != Vec3::ZERO {
             viewer.camera.position = camera.position;

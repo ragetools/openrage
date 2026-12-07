@@ -152,7 +152,7 @@ fn ypt_model_section_textures<T: ParticleTarget>(
     model_hash: u32,
     id_root: egui::Id,
 ) {
-    use crate::state::selection_lookup::{ypt_model_texture_lookup, ypt_model_texture_names};
+    use crate::state::selection::lookup::{ypt_model_texture_lookup, ypt_model_texture_names};
     use crate::ui::dock::Workspace;
 
     let names = ypt_model_texture_names(asset, model_hash);

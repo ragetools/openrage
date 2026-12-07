@@ -57,7 +57,7 @@ pub type EditedSectionsFn =
     fn(
         &super::Document,
         &super::gta6::session::Gta6Session,
-    ) -> Option<Result<super::gta6::bodies::gta6_resource_save::EditedSave, String>>;
+    ) -> Option<Result<super::gta6::bodies::resource_save::EditedSave, String>>;
 
 pub type SkeletonDataFn =
     for<'p> fn(&'p DocPayload, super::SkeletonSource) -> Option<&'p or_io::gta5::CrSkeletonData>;
@@ -154,7 +154,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         skeleton_data: None,
         // `None` for a GTA V list: only a GTA VI list a scan opened is written in place, and an
         // edit with no GTA VI field to land in refuses the save by name.
-        edited_sections: Some(super::gta6::particles::gta6_particles_save::edited_save),
+        edited_sections: Some(super::gta6::particles::particles_save::edited_save),
     },
     FormatCapabilities {
         kind: DocumentKind::Ytd,
@@ -175,7 +175,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         skeleton_sources: None,
         skeleton_data: None,
         // A scanned GTA VI dictionary's replaced textures, written over its body.
-        edited_sections: Some(super::gta6::drawable::gta6_edit::edited_save),
+        edited_sections: Some(super::gta6::drawable::edit::edited_save),
     },
     FormatCapabilities {
         kind: DocumentKind::Ydr,
@@ -358,7 +358,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         lines: Some(lines::ynv),
         bounds: Some(bounds::ynv),
         // A scanned GTA VI cell's polygon flags, written over its body.
-        edited_sections: Some(super::gta6::physics::gta6_physics_edit::edited_cell),
+        edited_sections: Some(super::gta6::physics::physics_edit::edited_cell),
         ..FormatCapabilities::none(DocumentKind::Ynv)
     },
     FormatCapabilities {
@@ -431,14 +431,14 @@ static BUILTIN: &[FormatCapabilities] = &[
         inspector: Some(inspector::awc),
         // A GTA VI container's replaced stream saves by Save As and into its tree row, laid in the
         // extents it was read with where it fits them, else as the whole rewritten container.
-        edited_sections: Some(super::gta6::bodies::gta6_resource_save::edited_awc),
+        edited_sections: Some(super::gta6::bodies::resource_save::edited_awc),
         ..FormatCapabilities::none(DocumentKind::Awc)
     },
     FormatCapabilities {
         inspector: Some(inspector::height_map),
         // A GTA V `.dat` map has no scanned body, so this is `None` for it; a scanned PAMH map's
         // writer keeps the bytes its grid does not hold.
-        edited_sections: Some(super::gta6::bodies::gta6_other_bodies_save::edited),
+        edited_sections: Some(super::gta6::bodies::other_bodies_save::edited),
         ..FormatCapabilities::none(DocumentKind::HeightMap)
     },
     FormatCapabilities {
@@ -506,9 +506,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         has_outline_children: Some(children::gta6_anim),
         inspector: Some(inspector::gta6_anim),
         edited_sections: Some(|d, _| {
-            held(super::gta6::anim::gta6_anim_edit::edited_sections(
-                &d.payload,
-            ))
+            held(super::gta6::anim::anim_edit::edited_sections(&d.payload))
         }),
         ..FormatCapabilities::none(DocumentKind::Gta6Anim)
     },
@@ -518,23 +516,21 @@ static BUILTIN: &[FormatCapabilities] = &[
         outline: Some(outline::gta6_drawable),
         has_outline_children: Some(children::gta6_drawable),
         inspector: Some(inspector::gta6_drawable),
-        meshes: Some(crate::render::gta6_drawable::meshes),
+        meshes: Some(crate::render::gta6::drawable::meshes),
         models: Some(model_list::gta6),
         lines: Some(lines::gta6_drawable),
-        bounds: Some(crate::render::gta6_drawable::bounds),
-        textures: Some(super::gta6::textures::gta6_textures::list),
-        texture_at: Some(super::gta6::textures::gta6_textures::at),
-        texture_named: Some(super::gta6::drawable::gta6_head::texture_named),
-        texture_for_selection: Some(super::gta6::textures::gta6_textures::selected),
-        edited_sections: super::gta6::bodies::gta6_resource_save::DRAWABLE,
+        bounds: Some(crate::render::gta6::drawable::bounds),
+        textures: Some(super::gta6::textures::bindings::list),
+        texture_at: Some(super::gta6::textures::bindings::at),
+        texture_named: Some(super::gta6::drawable::head::texture_named),
+        texture_for_selection: Some(super::gta6::textures::bindings::selected),
+        edited_sections: super::gta6::bodies::resource_save::DRAWABLE,
         ..FormatCapabilities::none(DocumentKind::Gta6Drawable)
     },
     // Its texts edit in the centre, and a save writes them as a loose resource.
     FormatCapabilities {
         inspector: Some(inspector::gta6_text),
-        edited_sections: Some(|d, _| {
-            held(super::gta6::audio::gta6_text::edited_sections(&d.payload))
-        }),
+        edited_sections: Some(|d, _| held(super::gta6::audio::text::edited_sections(&d.payload))),
         ..FormatCapabilities::none(DocumentKind::Gta6Text)
     },
     crate::ui::panels::inspector::gta6_text::AUDIO_DATA_CAPABILITIES,
@@ -600,9 +596,7 @@ static BUILTIN: &[FormatCapabilities] = &[
         mesh_sources: None,
         skeleton_sources: None,
         skeleton_data: None,
-        edited_sections: Some(|d, _| {
-            super::gta6::bodies::gta6_meta_save::edited_sections(&d.payload)
-        }),
+        edited_sections: Some(|d, _| super::gta6::bodies::meta_save::edited_sections(&d.payload)),
     },
     FormatCapabilities {
         inspector: Some(inspector::hex),
@@ -614,8 +608,8 @@ static BUILTIN: &[FormatCapabilities] = &[
     },
 ];
 
-use super::gta6::bodies::gta6_resource_save::held;
-use super::gta6::drawable::gta6_summaries::{gta6_anim_summary, gta6_drawable_summary};
+use super::gta6::bodies::resource_save::held;
+use super::gta6::drawable::summaries::{gta6_anim_summary, gta6_drawable_summary};
 use super::models::rows as model_list;
 use super::preview_scene::{mesh_sources, skeletons};
 use super::textures::rows::{at, list, named, selected};
@@ -673,7 +667,7 @@ fn ydr_summary(payload: &DocPayload, _sel: SelectionKey) -> String {
 }
 
 fn ydd_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use super::selection_lookup::ydd_selected_entry_index;
+    use super::selection::lookup::ydd_selected_entry_index;
 
     fn entry_or_count<T: or_io::gta5::DrawableTarget>(
         dict: &or_io::gta5::PgDictionary<or_io::gta5::GtaDrawable<T>>,
@@ -742,7 +736,7 @@ fn ybn_summary(payload: &DocPayload, _sel: SelectionKey) -> String {
 }
 
 fn yld_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use super::selection_lookup::yld_selected_entry_index;
+    use super::selection::lookup::yld_selected_entry_index;
 
     let DocPayload::Resource(or_io::Asset::ClothDict(dict)) = payload else {
         return String::new();
@@ -856,7 +850,7 @@ fn fxc_summary(payload: &DocPayload, _sel: SelectionKey) -> String {
 }
 
 fn ycd_summary(payload: &DocPayload, sel: SelectionKey) -> String {
-    use super::selection_lookup::ycd_selected_clip_key;
+    use super::selection::lookup::ycd_selected_clip_key;
 
     let DocPayload::Resource(or_io::Asset::Clips(dict)) = payload else {
         return String::new();
@@ -1412,7 +1406,7 @@ mod tests {
 
     #[test]
     fn a_model_tile_resolves_back_to_its_own_entry() {
-        use crate::state::selection_lookup::ydd_selected_entry_index;
+        use crate::state::selection::lookup::ydd_selected_entry_index;
 
         let mut first = or_io::gta5::GtaDrawable::default();
         first.base.name = "first".to_string();

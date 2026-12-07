@@ -9,7 +9,7 @@ use super::plain::ViewKeys;
 use super::selection::{selection_done, selection_drawn, Edits, SelectionTyped};
 use super::{offered, Capture, Pose};
 use crate::render::RenderBridge;
-use crate::state::gta6::world::gta6_world::worldview::{self, Viewer};
+use crate::state::gta6::world::view::worldview::{self, Viewer};
 use crate::state::prefs::world_viewer::{LOD_SCALES, SPEEDS};
 use crate::state::world_session::Picking;
 use crate::state::AppState;
@@ -66,7 +66,7 @@ impl crate::ui::panel_state::PanelState for GroupFilter {
 
 /// The name the vocabulary gives `hash`, else the hash itself.
 fn name_of(install: &crate::state::gta6::install::InstallSession, hash: u32) -> String {
-    crate::state::gta6::install::gta6_names::name32(install, hash)
+    crate::state::gta6::install::names::name32(install, hash)
         .unwrap_or_else(|| format!("{hash:08X}"))
 }
 
@@ -343,7 +343,7 @@ fn go_to(ui: &mut egui::Ui, state: &mut AppState, viewer: &mut Viewer) {
     let install = state.gta6.install.clone();
     let held = state.panels.get_or_default_mut::<Places>();
     // ⚠ The vocabulary is read on a worker after the first ask: the places are named again once it is served.
-    let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(&install);
+    let vocabulary = crate::state::gta6::install::names::vocabulary(&install);
     let of = (
         std::sync::Arc::as_ptr(&index) as usize,
         std::sync::Arc::as_ptr(&vocabulary) as usize,
@@ -510,7 +510,7 @@ fn streams(ui: &mut egui::Ui, state: &mut AppState, viewer: &mut Viewer) {
                 .desired_width(f32::INFINITY);
             named(ui.add(field), tr!("Filter groups by name"));
             let needle = filter.to_lowercase();
-            let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(&install);
+            let vocabulary = crate::state::gta6::install::names::vocabulary(&install);
             let mut rows: Vec<(&or_world_gta6::index::Group, String)> = (groups.iter())
                 .map(|group| (group, group_name(&vocabulary, group)))
                 .filter(|(_, name)| needle.is_empty() || name.to_lowercase().contains(&needle))

@@ -10,7 +10,7 @@ use or_particle_model::list;
 use or_test_support::{skip_corpus, Corpus, TARGET_GEN9};
 
 use crate::state::prefs::Prefs;
-use crate::state::selection_lookup::texture_selection_key;
+use crate::state::selection::lookup::texture_selection_key;
 use crate::state::tests::support::viewer::{a_fragment, a_list, Fixture, MODEL};
 use crate::state::textures::{
     texture_at, texture_for_selection, textures_in, TextureListing, TextureResolution,

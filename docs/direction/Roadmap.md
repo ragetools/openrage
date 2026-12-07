@@ -975,7 +975,7 @@ which every bulk operation has to plan for.
 nested archive saves back through the outermost archive that is on disk.
 
 **Where it stands.** Done. Rebuilding an archive, whether an install's tree saves it or it is open
-as a document of its own, writes each archive nested in it as one entry (`src/state/rpf/rpf_records.rs`):
+as a document of its own, writes each archive nested in it as one entry (`src/state/rpf/records.rs`):
 the bytes its parent stores for it, or, once anything inside it was edited, a rebuild from its own
 records, recursively, under the encryption it was read with. An edit marks every archive around it
 unsaved, so the edit gate is asked about the archive on disk that holds it and that archive is the
@@ -1137,7 +1137,7 @@ disk the tree has not scanned does not read as holding nothing; and a nested arc
 another archive still reads after the archive it came from is renamed on disk.
 
 **Where it stands.** Done. An extraction opens what it names on the expansion workers, four rows at
-a time, and plans once the last has opened (`src/state/extract_planning.rs`): the frame that starts
+a time, and plans once the last has opened (`src/state/extract/planning.rs`): the frame that starts
 it opens none, the job list shows it opening, its Cancel drops it before anything is written, and an
 archive that will not open is told and left out. While it opens and while it runs it holds the files
 on disk its rows sit in or are, loose files as well as archives, so a delete, a rename or a move on
@@ -1219,7 +1219,7 @@ left unread, and the rows a drag opens are listed and can be cancelled.
 
 **Where it stands.** Found while closing [R20i](#r20i-what-archive-rows-still-get-wrong-after-r20h)
 (#565): a row a drag told would not open is remembered by id for the same document and the same
-ordered selection (`drag_told` in `src/state/extract_job.rs`, seeded into each fresh walk by
+ordered selection (`drag_told` in `src/state/extract/job.rs`, seeded into each fresh walk by
 `open_rows_for_drag`), so every later drag of that selection goes ahead without it, and a folder
 mended on disk since is not tried again until it is expanded in the tree or other rows are dragged;
 a drag of other rows that ends with no failure forgets it, so dragging A (holding a folder that will
@@ -1233,7 +1233,7 @@ its file is mended only an unload (a defragment, a save's read-back, an overlay 
 count. The count advances only while its submenu is open, since `census_of` is the tick, so closing
 the submenu parks a walk with rows in flight. A drag out of an install's root opens everything under
 it in the background with no bound and no row in the jobs list, and `request_cancel` in
-`src/state/extract_job.rs` stops only an extraction or an export; the rows stay open in the tree
+`src/state/extract/job.rs` stops only an extraction or an export; the rows stay open in the tree
 afterwards, the size check then refuses the drag, and nothing shows the opening but the first toast.
 No test fails if the `no_job_holds` calls of an undo or a redo (`src/state/undo.rs`) or of a mod's
 move (`src/state/mod_manager.rs`) go back to `no_job_reads`, which would let either run while an
@@ -1613,7 +1613,7 @@ Explorer already takes them all, and a drag never opens a rename.
 **Where it stands.** Done. A drop onto a folder row in Files or the Files view moves the rows the
 drag carries (`maybe_drop_into_folder`): the selection when it holds the row dragged, the rule the
 drag out to Explorer now shares (`Selection::dragged`); let go over one of those rows, the drag
-went nowhere. They move through `src/state/rpf/rpf_moves.rs`, which a single move (Move to, a cut's
+went nowhere. They move through `src/state/rpf/moves.rs`, which a single move (Move to, a cut's
 paste) now takes too: a row inside another goes with it; a drop into a folder inside a row it
 carries is refused, naming the row, before the edit gate asks; the gate is asked once for the
 folder and every archive or folder the rows leave, so one Yes moves them all and a refusal moves
@@ -2466,7 +2466,7 @@ change cannot go; above it, it stays. Dropping the step without moving the mark 
 [R27l](#r27l-a-change-on-disk-keeps-the-undo-steps-beside-it) rejected, since the undos left could
 reach a saved mark the kept change made false. Any other document empties its history as before:
 its steps name places by path or index, which the kept change may have moved. A row on disk cut and
-pasted into an archive is part of the paste's step (`Cut` in `src/state/rpf/rpf_undo.rs`): undone, its
+pasted into an archive is part of the paste's step (`Cut` in `src/state/rpf/undo.rs`): undone, its
 files are written back where they were from the pasted copy and its rows go back into the tree;
 redone, it goes to the Recycle Bin again. Written back, not restored from the bin, which no call
 restores from and which outside Windows deletes for good; the copy holds the bytes, in memory until
@@ -2510,7 +2510,7 @@ finds the row back in the archive and no file left on disk; a test cuts a file f
 tree into another's archive, undoes, and finds the first tree listing it without a Refresh; a test
 undoes a step the edit gate would ask about and finds the question asked; a test flips a
 spawner-name step and a new-entry step and finds false only where nothing changed; and a test
-recycles two folders of one name through the stand-in. The clauses hold in the tree, each seen failing first: the two swaps that could change something and say false now say it only where nothing changed (`a_new_entry_that_cannot_come_back_because_its_name_is_taken_changes_nothing`: `NewEntry` put its texture over the entry of that name and said false; `spawner_names_that_cannot_all_go_back_change_none_of_them`: `SpawnerNames` put the names back that it reached before the place that was gone); the Recycle Bin's stand-in numbers a second item of one name as a real bin does (`two_folders_of_one_name_are_both_taken_as_a_real_bin_takes_them`); and an undo or a redo the gate would ask about asks, holding the step, and the answer takes it through (`PendingRetailEdit::Step`, in `undoing_a_cut_asks_the_edit_gate_before_it_writes_the_file_back`); and a cut of an archive row pasted into a folder on disk is undone whole, since a file written into a folder on disk now records a step that takes it back (`Written` in `src/state/rpf/rpf_undo.rs`, held by `undoing_a_cut_of_an_archive_row_pasted_into_a_folder_on_disk_puts_it_back_whole`, which also redoes it and finds a file changed since not deleted); and a file cut from one document's tree into another's archive is listed again by the tree it left once the undo has written it back, since the step names that document and the undo has it read the folder again (`Swap::leaves_a_tree_stale`, held by `undoing_a_cut_between_two_trees_lists_the_file_in_the_tree_it_left_without_a_refresh`, which fails by timeout when the read is taken out). All five clauses hold.
+recycles two folders of one name through the stand-in. The clauses hold in the tree, each seen failing first: the two swaps that could change something and say false now say it only where nothing changed (`a_new_entry_that_cannot_come_back_because_its_name_is_taken_changes_nothing`: `NewEntry` put its texture over the entry of that name and said false; `spawner_names_that_cannot_all_go_back_change_none_of_them`: `SpawnerNames` put the names back that it reached before the place that was gone); the Recycle Bin's stand-in numbers a second item of one name as a real bin does (`two_folders_of_one_name_are_both_taken_as_a_real_bin_takes_them`); and an undo or a redo the gate would ask about asks, holding the step, and the answer takes it through (`PendingRetailEdit::Step`, in `undoing_a_cut_asks_the_edit_gate_before_it_writes_the_file_back`); and a cut of an archive row pasted into a folder on disk is undone whole, since a file written into a folder on disk now records a step that takes it back (`Written` in `src/state/rpf/undo.rs`, held by `undoing_a_cut_of_an_archive_row_pasted_into_a_folder_on_disk_puts_it_back_whole`, which also redoes it and finds a file changed since not deleted); and a file cut from one document's tree into another's archive is listed again by the tree it left once the undo has written it back, since the step names that document and the undo has it read the folder again (`Swap::leaves_a_tree_stale`, held by `undoing_a_cut_between_two_trees_lists_the_file_in_the_tree_it_left_without_a_refresh`, which fails by timeout when the read is taken out). All five clauses hold.
 
 ### R27o The Animation preview follows its sources fully
 
@@ -2943,7 +2943,7 @@ is listed disabled with its reason (`an_unavailable_row_is_still_listed_with_its
 clause is met: a decoded extraction or a drag out compares each file's canonical form, what saving it
 unedited writes, with its bytes, and where any differs asks
 "Do you want to apply OpenRage export fixes (this will alter the bytes)" first; declining writes the
-original bytes, and the answer can be remembered in Settings (`src/state/extract_job.rs`,
+original bytes, and the answer can be remembered in Settings (`src/state/extract/job.rs`,
 `src/state/tests/an_export_asks_before_it_alters_the_bytes.rs`). A raw or decrypted extraction is never
 canonicalised. The save clause is met: saving a document opened from an archive asks where it goes,
 naming the archive on disk and the overlay copy, and writes only there
@@ -5491,7 +5491,7 @@ gate refuses to a shipped `.rpf` raises the same prompt while the edit mode perm
 (`an_edit_outside_the_overlay_offers_the_copy`). The prompt states the size before anything is
 written; the copy asks the gate about its destination, runs on a worker and lands under a
 `.rpf.part` name renamed into place, so a half-copied archive never stands in for the install's
-(`src/state/overlay_copy.rs`, `a_shipped_archive_becomes_an_overlay_file_through_the_copy`).
+(`src/state/overlay/copy.rs`, `a_shipped_archive_becomes_an_overlay_file_through_the_copy`).
 `overlay_copy_target` asks `overlay_path_for`, the rule the mount reads through, and an overlay
 copy that exists, even one that appears after the offer, is never overwritten. Saving the mounted
 install and every tree edit (new folder or file, import, rename, move, delete) ask the gate, so a
@@ -5523,7 +5523,7 @@ offers Refresh from the patched archive…: a worker weighs the copy's decoded f
 patched archive's, and the prompt lists the user's edited, added and removed files, with the
 update's own changes counted apart, before anything is written
 (`a_refresh_lists_what_it_discards_and_writes_nothing_until_it_is_answered`, `refresh_plan`, in
-`src/state/overlay_refresh.rs`). The suite's header, `crates/title/or-title/tests/an_overlay_copy_the_title_has_outgrown.rs`,
+`src/state/overlay/refresh.rs`). The suite's header, `crates/title/or-title/tests/an_overlay_copy_the_title_has_outgrown.rs`,
 weighs the four candidates and holds the measured cost over a retail Legacy and Enhanced install.
 ⚠ The table cannot see a patch that changes contents and no size, flag or name
 (`a_patch_that_moves_nothing_in_the_table_is_not_seen`), and only one patch level of each edition was
@@ -6307,7 +6307,7 @@ taken out, and `a_folder_open_with_nothing_selected_still_says_to_select_the_fil
 reason above and passed from the start.
 Seen on `just shots` screens at 1600 and 640 points wide, not in a window. Left: the toasts
 "An extraction is already running" and "An extraction is running; write once it is done"
-(`src/state/extract_job.rs`, `src/state/files_view/mod.rs`, `src/state/convert.rs` and
+(`src/state/extract/job.rs`, `src/state/files_view/mod.rs`, `src/state/convert.rs` and
 `src/state/gltf.rs`) still say so while an export's or a conversion's write holds the one slot;
 `every_kind_of_job_is_listed_while_it_runs_and_stops_on_a_cancel_from_the_list` cannot hold Export
 beside Extraction, since the machinery runs one job at a time; the Convert command's hover text
@@ -6332,7 +6332,7 @@ fits a narrow window, and the Convert command says why it is off in words that s
 
 **Where it stands.** Found while closing [R55d](#r55d-what-converting-still-gets-wrong-after-r55c)
 (#573): the toasts "An extraction is already running" and "An extraction is running; write once it
-is done" (four sites, in `src/state/extract_job.rs`, `src/state/files_view/mod.rs`,
+is done" (four sites, in `src/state/extract/job.rs`, `src/state/files_view/mod.rs`,
 `src/state/convert.rs` and `src/state/gltf.rs`) still call a running export's or conversion's write
 an extraction, so the jobs list says Exporting while a second start toasts an extraction; the other
 questions use `set_min_width`, the glTF export's and import's 640 points, the clash's 420 and the
@@ -6856,7 +6856,7 @@ budget evicts: the particle and particle-model textures (`src/render/particles/t
 the renderer's own targets (colour, depth, the G-buffer, HDR, bloom, the shadow cascades, fog, a
 loaded sky HDRI, the refraction snapshot and the lighting inputs), which the viewport's size sets,
 the gallery's tiles with everything the renderer that draws them holds (`src/render/thumbnails.rs`),
-the particle-model meshes (`src/render/particle_models.rs`), and, from `ResidentBytes` in
+the particle-model meshes (`src/render/particles/models.rs`), and, from `ResidentBytes` in
 `crates/runtime/or-renderer/src/viewport.rs`, the line buffer, the particle, trail, model and decal
 passes' instance and quad buffers, the uniform and storage buffers, and the 1x1 default textures
 with the sky's fallback HDRI. Every texture's bytes come from its format, extent, mip levels and
@@ -8073,7 +8073,7 @@ be seen waiting.
 **Where it stands.** Found while closing [R60i](#r60i-what-a-write-still-does-not-ask-after-r60h)
 (#572): a folder pasted, Ctrl dragged or dropped into a folder a job reads is refused file by file,
 but its directories are made first with no ask (`import_one` in `src/state/os_drop.rs`,
-`rpf_add_folder_inner` in `src/state/rpf/rpf_tree.rs`), leaving empty folders in the folder a pack is
+`rpf_add_folder_inner` in `src/state/rpf/tree.rs`), leaving empty folders in the folder a pack is
 built from and one message a file, and the test imports single files only; an extraction asks the
 jobs before its Replace, Skip or Keep both, so one into a folder where a job reads a file that
 already exists is refused though the user would answer Skip, as `write_conversion` does; the SWF,
@@ -8990,7 +8990,7 @@ another thread registered first; `a_setting_the_user_changes_is_written_to_the_p
 (`src/state/plugins/a_plugin_adds_to_the_editor.rs`) failed once in three runs and again with "no
 entry found for key" under load, reads the real preferences file and spawns a release build of a
 plugin inside the test; `a_first_save_into_the_overlay_keeps_what_it_was_made_from`
-(`src/state/overlay_refresh.rs`) failed once under load; and
+(`src/state/overlay/refresh.rs`) failed once under load; and
 `the_find_bar_says_no_results_only_once_a_search_found_nothing` failed once with "Searching…" still
 up after 10 s while other lanes loaded the machine, each passing alone and in the next full run. A
 test that assumes no keys after `AppState::from_prefs(Prefs::default())` can pass alone and fail in
@@ -11121,8 +11121,8 @@ rows in place of the Map screen's store, with the two files this row deletes.
 **Done when.** On the fake title a click returns the node under the pixel, a drag applies one
 operation to its edit session, the next selection draws the node moved, and Undo takes it back, in
 real frames with no window; a tool whose capability a title lacks is greyed and says why; the plan
-overlay of a GTA VI archive draws the same shots as before; and `src/state/gta6/world/gta6_world/mod.rs` and
-`src/state/gta6/world/gta6_world/fill.rs` are gone.
+overlay of a GTA VI archive draws the same shots as before; and `src/state/gta6/world/view/mod.rs` and
+`src/state/gta6/world/view/fill.rs` are gone.
 
 ### R71k Red Dead Redemption 2
 

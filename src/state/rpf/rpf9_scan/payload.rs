@@ -3,11 +3,10 @@
 
 use super::*;
 use crate::state::{
-    document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::gta6_dialogue,
-    gta6::audio::gta6_text, gta6::bodies::gta6_other_bodies, gta6::bodies::gta6_resource,
-    gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
-    gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool,
-    gta6::particles::gta6_particles, ttpf_document,
+    document, gta6::anim::entry_skeletons, gta6::anim::face, gta6::audio::dialogue,
+    gta6::audio::text, gta6::bodies::other_bodies, gta6::bodies::resource,
+    gta6::drawable::effect_facts, gta6::drawable::head, gta6::drawable::weapon_parts,
+    gta6::install::name_pool, gta6::particles::list, ttpf_document,
 };
 
 /// What `bytes`, the body `find` of `archive`, open as under `path`: its view's read, else its bytes.
@@ -25,7 +24,7 @@ pub(super) fn body_payload(
     let view = match view_of(&find) {
         // No reader fits it: its bytes, under the reason.
         Err(banner) if opens_as_bytes(&find) => {
-            if let Some(names) = gta6_name_pool::payload(path, &find, &bytes) {
+            if let Some(names) = name_pool::payload(path, &find, &bytes) {
                 return Ok(names);
             }
             if let Some(listing) = script_of(&bytes) {
@@ -39,7 +38,7 @@ pub(super) fn body_payload(
     let read = match view {
         View::Xml | View::Text => return Ok(super::gta6_data_xml::payload(path, bytes)),
         View::Pso => {
-            gta6_dialogue::opened(&gta6.audio, path, &find, &bytes);
+            dialogue::opened(&gta6.audio, path, &find, &bytes);
             return Ok(DocPayload::Meta(MetaDocument::from_bytes_with(
                 bytes,
                 gta6.install.clone(),
@@ -47,18 +46,18 @@ pub(super) fn body_payload(
             )));
         }
         View::Headerless => headerless(gta6, path, &resource()?, &bytes),
-        View::TextTable => gta6_text::Gta6TextDocument::open(resource()?.sections(&bytes).0)
-            .inspect(|text| gta6_dialogue::note_table(&gta6.audio, &text.table))
+        View::TextTable => text::Gta6TextDocument::open(resource()?.sections(&bytes).0)
+            .inspect(|text| dialogue::note_table(&gta6.audio, &text.table))
             .map(|text| DocPayload::Gta6Text(Box::new(text))),
-        View::AudioData => gta6_text::Gta6AudioDocument::open(&bytes)
+        View::AudioData => text::Gta6AudioDocument::open(&bytes)
             .map(|audio| DocPayload::Gta6AudioData(Box::new(audio))),
         View::Identified(body) => {
-            gta6_other_bodies::payload(&gta6.bodies, &gta6.install, path, body, &bytes)
+            other_bodies::payload(&gta6.bodies, &gta6.install, path, body, &bytes)
         }
         View::Effects => {
             let platform = or_io::container::rpf::rpf9_platform_of(archive)
                 .unwrap_or(or_io::Platform::XboxSeries);
-            gta6_effect_facts::payload(path, platform, &bytes)
+            effect_facts::payload(path, platform, &bytes)
         }
         View::Movie => Ok(DocPayload::Bik(crate::video::BikDocument::new(&bytes))),
         View::Audio => crate::audio::AwcDocument::open(&bytes).map(DocPayload::Awc),
@@ -72,14 +71,14 @@ pub(super) fn body_payload(
         View::Facts(signature) => {
             let resource = resource()?;
             let (virtual_section, physical) = resource.sections(&bytes);
-            match gta6_face::learn(&gta6.anim, path, signature, virtual_section) {
-                Some(gta6_face::Learned::Skeleton(skeleton)) => {
+            match face::learn(&gta6.anim, path, signature, virtual_section) {
+                Some(face::Learned::Skeleton(skeleton)) => {
                     skeletons(&gta6.rpf9).insert(path.to_path_buf(), Ok(skeleton));
                 }
-                Some(gta6_face::Learned::Expressions(set)) => {
+                Some(face::Learned::Expressions(set)) => {
                     return Ok(DocPayload::Gta6Expressions(Arc::from(set)))
                 }
-                Some(gta6_face::Learned::Facts(text)) => {
+                Some(face::Learned::Facts(text)) => {
                     return Ok(document::io::text_payload(path, text.into_bytes()))
                 }
                 None => {}
@@ -99,7 +98,7 @@ pub(super) fn body_payload(
                     };
                     if (dict.entries.iter()).any(|(_, e)| e.as_ref().is_ok_and(edits)) {
                         ttpf_document::learn_names(&gta6.ttpf, &dict);
-                        gta6_entry_skeletons::keep(&gta6.anim, path, virtual_section);
+                        entry_skeletons::keep(&gta6.anim, path, virtual_section);
                         return Ok(DocPayload::Gta6Drawable(Arc::new(Resource::Dictionary(
                             dict,
                         ))));
@@ -110,20 +109,17 @@ pub(super) fn body_payload(
                     }
                 }
             }
-            if let Some(c) = crate::render::gta6_cloth::opened(signature, &resource, &bytes) {
+            if let Some(c) = crate::render::gta6::cloth::opened(signature, &resource, &bytes) {
                 return Ok(c);
             }
-            if let Some(mesh) =
-                gta6_resource::as_ynv(&gta6.physics, path, &resource, signature, &bytes)
+            if let Some(mesh) = resource::as_ynv(&gta6.physics, path, &resource, signature, &bytes)
             {
                 return Ok(DocPayload::Resource(or_io::Asset::NavMesh(mesh)));
             }
-            if let Some(p) =
-                gta6_particles::opened(&gta6.particles, path, signature, &resource, &bytes)
-            {
+            if let Some(p) = list::opened(&gta6.particles, path, signature, &resource, &bytes) {
                 return Ok(p);
             }
-            gta6_resource::facts(&gta6.bodies, &gta6.install, &resource, signature, &bytes)
+            resource::facts(&gta6.bodies, &gta6.install, &resource, signature, &bytes)
                 .map(|text| document::io::text_payload(path, text.into_bytes()))
         }
         View::Drawable => {
@@ -147,7 +143,7 @@ pub(super) fn body_payload(
                     true => or_io::container::rpf::Gta6Kind::Fragment,
                     false => or_io::container::rpf::Gta6Kind::Drawable,
                 };
-                crate::state::gta6::install::gta6_learned_names::learn(
+                crate::state::gta6::install::learned_names::learn(
                     &gta6.install,
                     archive,
                     find.offset,
@@ -159,7 +155,7 @@ pub(super) fn body_payload(
             read.map(|read| {
                 let read = Arc::new(read);
                 if let Some(fragment) = fragment {
-                    gta6_head::keep(
+                    head::keep(
                         &gta6.drawable,
                         path,
                         &read,
@@ -167,7 +163,7 @@ pub(super) fn body_payload(
                         physical,
                         fragment,
                     );
-                    gta6_weapon_parts::keep(gta6, path, archive, &read);
+                    weapon_parts::keep(gta6, path, archive, &read);
                 }
                 DocPayload::Gta6Drawable(read)
             })

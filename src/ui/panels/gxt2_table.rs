@@ -173,7 +173,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                             },
                             Some(DocPayload::Gta6Text(t)) => match t.row(entry_idx) {
                                 Some((hash, form, text)) => {
-                                    let line = crate::state::gta6::audio::gta6_dialogue::line_of(
+                                    let line = crate::state::gta6::audio::dialogue::line_of(
                                         &state.gta6.audio,
                                         hash,
                                     );

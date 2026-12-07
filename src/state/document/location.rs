@@ -9,7 +9,7 @@ impl Document {
             (Some(path), _) => self
                 .rpf9
                 .as_ref()
-                .and_then(|rpf9| crate::state::rpf::rpf_archive_open::tree_open::shown(rpf9, path))
+                .and_then(|rpf9| crate::state::rpf::archive_open::tree_open::shown(rpf9, path))
                 .map_or_else(|| path.display().to_string(), |p| p.display().to_string()),
             (None, DocPayload::Compare(compared)) => {
                 let [left, right] = &compared.places;

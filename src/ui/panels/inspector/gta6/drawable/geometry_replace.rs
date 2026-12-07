@@ -4,7 +4,7 @@
 use or_io::gta6::headerless::GeometryAt;
 
 use super::*;
-use crate::state::gta6::drawable::gta6_selected::part_of;
+use crate::state::gta6::drawable::selected::part_of;
 
 pub(super) fn draw(
     ui: &mut egui::Ui,

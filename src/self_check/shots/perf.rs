@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use serde_json::{json, Value};
 
 use super::Shell;
-use crate::state::gta6::world::gta6_world::worldview::viewer;
+use crate::state::gta6::world::view::worldview::viewer;
 use crate::state::AppState;
 use crate::ui::panels::world_viewer::Pose;
 

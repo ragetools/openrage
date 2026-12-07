@@ -95,7 +95,7 @@ fn draw_fragment<T: Outlined>(
 
     if let Some(group) = frag.physics_lod_group.as_deref() {
         let bound = SelectionKey::dict_part(
-            crate::state::selection_lookup::physics_bound_hash(0),
+            crate::state::selection::lookup::physics_bound_hash(0),
             DictPart::Bound(0),
         );
         consume_scroll_to(state, doc_id, bound, ui.ctx(), id_root.with("yft_physics"));
@@ -132,7 +132,7 @@ fn draw_fragment<T: Outlined>(
                             ui,
                             state,
                             doc_id,
-                            crate::state::selection_lookup::physics_bound_hash(lod_i),
+                            crate::state::selection::lookup::physics_bound_hash(lod_i),
                             &bound_type_name(bound),
                             id_root.with(("yft_phys_bound", lod_i)),
                         );

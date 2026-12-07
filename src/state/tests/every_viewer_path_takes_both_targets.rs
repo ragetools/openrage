@@ -349,7 +349,7 @@ const VIEWER: &[&str] = &[
     "src/state/capabilities.rs",
     "src/state/models.rs",
     "src/state/preview_scene.rs",
-    "src/state/selection_lookup.rs",
+    "src/state/selection/lookup.rs",
     "src/state/textures/mod.rs",
     "src/state/textures/particle.rs",
     "src/state/textures/resolution.rs",

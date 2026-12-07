@@ -202,5 +202,5 @@ fn drawn(
         entry: None,
         beside: None,
     };
-    (doc, crate::render::gta6_drawable::meshes(&request))
+    (doc, crate::render::gta6::drawable::meshes(&request))
 }

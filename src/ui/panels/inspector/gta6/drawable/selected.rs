@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::state::gta6::drawable::gta6_selected::{selected_rows, Rows};
+use crate::state::gta6::drawable::selected::{selected_rows, Rows};
 
 pub(super) fn draw(
     ui: &mut egui::Ui,

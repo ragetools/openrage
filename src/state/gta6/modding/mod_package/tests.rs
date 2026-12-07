@@ -5,7 +5,7 @@ use or_io::container::rpf::gta6_container_write::Rpf9NewBody;
 use super::*;
 use crate::state::jobs::Outcome;
 use crate::state::prefs::Game;
-use crate::state::rpf::rpf_archive_open::tree_verbs::tests::{
+use crate::state::rpf::archive_open::tree_verbs::tests::{
     archive_of, reading_with, row_holding, showing, synthetic_keys, tree,
 };
 

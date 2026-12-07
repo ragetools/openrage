@@ -3,7 +3,7 @@
 
 use or_io::gta6::move_network::MoveOutline;
 
-use crate::state::gta6::bodies::gta6_other_bodies::nodes;
+use crate::state::gta6::bodies::other_bodies::nodes;
 
 use super::*;
 

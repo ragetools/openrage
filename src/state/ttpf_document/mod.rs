@@ -45,7 +45,7 @@ pub(crate) fn known_name(
     let learned = ttpf.names.lock().get(&key).cloned();
     named_by(
         learned,
-        &super::gta6::install::gta6_names::vocabulary(install),
+        &super::gta6::install::names::vocabulary(install),
         key,
     )
 }
@@ -149,7 +149,7 @@ impl TtpfDocument {
         if known_name(&self.ttpf, &self.install, entry.key).is_some() {
             return None;
         }
-        super::gta6::install::gta6_names::texture_use_label(&self.install, entry.key)
+        super::gta6::install::names::texture_use_label(&self.install, entry.key)
     }
 
     /// The texture [`Self::name`] names, or whose key a name of the user's hashes to.
@@ -629,9 +629,9 @@ pub(super) fn texture_naming_work(
     };
     let (stems, keys): (Vec<&str>, HashSet<u64>) = match payload {
         DocPayload::Gta6Drawable(body) => {
-            let drawables = super::gta6::bodies::gta6_resource::dictionary_drawables(body)
+            let drawables = super::gta6::bodies::resource::dictionary_drawables(body)
                 .map(|(_, d)| d)
-                .chain(super::gta6::bodies::gta6_resource::drawable_of(body, None));
+                .chain(super::gta6::bodies::resource::drawable_of(body, None));
             let bound = drawables
                 .flat_map(|d| &d.shaders)
                 .flat_map(|s| &s.texture_keys);

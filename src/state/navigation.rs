@@ -7,8 +7,8 @@ use or_io::container::rpf::BodyForm;
 
 use super::document::{DocumentId, RpfNodeId};
 use super::explorer::Place;
-use super::extract_job::TypeFilter;
-use super::rpf::rpf_session::RpfEditSession;
+use super::extract::job::TypeFilter;
+use super::rpf::session::RpfEditSession;
 use super::selection::SelectionKey;
 use super::{AppState, DocPayload, LoadingState};
 
@@ -327,7 +327,7 @@ impl AppState {
     pub fn place_of(&self, at: Location) -> Option<Place> {
         let doc = self.document(at.doc)?;
         let tree_row = (doc.path.as_deref())
-            .and_then(|path| super::rpf::rpf_archive_open::tree_open::row_of(self, path));
+            .and_then(|path| super::rpf::archive_open::tree_open::row_of(self, path));
         if let Some(binding) = doc.rpf_entry_binding.or(tree_row) {
             return self.place_of(Location::archive_node(
                 binding.parent_doc_id,

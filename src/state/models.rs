@@ -152,7 +152,7 @@ pub(crate) mod rows {
             }]);
         }
         let models: Vec<DocumentModel> =
-            crate::state::gta6::bodies::gta6_resource::dictionary_drawables(resource)
+            crate::state::gta6::bodies::resource::dictionary_drawables(resource)
                 .map(|(code, d)| DocumentModel {
                     name: entry_label(&d.name, code),
                     selection_id: SelectionKey::dict_entry(code),

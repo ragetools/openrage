@@ -163,7 +163,7 @@ pub fn question_waits(ctx: &egui::Context) -> bool {
 pub(crate) fn effect_name(bodies: &crate::state::gta6::bodies::BodiesSession, hash: u32) -> String {
     match or_io::gta5::shaders::shader_names::lookup(hash) {
         Some(name) => name.to_string(),
-        None => crate::state::gta6::bodies::gta6_resource::known_effect(bodies, hash)
+        None => crate::state::gta6::bodies::resource::known_effect(bodies, hash)
             .unwrap_or_else(|| format!("shader_{hash:08X}")),
     }
 }

@@ -8,7 +8,7 @@ use or_io::gta6::anim::track_label;
 use or_io::gta6::headerless::{Entry, FilterTrack, Resource};
 
 use super::*;
-use crate::state::gta6::anim::gta6_filter_edit::FilterEdit;
+use crate::state::gta6::anim::filter_edit::FilterEdit;
 
 /// What the section has picked: an entry by its code, a track of a filter and a bone of a record.
 #[derive(Clone, Copy, Default)]

@@ -4,7 +4,7 @@
 
 use or_io::container::rpf::BodyForm;
 
-use crate::state::extract_job::TypeFilter;
+use crate::state::extract::job::TypeFilter;
 use crate::state::tests::support::archives::{archive, opened};
 use crate::state::tests::support::extraction::{files_under, run_to_completion};
 use crate::state::tests::support::resources::node_at;

@@ -11,7 +11,7 @@ use std::sync::Arc;
 use or_title::mods::{self, InstalledMod, ModPlace, Resolution, PARKED_DIR};
 use or_title::OVERLAY_DIR;
 
-use super::install_journal::InstallHistory;
+use super::install::journal::InstallHistory;
 use super::prefs::save_prefs;
 use super::{AppState, GateOutcome};
 

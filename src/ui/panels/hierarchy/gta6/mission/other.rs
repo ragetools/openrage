@@ -10,7 +10,7 @@ use or_io::meta::binary::hash_index::default_hash_index;
 use or_io::meta::Value;
 
 use super::*;
-use crate::state::gta6::install::gta6_names;
+use crate::state::gta6::install::names;
 use crate::ui::panels::gta6_reads::{Decoded, OtherRow};
 
 /// What an element's key is shown as: the name `vocabulary` holds for it, else the metadata names'
@@ -30,7 +30,7 @@ fn key_label(vocabulary: &Vocabulary, wide: bool, key: u64) -> String {
 /// `record`'s run decoded, from the cache where the form, the record and the vocabulary are the
 /// ones last decoded with.
 fn decoded(tables: &Tables<'_>, record: &StateRecord) -> Decoded {
-    let vocabulary = gta6_names::vocabulary(tables.install);
+    let vocabulary = names::vocabulary(tables.install);
     let key = (tables.form, record.key, record.run);
     let mut kept = tables.reads.decoded();
     let hit = (kept.as_ref())
@@ -147,7 +147,7 @@ fn text(install: &crate::state::gta6::install::InstallSession, value: &Value) ->
         Value::UInt(n) => n.to_string(),
         Value::Float(f) => format!("{f:.3}"),
         Value::String(s) | Value::Raw(s) => s.clone(),
-        Value::Hash(h) if h.raw.is_empty() => gta6_names::said32(install, h.hash),
+        Value::Hash(h) if h.raw.is_empty() => names::said32(install, h.hash),
         Value::Hash(h) => h.raw.clone(),
         Value::Vec2(v) => floats(v),
         Value::Vec3(v) => floats(v),

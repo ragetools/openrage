@@ -12,8 +12,8 @@ use or_io::container::RpfCryptoProvider;
 
 use super::super::document::io::parse_payload;
 use super::super::document::{DocumentId, RpfNodeId};
-use super::super::extract_job::{plan, ExtractItem, TypeFilter};
-use super::super::rpf::rpf_session::RpfEditSession;
+use super::super::extract::job::{plan, ExtractItem, TypeFilter};
+use super::super::rpf::session::RpfEditSession;
 use super::super::textures::{self, TextureListing};
 use super::super::{DocPayload, DocumentKind};
 
@@ -33,7 +33,7 @@ pub fn picture_kind(name: &str) -> Option<PictureKind> {
         Some(DocumentKind::Ytd | DocumentKind::Dds) => Some(PictureKind::Texture),
         Some(DocumentKind::Ydr | DocumentKind::Yft | DocumentKind::Ydd) => Some(PictureKind::Model),
         _ => {
-            let ext = super::super::extract_job::extension_of(name);
+            let ext = super::super::extract::job::extension_of(name);
             super::super::entry_preview::IMAGE_EXTENSIONS
                 .contains(&ext.as_str())
                 .then_some(PictureKind::Image)

@@ -9,11 +9,11 @@ pub(crate) fn draw_scanned(ui: &mut egui::Ui, state: &mut AppState, doc_id: Docu
         return;
     };
     let Some(lines) =
-        crate::state::gta6::particles::gta6_particles::scanned_lines(&state.gta6.particles, path)
+        crate::state::gta6::particles::list::scanned_lines(&state.gta6.particles, path)
     else {
         return;
     };
-    let names_drawables = crate::state::gta6::particles::gta6_particle_models::names_drawables(
+    let names_drawables = crate::state::gta6::particles::particle_models::names_drawables(
         &state.gta6.particles,
         path,
     );
