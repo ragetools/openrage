@@ -70,7 +70,7 @@ pub(in crate::state) struct DictionaryIndex {
     /// The read in flight, if any.
     opening: Option<Opening>,
     /// The dictionaries every archive of an install holds, as its scan's harvest found them.
-    pub(in crate::state) harvest: crate::state::gta6::install::gta6_install_harvest::Harvest,
+    pub(in crate::state) harvest: crate::state::gta6::install::install_harvest::Harvest,
 }
 
 impl DictionaryIndex {

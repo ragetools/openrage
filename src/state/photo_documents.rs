@@ -90,7 +90,7 @@ pub(crate) fn gta6_models_and_kits(
         // A weapon's parts are found by the names of the bodies beside it.
         let labels = std::mem::take(&mut walk.labels);
         if !labels.is_empty() {
-            super::gta6::install::gta6_names::add_labels(&gta6.install, path, labels);
+            super::gta6::install::names::add_labels(&gta6.install, path, labels);
         }
     }
     let models = found.into_values().map(|(_, model)| model).collect();

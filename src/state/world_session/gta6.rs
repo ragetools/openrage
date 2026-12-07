@@ -255,7 +255,7 @@ impl WorldSession for Gta6Session {
         };
         self.open = true;
         let (asked, answer) = (self.asked, Arc::clone(&self.answer));
-        let names = crate::state::gta6::install::gta6_names::vocabulary(&self.install);
+        let names = crate::state::gta6::install::names::vocabulary(&self.install);
         std::thread::spawn(move || {
             let named = |word: u64| names.name64(word).map(str::to_string);
             let met = || standing.pick(&ray, &named);

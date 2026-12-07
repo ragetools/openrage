@@ -293,9 +293,7 @@ fn tally_of(
         let view = match found.view(find) {
             Ok(view) => Some(view),
             Err(_) => (opens_as_bytes(find)
-                && crate::state::gta6::install::gta6_first_entry::note(
-                    session, path, &found, find,
-                ))
+                && crate::state::gta6::install::first_entry::note(session, path, &found, find))
             .then_some(View::Bytes),
         };
         hits.push(Hit {

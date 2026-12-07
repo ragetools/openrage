@@ -175,7 +175,7 @@ pub(super) fn draw_scan_rows(ui: &mut egui::Ui, state: &mut AppState, doc_id: Do
     list.seek(&found.rows);
     let filtering = list.filtering(found.rows.len());
     let (jumped, scroll) = (list.jumped, std::mem::take(&mut list.scroll));
-    let names = crate::state::gta6::install::gta6_names::labels(&state.gta6.install, &scan.path);
+    let names = crate::state::gta6::install::names::labels(&state.gta6.install, &scan.path);
     let name_of = |row: &Row| match row {
         Row::Body(find) => names.get(&find.offset).map(String::as_str),
         Row::Missing { .. } => None,

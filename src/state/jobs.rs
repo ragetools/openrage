@@ -274,9 +274,7 @@ impl AppState {
         .chain(self.audio_linking_jobs())
         .chain(super::gta6::audio::dialogue::job(&self.gta6.audio))
         .chain(self.awc_opus_job())
-        .chain(super::gta6::install::gta6_install_scan::job(
-            &self.gta6.install,
-        ))
+        .chain(super::gta6::install::install_scan::job(&self.gta6.install))
         .chain(super::gta6::modding::text_search::job(&self.gta6.modding))
         .chain(super::ttpf_document::calibration::job(&self.gta6.ttpf))
         .chain(super::rpf::rpf_archive_open::tree_verbs::plan_job::jobs(
@@ -362,7 +360,7 @@ impl AppState {
             }
             JobKind::ArchiveScan => {
                 // ⚠ Its end is said once its worker sees the stop, by `poll_install_scan`.
-                super::gta6::install::gta6_install_scan::stop(&self.gta6.install);
+                super::gta6::install::install_scan::stop(&self.gta6.install);
                 let running: Vec<_> = (self.archive_scans())
                     .filter(|scan| scan.job().is_some())
                     .collect();

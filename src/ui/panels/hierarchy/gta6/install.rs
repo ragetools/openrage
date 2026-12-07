@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use super::*;
-use crate::state::gta6::install::gta6_install_scan::{
+use crate::state::gta6::install::install_scan::{
     self as install, Hit, InstallFind, InstallFound, MOST_HITS,
 };
 use crate::state::jobs::lock;
@@ -64,10 +64,10 @@ fn fallback(ui: &mut egui::Ui, state: &mut AppState, root: &Path, keys: &Gta6Key
 /// The names harvest of the folder at `root`: its button, or its Stop while it runs, and how many
 /// names are held.
 fn names_row(ui: &mut egui::Ui, state: &mut AppState, root: &Path) {
-    use crate::state::gta6::install::gta6_names;
+    use crate::state::gta6::install::names;
     ui.horizontal_wrapped(|ui| {
         ui.strong(tr!("Names"));
-        if gta6_names::harvesting(&state.gta6.install) {
+        if names::harvesting(&state.gta6.install) {
             ui.spinner();
             if ui.button(tr!("Stop")).clicked() {
                 state.cancel_job(crate::state::jobs::JobKind::TextureNames);
@@ -84,7 +84,7 @@ fn names_row(ui: &mut egui::Ui, state: &mut AppState, root: &Path) {
         if button.clicked() {
             state.harvest_gta6_names(root);
         }
-        let held = gta6_names::vocabulary(&state.gta6.install).len();
+        let held = names::vocabulary(&state.gta6.install).len();
         let said = match held {
             0 => tr!("No name is held yet").to_string(),
             _ => tr_n!("{count} name held", "{count} names held", held),

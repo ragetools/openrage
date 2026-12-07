@@ -6,7 +6,7 @@ use crate::state::{
     document, gta6::anim::gta6_entry_skeletons, gta6::anim::gta6_face, gta6::audio::dialogue,
     gta6::audio::text, gta6::bodies::other_bodies, gta6::bodies::resource,
     gta6::drawable::gta6_effect_facts, gta6::drawable::gta6_head,
-    gta6::drawable::gta6_weapon_parts, gta6::install::gta6_name_pool, gta6::particles::list,
+    gta6::drawable::gta6_weapon_parts, gta6::install::name_pool, gta6::particles::list,
     ttpf_document,
 };
 
@@ -25,7 +25,7 @@ pub(super) fn body_payload(
     let view = match view_of(&find) {
         // No reader fits it: its bytes, under the reason.
         Err(banner) if opens_as_bytes(&find) => {
-            if let Some(names) = gta6_name_pool::payload(path, &find, &bytes) {
+            if let Some(names) = name_pool::payload(path, &find, &bytes) {
                 return Ok(names);
             }
             if let Some(listing) = script_of(&bytes) {
@@ -144,7 +144,7 @@ pub(super) fn body_payload(
                     true => or_io::container::rpf::Gta6Kind::Fragment,
                     false => or_io::container::rpf::Gta6Kind::Drawable,
                 };
-                crate::state::gta6::install::gta6_learned_names::learn(
+                crate::state::gta6::install::learned_names::learn(
                     &gta6.install,
                     archive,
                     find.offset,

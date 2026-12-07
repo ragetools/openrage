@@ -7,7 +7,7 @@ use super::InstallSession;
 
 /// A 64-bit key by the name the harvested vocabulary holds for it, else `hash_` and its digits.
 fn key_name(install: &InstallSession, key: u64) -> String {
-    crate::state::gta6::install::gta6_names::said64(install, key)
+    crate::state::gta6::install::names::said64(install, key)
 }
 
 /// A descriptor's key, stream length, pair and words.

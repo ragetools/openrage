@@ -44,7 +44,7 @@ pub(crate) fn named_word(gta6: &crate::state::gta6::session::Gta6Session, key: u
     let known = crate::state::ttpf_document::known_name(&gta6.ttpf, &gta6.install, key)
         .filter(|name| name_hash64(name.as_bytes()) == key)
         .map(|name| name_hash32(name.as_bytes()));
-    known.or_else(|| crate::state::gta6::install::gta6_key_words::word(&gta6.install, key))
+    known.or_else(|| crate::state::gta6::install::key_words::word(&gta6.install, key))
 }
 
 /// The drawable `selection` shows of `resource`, by the code a save finds it under: `None` for its

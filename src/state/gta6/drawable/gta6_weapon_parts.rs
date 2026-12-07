@@ -57,7 +57,7 @@ pub(in crate::state) fn keep(
         ))
         .filter(|(skeleton, _)| !points(skeleton, Mat4::IDENTITY).is_empty())
         .map(|(skeleton, drawable)| {
-            let labels = crate::state::gta6::install::gta6_names::labels(&gta6.install, archive);
+            let labels = crate::state::gta6::install::names::labels(&gta6.install, archive);
             let Ok(file) = File::open(archive) else {
                 return Vec::new();
             };

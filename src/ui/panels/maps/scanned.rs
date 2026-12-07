@@ -22,13 +22,13 @@ const ROW: f32 = 20.0;
 /// A name for people: the one the names harvested from GTA VI's archives hold for its hash, else
 /// as every map shows it.
 pub(super) fn shown(state: &AppState, name: &Name) -> String {
-    let harvested = crate::state::gta6::install::gta6_names::name32(&state.gta6.install, name.hash);
+    let harvested = crate::state::gta6::install::names::name32(&state.gta6.install, name.hash);
     harvested.unwrap_or_else(|| super::shown(state, name))
 }
 
 /// A map's name hash, with the name the names harvested hold for it.
 fn map_hash(install: &crate::state::gta6::install::InstallSession, hash: u32) -> String {
-    match crate::state::gta6::install::gta6_names::name32(install, hash) {
+    match crate::state::gta6::install::names::name32(install, hash) {
         Some(name) => format!("{hash:#010X} ({name})"),
         None => format!("{hash:#010X}"),
     }

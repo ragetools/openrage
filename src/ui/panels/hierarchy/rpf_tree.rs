@@ -152,7 +152,7 @@ fn canonical_game_for_container(family: or_title::ContainerFamily) -> or_title::
 }
 
 /// The stem a GTA VI drawable or fragment body stated for `node` on open, where `(archive, offset)`
-/// gave [`crate::state::gta6::install::gta6_learned_names::lookup`] one; `None` for a row of any other archive
+/// gave [`crate::state::gta6::install::learned_names::lookup`] one; `None` for a row of any other archive
 /// or a row whose body never opened.
 pub(super) fn learned_name_for(
     install: &crate::state::gta6::install::InstallSession,
@@ -169,7 +169,7 @@ pub(super) fn learned_name_for(
     };
     let archive = &session.archive(archive_id)?.archive;
     let place = archive.rpf9_place(entry_index)?;
-    crate::state::gta6::install::gta6_learned_names::lookup(install, &place.file, place.offset)
+    crate::state::gta6::install::learned_names::lookup(install, &place.file, place.offset)
 }
 
 /// The dimmed words after a file row's name: its kind where its archive's table names one, then its size.

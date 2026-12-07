@@ -62,22 +62,22 @@ const EXEMPT: &[(&str, &str, &str)] = &[
         "a cache in the configuration folder",
     ),
     (
-        "gta6/install/gta6_first_entry.rs",
+        "gta6/install/first_entry.rs",
         "copy_span",
         "one body of an extraction its caller asked for",
     ),
     (
-        "gta6/install/gta6_first_entry.rs",
+        "gta6/install/first_entry.rs",
         "copy",
         "one body of an extraction its caller asked for",
     ),
     (
-        "gta6/install/gta6_install_harvest.rs",
+        "gta6/install/install_harvest.rs",
         "keep",
         "a cache in the configuration folder",
     ),
     (
-        "gta6/install/gta6_key_words.rs",
+        "gta6/install/key_words.rs",
         "keep",
         "a cache in the configuration folder",
     ),

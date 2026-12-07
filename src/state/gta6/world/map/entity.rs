@@ -711,7 +711,7 @@ impl AppState {
 
 /// An archetype as the entity list names it: the harvested GTA VI name for its hash, else its hash.
 fn archetype_shown(install: &crate::state::gta6::install::InstallSession, hash: u32) -> String {
-    crate::state::gta6::install::gta6_names::name32(install, hash)
+    crate::state::gta6::install::names::name32(install, hash)
         .unwrap_or_else(|| or_maps::Name::of(hash).shown())
 }
 

@@ -19,7 +19,7 @@ pub fn meta_names_from_the_text(layout: Option<&MetaLayout>) -> bool {
 
 /// The name the vocabulary holds alone for `hash`, marked as from the text.
 pub(crate) fn hash_text_name(install: &InstallSession, hash: u32) -> Option<String> {
-    let name = crate::state::gta6::install::gta6_names::name32(install, hash)?;
+    let name = crate::state::gta6::install::names::name32(install, hash)?;
     Some(tr!("{name} (from the text)", name = name))
 }
 

@@ -541,7 +541,7 @@ pub fn run_extraction(
         if let (ExtractSource::Scanned(archive, offset, install), false) =
             (&item.source, on_clash == OnClash::Save)
         {
-            let copy = crate::state::gta6::install::gta6_first_entry::copied;
+            let copy = crate::state::gta6::install::first_entry::copied;
             if let Some(step) = copy(install, archive, *offset, &target, &item.rel_path, &cancel) {
                 return step;
             }

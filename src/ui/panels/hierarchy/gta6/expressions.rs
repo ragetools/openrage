@@ -52,7 +52,7 @@ fn picked(
     Some(tr!(
         "{group}: {id} {word} ({at} of {total}), {detail}",
         group = label,
-        id = crate::state::gta6::install::gta6_names::said32(install, id),
+        id = crate::state::gta6::install::names::said32(install, id),
         word = track_label(word),
         at = k + 1,
         total = tracks.len(),
@@ -71,7 +71,7 @@ fn whole(install: &crate::state::gta6::install::InstallSession, set: &Expression
     };
     tr!(
         "Expression set {key}, tracks read: {reads}, tracks written: {writes}",
-        key = crate::state::gta6::install::gta6_names::said32(install, set.key),
+        key = crate::state::gta6::install::names::said32(install, set.key),
         reads = count(true),
         writes = count(false)
     )

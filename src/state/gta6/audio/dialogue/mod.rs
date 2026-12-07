@@ -368,7 +368,7 @@ pub(crate) fn radio_of(
         (lines.wanted).extend(radio.stations.iter().map(|s| s.key));
         (lines.stations).extend(radio.stations.iter().map(|s| s.key));
         // The index names the stations from the names harvested, which the first ask starts reading.
-        crate::state::gta6::install::gta6_names::vocabulary(&gta6.install);
+        crate::state::gta6::install::names::vocabulary(&gta6.install);
     }
     let radio = Arc::new(read);
     radios.insert(path.to_path_buf(), Arc::clone(&radio));
@@ -674,7 +674,7 @@ fn index(
         .filter_map(|key| kept.get(key))
         .map(|text| radio::name_of_text(&plain(text)))
         .collect();
-    let vocabulary = crate::state::gta6::install::gta6_names::vocabulary(&gta6.install);
+    let vocabulary = crate::state::gta6::install::names::vocabulary(&gta6.install);
     let known = vocabulary.names().chain(named.iter().map(String::as_str));
     let station_names = radio::station_names(&stations, known);
 

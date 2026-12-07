@@ -513,7 +513,7 @@ pub(in crate::state) fn read_body(
         }
         // A first entry whose end is not stated ends where its list's next row starts.
         Err(e) => {
-            match crate::state::gta6::install::gta6_first_entry::opened(
+            match crate::state::gta6::install::first_entry::opened(
                 &gta6.install,
                 archive,
                 &file,
@@ -738,7 +738,7 @@ impl crate::state::AppState {
             let Some(Row::Body(find)) = found.rows.get(row).cloned() else {
                 return;
             };
-            let ended = crate::state::gta6::install::gta6_first_entry::note(
+            let ended = crate::state::gta6::install::first_entry::note(
                 &self.gta6.install,
                 &scan.path,
                 &found,
@@ -794,7 +794,7 @@ pub(in crate::state) fn extracted_body(
     extract_rpf9_body(&file, offset, BODY_LIMIT)
         .map(|(_, bytes)| bytes)
         .or_else(|e| {
-            crate::state::gta6::install::gta6_first_entry::bytes(
+            crate::state::gta6::install::first_entry::bytes(
                 install, archive, &file, offset, BODY_LIMIT, &e,
             )
             .unwrap_or_else(|| Err(e.to_string()))
@@ -833,7 +833,7 @@ impl crate::state::AppState {
             // A nested archive ends with its names row; the names themselves have no end.
             let ends = |find: &Rpf9ScanFind| {
                 !matches!(find.kind, Rpf9BodyKind::Names { .. })
-                    && crate::state::gta6::install::gta6_first_entry::note(
+                    && crate::state::gta6::install::first_entry::note(
                         &self.gta6.install,
                         &scan.path,
                         &found,

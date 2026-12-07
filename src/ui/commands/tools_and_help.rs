@@ -50,7 +50,7 @@ pub(super) const HARVEST_GTA6_NAMES: Spec = Spec {
             shown by name from then on."
     ),
     enabled: |state| {
-        let harvesting = crate::state::gta6::install::gta6_names::harvesting(&state.gta6.install);
+        let harvesting = crate::state::gta6::install::names::harvesting(&state.gta6.install);
         none_if(harvesting, tr!("A harvest is under way"))
     },
     run: |state, _| state.harvest_names_of_the_open_gta6_folder(),

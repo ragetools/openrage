@@ -170,6 +170,6 @@ fn key_field(
         return None;
     }
     ui.data_mut(|d| d.remove::<String>(id));
-    crate::state::gta6::install::gta6_key_words::typed(&gta6.install, &text);
+    crate::state::gta6::install::key_words::typed(&gta6.install, &text);
     texture_key(&text).filter(|typed| Some(*typed) != key)
 }

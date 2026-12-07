@@ -98,7 +98,7 @@ pub(crate) fn facts(
 ) -> String {
     let mut lines = vec![tr!(
         "A GTA VI expression set of key {key}.",
-        key = crate::state::gta6::install::gta6_names::said32(install, set.key)
+        key = crate::state::gta6::install::names::said32(install, set.key)
     )];
     lines.push(tr_n!(
         "It reads {count} track: the facial controls, or bones, a clip carries.",
@@ -157,7 +157,7 @@ fn tables(install: &crate::state::gta6::install::InstallSession, set: &Expressio
             lines.push(format!("{} ({})", group_label(group), tracks.tracks.len()));
             for (k, (id, word)) in tracks.tracks.iter().enumerate() {
                 let detail = track_detail(set, group, k);
-                let id = crate::state::gta6::install::gta6_names::said32(install, *id);
+                let id = crate::state::gta6::install::names::said32(install, *id);
                 lines.push(format!("  {id} {}: {detail}", track_label(*word)));
             }
         }
@@ -329,7 +329,7 @@ pub(crate) fn model_skeleton(
             return why;
         }
         let bones: Vec<String> = (bones.iter())
-            .map(|h| crate::state::gta6::install::gta6_names::said32(&state.gta6.install, *h))
+            .map(|h| crate::state::gta6::install::names::said32(&state.gta6.install, *h))
             .collect();
         tr!(
             "No open dictionary holds {entries}, the face skeleton this head's name names, and the head has no skeleton of its own, so no skeleton holds the bones its palette names: {bones}. Open that dictionary from a scan of its archive, then pick the head again.",

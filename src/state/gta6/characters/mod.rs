@@ -273,7 +273,7 @@ pub(crate) fn assemble_members(
 
 /// The name of the 32-bit hash `hash`, as the vocabulary or the schema's names give it.
 pub(crate) fn said(state: &AppState, hash: u32) -> String {
-    crate::state::gta6::install::gta6_names::said32(&state.gta6.install, hash)
+    crate::state::gta6::install::names::said32(&state.gta6.install, hash)
 }
 
 impl AppState {
@@ -337,7 +337,7 @@ impl AppState {
             return;
         };
         if loaded.named
-            || crate::state::gta6::install::gta6_names::vocabulary(&self.gta6.install).is_empty()
+            || crate::state::gta6::install::names::vocabulary(&self.gta6.install).is_empty()
         {
             return;
         }
@@ -643,7 +643,7 @@ fn load(gta6: &crate::state::gta6::session::Gta6Session, root: &Path) -> Result<
             search: String::new(),
         });
     }
-    let named = !crate::state::gta6::install::gta6_names::vocabulary(&gta6.install).is_empty();
+    let named = !crate::state::gta6::install::names::vocabulary(&gta6.install).is_empty();
     for row in &mut rows {
         name_row(gta6, row);
     }
@@ -663,7 +663,7 @@ fn load(gta6: &crate::state::gta6::session::Gta6Session, root: &Path) -> Result<
 }
 
 fn name_row(gta6: &crate::state::gta6::session::Gta6Session, row: &mut KitRow) {
-    let said = |hash: u32| crate::state::gta6::install::gta6_names::said32(&gta6.install, hash);
+    let said = |hash: u32| crate::state::gta6::install::names::said32(&gta6.install, hash);
     row.name = said(row.id);
     row.category_name = match row.category {
         0 => said(row.kind),
