@@ -626,45 +626,20 @@ pub fn print_usage(program: &str) {
 }
 
 pub fn run(args: &[String]) -> Result<ExitCode, String> {
-    let mut file: Option<PathBuf> = None;
-    let mut batch: Option<PathBuf> = None;
-    let mut game: Option<PathBuf> = None;
-    let mut keys_path: Option<PathBuf> = None;
-    let mut json = false;
-    let mut verbose = false;
-
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "-h" | "--help" => {
-                print_usage("openrage-cli inspect");
-                return Ok(ExitCode::SUCCESS);
-            }
-            "--json" => json = true,
-            "-v" | "--verbose" => verbose = true,
-            "--batch" => {
-                i += 1;
-                batch = Some(PathBuf::from(
-                    args.get(i).ok_or("--batch needs a directory".to_string())?,
-                ));
-            }
-            "--game" => {
-                i += 1;
-                game = Some(PathBuf::from(
-                    args.get(i).ok_or("--game needs a path".to_string())?,
-                ));
-            }
-            "--keys" => {
-                i += 1;
-                keys_path = Some(PathBuf::from(
-                    args.get(i).ok_or("--keys needs a path".to_string())?,
-                ));
-            }
-            other if other.starts_with('-') => return Err(format!("unknown option '{other}'")),
-            other => file = Some(PathBuf::from(other)),
-        }
-        i += 1;
+    let parsed = crate::args::parse(
+        args,
+        &["--batch", "--game", "--keys"],
+        &["--help|-h", "--json", "--verbose|-v"],
+    )?;
+    if parsed.has("--help") {
+        print_usage("openrage-cli inspect");
+        return Ok(ExitCode::SUCCESS);
     }
+    let file = parsed.positional.last().map(PathBuf::from);
+    let batch = parsed.value("--batch").map(PathBuf::from);
+    let game = parsed.value("--game").map(PathBuf::from);
+    let keys_path = parsed.value("--keys").map(PathBuf::from);
+    let (json, verbose) = (parsed.has("--json"), parsed.has("--verbose"));
 
     let outcomes = match (&game, &batch, &file) {
         (Some(root), _, _) => scan_install(root, keys_path.as_deref(), verbose)?,
