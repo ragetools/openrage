@@ -3621,9 +3621,11 @@ when the language changes.
 5. Wrap every English word a sentence puts together, not only the sentence: the
    fallback of an `unwrap_or("…")`, a noun a `format!` joins and a word a
    `tr!` takes as an argument are each a `tr!`, or the French sentence holds
-   English in the middle of it. Nothing flags a literal that has no `tr!`, so
-   draw the screen in French once (`just shots` with a `language fr` step) before
-   a wave is done.
+   English in the middle of it. `no_ui_file_hands_a_widget_english_without_tr`
+   refuses a file of `src/ui` that hands a label, button, hover, heading, row or
+   empty message a literal, but nothing flags one a `format!` or a helper
+   builds, so draw the screen in French once (`just shots` with a `language fr`
+   step) before a wave is done.
 6. Two places read the English and must not translate it. A text the code looks
    for in what a library crate wrote (`plain` in
    `src/ui/panels/import_report.rs`, which cuts the library's own words) is

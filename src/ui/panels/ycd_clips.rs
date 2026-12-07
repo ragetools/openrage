@@ -63,18 +63,22 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
     let total = rows.len();
 
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(format!("{total} clips")).strong());
+        ui.label(egui::RichText::new(tr_n!("{count} clip", "{count} clips", total)).strong());
         ui.add_space(theme::SPACING_DEFAULT);
         ui.label(
-            egui::RichText::new(format!("{animations} animations · {buckets} hash buckets"))
-                .small()
-                .color(theme::TEXT_SECONDARY),
+            egui::RichText::new(tr!(
+                "{animations} animations · {buckets} hash buckets",
+                animations = animations,
+                buckets = buckets
+            ))
+            .small()
+            .color(theme::TEXT_SECONDARY),
         );
         ui.add_space(theme::SPACING_DEFAULT);
         ui.label("🔎");
         let resp = ui.add(
             egui::TextEdit::singleline(&mut query)
-                .hint_text("Filter by name, key (hex) or encoding…")
+                .hint_text(tr!("Filter by name, key (hex) or encoding…"))
                 .desired_width(240.0),
         );
         if resp.changed() {
@@ -84,7 +88,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         if !query.is_empty()
             && ui
                 .button(egui_phosphor::regular::X)
-                .on_hover_text("Clear filter")
+                .on_hover_text(tr!("Clear filter"))
                 .clicked()
         {
             query.clear();
@@ -113,9 +117,9 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
         ui.add_space(theme::SPACING_DEFAULT);
         ui.label(
             egui::RichText::new(if total == 0 {
-                "This clip dictionary is empty."
+                tr!("This clip dictionary is empty.")
             } else {
-                "No clips match the filter."
+                tr!("No clips match the filter.")
             })
             .color(theme::TEXT_SECONDARY),
         );
@@ -124,9 +128,13 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 
     if visible.len() != total {
         ui.label(
-            egui::RichText::new(format!("Showing {} of {total}", visible.len()))
-                .small()
-                .color(theme::TEXT_SECONDARY),
+            egui::RichText::new(tr!(
+                "Showing {shown} of {total}",
+                shown = visible.len(),
+                total = total
+            ))
+            .small()
+            .color(theme::TEXT_SECONDARY),
         );
     }
 
@@ -153,13 +161,12 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                             name = name.color(theme::TEXT_SECONDARY);
                         }
                         ui.label(name).on_hover_text(if row.compact {
-                            "Compact (compressed) animation blocks: readable and writable, \
-                             but not decodable without crAnimCache expansion."
+                            tr!("Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion.")
                         } else {
                             row.name.as_str()
                         });
                         ui.label(format!("{:.3}s", row.duration));
-                        ui.label(if row.looped { "yes" } else { "—" });
+                        ui.label(if row.looped { tr!("yes") } else { "—" });
                         ui.label(row.frames.to_string());
                         ui.label(row.bones.to_string());
                         ui.label(format!("{} / {}", row.tags, row.properties));
@@ -172,7 +179,7 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
                             .small()
                             .color(theme::TEXT_SECONDARY),
                         )
-                        .on_hover_text(format!("tracks: {}", row.tracks));
+                        .on_hover_text(tr!("tracks: {tracks}", tracks = &row.tracks));
                         ui.end_row();
                     }
                 });
@@ -181,14 +188,14 @@ pub fn draw(ui: &mut egui::Ui, state: &mut AppState) {
 
 fn header(ui: &mut egui::Ui) {
     for label in [
-        "Key",
-        "Name",
-        "Duration",
-        "Loop",
-        "Frames",
-        "Bones",
-        "Tags / Props",
-        "Channel encodings",
+        tr!("Key"),
+        tr!("Name"),
+        tr!("Duration"),
+        tr!("Loop"),
+        tr!("Frames"),
+        tr!("Bones"),
+        tr!("Tags / Props"),
+        tr!("Channel encodings"),
     ] {
         ui.label(
             egui::RichText::new(label)
@@ -226,8 +233,9 @@ fn build_rows(dict: &CrClipDictionary, names: &NameIndex) -> Vec<ClipRow> {
                             }
                         }
                         Err(_) => {
-                            if !encodings.contains(&"(undecodable)") {
-                                encodings.push("(undecodable)");
+                            let undecodable = tr!("(undecodable)");
+                            if !encodings.contains(&undecodable) {
+                                encodings.push(undecodable);
                             }
                         }
                     }
@@ -263,5 +271,5 @@ fn build_rows(dict: &CrClipDictionary, names: &NameIndex) -> Vec<ClipRow> {
 }
 
 fn empty_state(ui: &mut egui::Ui) {
-    theme::empty_message(ui, "No clip dictionary open");
+    theme::empty_message(ui, tr!("No clip dictionary open"));
 }

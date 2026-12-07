@@ -26,7 +26,7 @@ fn draw_preview(
     bytes: &std::sync::Arc<[u8]>,
     header: Option<&crate::video::bink::Header>,
 ) {
-    ui.heading("Bink Video");
+    ui.heading(tr!("Bink Video"));
     ui.separator();
     if let Some(header) = header {
         grid(ui, "bik_header", |ui| {
@@ -35,14 +35,23 @@ fn draw_preview(
             } else {
                 "Bink 1"
             };
-            row(ui, "Format", &format!("{kind} ({})", header.revision()));
-            row(ui, "Size", &format!("{} × {}", header.width, header.height));
-            row(ui, "Frames", &header.frames.to_string());
-            let rate = header
-                .fps()
-                .map_or_else(|| "not stated".to_string(), |fps| format!("{fps:.3} fps"));
-            row(ui, "Frame rate", &rate);
-            row(ui, "Audio tracks", &header.audio_tracks.to_string());
+            row(
+                ui,
+                tr!("Format"),
+                &format!("{kind} ({})", header.revision()),
+            );
+            row(
+                ui,
+                tr!("Size"),
+                &format!("{} × {}", header.width, header.height),
+            );
+            row(ui, tr!("Frames"), &header.frames.to_string());
+            let rate = header.fps().map_or_else(
+                || tr!("not stated").to_string(),
+                |fps| format!("{fps:.3} fps"),
+            );
+            row(ui, tr!("Frame rate"), &rate);
+            row(ui, tr!("Audio tracks"), &header.audio_tracks.to_string());
         });
     }
     if let Some(problem) = preview.problem() {
@@ -56,10 +65,10 @@ fn draw_preview(
 
     ui.horizontal(|ui| {
         if preview.playing {
-            if ui.button(format!("{} Pause", ph::PAUSE)).clicked() {
+            if ui.button(tr!("{icon} Pause", icon = ph::PAUSE)).clicked() {
                 preview.pause();
             }
-        } else if ui.button(format!("{} Play", ph::PLAY)).clicked() {
+        } else if ui.button(tr!("{icon} Play", icon = ph::PLAY)).clicked() {
             preview.play(bytes);
         }
         let mut at = preview.position;

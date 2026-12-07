@@ -25,7 +25,7 @@ impl Shown {
         let held = usize::try_from(bone.parent_index).ok();
         let parent = match held.and_then(|parent| skeleton.bones.get(parent)) {
             Some(parent) => format!("{} ({})", parent.name, bone.parent_index),
-            None if bone.parent_index == -1 => "none".to_string(),
+            None if bone.parent_index == -1 => tr!("none").to_string(),
             None => bone.parent_index.to_string(),
         };
         let xyz = |v: &or_io::gta5::Vec4V| [v.x, v.y, v.z];
@@ -70,24 +70,24 @@ pub(super) fn draw_bone(
         .and_then(|doc| skeleton_of(&doc.payload, at.owner))
         .and_then(|skeleton| Shown::of(skeleton, at.bone));
     let Some(shown) = shown else {
-        empty(ui, "Selected bone is no longer valid");
+        empty(ui, tr!("Selected bone is no longer valid"));
         return;
     };
 
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Bone")
+        egui::RichText::new(tr!("Bone"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
     let mut edit = None;
     grid(ui, "bone_numbers", |ui| {
-        row(ui, "Index", &at.bone.to_string());
+        row(ui, tr!("Index"), &at.bone.to_string());
         let mut name = shown.name.clone();
         edit_row(
             ui,
-            "Name",
-            "A rename keeps the bone's id, which is what animations use",
+            tr!("Name"),
+            tr!("A rename keeps the bone's id, which is what animations use"),
             |ui| {
                 if ui.text_edit_singleline(&mut name).changed() {
                     edit = Some(BoneEdit::Name(name.clone()));
@@ -96,19 +96,21 @@ pub(super) fn draw_bone(
         );
         row_with_note(
             ui,
-            "Bone id",
+            tr!("Bone id"),
             &shown.bone_id.to_string(),
-            Some("What an animation addresses this bone by; no edit here changes it"),
+            Some(tr!(
+                "What an animation addresses this bone by; no edit here changes it"
+            )),
         );
-        row(ui, "Parent", &shown.parent);
-        row(ui, "Next sibling", &shown.next_sibling.to_string());
-        row(ui, "Mirror", &shown.mirror.to_string());
+        row(ui, tr!("Parent"), &shown.parent);
+        row(ui, tr!("Next sibling"), &shown.next_sibling.to_string());
+        row(ui, tr!("Mirror"), &shown.mirror.to_string());
 
         let mut position = shown.position;
         edit_row(
             ui,
-            "Position",
-            "Metres from the parent bone; the bones under this one move with it",
+            tr!("Position"),
+            tr!("Metres from the parent bone; the bones under this one move with it"),
             |ui| {
                 if triplet(ui, &mut position, 0.01, "") {
                     edit = Some(BoneEdit::Position(position));
@@ -118,9 +120,11 @@ pub(super) fn draw_bone(
         let mut rotation = shown.rotation;
         edit_row(
             ui,
-            "Rotation (°, XYZ)",
-            "Euler angles in degrees relative to the parent: a turn about X, then about Y, \
-             then about Z, each about the parent's axes. Stored as a unit quaternion.",
+            tr!("Rotation (°, XYZ)"),
+            tr!(
+                "Euler angles in degrees relative to the parent: a turn about X, then about Y, \
+                 then about Z, each about the parent's axes. Stored as a unit quaternion."
+            ),
             |ui| {
                 if triplet(ui, &mut rotation, 0.5, "°") {
                     edit = Some(BoneEdit::Rotation(rotation));
@@ -130,9 +134,11 @@ pub(super) fn draw_bone(
         let mut scale = shown.scale;
         edit_row(
             ui,
-            "Scale",
-            "Along each of the bone's own axes, after its rotation; 1 leaves it as it is, \
-             and 0 is refused",
+            tr!("Scale"),
+            tr!(
+                "Along each of the bone's own axes, after its rotation; 1 leaves it as it is, \
+                 and 0 is refused"
+            ),
             |ui| {
                 if triplet(ui, &mut scale, 0.01, "") {
                     edit = Some(BoneEdit::Scale(scale));
@@ -143,7 +149,7 @@ pub(super) fn draw_bone(
 
     if holds_physics(state, doc_id) {
         ui.label(
-            egui::RichText::new(PHYSICS_STAYS)
+            egui::RichText::new(crate::i18n::tr(PHYSICS_STAYS))
                 .small()
                 .color(theme::TEXT_SECONDARY),
         );
@@ -184,8 +190,9 @@ fn triplet(ui: &mut egui::Ui, values: &mut [f32; 3], speed: f64, suffix: &str) -
 }
 
 /// What the fields of a fragment's bone say of its physics: they are placed by matrices of their own.
-pub(crate) const PHYSICS_STAYS: &str =
-    "The physics bounds and children of this fragment keep their own matrices: they do not move with the bone.";
+pub(crate) const PHYSICS_STAYS: &str = tr_key!(
+    "The physics bounds and children of this fragment keep their own matrices: they do not move with the bone."
+);
 
 /// Whether the document is a fragment with physics, whose children and bounds a bone edit leaves where they are.
 fn holds_physics(state: &AppState, doc_id: DocumentId) -> bool {

@@ -13,15 +13,15 @@ pub(super) fn field_menu(
     label.context_menu(|ui| {
         let name = crate::state::clipboard::field_name(summary, at);
         let mut done = None;
-        if ui.button(format!("Copy {name}")).clicked() {
+        if ui.button(tr!("Copy {name}", name = &name)).clicked() {
             done = Some(state.copy_field(doc, summary, at));
         }
         if ui
             .add_enabled(
                 state.has_field_to_paste(),
-                egui::Button::new(format!("Paste into {name}")),
+                egui::Button::new(tr!("Paste into {name}", name = &name)),
             )
-            .on_disabled_hover_text("Copy a field first")
+            .on_disabled_hover_text(tr!("Copy a field first"))
             .clicked()
         {
             done = Some(state.paste_field(doc, summary, at));

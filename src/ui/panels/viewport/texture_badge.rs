@@ -27,7 +27,7 @@ pub(super) fn apply_texture_badge_action(
                 return;
             };
             match state.attach_texture_dictionary_from_disk(&path) {
-                Ok(_) => state.show_toast(format!("Attached {}", path.display())),
+                Ok(_) => state.show_toast(tr!("Attached {path}", path = path.display())),
                 Err(message) => state.show_error_toast(message),
             }
         }
@@ -95,9 +95,9 @@ pub(super) fn draw_texture_badge(
         expanded = !expanded;
         ui.data_mut(|d| d.insert_temp(id, expanded));
     }
-    let _ = toggle.on_hover_text(
-        "Where the viewport's material textures came from.\nClick for the per-texture breakdown.",
-    );
+    let _ = toggle.on_hover_text(tr!(
+        "Where the viewport's material textures came from.\nClick for the per-texture breakdown."
+    ));
 
     match report.primary_source() {
         Some(origin) if !expanded => {
@@ -110,7 +110,7 @@ pub(super) fn draw_texture_badge(
         }
         None if !expanded => {
             child.label(
-                egui::RichText::new("no source")
+                egui::RichText::new(tr!("no source"))
                     .monospace()
                     .size(10.0)
                     .color(theme::WARNING),
@@ -149,12 +149,14 @@ fn draw_texture_badge_body(
 
     ui.add_space(theme::SPACING_HAIR);
     let source = match report.primary_source() {
-        Some(origin) => format!(
-            "source  {} \u{2192} {}",
-            if pins.is_empty() { "Auto" } else { "Pinned" },
-            origin.describe()
+        Some(origin) if pins.is_empty() => {
+            tr!("source  Auto \u{2192} {origin}", origin = origin.describe())
+        }
+        Some(origin) => tr!(
+            "source  Pinned \u{2192} {origin}",
+            origin = origin.describe()
         ),
-        None => "source  nothing open supplies these".to_string(),
+        None => tr!("source  nothing open supplies these").to_string(),
     };
     ui.label(
         egui::RichText::new(source)
@@ -170,7 +172,7 @@ fn draw_texture_badge_body(
             for outcome in &report.outcomes {
                 if outcome.found.is_none() {
                     ui.label(
-                        egui::RichText::new(format!("\u{2716} {}   not found", outcome.name))
+                        egui::RichText::new(tr!("\u{2716} {name}   not found", name = outcome.name))
                             .monospace()
                             .size(10.0)
                             .color(theme::ERROR),
@@ -179,18 +181,18 @@ fn draw_texture_badge_body(
                     let others: Vec<&str> =
                         outcome.also_in.iter().map(|o| o.label.as_str()).collect();
                     ui.label(
-                        egui::RichText::new(format!(
-                            "\u{26A0} {}   also in {}",
-                            outcome.name,
-                            others.join(", ")
+                        egui::RichText::new(tr!(
+                            "\u{26A0} {name}   also in {others}",
+                            name = outcome.name,
+                            others = others.join(", ")
                         ))
                         .monospace()
                         .size(10.0)
                         .color(theme::WARNING),
                     )
-                    .on_hover_text(format!(
-                        "Resolved from {}.\nPin a dictionary below to decide this explicitly.",
-                        outcome
+                    .on_hover_text(tr!(
+                        "Resolved from {origin}.\nPin a dictionary below to decide this explicitly.",
+                        origin = outcome
                             .found
                             .as_ref()
                             .map(|o| o.describe())
@@ -207,7 +209,7 @@ fn draw_texture_badge_body(
     ui.add_space(theme::SPACING_TIGHT);
     ui.separator();
     ui.label(
-        egui::RichText::new("Pin a dictionary")
+        egui::RichText::new(tr!("Pin a dictionary"))
             .monospace()
             .size(10.0)
             .color(theme::TEXT_SECONDARY),
@@ -246,13 +248,13 @@ fn draw_texture_badge_body(
     }
     if offered == 0 {
         ui.label(
-            egui::RichText::new("no texture dictionary open")
+            egui::RichText::new(tr!("no texture dictionary open"))
                 .monospace()
                 .size(10.0)
                 .color(theme::TEXT_SECONDARY),
         );
     }
-    if !pins.is_empty() && ui.small_button("Back to Auto").clicked() {
+    if !pins.is_empty() && ui.small_button(tr!("Back to Auto")).clicked() {
         action = Some(TextureBadgeAction::ClearPins);
     }
     action
@@ -268,7 +270,7 @@ fn draw_attached_dictionaries(ui: &mut egui::Ui, state: &AppState) -> Option<Tex
     let mut action = None;
 
     ui.label(
-        egui::RichText::new("Attached dictionaries")
+        egui::RichText::new(tr!("Attached dictionaries"))
             .monospace()
             .size(10.0)
             .color(theme::TEXT_SECONDARY),
@@ -290,9 +292,9 @@ fn draw_attached_dictionaries(ui: &mut egui::Ui, state: &AppState) -> Option<Tex
             if ui
                 .small_button("\u{2716}")
                 .on_hover_text(if attached.opened_by_attach {
-                    "Detach and close it again"
+                    tr!("Detach and close it again")
                 } else {
-                    "Detach it. The document stays open."
+                    tr!("Detach it. The document stays open.")
                 })
                 .clicked()
             {
@@ -309,7 +311,7 @@ fn draw_attached_dictionaries(ui: &mut egui::Ui, state: &AppState) -> Option<Tex
 
     if state.attached_texture_dictionaries().is_empty() {
         ui.label(
-            egui::RichText::new("none attached")
+            egui::RichText::new(tr!("none attached"))
                 .monospace()
                 .size(10.0)
                 .color(theme::TEXT_SECONDARY),
@@ -317,11 +319,11 @@ fn draw_attached_dictionaries(ui: &mut egui::Ui, state: &AppState) -> Option<Tex
     }
 
     if ui
-        .small_button("Attach .ytd\u{2026}")
-        .on_hover_text(
+        .small_button(tr!("Attach .ytd\u{2026}"))
+        .on_hover_text(tr!(
             "Consult one dictionary for every document's textures. Right-click a \
-             .ytd inside an open archive to attach that one instead.",
-        )
+             .ytd inside an open archive to attach that one instead."
+        ))
         .clicked()
     {
         action = Some(TextureBadgeAction::AttachFromDisk);

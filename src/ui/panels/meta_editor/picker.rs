@@ -73,7 +73,7 @@ pub(super) fn draw_picker_modal(ui: &mut egui::Ui, ctx: &EditorCtx, category: Na
             ui.add(
                 egui::TextEdit::singleline(&mut query)
                     .desired_width(f32::INFINITY)
-                    .hint_text("Search…"),
+                    .hint_text(tr!("Search…")),
             );
             ui.separator();
             let names = ctx.name_index.names(category);
@@ -87,7 +87,7 @@ pub(super) fn draw_picker_modal(ui: &mut egui::Ui, ctx: &EditorCtx, category: Na
                 let message = if names.is_empty() {
                     category.producer_hint()
                 } else {
-                    "(no matching entries)"
+                    tr!("(no matching entries)")
                 };
                 ui.colored_label(theme::TEXT_DIM, message);
             } else {

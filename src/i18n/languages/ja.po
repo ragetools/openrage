@@ -4,14 +4,23 @@ msgstr ""
 "Language-Name: 日本語\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "  defines {id}"
+msgstr "  {id} を定義"
+
 msgid "(closed #{id})"
 msgstr "(閉じた #{id})"
 
 msgid "(drawable has no shader group)"
 msgstr "(drawable にシェーダーグループがありません)"
 
+msgid "(matrix — edit via XML source)"
+msgstr "(行列 — XML ソースで編集してください)"
+
 msgid "(no effect)"
 msgstr "(効果なし)"
+
+msgid "(no matching entries)"
+msgstr "(一致する項目はありません)"
 
 msgid "(no shader group)"
 msgstr "(シェーダーグループなし)"
@@ -19,14 +28,50 @@ msgstr "(シェーダーグループなし)"
 msgid "(no skeleton)"
 msgstr "(スケルトンなし)"
 
+msgid "(null)"
+msgstr "(null)"
+
+msgid "(padding)"
+msgstr "(パディング)"
+
 msgid "(shader group has no texture dictionary)"
 msgstr "(シェーダーグループにテクスチャ辞書がありません)"
+
+msgid "(the file holds no array here)"
+msgstr "(ファイルのこの位置に配列はありません)"
+
+msgid "(the file holds no {type_name} here)"
+msgstr "(ファイルのこの位置に {type_name} はありません)"
+
+msgid "(undecodable)"
+msgstr "（デコード不可）"
+
+msgid "(unknown bitset {type_name})"
+msgstr "(不明なビットセット {type_name})"
+
+msgid "(unknown enum {type_name})"
+msgstr "(不明な列挙型 {type_name})"
+
+msgid "(unknown: {tag})"
+msgstr "(不明: {tag})"
+
+msgid "1 to {ceiling} for {width}x{height}. Dropping the top mip is how a half-resolution variant is derived."
+msgstr "{width}x{height} では 1 ～ {ceiling}。最上位のミップを落とすと半分の解像度の版になります。"
 
 msgid "1 to {lines}"
 msgstr "1～{lines}"
 
+msgid "3D viewport"
+msgstr "3D ビューポート"
+
 msgid "A GTA VI body is of neither GTA V edition, so it does not convert"
 msgstr "GTA VI の本体は GTA V のどちらのエディションでもないため、変換されません"
+
+msgid "A fixed-width integer per frame, scaled and offset."
+msgstr "フレームごとに固定幅の整数。スケールとオフセットが掛かります。"
+
+msgid "A full f32 per frame — the densest encoding."
+msgstr "フレームごとに完全な f32。最も密なエンコードです。"
 
 msgid "A map for the game: add .ymap and .ytyp files, and OpenRage shows what they place, lets you move, turn and scale each thing with a manipulator, checks the pack and makes a FiveM resource."
 msgstr "ゲーム用のマップです。.ymapファイルと.ytypファイルを追加すると、OpenRageが配置内容を表示し、配置されたものをマニピュレーターで移動、回転、スケール変更できます。パックのチェックとFiveMリソースの作成も行います。"
@@ -39,6 +84,15 @@ msgstr "マップセットはマップ画面に表示されます"
 
 msgid "A particle file is shown on the Particle screen"
 msgstr "パーティクルファイルはパーティクル画面に表示されます"
+
+msgid "A per-frame index into a shared value table."
+msgstr "フレームごとの、共有値テーブルへのインデックス。"
+
+msgid "A rename keeps the bone's id, which is what animations use"
+msgstr "名前を変えてもボーンの ID は残ります。アニメーションが使うのは ID です"
+
+msgid "A resource"
+msgstr "リソース"
 
 msgid "A row for each entry the open archives list, with its name and where it reads from"
 msgstr "開いているアーカイブが一覧にする各エントリの行。名前と読み取り元を持ちます"
@@ -54,6 +108,9 @@ msgstr "武器は武器画面に表示されます"
 
 msgid "A weapon pack: drop weapon models, textures and weapon files to add weapons, change what defines each, and see what needs attention before a build"
 msgstr "武器パック：武器のモデル、テクスチャ、武器ファイルをドロップして武器を追加し、各武器の定義を変更し、ビルド前に対応が必要な項目を確認できます"
+
+msgid "Active"
+msgstr "有効"
 
 msgid "Add .ymap and .ytyp files: OpenRage shows what they place, lets you move each thing with a manipulator, checks the pack and builds a FiveM resource."
 msgstr ".ymapファイルと.ytypファイルを追加すると、OpenRageが配置内容を表示し、マニピュレーターで各オブジェクトを移動でき、パックをチェックしてFiveMリソースをビルドします。"
@@ -112,6 +169,9 @@ msgstr "宣言された {total} 個から 1 つ追加…"
 msgid "Add particle effects…"
 msgstr "パーティクルエフェクトを追加…"
 
+msgid "Add texture from image"
+msgstr "画像からテクスチャを追加"
+
 msgid "Add the slot again with the value it had at load"
 msgstr "読み込み時の値でスロットをもう一度追加します"
 
@@ -157,17 +217,29 @@ msgstr "{made}をパーティクルに追加しました"
 msgid "Added {made}; {refused} could not be added: {first}"
 msgstr "{made}を追加しました。{refused}は追加できませんでした：{first}"
 
+msgid "After the class id: {bytes}"
+msgstr "クラス ID の後: {bytes}"
+
 msgid "Aiming and accuracy"
 msgstr "照準と精度"
 
 msgid "Allow mismatched skeleton"
 msgstr "一致しないスケルトンを許可"
 
+msgid "Along each of the bone's own axes, after its rotation; 1 leaves it as it is, and 0 is refused"
+msgstr "回転後のボーン自身の各軸に沿って。1 はそのまま、0 は拒否されます"
+
+msgid "Alpha"
+msgstr "アルファ"
+
 msgid "Also list the engine's bookkeeping: the words it fills in at run time, counts, reference counts, padding, addresses, binary format codes and vertex strides."
 msgstr "エンジンの管理用データも一覧に含めます。実行時に埋められるワード、カウント、参照カウント、パディング、アドレス、バイナリ形式コード、頂点ストライドなどです。"
 
 msgid "Also write each binary metadata file as XML and index it. Slow, and the index grows."
 msgstr "各バイナリメタデータファイルもXMLとして書き出し、インデックスに加えます。時間がかかり、インデックスが大きくなります。"
+
+msgid "An Enhanced texture cannot be carried by a Legacy drawable"
+msgstr "Enhanced のテクスチャは Legacy のドローアブルに持たせられません"
 
 msgid "An empty map pack, with the Map screen to fill it."
 msgstr "空のマップパックです。マップ画面で内容を追加できます。"
@@ -184,6 +256,12 @@ msgstr "アニメーション"
 msgid "Another weapon is called {name}: the game resolves a name once"
 msgstr "別の武器が{name}という名前になっています：ゲームは1つの名前を1つの武器にしか解決できません"
 
+msgid "Apply decodes the texture and compresses it again. Replace from image… with the original image to keep its detail."
+msgstr "適用はテクスチャをデコードしてから再び圧縮します。細部を保つには、元の画像で 画像から置き換え… を使ってください。"
+
+msgid "Apply preset"
+msgstr "プリセットを適用"
+
 msgid "Archetype"
 msgstr "アーキタイプ"
 
@@ -198,6 +276,9 @@ msgstr "{file}のアーキタイプ {index}"
 
 msgid "Archetype {text}"
 msgstr "アーキタイプ {text}"
+
+msgid "Archive dates"
+msgstr "アーカイブの日付"
 
 msgid "Archive tables of contents"
 msgstr "アーカイブの目次"
@@ -214,11 +295,47 @@ msgstr "組み立て済みの武器"
 msgid "Asset"
 msgstr "アセット"
 
+msgid "Asset type"
+msgstr "アセットの種類"
+
+msgid "Attach .ytd…"
+msgstr ".ytd をアタッチ…"
+
+msgid "Attached dictionaries"
+msgstr "アタッチした辞書"
+
+msgid "Attached {path}"
+msgstr "{path} をアタッチしました"
+
 msgid "Attachment bone"
 msgstr "アタッチメントボーン"
 
+msgid "Audio World Sectors"
+msgstr "オーディオワールドセクター"
+
+msgid "Audio tracks"
+msgstr "音声トラック"
+
+msgid "Automatic"
+msgstr "自動"
+
+msgid "BB max"
+msgstr "BB 最大"
+
+msgid "BB min"
+msgstr "BB 最小"
+
+msgid "BC1 for an image with no transparency, BC3 for one that has it."
+msgstr "透明部分のない画像には BC1、ある画像には BC3。"
+
 msgid "BINDING"
 msgstr "バインド"
+
+msgid "BITS block"
+msgstr "BITS ブロック"
+
+msgid "Back to Auto"
+msgstr "自動に戻す"
 
 msgid "Back to the value this document was loaded or last saved with"
 msgstr "この文書を読み込んだとき、または最後に保存したときの値に戻します"
@@ -229,17 +346,53 @@ msgstr "エフェクトが宣言する値に戻します"
 msgid "Back to what this material's preset pins"
 msgstr "このマテリアルのプリセットが固定する値に戻します"
 
+msgid "Background"
+msgstr "背景"
+
+msgid "Base"
+msgstr "基底"
+
 msgid "Bind-pose ghost"
 msgstr "バインドポーズのゴースト"
+
+msgid "Binding info"
+msgstr "バインド情報"
+
+msgid "Block info"
+msgstr "ブロック情報"
 
 msgid "Block stride"
 msgstr "ブロックストライド"
 
+msgid "Body size"
+msgstr "本体のサイズ"
+
+msgid "Bone IDs"
+msgstr "ボーン ID"
+
+msgid "Bone id"
+msgstr "ボーン ID"
+
+msgid "Bone indices"
+msgstr "ボーンインデックス"
+
 msgid "Bone tag"
+msgstr "ボーンタグ"
+
+msgid "Bone tags"
 msgstr "ボーンタグ"
 
 msgid "Bound (embedded)"
 msgstr "境界 (埋め込み)"
+
+msgid "Bounds"
+msgstr "バウンド"
+
+msgid "Bounds max"
+msgstr "境界の最大"
+
+msgid "Bounds min"
+msgstr "境界の最小"
 
 msgid "Box maximum"
 msgstr "ボックスの最大値"
@@ -247,11 +400,20 @@ msgstr "ボックスの最大値"
 msgid "Box minimum"
 msgstr "ボックスの最小値"
 
+msgid "Buildings"
+msgstr "建物"
+
+msgid "Bytes (decoded)"
+msgstr "バイト (デコード後)"
+
 msgid "CLIP"
 msgstr "クリップ"
 
 msgid "CLIP FIELDS"
 msgstr "クリップのフィールド"
+
+msgid "Cache File"
+msgstr "キャッシュファイル"
 
 msgid "Camera cuts"
 msgstr "カメラカット"
@@ -259,14 +421,44 @@ msgstr "カメラカット"
 msgid "Cameras"
 msgstr "カメラ"
 
+msgid "Cannot preview {format}\n(format not yet decodable for {width}×{height})"
+msgstr "{format} はプレビューできません\n（{width}×{height} ではこのフォーマットをまだデコードできません）"
+
+msgid "Carry this texture in the drawable itself"
+msgstr "このテクスチャをドローアブル自体に持たせます"
+
+msgid "Cells"
+msgstr "セル"
+
+msgid "Cells with a height"
+msgstr "高さを持つセル"
+
+msgid "Cells with entries"
+msgstr "エントリのあるセル"
+
+msgid "Centre"
+msgstr "中心"
+
 msgid "Changed the box of an archetype"
 msgstr "アーキタイプのボックスを変更しました"
 
 msgid "Changed {name}"
 msgstr "{name}を変更しました"
 
+msgid "Channel encoding {name} (DOF {dof}). {explanation}"
+msgstr "チャンネルのエンコード {name}（DOF {dof}）。{explanation}"
+
+msgid "Channel encodings"
+msgstr "チャンネルのエンコード"
+
+msgid "Channels"
+msgstr "チャンネル"
+
 msgid "Character"
 msgstr "キャラクター"
+
+msgid "Character count"
+msgstr "文字数"
 
 msgid "Choose automatically"
 msgstr "自動で選択"
@@ -283,17 +475,44 @@ msgstr "快晴"
 msgid "Clear the working range (or double-click the ruler)"
 msgstr "作業範囲をクリア (またはルーラーをダブルクリック)"
 
+msgid "Click to copy value"
+msgstr "クリックで値をコピー"
+
+msgid "Click to copy."
+msgstr "クリックでコピー。"
+
 msgid "Click to unpin"
 msgstr "クリックでピン留めを解除"
+
+msgid "Click: align view to {view}\nDrag the gizmo center: rotate the view"
+msgstr "クリック：ビューを {view} に合わせる\nギズモの中心をドラッグ：ビューを回転"
 
 msgid "Close (Esc)"
 msgstr "閉じる (Esc)"
 
+msgid "Cloth weight"
+msgstr "クロスの重さ"
+
+msgid "Cloud points"
+msgstr "点群の点"
+
 msgid "Cloudy"
 msgstr "くもり"
 
+msgid "Codec"
+msgstr "コーデック"
+
+msgid "Compact"
+msgstr "コンパクト"
+
+msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion."
+msgstr "コンパクト（圧縮）アニメーションブロック：読み書きはできますが、crAnimCache の展開なしではデコードできません。"
+
 msgid "Compact (compressed) animation blocks: readable and writable, but not decodable without crAnimCache expansion. Playback shows the bind pose."
 msgstr "コンパクト (圧縮) アニメーションブロック：読み書きはできますが、crAnimCache の展開なしではデコードできません。再生ではバインドポーズを表示します。"
+
+msgid "Compared {summary}"
+msgstr "比較方法: {summary}"
 
 msgid "Component name"
 msgstr "コンポーネント名"
@@ -301,20 +520,56 @@ msgstr "コンポーネント名"
 msgid "Components and where they attach"
 msgstr "コンポーネントと取り付け位置"
 
+msgid "Compressed block: readable and writable, but not decodable without crAnimCache expansion"
+msgstr "圧縮ブロック：読み書きはできますが、crAnimCache の展開なしではデコードできません"
+
+msgid "Constant buffers"
+msgstr "定数バッファー"
+
+msgid "Consult one dictionary for every document's textures. Right-click a .ytd inside an open archive to attach that one instead."
+msgstr "すべてのドキュメントのテクスチャに 1 つの辞書を参照させます。開いているアーカイブ内の .ytd を右クリックすると、代わりにそれをアタッチできます。"
+
+msgid "Consumed"
+msgstr "読み取り済み"
+
+msgid "Content flags"
+msgstr "コンテンツフラグ"
+
+msgid "Controller"
+msgstr "コントローラー"
+
 msgid "Controller feedback"
 msgstr "コントローラーのフィードバック"
 
 msgid "Copies"
 msgstr "コピー"
 
+msgid "Copy a field first"
+msgstr "先にフィールドをコピーしてください"
+
+msgid "Copy the selected records, to paste into this file or another"
+msgstr "選択したレコードをコピーして、このファイルか別のファイルに貼り付けます"
+
+msgid "Copy {name}"
+msgstr "{name} をコピー"
+
 msgid "Covered"
 msgstr "隠れている"
+
+msgid "Create an empty payload for this pointer."
+msgstr "このポインターに空のペイロードを作成します。"
 
 msgid "Curves"
 msgstr "カーブ"
 
+msgid "Custom edges"
+msgstr "カスタムエッジ"
+
 msgid "DISPLAY"
 msgstr "表示"
+
+msgid "DOFs"
+msgstr "DOF"
 
 msgid "Damage and force"
 msgstr "ダメージと力"
@@ -325,8 +580,29 @@ msgstr "表示中のタイプファイルに、選択中のアーキタイプ(�
 msgid "Decoded previews past this are evicted, least recently used first"
 msgstr "これを超えたデコード済みプレビューは、最も長く使われていないものから破棄されます"
 
+msgid "Defined in"
+msgstr "定義場所"
+
+msgid "Degrees of freedom ({count})"
+msgstr "自由度 ({count})"
+
+msgid "Delete polygon"
+msgstr "ポリゴンを削除"
+
+msgid "Delete this item"
+msgstr "この項目を削除"
+
+msgid "Detach and close it again"
+msgstr "デタッチしてもう一度閉じます"
+
+msgid "Detach it. The document stays open."
+msgstr "デタッチします。ドキュメントは開いたままです。"
+
 msgid "Did again: {what}"
 msgstr "やり直しました：{what}"
+
+msgid "Disable polygon"
+msgstr "ポリゴンを無効化"
 
 msgid "Discard edits"
 msgstr "編集を破棄"
@@ -337,6 +613,21 @@ msgstr "HUDに表示"
 msgid "Documents"
 msgstr "文書"
 
+msgid "Double-click, or press Enter, to open it in its own document, at its row"
+msgstr "ダブルクリックするか Enter キーを押すと、それ自身のドキュメントでその行を開きます"
+
+msgid "Download failed: {e}"
+msgstr "ダウンロードに失敗しました: {e}"
+
+msgid "Download natives database"
+msgstr "ネイティブのデータベースをダウンロード"
+
+msgid "Downloaded {labels}. Reopen the script to name its natives."
+msgstr "{labels} をダウンロードしました。ネイティブに名前を付けるには、スクリプトを開き直してください。"
+
+msgid "Downloading the natives database…"
+msgstr "ネイティブのデータベースをダウンロード中…"
+
 msgid "Drag to orbit · Shift+drag to pan · Click to select · Alt+click for a model"
 msgstr "ドラッグでオービット · Shift+ドラッグで平行移動 · クリックで選択 · Alt+クリックでモデルを選択"
 
@@ -345,6 +636,15 @@ msgstr "描画バケット"
 
 msgid "Draw the bind pose alongside the animated one, in grey.\nThe fastest way to see whether a clip is doing anything, and what."
 msgstr "バインドポーズをアニメーションのポーズと並べて灰色で描きます。\nクリップが何かをしているか、何をしているかを最も早く確かめる方法です。"
+
+msgid "Draw the bound the drawable embeds, as lines"
+msgstr "ドローアブルが埋め込むバウンドを線で描きます"
+
+msgid "Draw the game's sky of the time of day where nothing else is, in place of the background colour"
+msgstr "何もないところに、背景色の代わりにその時刻のゲームの空を描きます"
+
+msgid "Draw the skeleton as lines in front of the model; click a line to select its bone"
+msgstr "スケルトンをモデルの手前に線で描きます。線をクリックするとそのボーンを選択します"
 
 msgid "Draw the skeleton as lines over the mesh: at rest until a clip poses it,\nand a click on a line selects its bone"
 msgstr "スケルトンをメッシュの上に線で描きます：クリップがポーズを付けるまでは静止状態で、\n線をクリックするとそのボーンを選択します"
@@ -403,6 +703,9 @@ msgstr "武器のモデル、テクスチャ、武器ファイルをドロップ
 msgid "Drop weapons here"
 msgstr "ここに武器をドロップ"
 
+msgid "Dynamic"
+msgstr "動的"
+
 msgid "EDITS"
 msgstr "編集"
 
@@ -418,8 +721,14 @@ msgstr "各ファイルはパックのソースになり、表示中のマップ
 msgid "Each file becomes a source of the pack, and the weapons a weapon file defines join it"
 msgstr "各ファイルはパックのソースになり、武器ファイルが定義する武器もパックに加わります"
 
+msgid "Edges"
+msgstr "エッジ"
+
 msgid "Edit clip fields"
 msgstr "クリップのフィールドを編集"
+
+msgid "Edit entry {index}"
+msgstr "エントリ {index} を編集"
 
 msgid "Effect hash"
 msgstr "エフェクトのハッシュ"
@@ -435,6 +744,9 @@ msgstr "エフェクト、サウンド、アニメーション"
 
 msgid "Elapsed · progress · frame"
 msgstr "経過 · 進行 · フレーム"
+
+msgid "Embed"
+msgstr "埋め込む"
 
 msgid "Embedded Model"
 msgstr "埋め込みモデル"
@@ -459,6 +771,18 @@ msgstr "エミッタールール"
 
 msgid "Emitters"
 msgstr "エミッター"
+
+msgid "Encode a {formats} file into this dictionary as a new entry. The entry is named after the file, and its format is chosen from the pixels."
+msgstr "{formats} ファイルをこの辞書に新しいエントリとしてエンコードします。エントリはファイル名で命名され、形式はピクセルから選ばれます。"
+
+msgid "Encoding"
+msgstr "エンコード"
+
+msgid "End time"
+msgstr "終了時刻"
+
+msgid "Enhanced textures cannot be edited yet: the texture editor writes only the Legacy layout."
+msgstr "Enhanced のテクスチャはまだ編集できません。テクスチャエディターは Legacy のレイアウトしか書き出しません。"
 
 msgid "Entity archetype"
 msgstr "エンティティのアーキタイプ"
@@ -496,8 +820,17 @@ msgstr "エンティティ {text}"
 msgid "Entries"
 msgstr "エントリ"
 
+msgid "Euler angles in degrees relative to the parent: a turn about X, then about Y, then about Z, each about the parent's axes. Stored as a unit quaternion."
+msgstr "親に対する度単位のオイラー角。X 軸、次に Y 軸、次に Z 軸の順に、それぞれ親の軸のまわりに回転します。単位クォータニオンとして保存されます。"
+
 msgid "Event Slot"
 msgstr "イベントスロット"
+
+msgid "Every edge into and out of it leads nowhere"
+msgstr "出入りするすべての辺がどこにもつながらなくなります"
+
+msgid "Every field it holds is above, and its samples are listed under it in the tree."
+msgstr "保持するすべてのフィールドは上にあり、サンプルはツリーでその下に一覧表示されます。"
 
 msgid "Every path of the install, folder or archive Files shows, which Go to File and the search of every archive read"
 msgstr "「ファイル」が示すインストール、フォルダー、アーカイブのすべてのパス。「ファイルへ移動」とすべてのアーカイブの検索がこれを読みます"
@@ -505,14 +838,53 @@ msgstr "「ファイル」が示すインストール、フォルダー、アー
 msgid "Evolutions"
 msgstr "エボリューション"
 
+msgid "Exit portals"
+msgstr "出口ポータル"
+
+msgid "Exp"
+msgstr "露出"
+
+msgid "Export Movie as SWF"
+msgstr "ムービーを SWF として書き出す"
+
+msgid "Export Stream as Ogg Opus"
+msgstr "ストリームを Ogg Opus として書き出す"
+
+msgid "Export Stream as WAV"
+msgstr "ストリームを WAV として書き出す"
+
+msgid "Export name"
+msgstr "エクスポート名"
+
 msgid "Exposure"
 msgstr "露出"
 
 msgid "Exposure:"
 msgstr "露出："
 
+msgid "Extension"
+msgstr "拡張子"
+
+msgid "Extra drawables"
+msgstr "追加のドローアブル"
+
+msgid "Fetches alloc8or's natives lists and CSY0N's hash crossmap from GitHub into the configuration directory, recording each file's commit. The lists carry no licence, so OpenRage does not bundle them."
+msgstr "alloc8or のネイティブ一覧と CSY0N のハッシュ対応表を GitHub から構成ディレクトリに取得し、各ファイルのコミットを記録します。一覧にはライセンスがないため、OpenRage は同梱しません。"
+
+msgid "Fields"
+msgstr "フィールド"
+
 msgid "File index"
 msgstr "ファイルインデックス"
+
+msgid "File time"
+msgstr "ファイル時刻"
+
+msgid "Filter by hash (hex) or value…"
+msgstr "ハッシュ（16 進）または値で絞り込み…"
+
+msgid "Filter by name, key (hex) or encoding…"
+msgstr "名前、キー（16 進）、エンコードで絞り込み…"
 
 msgid "Filter channels…"
 msgstr "チャンネルをフィルター…"
@@ -553,17 +925,29 @@ msgstr "フィット"
 msgid "Fit the plan to the map"
 msgstr "平面図をマップに合わせる"
 
+msgid "Fit the texture to the panel"
+msgstr "テクスチャをパネルに合わせる"
+
+msgid "Floor"
+msgstr "階"
+
 msgid "Focus"
 msgstr "フォーカス"
 
 msgid "Fog"
 msgstr "霧"
 
+msgid "Format word"
+msgstr "フォーマットワード"
+
 msgid "Frame time"
 msgstr "フレーム時間"
 
 msgid "Frame time outside the timed phases, mostly waiting for input"
 msgstr "計測した段階以外のフレーム時間。ほとんどは入力待ちです"
+
+msgid "Frames per chunk"
+msgstr "チャンクあたりのフレーム"
 
 msgid "GPU default textures"
 msgstr "GPU 既定テクスチャ"
@@ -610,6 +994,9 @@ msgstr "プロジェクトに武器を追加します：専用フォルダーに
 msgid "Give the property a keyframe at time and value zero"
 msgstr "プロパティに、時間0・値0のキーフレームを追加します"
 
+msgid "Glass windows"
+msgstr "ガラス窓"
+
 msgid "Go to end (End)"
 msgstr "末尾へ移動 (End)"
 
@@ -625,14 +1012,29 @@ msgstr "グリッド間隔 (メートル)"
 msgid "Ground height in metres"
 msgstr "地面の高さ (メートル)"
 
+msgid "Ground under a model or an effect"
+msgstr "モデルやエフェクトの下の地面"
+
 msgid "Guid"
 msgstr "GUID"
+
+msgid "Has block tags"
+msgstr "ブロックタグあり"
+
+msgid "Header values"
+msgstr "ヘッダーの値"
 
 msgid "Hide"
 msgstr "非表示"
 
 msgid "Hide (ctrl-click to solo)"
 msgstr "非表示 (Ctrl+クリックでソロ)"
+
+msgid "High detail"
+msgstr "高詳細"
+
+msgid "Highway nodes"
+msgstr "幹線道路ノード"
 
 msgid "Hold positions to the grid"
 msgstr "位置をグリッドに合わせる"
@@ -643,17 +1045,26 @@ msgstr "スケールを一定の刻みに合わせる"
 msgid "Hold turns to a step"
 msgstr "回転を一定の刻みに合わせる"
 
+msgid "Holds"
+msgstr "中身"
+
 msgid "How long the device took to draw the last viewport frame, by stage; the CPU frame time above runs alongside it"
 msgstr "デバイスが最後のビューポートフレームの描画にかかった時間(段階別)。上の CPU のフレーム時間はこれと並行して進みます"
 
 msgid "How the payload is swizzled in graphics memory. Anything but Linear or Auto has no untiling pass, so the preview reports it rather than decoding it."
 msgstr "グラフィックメモリ内でペイロードがどう並べ替えられているか。Linear と Auto 以外はタイル解除の処理がないため、プレビューはデコードせずに報告します。"
 
+msgid "How the texture pipeline treated this texture when the file was built."
+msgstr "ファイル作成時にテクスチャパイプラインがこのテクスチャをどう扱ったか。"
+
 msgid "Id {id}"
 msgstr "ID {id}"
 
 msgid "Identity"
 msgstr "識別情報"
+
+msgid "Imports ({count})"
+msgstr "インポート（{count}）"
 
 msgid "Imports into the maps the .ymap, .ytyp, models and textures you pick: each game file is made a source of the pack and joins the map set shown. Dropping them on the Map screen does the same"
 msgstr "選択した.ymap、.ytyp、モデル、テクスチャをマップにインポートします。各ゲームファイルはパックのソースになり、表示中のマップセットに加わります。マップ画面にドロップしても同じ結果になります"
@@ -676,6 +1087,9 @@ msgstr "インデックス"
 msgid "Index count"
 msgstr "インデックス数"
 
+msgid "Insert a key at the playhead on the selected rows, holding their current posed value"
+msgstr "選択した行の再生ヘッド位置に、現在のポーズの値を保つキーを挿入します"
+
 msgid "Intensity"
 msgstr "強度"
 
@@ -685,11 +1099,23 @@ msgstr "インテリア"
 msgid "Invert the filter"
 msgstr "フィルターを反転"
 
+msgid "Isolate a channel. Decoded pixels are spec-exact, so packed masks show up in whichever channel really holds them."
+msgstr "チャンネルを分離します。デコードしたピクセルは仕様どおり正確なので、パックされたマスクは実際にそれを持つチャンネルに表示されます。"
+
 msgid "It places an interior"
 msgstr "インテリアを配置します"
 
+msgid "Items shown as bytes: {why}"
+msgstr "項目をバイトで表示しています: {why}"
+
+msgid "Its fields are named as {path} defines them"
+msgstr "フィールド名は {path} の定義に従っています"
+
 msgid "Its header and table of contents take {needed} bytes, and the file holds only {found}: it may have been copied in part."
 msgstr "ヘッダーと目次は {needed} バイトを占めますが、ファイルには {found} しかありません。一部だけコピーされた可能性があります。"
+
+msgid "Jenkins-1 hash (RAGE atHashString)"
+msgstr "Jenkins-1 ハッシュ (RAGE の atHashString)"
 
 msgid "Keep the entity on the ground while it moves"
 msgstr "移動中もエンティティを地面に接地させる"
@@ -700,8 +1126,23 @@ msgstr "キットをハッシュで設定フォルダーに保存"
 msgid "Keep the signature instead (patched copy, where the edit fits)…"
 msgstr "代わりに署名を保持 (編集が収まる場合はパッチ済みコピー)…"
 
+msgid "Keys are stored as case-insensitive string hashes. Edit values and search the full table in the center panel."
+msgstr "キーは大文字と小文字を区別しない文字列ハッシュとして保存されます。値の編集と表全体の検索は中央パネルで行います。"
+
 msgid "LOD"
 msgstr "LOD"
+
+msgid "Lakes"
+msgstr "湖"
+
+msgid "Lanes"
+msgstr "車線"
+
+msgid "Largest value"
+msgstr "最大値"
+
+msgid "Lay a ground under a model or a particle effect, for its shadow and its lights to land on"
+msgstr "モデルやパーティクルエフェクトの下に地面を敷き、影や光が落ちるようにします"
 
 msgid "Let the clip's mover tracks translate the figure.\nOff, a walk cycle plays on the spot — usually what you want for inspecting it."
 msgstr "クリップの移動トラックでフィギュアを移動させます。\nオフでは歩行サイクルはその場で再生されます — 確認するにはたいていこれが望ましい動作です。"
@@ -715,11 +1156,29 @@ msgstr "LOD"
 msgid "Light source"
 msgstr "光源"
 
+msgid "Line endings"
+msgstr "改行コード"
+
+msgid "Lines"
+msgstr "行数"
+
 msgid "Live Evolutions of {name}"
 msgstr "{name}のライブエボリューション"
 
+msgid "Load the plugin"
+msgstr "プラグインを読み込む"
+
+msgid "Loaded as {format} binary metadata. Saving re-encodes your edits into the same container; an unedited document saves byte-identically."
+msgstr "{format} バイナリメタデータとして読み込みました。保存すると編集内容が同じコンテナに再エンコードされます。未編集のドキュメントはバイト単位で同一に保存されます。"
+
 msgid "Lock"
 msgstr "ロック"
+
+msgid "Lookup order"
+msgstr "検索順"
+
+msgid "Low detail"
+msgstr "低詳細"
 
 msgid "Lower or raise the entity selected until its box stands on the highest box under it, or on the ground height set in the snapping when there is none. Undo takes it back"
 msgstr "選択中のエンティティを、そのボックスが真下にある最も高いボックスの上に載るまで下げるか上げます。何もない場合は、スナップで設定した地面の高さに合わせます。「元に戻す」で取り消せます"
@@ -733,6 +1192,9 @@ msgstr "メッシュ"
 msgid "Made of"
 msgstr "構成"
 
+msgid "Make again"
+msgstr "作り直す"
+
 msgid "Make again the change to a map that Undo took back"
 msgstr "「元に戻す」で取り消したマップの変更をやり直します"
 
@@ -741,6 +1203,9 @@ msgstr "「元に戻す」で取り消した武器の変更をやり直します
 
 msgid "Map"
 msgstr "マップ"
+
+msgid "Map data"
+msgstr "マップデータ"
 
 msgid "Map pack"
 msgstr "マップパック"
@@ -766,14 +1231,50 @@ msgstr "マテリアル (Enhanced)"
 msgid "Material hash"
 msgstr "マテリアルのハッシュ"
 
+msgid "Max"
+msgstr "最大"
+
+msgid "Medium detail"
+msgstr "中詳細"
+
 msgid "Mesh"
 msgstr "メッシュ"
+
+msgid "Meta Document"
+msgstr "メタドキュメント"
+
+msgid "Metres from the parent bone; the bones under this one move with it"
+msgstr "親ボーンからのメートル。この下のボーンも一緒に動きます"
+
+msgid "Min"
+msgstr "最小"
+
+msgid "Mip chain"
+msgstr "ミップチェーン"
 
 msgid "Mip levels"
 msgstr "ミップレベル"
 
+msgid "Mip levels dropped when the texture was built, for streaming."
+msgstr "ストリーミングのため、テクスチャ作成時に削除されたミップレベル。"
+
+msgid "Mip {level}"
+msgstr "ミップ {level}"
+
+msgid "Mips cut"
+msgstr "削除されたミップ"
+
+msgid "Mips to keep"
+msgstr "残すミップ数"
+
+msgid "Mirror"
+msgstr "ミラー"
+
 msgid "Move a material"
 msgstr "マテリアルを移動"
+
+msgid "Move down"
+msgstr "下へ移動"
 
 msgid "Move this shader earlier; every geometry keeps its material"
 msgstr "このシェーダーを前へ移動します。各ジオメトリはマテリアルを保ちます"
@@ -783,6 +1284,9 @@ msgstr "このシェーダーを後ろへ移動します。各ジオメトリは
 
 msgid "Move tool: drag an arrow or a square"
 msgstr "移動ツール：矢印または四角形をドラッグ"
+
+msgid "Move up"
+msgstr "上へ移動"
 
 msgid "Moved entity"
 msgstr "エンティティの移動"
@@ -799,6 +1303,9 @@ msgstr "名前インデックス"
 msgid "Named the asset of an archetype {name}"
 msgstr "アーキタイプのアセット名を{name}にしました"
 
+msgid "Negate force"
+msgstr "力を反転"
+
 msgid "New weapon"
 msgstr "新しい武器"
 
@@ -807,6 +1314,9 @@ msgstr "次のフレーム (→)"
 
 msgid "Next match (Enter)"
 msgstr "次の一致 (Enter)"
+
+msgid "Next sibling"
+msgstr "次の兄弟"
 
 msgid "No .ypt file was found among those dropped"
 msgstr "ドロップされたファイルに.yptファイルはありませんでした"
@@ -829,20 +1339,38 @@ msgstr "やり直す武器の変更はありません"
 msgid "No character is shown"
 msgstr "表示されているキャラクターはありません"
 
+msgid "No clip dictionary open"
+msgstr "クリップディクショナリが開かれていません"
+
 msgid "No clip selected"
 msgstr "クリップが選択されていません"
 
 msgid "No clip selected."
 msgstr "クリップが選択されていません。"
 
+msgid "No clips match the filter."
+msgstr "フィルターに一致するクリップはありません。"
+
 msgid "No cutscene was found: the story packs' cinematic folders are not named"
 msgstr "カットシーンが見つかりません: ストーリーパックのシネマティックフォルダーに名前がありません"
+
+msgid "No document"
+msgstr "ドキュメントがありません"
+
+msgid "No edge leads into or out of it"
+msgstr "出入りする辺はありません"
 
 msgid "No effect is called like that"
 msgstr "その名前のエフェクトはありません"
 
 msgid "No entity in this set can be copied: add the first from a map file that has one"
 msgstr "このセットにはコピーできるエンティティがありません：エンティティを持つマップファイルから最初の1つを追加してください"
+
+msgid "No entries match the filter."
+msgstr "フィルターに一致するエントリはありません。"
+
+msgid "No global text table open"
+msgstr "グローバルテキストテーブルが開かれていません"
 
 msgid "No group"
 msgstr "グループなし"
@@ -862,6 +1390,9 @@ msgstr "一致はありません。"
 msgid "No metadata of this weapon defines it, so there is nothing to change"
 msgstr "この武器を定義するメタデータがないため、変更するものがありません"
 
+msgid "No parsed instance — start typing XML in the Text tab."
+msgstr "解析済みのインスタンスがありません。テキストタブで XML を入力してください。"
+
 msgid "No part at {bone}"
 msgstr "{bone}にパーツがありません"
 
@@ -874,8 +1405,20 @@ msgstr "このビルドに ped カタログが見つかりませんでした"
 msgid "No pose edits. Edits are additive over the source clip and are baked into channel data only when you save."
 msgstr "ポーズの編集はありません。編集は元のクリップに加算され、保存したときにだけチャンネルデータに焼き込まれます。"
 
+msgid "No preset saved yet"
+msgstr "保存済みのプリセットはまだありません"
+
+msgid "No quadtree"
+msgstr "四分木なし"
+
+msgid "No reader in the game names this file, so each cell's two values, its four groups of four-byte entries and the BITS block are kept as stated."
+msgstr "ゲームのどのリーダーもこのファイルを名指ししないため、各セルの 2 つの値、4 バイトのエントリの 4 つのグループ、BITS ブロックは記載どおりに保持されます。"
+
 msgid "No results"
 msgstr "結果なし"
+
+msgid "No schema snapshot was found, so field names show as hashes rather than names. Nothing is broken — metadata still reads, edits and saves byte-identically, because the container carries its own type table and the schema only supplies names."
+msgstr "スキーマのスナップショットが見つからないため、フィールド名は名前ではなくハッシュで表示されます。壊れているわけではありません。コンテナが独自の型テーブルを持ち、スキーマは名前を補うだけなので、メタデータは引き続きバイト単位で同一に読み込み・編集・保存できます。"
 
 msgid "No shader definition database describes this shader, so its parameters are hashes and nothing can be added. Build one with `or-shader-tool defs build`."
 msgstr "このシェーダーを記述するシェーダー定義データベースがないため、パラメーターはハッシュで、何も追加できません。`or-shader-tool defs build` で作成してください。"
@@ -904,6 +1447,15 @@ msgstr "このパックにはまだ武器がありません：ここに武器の
 msgid "No weapons in this project"
 msgstr "このプロジェクトに武器はありません"
 
+msgid "Nodes by kind"
+msgstr "種類別のノード"
+
+msgid "Nodes: {nodes}, requests: {requests}, flags: {flags}"
+msgstr "ノード: {nodes}、リクエスト: {requests}、フラグ: {flags}"
+
+msgid "Non-zero cells"
+msgstr "ゼロでないセル"
+
 msgid "None added — the skeleton file's own model is hidden."
 msgstr "追加されていません — スケルトンファイル自身のモデルは非表示です。"
 
@@ -913,8 +1465,14 @@ msgstr "追加されていません — 代わりにスケルトン自身の dra
 msgid "None added."
 msgstr "追加されていません。"
 
+msgid "Normal (rebuild Z)"
+msgstr "法線（Z を再構築）"
+
 msgid "Normal for a partial clip — a facial or hand-only animation drives only part of the rig."
 msgstr "部分的なクリップでは普通です — 顔だけや手だけのアニメーションはリグの一部しか動かしません。"
+
+msgid "North-west corner"
+msgstr "北西の角"
 
 msgid "Nothing bound yet."
 msgstr "まだ何もバインドされていません。"
@@ -943,6 +1501,15 @@ msgstr "macOSでは、リリースページから.dmgをダウンロードして
 msgid "On the ground"
 msgstr "地面上"
 
+msgid "One constant float for the whole block."
+msgstr "ブロック全体で 1 つの定数 float。"
+
+msgid "One name per line, in the file's order: the sibling .dat holds each as its hash and may address it by index. Edit them in the center panel."
+msgstr "1 行に 1 つの名前を、ファイルの順に並べます。隣の .dat は各名前をハッシュとして持ち、インデックスで参照することがあります。編集は中央パネルで行います。"
+
+msgid "One vertex channel, unlit — pick which below"
+msgstr "頂点チャンネル 1 つ、ライティングなし。下で選んでください"
+
 msgid "Only channels with animation"
 msgstr "アニメーションのあるチャンネルのみ"
 
@@ -955,11 +1522,23 @@ msgstr "パーティクル画面にはパーティクルコンテンツのみ表
 msgid "Only the current selection"
 msgstr "現在の選択のみ"
 
+msgid "Only the engine's bookkeeping is declared here: Show internals lists it."
+msgstr "ここにはエンジンの内部管理情報だけが宣言されています。「内部情報を表示」で一覧表示されます。"
+
 msgid "Only weapons content is shown on the Weapons screen"
 msgstr "武器画面には武器コンテンツのみ表示されます"
 
+msgid "Open a .meta, a metadata .xml or a .srl to edit its fields here."
+msgstr ".meta、メタデータの .xml、または .srl を開くと、ここでフィールドを編集できます。"
+
 msgid "Open a clip dictionary (.ycd) to configure a preview"
 msgstr "プレビューを設定するにはクリップ辞書 (.ycd) を開きます"
+
+msgid "Open a clip dictionary (.ycd) to see its timeline"
+msgstr "クリップディクショナリ (.ycd) を開くとタイムラインが表示されます"
+
+msgid "Open a texture dictionary, a model or particle effects to preview their textures"
+msgstr "テクスチャディクショナリ、モデル、またはパーティクルエフェクトを開くと、そのテクスチャをプレビューできます"
 
 msgid "Open the animations in Animation"
 msgstr "アニメーションを「アニメーション」で開く"
@@ -970,11 +1549,29 @@ msgstr "エフェクトを「パーティクル」で開く"
 msgid "Open the sounds in Data"
 msgstr "サウンドを「データ」で開く"
 
+msgid "OpenRage cannot read the fields of this kind of file ({noun})."
+msgstr "OpenRage はこの種類のファイル（{noun}）のフィールドを読み取れません。"
+
+msgid "OpenRage cannot read the fields of this version of this kind of file ({noun})."
+msgstr "OpenRage はこの種類のファイル（{noun}）のこのバージョンのフィールドを読み取れません。"
+
+msgid "OpenRage reads a resource by part and field, metadata by record and field, a texture dictionary by texture, an archive by entry and text by line; it compares any other file by its bytes."
+msgstr "OpenRage はリソースをパーツとフィールドごとに、メタデータをレコードとフィールドごとに、テクスチャ辞書をテクスチャごとに、アーカイブをエントリごとに、テキストを行ごとに読み取ります。それ以外のファイルはバイト単位で比較します。"
+
 msgid "Order {index} of {total}"
 msgstr "順序 {index} / {total}"
 
+msgid "Original positions"
+msgstr "元の位置"
+
 msgid "Other values"
 msgstr "その他の値"
+
+msgid "Over water"
+msgstr "水上"
+
+msgid "Parse error"
+msgstr "解析エラー"
 
 msgid "Part at {bone}"
 msgstr "{bone}のパーツ"
@@ -1003,11 +1600,62 @@ msgstr "パーティクルを追加しました：パーティクル画面に.yp
 msgid "Particles: an empty pack, ready for the .ypt files you drop on it"
 msgstr "パーティクル：空のパックです。.yptファイルをドロップできます"
 
+msgid "Paste into {name}"
+msgstr "{name} に貼り付け"
+
+msgid "Paste the copied records after the last one selected"
+msgstr "コピーしたレコードを最後に選択したレコードの後に貼り付けます"
+
 msgid "Pause (Space)"
 msgstr "一時停止 (Space)"
 
+msgid "Physical max"
+msgstr "物理最大"
+
+msgid "Physical min"
+msgstr "物理最小"
+
+msgid "Physics parts"
+msgstr "物理パーツ"
+
+msgid "Pick a model set the install declares"
+msgstr "インストールが宣言するモデルセットを選択"
+
+msgid "Pick a procedural tag the install declares"
+msgstr "インストールが宣言するプロシージャルタグを選択"
+
+msgid "Pick a scenario type the install declares"
+msgstr "インストールが宣言するシナリオタイプを選択"
+
+msgid "Pick a skeleton in the Preview tab to play this clip"
+msgstr "このクリップを再生するには、プレビュータブでスケルトンを選んでください"
+
+msgid "Pick an archetype this document declares"
+msgstr "このドキュメントが宣言するアーキタイプを選択"
+
+msgid "Pick an entity set the interior declares"
+msgstr "インテリアが宣言するエンティティセットを選択"
+
+msgid "Pick from indexed game assets"
+msgstr "インデックス済みのゲームアセットから選択"
+
+msgid "Pin a dictionary"
+msgstr "辞書をピン留め"
+
+msgid "Pin radius scale"
+msgstr "ピン半径のスケール"
+
+msgid "Pin radius threshold"
+msgstr "ピン半径のしきい値"
+
 msgid "Pin the current selection so it stays visible while you click around the hierarchy. Click again to unpin."
 msgstr "現在の選択をピン留めすると、階層内をクリックして移動しても表示されたままになります。もう一度クリックすると解除します。"
+
+msgid "Pinned document closed — clear the pin to follow the active selection"
+msgstr "固定したドキュメントは閉じられました。固定を解除すると現在の選択に追従します"
+
+msgid "Pinned vertices"
+msgstr "固定された頂点"
 
 msgid "Pinned:"
 msgstr "ピン留め："
@@ -1017,6 +1665,9 @@ msgstr "選択中のエンティティ(なければセット内の最初のも�
 
 msgid "Placed {name} as entity {index}"
 msgstr "{name}をエンティティ {index}として配置しました"
+
+msgid "Plain bytes"
+msgstr "そのままのバイト"
 
 msgid "Plan of the map set, seen from above"
 msgstr "上から見たマップセットの平面図"
@@ -1039,14 +1690,47 @@ msgstr "再生速度の倍率"
 msgid "Plays its cast, its camera and its cuts, read from the active install"
 msgstr "アクティブなインストールから読み込んだキャスト、カメラ、カットを再生します"
 
+msgid "Points"
+msgstr "ポイント"
+
+msgid "Polygon {index}"
+msgstr "ポリゴン {index}"
+
 msgid "Polygon {polygon} is not changed while the bodies of the neighbouring cells {cells} are not open and the archive's table is searched for them: a cell the table holds no navigation row of has no special link into this one. Try again once the search ends."
 msgstr "隣接セル {cells} の本体が開かれておらず、アーカイブのテーブル内で検索中のため、ポリゴン {polygon} は変更されません。テーブルにナビゲーション行がないセルは、このセルへの特殊リンクを持ちません。検索が終わったら再試行してください。"
+
+msgid "Polygons"
+msgstr "ポリゴン"
+
+msgid "Polygons ({count})"
+msgstr "ポリゴン ({count})"
+
+msgid "Pools"
+msgstr "プール"
+
+msgid "Populated LODs"
+msgstr "中身のある LOD"
 
 msgid "Portal {at}: room {from} to room {to}, {corners} corners, flags {flags}"
 msgstr "ポータル {at}：ルーム {from} からルーム {to}、角 {corners} 個、フラグ {flags}"
 
+msgid "Poses"
+msgstr "ポーズ"
+
+msgid "Post-pass computing a quaternion's missing component."
+msgstr "クォータニオンの欠けた成分を計算する後処理パス。"
+
+msgid "Post-pass normalizing a quaternion."
+msgstr "クォータニオンを正規化する後処理パス。"
+
 msgid "Preset hash"
 msgstr "プリセットのハッシュ"
+
+msgid "Preset name"
+msgstr "プリセット名"
+
+msgid "Presets"
+msgstr "プリセット"
 
 msgid "Previous frame (Left)"
 msgstr "前のフレーム (←)"
@@ -1057,6 +1741,9 @@ msgstr "前の一致 (Shift+Enter)"
 msgid "Primitive count"
 msgstr "プリミティブ数"
 
+msgid "Programs"
+msgstr "プログラム"
+
 msgid "Project ▸ More ▸ Maps"
 msgstr "プロジェクト ▸ その他 ▸ マップ"
 
@@ -1066,8 +1753,20 @@ msgstr "プロジェクト ▸ その他 ▸ パーティクル"
 msgid "Project ▸ More ▸ Weapons"
 msgstr "プロジェクト ▸ その他 ▸ 武器"
 
+msgid "Properties ({count})"
+msgstr "プロパティ ({count})"
+
+msgid "Proxy"
+msgstr "プロキシ"
+
 msgid "Put back"
 msgstr "元に戻す"
+
+msgid "Put the most recently removed payload back. Discarded after the next visual edit lands."
+msgstr "最後に削除したペイロードを戻します。次のビジュアル編集が反映されると破棄されます。"
+
+msgid "RGB (as stored)"
+msgstr "RGB（保存どおり）"
 
 msgid "Rain"
 msgstr "雨"
@@ -1081,11 +1780,20 @@ msgstr "開いているスケルトンをこのクリップのボーンタグで
 msgid "Rate"
 msgstr "速度"
 
+msgid "Re-encode in place. The dictionary entry keeps its name."
+msgstr "その場で再エンコードします。ディクショナリのエントリ名は変わりません。"
+
 msgid "Re-pointing a texture binding is not an edit this panel can make."
 msgstr "テクスチャのバインド先を変えることは、このパネルではできない編集です。"
 
+msgid "Read error: {e}"
+msgstr "読み取りエラー: {e}"
+
 msgid "Read-only"
 msgstr "読み取り専用"
+
+msgid "Read-only. The programs are fxc.exe's output; OpenRage bakes shaders rather than rewriting them, so a .fxc has no save path."
+msgstr "読み取り専用。プログラムは fxc.exe の出力です。OpenRage はシェーダーを書き換えずにベイクするため、.fxc は保存できません。"
 
 msgid "Read-only: {reason}"
 msgstr "読み取り専用：{reason}"
@@ -1102,11 +1810,17 @@ msgstr "マップを読み込んでいます…"
 msgid "Reading the weapons…"
 msgstr "武器を読み込んでいます…"
 
+msgid "Recenter and reset zoom (or middle-double-click)"
+msgstr "中央に戻してズームをリセット（または中ボタンでダブルクリック）"
+
 msgid "Redo map change"
 msgstr "マップの変更をやり直す"
 
 msgid "Redo weapon change"
 msgstr "武器の変更をやり直す"
+
+msgid "Refused, naming what it would break"
+msgstr "壊れるものを示して拒否されます"
 
 msgid "Regex"
 msgstr "正規表現"
@@ -1123,6 +1837,9 @@ msgstr "コンポーネントを取り除く"
 msgid "Remove entity"
 msgstr "エンティティを取り除く"
 
+msgid "Remove the key at the playhead on the selected rows"
+msgstr "選択した行の再生ヘッド位置のキーを削除します"
+
 msgid "Remove weapon"
 msgstr "武器を取り除く"
 
@@ -1135,10 +1852,714 @@ msgstr "アーキタイプ {index}を取り除きました"
 msgid "Removed entity {index}"
 msgstr "エンティティ {index}を取り除きました"
 
+msgid "Replace Movie from SWF"
+msgstr "SWF からムービーを置き換え"
+
+msgid "Replace Stream from WAV"
+msgstr "WAV からストリームを置き換え"
+
+msgid "Replace the movie with an SWF saved from an editor"
+msgstr "エディターで保存した SWF でムービーを置き換えます"
+
+msgid "Replace these pixels from a {formats} file. The entry keeps its name and its usage classification."
+msgstr "これらのピクセルを {formats} ファイルから置き換えます。エントリの名前と用途の分類は変わりません。"
+
+msgid "Replaced the movie from {path}"
+msgstr "{path} からムービーを置き換えました"
+
+msgid "Reset to format default"
+msgstr "フォーマットの既定に戻す"
+
+msgid "Reset to native pixel scale (1:1)"
+msgstr "ピクセル等倍に戻す (1:1)"
+
+msgid "Resolved from {origin}.\nPin a dictionary below to decide this explicitly."
+msgstr "{origin} から解決しました。\n明示的に決めるには、下で辞書をピン留めしてください。"
+
+msgid "Revision"
+msgstr "リビジョン"
+
+msgid "Rivers"
+msgstr "川"
+
+msgid "Run the day"
+msgstr "一日を進める"
+
+msgid "Run the day, an hour a second: the sky, the moon and the clouds follow"
+msgstr "1 秒に 1 時間の速さで一日を進めます。空、月、雲がそれに合わせて動きます"
+
+msgid "SWF tag"
+msgstr "SWF タグ"
+
+msgid "Sample rate"
+msgstr "サンプルレート"
+
+msgid "Samples"
+msgstr "サンプル"
+
+msgid "Save a {type_name} preset"
+msgstr "{type_name} のプリセットを保存"
+
+msgid "Save fields of this record as a preset"
+msgstr "このレコードのフィールドをプリセットとして保存"
+
+msgid "Saved preset {name} to {path}"
+msgstr "プリセット {name} を {path} に保存しました"
+
+msgid "Schema type"
+msgstr "スキーマの型"
+
+msgid "Script"
+msgstr "スクリプト"
+
+msgid "Search…"
+msgstr "検索…"
+
+msgid "Sector"
+msgstr "セクター"
+
+msgid "Sectors"
+msgstr "セクター"
+
+msgid "Segmented linear prediction with Rice-coded deltas."
+msgstr "Rice 符号化した差分による区分線形予測。"
+
+msgid "Select a clip in {name} to play it"
+msgstr "再生するには {name} のクリップを選択してください"
+
+msgid "Select a texture in {name}"
+msgstr "{name} のテクスチャを選択してください"
+
+msgid "Select every record"
+msgstr "すべてのレコードを選択"
+
+msgid "Selected texture is no longer available"
+msgstr "選択したテクスチャはもう利用できません"
+
+msgid "Selection details reuse the drawable section views above."
+msgstr "選択の詳細は、上の drawable のセクション表示を使います。"
+
+msgid "Serializer"
+msgstr "シリアライザー"
+
+msgid "Set this pointer to null. The current contents are kept aside so you can Restore them with one click."
+msgstr "このポインターを null にします。現在の内容は取っておかれるので、ワンクリックで元に戻せます。"
+
+msgid "Shaded — the game's own passes, from the baked SPIR-V pack"
+msgstr "シェーディング：ゲーム自身のパス。ベイク済みの SPIR-V パックから"
+
+msgid "Shaded — the game's own shaders. Bake them first (Automate ▸ Bake game shaders); until then it draws as Material"
+msgstr "シェーディング：ゲーム自身のシェーダー。先にベイクしてください（自動化 ▸ ゲームのシェーダーをベイク）。それまではマテリアルとして描画します"
+
+msgid "Show one stored mip level as the file holds it"
+msgstr "保存されたミップレベルの 1 つを、ファイルにあるとおりに表示します"
+
+msgid "Showing {shown} of {total}"
+msgstr "{total} 件中 {shown} 件を表示"
+
+msgid "Skinned"
+msgstr "スキンあり"
+
+msgid "Sky"
+msgstr "空"
+
+msgid "Sky background"
+msgstr "背景の空"
+
+msgid "Social Club Metadata"
+msgstr "Social Club メタデータ"
+
+msgid "Start time"
+msgstr "開始時刻"
+
+msgid "State machines ({count})"
+msgstr "ステートマシン（{count}）"
+
+msgid "Stop carrying it. The material keeps naming it, so it resolves through an open dictionary instead."
+msgstr "持たせるのをやめます。マテリアルは名前で参照し続けるので、代わりに開いているディクショナリから解決されます。"
+
+msgid "Stream"
+msgstr "ストリーム"
+
+msgid "Streaming max"
+msgstr "ストリーミング最大"
+
+msgid "Streaming min"
+msgstr "ストリーミング最小"
+
+msgid "Switch to the Text tab to fix the document; the visual editor will reload automatically."
+msgstr "テキストタブに切り替えてドキュメントを修正してください。ビジュアルエディターは自動的に再読み込みされます。"
+
+msgid "Tags"
+msgstr "タグ"
+
+msgid "Tags / Props"
+msgstr "タグ / プロパティ"
+
+msgid "Tallest building"
+msgstr "最も高い建物"
+
+msgid "Techniques"
+msgstr "テクニック"
+
+msgid "Texture format"
+msgstr "テクスチャフォーマット"
+
+msgid "Texture not found"
+msgstr "テクスチャが見つかりません"
+
+msgid "Texture quality"
+msgstr "テクスチャ品質"
+
+msgid "Texture references ({count})"
+msgstr "テクスチャ参照（{count}）"
+
+msgid "The Text tab's XML failed to parse against the installed schema. Fix it there; the visual view will reload automatically."
+msgstr "テキストタブの XML をインストール済みのスキーマで解析できませんでした。そちらで修正してください。ビジュアル表示は自動的に再読み込みされます。"
+
+msgid "The XML in the Text tab failed to parse against the installed schema:"
+msgstr "テキストタブの XML をインストール済みのスキーマで解析できませんでした:"
+
+msgid "The chosen fields and their values here:"
+msgstr "選んだフィールドとここでの値:"
+
+msgid "The file states no side, orientation or meaning for a cell: the grid is the square its length makes, and each cell its stated 16-bit value."
+msgstr "ファイルはセルの辺の長さ、向き、意味を示しません。グリッドはその長さが作る正方形で、各セルは記載された 16 ビット値です。"
+
+msgid "The file stores no colour: the game draws street lights in one colour and traffic as white headlights and red tail lights, from its visual settings."
+msgstr "ファイルは色を保存しません。ゲームは表示設定に従い、街灯を一色で、交通を白いヘッドライトと赤いテールライトで描きます。"
+
+msgid "The game passes this file to the Social Club library. Only its header is measured; the body is kept and saved as it was read."
+msgstr "ゲームはこのファイルを Social Club ライブラリに渡します。測定済みなのはヘッダーだけで、本体は読み込んだまま保持・保存されます。"
+
+msgid "The level of detail drawn, and the distance the game draws it to"
+msgstr "描画される詳細レベルと、ゲームがそれを描く距離"
+
+msgid "The physics bounds and children of this fragment keep their own matrices: they do not move with the bone."
+msgstr "このフラグメントの物理バウンドと子は独自の行列を持つため、ボーンと一緒には動きません。"
+
+msgid "The preset was not applied: {why}"
+msgstr "プリセットは適用されませんでした: {why}"
+
+msgid "The preset was not saved: {why}"
+msgstr "プリセットは保存されませんでした: {why}"
+
+msgid "The selected clip is no longer in the dictionary"
+msgstr "選択したクリップはもうディクショナリにありません"
+
+msgid "Third column"
+msgstr "3 列目"
+
+msgid "This clip dictionary is empty."
+msgstr "このクリップディクショナリは空です。"
+
+msgid "This document has no editable Legacy texture dictionary."
+msgstr "このドキュメントには編集できる Legacy のテクスチャディクショナリがありません。"
+
+msgid "This document has no picture to show"
+msgstr "このドキュメントには表示する画像がありません"
+
+msgid "This document will not encode, so saving it would either fail or write something the game cannot read:\n\n{why}\n\nFix the field named above, or edit the document in the Text tab."
+msgstr "このドキュメントはエンコードできないため、保存すると失敗するか、ゲームが読めないものを書き込みます:\n\n{why}\n\n上で示したフィールドを修正するか、テキストタブでドキュメントを編集してください。"
+
+msgid "This file does not set the field. Add it with its default value."
+msgstr "このファイルはこのフィールドを設定していません。既定値で追加してください。"
+
+msgid "This plugin's panel is not running"
+msgstr "このプラグインのパネルは実行されていません"
+
+msgid "This table is empty."
+msgstr "このテーブルは空です。"
+
+msgid "Three constant floats for the whole block."
+msgstr "ブロック全体で 3 つの定数 float。"
+
+msgid "Three constant floats, fourth component reconstructed."
+msgstr "3 つの定数 float。4 番目の成分は復元されます。"
+
+msgid "Tile"
+msgstr "タイル"
+
+msgid "Timeline available when a clip dictionary is active"
+msgstr "タイムラインはクリップディクショナリがアクティブなときに使えます"
+
+msgid "Trees"
+msgstr "木"
+
+msgid "Tri indices"
+msgstr "三角形インデックス"
+
+msgid "Unembed"
+msgstr "埋め込みを解除"
+
+msgid "Unknown elements ({count})"
+msgstr "不明な要素 ({count})"
+
+msgid "Variables"
+msgstr "変数"
+
+msgid "Verlet cloth LOD {lod}"
+msgstr "Verlet クロス LOD {lod}"
+
+msgid "Vertex type"
+msgstr "頂点タイプ"
+
+msgid "Very low detail"
+msgstr "最低詳細"
+
+msgid "Water"
+msgstr "水"
+
+msgid "Water mask"
+msgstr "水マスク"
+
+msgid "Weights"
+msgstr "ウェイト"
+
+msgid "What an animation addresses this bone by; no edit here changes it"
+msgstr "アニメーションがこのボーンを指す値です。ここでの編集では変わりません"
+
+msgid "What kind of texture object the header declares this to be."
+msgstr "ヘッダーが宣言しているテクスチャオブジェクトの種類。"
+
+msgid "Where the viewport's material textures came from.\nClick for the per-texture breakdown."
+msgstr "ビューポートのマテリアルテクスチャの出どころ。\nクリックするとテクスチャごとの内訳を表示します。"
+
+msgid "Which of translation / rotation / scale this clip drives"
+msgstr "このクリップが動かすのは移動 / 回転 / スケールのどれか"
+
+msgid "With collision"
+msgstr "コリジョンあり"
+
+msgid "With geometry"
+msgstr "ジオメトリあり"
+
+msgid "Write the mip on screen as a PNG, or every mip as a DDS"
+msgstr "表示中のミップを PNG として、またはすべてのミップを DDS として書き出します"
+
+msgid "Write the movie as a standard SWF for an editor such as JPEXS"
+msgstr "JPEXS などのエディター向けに、ムービーを標準の SWF として書き出します"
+
+msgid "Wrote {path}. Not called exact: {how}"
+msgstr "{path}を書き出しました。正確とは表示されません：{how}"
+
+msgid "`{name}` decoded to no fields — switch to the Text tab to view the raw document."
+msgstr "`{name}` はフィールドなしでデコードされました。テキストタブに切り替えると元のドキュメントを表示できます。"
+
+msgid "a 3x4 matrix - edit it in the Text tab"
+msgstr "3×4 行列 — テキストタブで編集してください"
+
+msgid "absent - the document does not carry this field"
+msgstr "なし — ドキュメントにこのフィールドはありません"
+
+msgid "an undecoded node - edit it in the Text tab"
+msgstr "デコードされていないノード — テキストタブで編集してください"
+
+msgid "animation list"
+msgstr "アニメーションのリスト"
+
+msgid "bone {bone}"
+msgstr "ボーン {bone}"
+
+msgid "bone {id}, {track}, {format}"
+msgstr "ボーン {id}、{track}、{format}"
+
+msgid "clear key"
+msgstr "キーを消去"
+
+msgid "compact"
+msgstr "コンパクト"
+
+msgid "compact (compressed) blocks cannot be decoded, so their keys cannot be edited"
+msgstr "コンパクト（圧縮）ブロックはデコードできないため、そのキーは編集できません"
+
+msgid "disabled"
+msgstr "無効"
+
+msgid "empty"
+msgstr "空"
+
+msgid "event {event}"
+msgstr "イベント {event}"
+
+msgid "every byte"
+msgstr "全バイト"
+
+msgid "flag {flag} not set"
+msgstr "フラグ {flag} が未設定"
+
+msgid "flag {flag} set"
+msgstr "フラグ {flag} が設定"
+
+msgid "insert key"
+msgstr "キーを挿入"
+
+msgid "mip {level} • {width}×{height}"
+msgstr "ミップ {level} • {width}×{height}"
+
+msgid "mips"
+msgstr "ミップ"
+
+msgid "movie"
+msgstr "movie"
+
+msgid "no animation"
+msgstr "アニメーションなし"
+
+msgid "no source"
+msgstr "取得元なし"
+
+msgid "no texture dictionary open"
+msgstr "開いているテクスチャ辞書はありません"
+
+msgid "no textures"
+msgstr "テクスチャなし"
+
+msgid "none attached"
+msgstr "アタッチなし"
+
+msgid "not event {event}"
+msgstr "イベント {event} でない"
+
+msgid "not read until it is opened"
+msgstr "開くまで読み取りません"
+
+msgid "not tag {tag}"
+msgstr "タグ {tag} でない"
+
+msgid "present"
+msgstr "あり"
+
+msgid "processed"
+msgstr "処理済み"
+
+msgid "request {request} not set"
+msgstr "リクエスト {request} が未設定"
+
+msgid "request {request} set"
+msgstr "リクエスト {request} が設定"
+
+msgid "select a bone track to key it"
+msgstr "キーを打つにはボーンのトラックを選択してください"
+
+msgid "single animation"
+msgstr "単一のアニメーション"
+
+msgid "sorted"
+msgstr "整列済み"
+
+msgid "source  Auto → {origin}"
+msgstr "取得元  自動 → {origin}"
+
+msgid "source  Pinned → {origin}"
+msgstr "取得元  固定 → {origin}"
+
+msgid "source  nothing open supplies these"
+msgstr "取得元  開いているものはどれも提供しません"
+
+msgid "street lights"
+msgstr "街灯"
+
+msgid "tag {tag}"
+msgstr "タグ {tag}"
+
+msgid "this clip references no animation"
+msgstr "このクリップはどのアニメーションも参照していません"
+
+msgid "tracks: {tracks}"
+msgstr "トラック：{tracks}"
+
+msgid "traffic, one way"
+msgstr "交通、一方向"
+
+msgid "traffic, white and red"
+msgstr "交通、白と赤"
+
+msgid "unknown"
+msgstr "不明"
+
+msgid "unsorted: the game may not find some entries"
+msgstr "未整列: ゲームが一部のエントリを見つけられない可能性があります"
+
+msgid "will not save"
+msgstr "保存できません"
+
+msgid "yes — cannot be decoded"
+msgstr "はい — デコードできません"
+
+msgid "{across} x {across} sectors"
+msgstr "{across} × {across} セクター"
+
+msgid "{animations} animations · {buckets} hash buckets"
+msgstr "アニメーション {animations} 個 · ハッシュバケット {buckets} 個"
+
+msgid "{at} of {count}"
+msgstr "{at} / {count}"
+
+msgid "{a} and {b}"
+msgstr "{a} かつ {b}"
+
+msgid "{bones} bones · {dofs} DOFs · {frames} frames · {blocks} blocks"
+msgstr "ボーン {bones} 個 · DOF {dofs} 個 · フレーム {frames} 個 · ブロック {blocks} 個"
+
+msgid "{bones} bones · {dofs} DOFs · {frames} frames · {blocks} blocks · compact"
+msgstr "ボーン {bones} 個 · DOF {dofs} 個 · フレーム {frames} 個 · ブロック {blocks} 個 · コンパクト"
+
+msgid "{cols} x {rows} cells"
+msgstr "{cols} × {rows} セル"
+
+msgid "{cols} x {rows} tiles"
+msgstr "{cols} × {rows} タイル"
+
+msgid "{edition}, version {version} when saved; the file is version {opened}"
+msgstr "{edition}、保存時はバージョン {version}。ファイルはバージョン {opened} です"
+
+msgid "{format} has no encoder in this build. BC7 needs the bc7-encode feature, which is off by default."
+msgstr "このビルドには {format} のエンコーダーがありません。BC7 には bc7-encode 機能が必要ですが、既定ではオフです。"
+
+msgid "{icon} Add"
+msgstr "{icon} 追加"
+
+msgid "{icon} Add default"
+msgstr "{icon} 既定値を追加"
+
+msgid "{icon} Add {type_name}"
+msgstr "{icon} {type_name} を追加"
+
+msgid "{icon} Export Ogg Opus"
+msgstr "{icon} Ogg Opus を書き出す"
+
+msgid "{icon} Export SWF"
+msgstr "{icon} SWF を書き出す"
+
+msgid "{icon} Export WAV"
+msgstr "{icon} WAV を書き出す"
+
+msgid "{icon} Next difference"
+msgstr "{icon} 次の差分"
+
+msgid "{icon} Pause"
+msgstr "{icon} 一時停止"
+
+msgid "{icon} Play"
+msgstr "{icon} 再生"
+
+msgid "{icon} Previous difference"
+msgstr "{icon} 前の差分"
+
+msgid "{icon} Remove"
+msgstr "{icon} 削除"
+
+msgid "{icon} Replace"
+msgstr "{icon} 置き換え"
+
+msgid "{icon} Replace from SWF"
+msgstr "{icon} SWF から置き換え"
+
+msgid "{icon} Restore last value"
+msgstr "{icon} 直前の値を復元"
+
+msgid "{icon} Stop"
+msgstr "{icon} 停止"
+
+msgid "{index} (no such entity)"
+msgstr "{index} (該当するエンティティはありません)"
+
+msgid "{index} (no such room)"
+msgstr "{index} (該当する部屋はありません)"
+
+msgid "{index} of {count}"
+msgstr "{count} 個中 {index}"
+
+msgid "{keys} frames everything"
+msgstr "{keys} ですべてをフレームに収める"
+
+msgid "{keys} frames the selection"
+msgstr "{keys} で選択範囲をフレームに収める"
+
+msgid "{models}, {vertices}, to {distance}"
+msgstr "{models}、{vertices}、{distance} まで"
+
+msgid "{name} (no node at its offset)"
+msgstr "{name}（そのオフセットにノードなし）"
+
+msgid "{name} LOD to {distance} m"
+msgstr "LOD {name}（{distance} m まで）"
+
+msgid "{name} is no longer in the document"
+msgstr "{name} はもうドキュメントにありません"
+
+msgid "{selected} selected"
+msgstr "{selected} 件選択"
+
+msgid "{side} x {side} cells"
+msgstr "{side} × {side} セル"
+
+msgid "{size}, starting with the {magic} magic"
+msgstr "{size}、先頭はマジック {magic}"
+
+msgid "{size}, with no leading magic OpenRage knows"
+msgstr "{size}、OpenRage が知る先頭マジックはありません"
+
+msgid "{vertices}, to {distance}"
+msgstr "{vertices}、{distance} まで"
+
+msgid "{why} Click to copy."
+msgstr "{why} クリックでコピー。"
+
+msgid "→ {target}, {duration} {modifier}, always"
+msgstr "→ {target}、{duration} {modifier}、常に"
+
+msgid "→ {target}, {duration} {modifier}, when {when}"
+msgstr "→ {target}、{duration} {modifier}、条件 {when}"
+
+msgid "● unsaved"
+msgstr "● 未保存"
+
+msgid "⚠ Re-encoding {format} loses detail"
+msgstr "⚠ {format} を再エンコードすると細部が失われます"
+
+msgid "⚠ no schema"
+msgstr "⚠ スキーマなし"
+
+msgid "⚠ parse error"
+msgstr "⚠ 解析エラー"
+
+msgid "⚠ {name}   also in {others}"
+msgstr "⚠ {name}   {others} にもあります"
+
+msgid "✖ {name}   not found"
+msgstr "✖ {name}   見つかりません"
+
+msgid "Applied the preset to {count} record"
+msgid_plural "Applied the preset to {count} records"
+msgstr[0] "{count} 件のレコードにプリセットを適用しました"
+msgstr[1] "{count} 件のレコードにプリセットを適用しました"
+
+msgid "Applied the preset to {count} record; {refused} refused ({why}); the log lists each"
+msgid_plural "Applied the preset to {count} records; {refused} refused ({why}); the log lists each"
+msgstr[0] "{count} 件のレコードにプリセットを適用しました。{refused} 件は拒否されました ({why})。各件はログに記録されています"
+msgstr[1] "{count} 件のレコードにプリセットを適用しました。{refused} 件は拒否されました ({why})。各件はログに記録されています"
+
 msgid "Entity {index} was left: {count} other entity places the same model at the same pose, and a deletion would not know which of them goes"
 msgid_plural "Entity {index} was left: {count} other entities place the same model at the same pose, and a deletion would not know which of them goes"
 msgstr[0] "エンティティ {index}は残しました: 同じモデルを同じ姿勢で配置するエンティティがほかに {count} 個あり、削除ではどれを取り除くのか決められません"
 msgstr[1] "エンティティ {index}は残しました: 同じモデルを同じ姿勢で配置するエンティティがほかに {count} 個あり、削除ではどれを取り除くのか決められません"
+
+msgid "SWF version {version}, uncompressed, {count} tag"
+msgid_plural "SWF version {version}, uncompressed, {count} tags"
+msgstr[0] "SWF バージョン {version}、非圧縮、タグ {count} 個"
+msgstr[1] "SWF バージョン {version}、非圧縮、タグ {count} 個"
+
+msgid "SWF version {version}, zlib-compressed, {count} tag"
+msgid_plural "SWF version {version}, zlib-compressed, {count} tags"
+msgstr[0] "SWF バージョン {version}、zlib 圧縮、タグ {count} 個"
+msgstr[1] "SWF バージョン {version}、zlib 圧縮、タグ {count} 個"
+
+msgid "all but {count} byte"
+msgid_plural "all but {count} bytes"
+msgstr[0] "{count} バイトを除くすべて"
+msgstr[1] "{count} バイトを除くすべて"
+
+msgid "relType {kind} ({taxonomy}): {count} item"
+msgid_plural "relType {kind} ({taxonomy}): {count} items"
+msgstr[0] "relType {kind}（{taxonomy}）: 項目 {count} 個"
+msgstr[1] "relType {kind}（{taxonomy}）: 項目 {count} 個"
+
+msgid "{count} attribute"
+msgid_plural "{count} attributes"
+msgstr[0] "属性 {count} 個"
+msgstr[1] "属性 {count} 個"
+
+msgid "{count} byte"
+msgid_plural "{count} bytes"
+msgstr[0] "{count} バイト"
+msgstr[1] "{count} バイト"
+
+msgid "{count} corner"
+msgid_plural "{count} corners"
+msgstr[0] "角 {count} 個"
+msgstr[1] "角 {count} 個"
+
+msgid "{count} cover point"
+msgid_plural "{count} cover points"
+msgstr[0] "カバーポイント {count} 個"
+msgstr[1] "カバーポイント {count} 個"
+
+msgid "{count} polygon"
+msgid_plural "{count} polygons"
+msgstr[0] "ポリゴン {count} 個"
+msgstr[1] "ポリゴン {count} 個"
+
+msgid "{count} special link"
+msgid_plural "{count} special links"
+msgstr[0] "特殊リンク {count} 個"
+msgstr[1] "特殊リンク {count} 個"
+
+msgid "{count} surface drawn"
+msgid_plural "{count} surfaces drawn"
+msgstr[0] "{count} 個のサーフェスを描画"
+msgstr[1] "{count} 個のサーフェスを描画"
+
+msgid "{count} surface drawn, {left} left out:"
+msgid_plural "{count} surfaces drawn, {left} left out:"
+msgstr[0] "{count} 個のサーフェスを描画、{left} 個を除外："
+msgstr[1] "{count} 個のサーフェスを描画、{left} 個を除外："
+
+msgid "{count} vertex"
+msgid_plural "{count} vertices"
+msgstr[0] "頂点 {count} 個"
+msgstr[1] "頂点 {count} 個"
+
+msgid "{icon} {name} ({kind}, {count} state)"
+msgid_plural "{icon} {name} ({kind}, {count} states)"
+msgstr[0] "{icon} {name}（{kind}、ステート {count} 個）"
+msgstr[1] "{icon} {name}（{kind}、ステート {count} 個）"
+
+msgid "{key}  phase {start}..{end}  ({count} attribute)"
+msgid_plural "{key}  phase {start}..{end}  ({count} attributes)"
+msgstr[0] "{key}  フェーズ {start}..{end}  (属性 {count} 個)"
+msgstr[1] "{key}  フェーズ {start}..{end}  (属性 {count} 個)"
+
+msgid "{kind}, {count} part"
+msgid_plural "{kind}, {count} parts"
+msgstr[0] "{kind}、パーツ {count} 個"
+msgstr[1] "{kind}、パーツ {count} 個"
+
+msgid "{kind}, {count} polygon"
+msgid_plural "{kind}, {count} polygons"
+msgstr[0] "{kind}、ポリゴン {count} 個"
+msgstr[1] "{kind}、ポリゴン {count} 個"
+
+msgid "{lakes} ({count} box)"
+msgid_plural "{lakes} ({count} boxes)"
+msgstr[0] "{lakes} ({count} ボックス)"
+msgstr[1] "{lakes} ({count} ボックス)"
+
+msgid "{name} ({count} transition)"
+msgid_plural "{name} ({count} transitions)"
+msgstr[0] "{name}（遷移 {count} 個）"
+msgstr[1] "{name}（遷移 {count} 個）"
+
+msgid "{name} — initial ({count} transition)"
+msgid_plural "{name} — initial ({count} transitions)"
+msgstr[0] "{name} — 初期（遷移 {count} 個）"
+msgstr[1] "{name} — 初期（遷移 {count} 個）"
+
+msgid "{rivers} ({count} point)"
+msgid_plural "{rivers} ({count} points)"
+msgstr[0] "{rivers} ({count} ポイント)"
+msgstr[1] "{rivers} ({count} ポイント)"
+
+msgid "{visible} of {count} texture matches"
+msgid_plural "{visible} of {count} textures match"
+msgstr[0] "{count} 個中 {visible} 個のテクスチャが一致"
+msgstr[1] "{count} 個中 {visible} 個のテクスチャが一致"
+
+msgid "{width}×{height} • {format} • {count} mip"
+msgid_plural "{width}×{height} • {format} • {count} mips"
+msgstr[0] "{width}×{height} • {format} • ミップ {count} 個"
+msgstr[1] "{width}×{height} • {format} • ミップ {count} 個"
 
 msgid "Removed since load"
 msgstr "読み込み後に削除"

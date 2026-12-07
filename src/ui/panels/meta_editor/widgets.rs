@@ -42,7 +42,7 @@ pub fn draw_struct(
     if !inst.extras.is_empty() {
         ui.add_space(theme::SPACING_DEFAULT);
         ui.collapsing(
-            egui::RichText::new(format!("Unknown elements ({})", inst.extras.len()))
+            egui::RichText::new(tr!("Unknown elements ({count})", count = inst.extras.len()))
                 .small()
                 .color(theme::TEXT_DIM),
             |ui| {
@@ -94,8 +94,13 @@ fn draw_absent(
     dirty: &mut bool,
 ) {
     let add = ui
-        .small_button(egui::RichText::new(format!("{} Add default", ph::PLUS)))
-        .on_hover_text("This file does not set the field. Add it with its default value.");
+        .small_button(egui::RichText::new(tr!(
+            "{icon} Add default",
+            icon = ph::PLUS
+        )))
+        .on_hover_text(tr!(
+            "This file does not set the field. Add it with its default value."
+        ));
     if add.clicked() {
         let (path, name, at) = (ctx.path.clone(), field.name.clone(), inst.fields.len());
         inst.fields.push((name.clone(), default_value(&field.ty)));
@@ -110,12 +115,8 @@ fn draw_absent(
 }
 
 /// A value of another shape than the schema states, left as the file holds it.
-fn not_this_shape(ui: &mut egui::Ui, expected: &str) {
-    ui.label(
-        egui::RichText::new(format!("(the file holds no {expected} here)"))
-            .small()
-            .color(theme::TEXT_DIM),
-    );
+fn not_this_shape(ui: &mut egui::Ui, said: &str) {
+    ui.label(egui::RichText::new(said).small().color(theme::TEXT_DIM));
 }
 
 pub fn draw_field(
@@ -158,12 +159,18 @@ fn draw_value(
     // ⚠ An array's elements carry its name, and only an element holds an index.
     if !matches!(field.ty, FieldType::Array { .. }) {
         let index = match ctx.references.for_field(&field.name) {
-            Some(Reference::Room(rooms)) => Some((rooms, "room")),
-            Some(Reference::Entity(entities)) => Some((entities, "entity")),
+            Some(Reference::Room(rooms)) => {
+                let missing: fn(u64) -> String = |i| tr!("{index} (no such room)", index = i);
+                Some((rooms, missing))
+            }
+            Some(Reference::Entity(entities)) => {
+                let missing: fn(u64) -> String = |i| tr!("{index} (no such entity)", index = i);
+                Some((entities, missing))
+            }
             _ => None,
         };
-        if let Some((names, noun)) = index {
-            super::reference::draw_index(ui, field, names, noun, value, dirty);
+        if let Some((names, missing)) = index {
+            super::reference::draw_index(ui, field, names, missing, value, dirty);
             return;
         }
     }
@@ -198,7 +205,7 @@ fn draw_value(
         }
         FieldType::Pad(_) => {
             ui.label(
-                egui::RichText::new("(padding)")
+                egui::RichText::new(tr!("(padding)"))
                     .small()
                     .color(theme::TEXT_DIM),
             );
@@ -210,7 +217,7 @@ fn draw_value(
         | FieldType::Matrix33
         | FieldType::Matrix44 => {
             ui.label(
-                egui::RichText::new("(matrix — edit via XML source)")
+                egui::RichText::new(tr!("(matrix — edit via XML source)"))
                     .small()
                     .color(theme::TEXT_DIM),
             );
@@ -218,7 +225,7 @@ fn draw_value(
         FieldType::Unknown(tag) if tag == super::bytes::TAG => super::bytes::draw(ui, value, dirty),
         FieldType::Unknown(tag) => {
             ui.label(
-                egui::RichText::new(format!("(unknown: {tag})"))
+                egui::RichText::new(tr!("(unknown: {tag})", tag = tag))
                     .small()
                     .color(theme::TEXT_DIM),
             );
@@ -352,7 +359,7 @@ fn draw_string(
                     .monospace()
                     .color(theme::TEXT_DIM),
             )
-            .on_hover_text("Jenkins-1 hash (RAGE atHashString)");
+            .on_hover_text(tr!("Jenkins-1 hash (RAGE atHashString)"));
         }
     }
     super::text_names::draw(ui, ctx, value);
@@ -360,7 +367,7 @@ fn draw_string(
     if let Some(category) = super::picker::picker_category(field.hint) {
         if ui
             .small_button(egui::RichText::new(ph::DOTS_THREE_OUTLINE))
-            .on_hover_text("Pick from indexed game assets")
+            .on_hover_text(tr!("Pick from indexed game assets"))
             .clicked()
         {
             super::picker::open_picker(ui.ctx(), category);
@@ -376,14 +383,18 @@ fn draw_string(
     }
 
     let choice = match ctx.references.for_field(&field.name) {
-        Some(Reference::Archetype(names)) => (names, "Pick an archetype this document declares"),
-        Some(Reference::EntitySet(names)) => (names, "Pick an entity set the interior declares"),
-        Some(Reference::ScenarioType(names)) => {
-            (names, "Pick a scenario type the install declares")
+        Some(Reference::Archetype(names)) => {
+            (names, tr!("Pick an archetype this document declares"))
         }
-        Some(Reference::ModelSet(names)) => (names, "Pick a model set the install declares"),
+        Some(Reference::EntitySet(names)) => {
+            (names, tr!("Pick an entity set the interior declares"))
+        }
+        Some(Reference::ScenarioType(names)) => {
+            (names, tr!("Pick a scenario type the install declares"))
+        }
+        Some(Reference::ModelSet(names)) => (names, tr!("Pick a model set the install declares")),
         Some(Reference::ProceduralTag(names)) => {
-            (names, "Pick a procedural tag the install declares")
+            (names, tr!("Pick a procedural tag the install declares"))
         }
         _ => return,
     };
@@ -445,7 +456,10 @@ fn draw_enum(
     dirty: &mut bool,
 ) {
     let Some(enum_def) = ctx.library.enum_(type_name) else {
-        ui.colored_label(theme::TEXT_DIM, format!("(unknown enum {type_name})"));
+        ui.colored_label(
+            theme::TEXT_DIM,
+            tr!("(unknown enum {type_name})", type_name = type_name),
+        );
         return;
     };
     let mut current = match value {
@@ -491,7 +505,10 @@ fn draw_bitset(
     dirty: &mut bool,
 ) {
     let Some(enum_def) = ctx.library.enum_(type_name) else {
-        ui.colored_label(theme::TEXT_DIM, format!("(unknown bitset {type_name})"));
+        ui.colored_label(
+            theme::TEXT_DIM,
+            tr!("(unknown bitset {type_name})", type_name = type_name),
+        );
         return;
     };
     let mut bits = match value {
@@ -500,9 +517,9 @@ fn draw_bitset(
     };
     let count = bit_count(enum_def, bits);
     let label = if count == 0 {
-        "(none)".to_string()
+        tr!("(none)").to_string()
     } else {
-        format!("{count} selected")
+        tr!("{selected} selected", selected = count)
     };
     let mut changed = false;
     egui::ComboBox::from_id_salt(("meta_bitset", type_name))
@@ -558,7 +575,13 @@ fn draw_nested_struct(
     dirty: &mut bool,
 ) {
     let Value::Struct(inner) = value else {
-        not_this_shape(ui, type_name);
+        not_this_shape(
+            ui,
+            &tr!(
+                "(the file holds no {type_name} here)",
+                type_name = type_name
+            ),
+        );
         return;
     };
     let shown_type = if inner.type_name.is_empty() {
@@ -632,11 +655,11 @@ fn draw_pointer(
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
-                    .small_button(egui::RichText::new(format!("{} Remove", ph::TRASH)))
-                    .on_hover_text(
+                    .small_button(egui::RichText::new(tr!("{icon} Remove", icon = ph::TRASH)))
+                    .on_hover_text(tr!(
                         "Set this pointer to null. The current contents are kept \
-                             aside so you can Restore them with one click.",
-                    )
+                         aside so you can Restore them with one click."
+                    ))
                     .clicked()
                 {
                     request_remove = true;
@@ -644,24 +667,30 @@ fn draw_pointer(
             });
         }
         _ => {
-            ui.label(egui::RichText::new("(null)").small().color(theme::TEXT_DIM));
+            ui.label(
+                egui::RichText::new(tr!("(null)"))
+                    .small()
+                    .color(theme::TEXT_DIM),
+            );
             if ui
-                .small_button(egui::RichText::new(format!("{} Add {}", ph::PLUS, base)))
-                .on_hover_text("Create an empty payload for this pointer.")
+                .small_button(egui::RichText::new(tr!(
+                    "{icon} Add {type_name}",
+                    icon = ph::PLUS,
+                    type_name = base
+                )))
+                .on_hover_text(tr!("Create an empty payload for this pointer."))
                 .clicked()
             {
                 request_add = true;
             }
             if stash_present
                 && ui
-                    .small_button(egui::RichText::new(format!(
-                        "{} Restore last value",
-                        ph::ARROW_COUNTER_CLOCKWISE
+                    .small_button(egui::RichText::new(tr!(
+                        "{icon} Restore last value",
+                        icon = ph::ARROW_COUNTER_CLOCKWISE
                     )))
-                    .on_hover_text(
-                        "Put the most recently removed payload back. \
-                             Discarded after the next visual edit lands.",
-                    )
+                    .on_hover_text(tr!("Put the most recently removed payload back. \
+                         Discarded after the next visual edit lands."))
                     .clicked()
             {
                 request_restore = true;
@@ -721,19 +750,19 @@ fn draw_array(
     dirty: &mut bool,
 ) {
     let Value::Array(items) = value else {
-        not_this_shape(ui, "array");
+        not_this_shape(ui, tr!("(the file holds no array here)"));
         return;
     };
 
     ui.vertical(|ui| {
         ui.horizontal(|ui| {
             ui.label(
-                egui::RichText::new(format!("{} item(s)", items.len()))
+                egui::RichText::new(tr_n!("{count} item", "{count} items", items.len()))
                     .small()
                     .color(theme::TEXT_DIM),
             );
             if ui
-                .small_button(egui::RichText::new(format!("{} Add", ph::PLUS)))
+                .small_button(egui::RichText::new(tr!("{icon} Add", icon = ph::PLUS)))
                 .clicked()
             {
                 ctx.record(element(ctx, items.len(), None));
@@ -774,7 +803,7 @@ fn draw_array(
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .small_button(egui::RichText::new(ph::TRASH))
-                            .on_hover_text("Delete this item")
+                            .on_hover_text(tr!("Delete this item"))
                             .clicked()
                         {
                             to_delete = Some(idx);
@@ -782,7 +811,7 @@ fn draw_array(
                         if idx + 1 < total
                             && ui
                                 .small_button(egui::RichText::new(ph::ARROW_DOWN))
-                                .on_hover_text("Move down")
+                                .on_hover_text(tr!("Move down"))
                                 .clicked()
                         {
                             to_move = Some((idx, 1));
@@ -790,7 +819,7 @@ fn draw_array(
                         if idx > 0
                             && ui
                                 .small_button(egui::RichText::new(ph::ARROW_UP))
-                                .on_hover_text("Move up")
+                                .on_hover_text(tr!("Move up"))
                                 .clicked()
                         {
                             to_move = Some((idx, -1));

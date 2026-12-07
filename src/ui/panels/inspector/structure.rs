@@ -131,9 +131,9 @@ pub(super) fn draw_editable_summary(
         .show(ui, |ui| {
             if !summary.rows.iter().any(|r| internals || !r.internal) {
                 ui.label(
-                    egui::RichText::new(
-                        "Only the engine's bookkeeping is declared here: Show internals lists it.",
-                    )
+                    egui::RichText::new(tr!(
+                        "Only the engine's bookkeeping is declared here: Show internals lists it."
+                    ))
                     .small()
                     .color(theme::TEXT_SECONDARY),
                 );
@@ -336,8 +336,8 @@ fn value(ui: &mut egui::Ui, r: &Row, hash_name: Option<&str>) {
         _ => r.value.clone(),
     };
     let hover = match r.fixed {
-        Some(why) => format!("{why} Click to copy."),
-        None => "Click to copy.".to_string(),
+        Some(why) => tr!("{why} Click to copy.", why = why),
+        None => tr!("Click to copy.").to_string(),
     };
     let shown = ui
         .add(egui::Label::new(egui::RichText::new(&text).monospace()).sense(egui::Sense::click()))

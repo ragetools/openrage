@@ -60,9 +60,11 @@ fn undescribed_note(named: bool) -> &'static str {
 fn empty(ui: &mut egui::Ui) {
     ui.centered_and_justified(|ui| {
         ui.label(
-            egui::RichText::new("Open a .meta, a metadata .xml or a .srl to edit its fields here.")
-                .small()
-                .color(theme::TEXT_SECONDARY),
+            egui::RichText::new(tr!(
+                "Open a .meta, a metadata .xml or a .srl to edit its fields here."
+            ))
+            .small()
+            .color(theme::TEXT_SECONDARY),
         );
     });
 }
@@ -154,7 +156,7 @@ fn draw_visual_view(ui: &mut egui::Ui, state: &mut AppState, doc_id: crate::stat
             if let Some(err) = meta.parse_error.clone() {
                 ui.colored_label(
                     theme::WARNING,
-                    "The XML in the Text tab failed to parse against the installed schema:",
+                    tr!("The XML in the Text tab failed to parse against the installed schema:"),
                 );
                 ui.add_space(theme::SPACING_TIGHT);
                 ui.label(
@@ -165,10 +167,10 @@ fn draw_visual_view(ui: &mut egui::Ui, state: &mut AppState, doc_id: crate::stat
                 );
                 ui.add_space(theme::SPACING_DEFAULT);
                 ui.label(
-                    egui::RichText::new(
+                    egui::RichText::new(tr!(
                         "Switch to the Text tab to fix the document; \
-                         the visual editor will reload automatically.",
-                    )
+                         the visual editor will reload automatically."
+                    ))
                     .small()
                     .color(theme::TEXT_DIM),
                 );
@@ -177,7 +179,7 @@ fn draw_visual_view(ui: &mut egui::Ui, state: &mut AppState, doc_id: crate::stat
             let Some(parsed) = meta.parsed.as_mut() else {
                 ui.colored_label(
                     theme::TEXT_SECONDARY,
-                    "No parsed instance — start typing XML in the Text tab.",
+                    tr!("No parsed instance — start typing XML in the Text tab."),
                 );
                 return;
             };
@@ -195,9 +197,9 @@ fn draw_visual_view(ui: &mut egui::Ui, state: &mut AppState, doc_id: crate::stat
             if fields.is_empty() {
                 ui.colored_label(
                     theme::TEXT_SECONDARY,
-                    format!(
-                        "`{}` decoded to no fields — switch to the Text tab to view the raw document.",
-                        parsed.instance.type_name
+                    tr!(
+                        "`{name}` decoded to no fields — switch to the Text tab to view the raw document.",
+                        name = parsed.instance.type_name
                     ),
                 );
                 return;

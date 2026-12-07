@@ -30,7 +30,7 @@ pub(super) fn draw_ytd(
     let name = match texture_name_for_selection(payload, sel) {
         Some(n) => n,
         None => {
-            empty(ui, "Selection is no longer valid");
+            empty(ui, tr!("Selection is no longer valid"));
             return;
         }
     };
@@ -39,7 +39,7 @@ pub(super) fn draw_ytd(
         return;
     };
 
-    ui.heading("Texture");
+    ui.heading(tr!("Texture"));
     ui.separator();
     texture_grid(ui, "ytd_tex", tex, internals);
 }
@@ -53,18 +53,22 @@ pub(super) fn texture_grid(
 ) {
     use or_io::codec::texture::TextureSource;
     grid(ui, id, |ui| {
-        row(ui, "Name", &tex.name);
+        row(ui, tr!("Name"), &tex.name);
         row(
             ui,
-            "Dimensions",
+            tr!("Dimensions"),
             &format!("{} \u{00d7} {} px", tex.width, tex.height),
         );
-        row(ui, "Format", &format!("{:?}", tex.pixel_format()));
-        row(ui, "sRGB", if tex.is_srgb() { "yes" } else { "no" });
-        row(ui, "Mip levels", &tex.mip_count.to_string());
+        row(ui, tr!("Format"), &format!("{:?}", tex.pixel_format()));
         row(
             ui,
-            "Memory",
+            "sRGB",
+            if tex.is_srgb() { tr!("yes") } else { tr!("no") },
+        );
+        row(ui, tr!("Mip levels"), &tex.mip_count.to_string());
+        row(
+            ui,
+            tr!("Memory"),
             &or_job::human_bytes(tex.backing_store.len() as u64),
         );
         if internals {
@@ -83,23 +87,31 @@ pub(super) fn draw_dds(ui: &mut egui::Ui, state: &AppState, doc_id: crate::state
     let Some(DocPayload::Dds(tex)) = state.document(doc_id).map(|d| &d.payload) else {
         return;
     };
-    ui.heading("DDS Texture");
+    ui.heading(tr!("DDS Texture"));
     ui.separator();
     let format = tex.pixel_format();
     let (width, height) = tex.stored_size();
     grid(ui, "dds_tex", |ui| {
-        row(ui, "Dimensions", &format!("{width} \u{00d7} {height} px"));
-        row(ui, "Format", &format!("{format:?}"));
-        row(ui, "sRGB", if tex.is_srgb() { "yes" } else { "no" });
         row(
             ui,
-            "Memory",
+            tr!("Dimensions"),
+            &format!("{width} \u{00d7} {height} px"),
+        );
+        row(ui, tr!("Format"), &format!("{format:?}"));
+        row(
+            ui,
+            "sRGB",
+            if tex.is_srgb() { tr!("yes") } else { tr!("no") },
+        );
+        row(
+            ui,
+            tr!("Memory"),
             &or_job::human_bytes(tex.backing_store.len() as u64),
         );
     });
     ui.add_space(crate::ui::theme::SPACING_DEFAULT);
     ui.label(
-        egui::RichText::new("Mip chain")
+        egui::RichText::new(tr!("Mip chain"))
             .strong()
             .color(theme::TEXT_PRIMARY),
     );
@@ -108,7 +120,7 @@ pub(super) fn draw_dds(ui: &mut egui::Ui, state: &AppState, doc_id: crate::state
             let (w, h) = format.mip_dimensions(width, height, level);
             row(
                 ui,
-                &format!("Mip {level}"),
+                &tr!("Mip {level}", level = level),
                 &format!(
                     "{w}\u{00d7}{h} px, {}",
                     or_job::human_bytes(format.mip_size(w, h) as u64)
