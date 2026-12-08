@@ -13,6 +13,8 @@ use or_io::gta6::headerless::{
     read_dictionary, share_volume_planes, write_dictionary_textures, Entry, HeldTexture,
 };
 
+mod embedded;
+
 const USAGE: &str = "usage: rpf scan-texture <archive.rpf|file> <offset> <texture> <out> \
                      [--image <file>] [--add] [--remove] [--slice <n>] [--format <format>] \
                      [--mips <n>] [--filter box|lanczos3] [--quality fast|normal|high] \
@@ -75,7 +77,7 @@ pub(crate) fn cmd_scan_texture(args: &[String]) -> Result<(), String> {
         Some(Rpf9Role::DrawableWithBound) => Some(true),
         _ => None,
     };
-    use crate::gta6::embedded_texture::Change;
+    use embedded::Change;
     let change = match (ask.add, remove) {
         (true, true) => return Err("--add and --remove ask for opposite edits: give one".into()),
         (true, false) => Change::Add,
@@ -92,7 +94,7 @@ pub(crate) fn cmd_scan_texture(args: &[String]) -> Result<(), String> {
                 ask.slice
             ))
         }
-        Some(fragment) => crate::gta6::embedded_texture::edit(
+        Some(fragment) => embedded::edit(
             &sections,
             fragment,
             name,

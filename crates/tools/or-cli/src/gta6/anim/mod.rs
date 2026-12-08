@@ -10,6 +10,8 @@ use or_io::gta6::anim::{
 
 use crate::project::Failure::{self, Run, Usage};
 
+mod matcher;
+mod motion_detail;
 mod replace;
 
 pub(crate) use replace::run;
@@ -63,7 +65,7 @@ pub(crate) fn print(section: &[u8], stored: bool) -> Result<(), String> {
     }
     print_clips(&resource);
     print_motions(&resource);
-    crate::gta6::matcher::print_matchers(&resource);
+    matcher::print_matchers(&resource);
     if let Some(region) = &resource.end_region {
         println!(
             "  end region    {} name(s) {:?}, then the word {:#010X}, whose role is not known",
@@ -453,7 +455,7 @@ fn print_motion(motion: &Motion) -> usize {
             _ => {}
         }
     }
-    crate::gta6::motion_detail::print(motion);
+    motion_detail::print(motion);
     let phase = |t: &Typed| match t {
         Typed::PhaseCurves(c) => c.len(),
         _ => 0,
@@ -769,7 +771,7 @@ fn report(resource: &AnimResource) -> serde_json::Value {
         })
         .collect();
     let motions: Vec<_> = (resource.motions.iter())
-        .map(|m| json!({ "name": m.name, "key": m.key, "kind": m.kind.raw(), "looped": m.looped, "clips": m.clips, "parameters": m.parameters.len(), "groups": m.groups.len(), "read": crate::gta6::motion_detail::report(m) }))
+        .map(|m| json!({ "name": m.name, "key": m.key, "kind": m.kind.raw(), "looped": m.looped, "clips": m.clips, "parameters": m.parameters.len(), "groups": m.groups.len(), "read": motion_detail::report(m) }))
         .collect();
     json!({
         "root": root, "name": resource.name, "key": resource.key, "root_word": resource.root_word,
@@ -782,7 +784,7 @@ fn report(resource: &AnimResource) -> serde_json::Value {
         "animation_keys": resource.animation_keys.len(),
         "clips": clips,
         "motions": motions,
-        "matchers": crate::gta6::matcher::report(resource),
+        "matchers": matcher::report(resource),
         "dictionaries": resource.dictionaries,
         "end_region": resource.end_region.as_ref().map(|r| json!({ "names": r.names, "word": r.word })),
     })
