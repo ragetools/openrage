@@ -13108,6 +13108,9 @@ msgstr "un .nametable dà un nome a ciò che contiene il suo .dat; OpenRage ne a
 msgid "a .rel is opened and saved as it was read; OpenRage does not author an empty one"
 msgstr "un .rel viene aperto e salvato così come è stato letto; OpenRage non ne crea uno vuoto"
 
+msgid "a .ysc holds compiled bytecode; OpenRage reads one and does not write one"
+msgstr "un .ysc contiene bytecode compilato; OpenRage ne legge uno e non ne scrive"
+
 msgid "a clip"
 msgstr "una clip"
 

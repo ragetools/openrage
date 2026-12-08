@@ -13135,6 +13135,9 @@ msgstr ".nametableは対応する.datの中身に名前を付けます。OpenRag
 msgid "a .rel is opened and saved as it was read; OpenRage does not author an empty one"
 msgstr ".relは開いて、読み取ったとおりに保存します。OpenRageは空の.relを新規作成しません"
 
+msgid "a .ysc holds compiled bytecode; OpenRage reads one and does not write one"
+msgstr ".yscにはコンパイル済みのバイトコードが含まれています。OpenRageは読み取りますが、書き込みは行いません"
+
 msgid "a clip"
 msgstr "クリップ"
 

@@ -13108,6 +13108,9 @@ msgstr ".nametable 为其 .dat 中的内容命名；OpenRage 可打开但不创�
 msgid "a .rel is opened and saved as it was read; OpenRage does not author an empty one"
 msgstr ".rel 打开后按读取时的样子保存；OpenRage 不创作空的 .rel"
 
+msgid "a .ysc holds compiled bytecode; OpenRage reads one and does not write one"
+msgstr ".ysc 包含已编译的字节码；OpenRage 只读取而不写入此类文件"
+
 msgid "a clip"
 msgstr "一个剪辑"
 
