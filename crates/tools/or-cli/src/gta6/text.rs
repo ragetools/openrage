@@ -63,7 +63,9 @@ pub fn print_table(virtual_section: &[u8]) -> Result<(), String> {
     }
     println!("  probe         group distance -> keys {probe:?}");
     let texts: Vec<usize> = table.texts().map(|(_, t)| t.len() + 1).collect();
-    let chars = (layout.blocks.iter()).filter(|b| b.kind == 0x10).count();
+    let chars = (layout.blocks.iter())
+        .filter(|b| b.holds_characters())
+        .count();
     println!(
         "  texts         {} ({} of them variants, in {sets} variant entries) in {} bytes, {chars} block(s)",
         texts.len(),

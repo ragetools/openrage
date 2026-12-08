@@ -6,7 +6,7 @@ use super::super::bytes::sections;
 use super::super::dictionary::entry_of;
 use super::super::texture::{is_texture, texture_at};
 use super::super::{HeaderlessError, Result};
-use crate::codec::texture::DxgiFormat;
+use crate::codec::texture::{DxgiFormat, GrcTextureFormat};
 use crate::gta6::hash::name_hash32;
 
 fn refuse(why: &'static str) -> HeaderlessError {
@@ -90,4 +90,71 @@ pub fn write_volume_texture(
         offset += plane;
     }
     Ok(())
+}
+
+/// Each level of slice `slice` of a volume's `pixels`, `slices` slices of `each` bytes, copied
+/// into every other slice that shows the same plane of it, since [`write_volume_texture`] writes
+/// one plane for them all.
+// Slice s shows plane `(s >> m).min(planes - 1)` of level m, which holds `slices >> m` planes.
+pub fn share_volume_planes(
+    pixels: &mut [u8],
+    format: GrcTextureFormat,
+    (width, height): (u32, u32),
+    levels: u32,
+    slice: usize,
+    slices: usize,
+    each: usize,
+) {
+    let mut offset = 0;
+    for m in 0..levels {
+        let side = |pixels: u32| pixels.checked_shr(m).unwrap_or(0).max(1);
+        let len = format.mip_size(side(width), side(height)) as usize;
+        if offset + len > each {
+            break;
+        }
+        let planes = slices.checked_shr(m).unwrap_or(0).max(1);
+        let plane = |s: usize| s.checked_shr(m).unwrap_or(0).min(planes - 1);
+        let from = slice * each + offset;
+        for s in (0..slices).filter(|&s| s != slice && plane(s) == plane(slice)) {
+            pixels.copy_within(from..from + len, s * each + offset);
+        }
+        offset += len;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_slice_shares_each_level_with_the_slices_that_show_its_plane() {
+        let format = GrcTextureFormat::A8R8G8B8;
+        let (top, low) = (
+            format.mip_size(2, 2) as usize,
+            format.mip_size(1, 1) as usize,
+        );
+        let each = top + low;
+        let slice = |s: usize| [vec![s as u8; top], vec![0x10 + s as u8; low]].concat();
+        let mut pixels: Vec<u8> = (0..4).flat_map(slice).collect();
+        share_volume_planes(&mut pixels, format, (2, 2), 2, 2, 4, each);
+        let mut want: Vec<u8> = (0..4).flat_map(slice).collect();
+        // Level 1 holds two planes: slices 2 and 3 show its second.
+        want[3 * each + top..4 * each].fill(0x12);
+        assert_eq!(pixels, want);
+
+        // Slices 0 and 1 show its first.
+        let mut pixels: Vec<u8> = (0..4).flat_map(slice).collect();
+        share_volume_planes(&mut pixels, format, (2, 2), 2, 1, 4, each);
+        let mut want: Vec<u8> = (0..4).flat_map(slice).collect();
+        want[top..each].fill(0x11);
+        assert_eq!(pixels, want);
+
+        // Of three slices level 1 holds one plane, which the third shows too.
+        let mut pixels: Vec<u8> = (0..3).flat_map(slice).collect();
+        share_volume_planes(&mut pixels, format, (2, 2), 2, 2, 3, each);
+        let mut want: Vec<u8> = (0..3).flat_map(slice).collect();
+        want[top..each].fill(0x12);
+        want[each + top..2 * each].fill(0x12);
+        assert_eq!(pixels, want);
+    }
 }

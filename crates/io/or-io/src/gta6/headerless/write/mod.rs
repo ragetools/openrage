@@ -73,7 +73,7 @@ pub use physics::{
     write_polygon_flags,
 };
 pub use skeleton::{rebind_under, write_skeleton};
-pub use volume::write_volume_texture;
+pub use volume::{share_volume_planes, write_volume_texture};
 
 use std::collections::BTreeMap;
 

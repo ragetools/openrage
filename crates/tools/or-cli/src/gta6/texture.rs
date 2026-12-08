@@ -9,7 +9,9 @@ use or_io::authoring::texture_import;
 use or_io::authoring::{encode_texture_with_options, FormatChoice, TextureBuildOptions};
 use or_io::codec::texture::{decode_level, GrcTextureFormat, RgbaImage};
 use or_io::container::rpf::{Rpf9Role, Rpf9Sections};
-use or_io::gta6::headerless::{read_dictionary, write_dictionary_textures, Entry, HeldTexture};
+use or_io::gta6::headerless::{
+    read_dictionary, share_volume_planes, write_dictionary_textures, Entry, HeldTexture,
+};
 
 const USAGE: &str = "usage: rpf scan-texture <archive.rpf|file> <offset> <texture> <out> \
                      [--image <file>] [--add] [--remove] [--slice <n>] [--format <format>] \
@@ -160,28 +162,6 @@ fn side(pixels: u32) -> Result<u16, String> {
     u16::try_from(pixels).map_err(|_| format!("a side of {pixels} does not fit a texture"))
 }
 
-/// Each level m of slice `slice` of the volume `t` copied into every other slice that shows the
-/// same plane of it, since a save writes one plane for them all.
-// Slice s shows plane `(s >> m).min(planes - 1)` of level m, which holds `slices >> m` planes.
-fn shared_planes(t: &mut HeldTexture, slice: usize, slices: usize, each: usize) {
-    let (width, height) = (u32::from(t.width), u32::from(t.height));
-    let mut offset = 0;
-    for m in 0..u32::from(t.mips.max(1)) {
-        let side = |pixels: u32| pixels.checked_shr(m).unwrap_or(0).max(1);
-        let len = t.format.mip_size(side(width), side(height)) as usize;
-        if offset + len > each {
-            break;
-        }
-        let planes = slices.checked_shr(m).unwrap_or(0).max(1);
-        let plane = |s: usize| s.checked_shr(m).unwrap_or(0).min(planes - 1);
-        let from = slice * each + offset;
-        for s in (0..slices).filter(|&s| s != slice && plane(s) == plane(slice)) {
-            t.pixels.copy_within(from..from + len, s * each + offset);
-        }
-        offset += len;
-    }
-}
-
 /// The dictionary `sections` hold with the texture `name` edited as `ask` says, as a loose
 /// resource read back, and what was done; a refusal writes nothing.
 fn edit(sections: &Rpf9Sections, name: &str, ask: &Ask) -> Result<(Vec<u8>, String), String> {
@@ -317,7 +297,9 @@ fn edited(h: &mut Held, ask: &Ask) -> Result<String, String> {
         }
         t.pixels[slice * each..(slice + 1) * each].copy_from_slice(&pixels);
         if h.volume {
-            shared_planes(t, slice, h.slices, each);
+            let size = (u32::from(t.width), u32::from(t.height));
+            let levels = u32::from(t.mips.max(1));
+            share_volume_planes(&mut t.pixels, t.format, size, levels, slice, h.slices, each);
         }
         return Ok(match h.slices {
             1 => format!("{} replaced in its own size, format and mips", t.name),

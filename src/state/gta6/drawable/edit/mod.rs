@@ -239,31 +239,22 @@ fn replaced_slice(
     let before = texture.clone();
     texture.backing_store[at..at + each].copy_from_slice(&one.backing_store);
     if texture.image_type == crate::state::ttpf_document::VOLUME_IMAGE {
-        shared_planes(texture, slice as usize, slices as usize, each);
+        let (format, size, levels) = (
+            texture.pixel_format(),
+            texture.stored_size(),
+            texture.stored_levels(),
+        );
+        or_io::gta6::headerless::share_volume_planes(
+            &mut texture.backing_store,
+            format,
+            size,
+            levels,
+            slice as usize,
+            slices as usize,
+            each,
+        );
     }
     Ok(before)
-}
-
-/// Each level m of slice `slice` of the volume `texture` copied into every other slice that shows
-/// the same plane of it, since a save writes one plane for them all.
-// Slice s shows plane `(s >> m).min(planes - 1)` of level m, which holds `slices >> m` planes.
-fn shared_planes(texture: &mut GrcTexture, slice: usize, slices: usize, each: usize) {
-    let (format, (width, height)) = (texture.pixel_format(), texture.stored_size());
-    let mut offset = 0;
-    for m in 0..texture.stored_levels() {
-        let side = |pixels: u32| pixels.checked_shr(m).unwrap_or(0).max(1);
-        let len = format.mip_size(side(width), side(height)) as usize;
-        if offset + len > each {
-            break;
-        }
-        let planes = slices.checked_shr(m).unwrap_or(0).max(1);
-        let plane = |s: usize| s.checked_shr(m).unwrap_or(0).min(planes - 1);
-        let from = slice * each + offset;
-        for s in (0..slices).filter(|&s| s != slice && plane(s) == plane(slice)) {
-            (texture.backing_store).copy_within(from..from + len, s * each + offset);
-        }
-        offset += len;
-    }
 }
 
 /// `texture` encoded from `image` in its own size, format and mips; the texture it was.
