@@ -275,6 +275,13 @@ pub struct TextBlock {
     pub size: usize,
 }
 
+impl TextBlock {
+    /// Whether it holds the texts' characters rather than records of a class.
+    pub fn holds_characters(&self) -> bool {
+        self.kind == CHARS
+    }
+}
+
 /// Whether the class records `classes`, 32 bytes each, declare a text table's map.
 pub fn declares_map(classes: &[u8]) -> bool {
     (classes.as_chunks::<32>().0.iter())

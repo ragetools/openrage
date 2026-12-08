@@ -4,9 +4,7 @@
 
 use std::fs;
 
-use or_io::container::rpf::{
-    read_rpf9_body, write_rpf9_resource, Rpf9BodyKind, Rpf9Sections, Rpf9ZlibRun,
-};
+use or_io::container::rpf::{write_rpf9_resource, Rpf9BodyKind, Rpf9Sections, Rpf9ZlibRun};
 use or_io::gta6::anim::{
     add_expression_track, read_expressions, remove_expression_track, track_label,
     write_edited_expressions, ExpressionGroup, Expressions, EXPRESSIONS_SIGNATURE,
@@ -99,8 +97,7 @@ pub(crate) fn cmd_scan_expressions(args: &[String]) -> Result<(), Failure> {
             "the output {out} is the input: name another file"
         )));
     }
-    let file = fs::File::open(path).map_err(|e| Run(format!("open({path}): {e}")))?;
-    let (find, bytes) = read_rpf9_body(file, offset, limit).map_err(|e| Run(e.to_string()))?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, offset, limit).map_err(Run)?;
     let signature = match find.kind {
         Rpf9BodyKind::Zlib(Rpf9ZlibRun { signature, .. }) => signature,
         _ => None,

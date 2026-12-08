@@ -75,7 +75,6 @@ fn texel_loads(module: &naga::Module) -> usize {
 /// the stages of its first pass and the targets its pixel program exports, then the pass that
 /// shades a model (else its first forward pass) translated, with what fills each binding.
 pub(crate) fn cmd_scan_shading(args: &[String]) -> Result<(), String> {
-    use or_io::container::rpf::read_rpf9_body;
     use or_io::gta5::shaders::sgd5::Sgd5File;
     use or_io::gta6::hash::name_hash32;
 
@@ -91,8 +90,7 @@ pub(crate) fn cmd_scan_shading(args: &[String]) -> Result<(), String> {
         );
     };
     let offset = crate::rpf::parse_offset(offset)?;
-    let file = std::fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (_, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (_, bytes) = crate::rpf::rpf9_body(path, offset, limit)?;
     let platform = or_io::container::rpf::rpf9_platform_of(std::path::Path::new(path))
         .unwrap_or(or_io::Platform::XboxSeries);
     let container = Sgd5File::from_bytes(&bytes, platform)

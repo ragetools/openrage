@@ -10,6 +10,8 @@ use or_io::gta6::anim::{
 
 use crate::project::Failure::{self, Run, Usage};
 
+mod matcher;
+mod motion_detail;
 mod replace;
 
 pub(crate) use replace::run;
@@ -63,7 +65,7 @@ pub(crate) fn print(section: &[u8], stored: bool) -> Result<(), String> {
     }
     print_clips(&resource);
     print_motions(&resource);
-    crate::gta6::matcher::print_matchers(&resource);
+    matcher::print_matchers(&resource);
     if let Some(region) = &resource.end_region {
         println!(
             "  end region    {} name(s) {:?}, then the word {:#010X}, whose role is not known",
@@ -453,7 +455,7 @@ fn print_motion(motion: &Motion) -> usize {
             _ => {}
         }
     }
-    crate::gta6::motion_detail::print(motion);
+    motion_detail::print(motion);
     let phase = |t: &Typed| match t {
         Typed::PhaseCurves(c) => c.len(),
         _ => 0,
@@ -522,20 +524,10 @@ pub(crate) fn cmd_scan_anim(args: &[String]) -> Result<(), Failure> {
     }
 }
 
-fn body(
-    path: &str,
-    offset: &str,
-    limit: u64,
-) -> Result<(or_io::container::rpf::Rpf9ScanFind, Vec<u8>), String> {
-    let offset = crate::rpf::parse_offset(offset)?;
-    let file = std::fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    or_io::container::rpf::read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())
-}
-
 /// The virtual section of the animation resource at `offset`, and whether it is stored whole in an RSC8.
 fn animation_section(path: &str, offset: &str, limit: u64) -> Result<(Vec<u8>, bool), String> {
     use or_io::container::rpf::{rsc8::Rsc8, Rpf9BodyKind, Rpf9Content};
-    let (find, bytes) = body(path, offset, limit)?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, crate::rpf::parse_offset(offset)?, limit)?;
     match find.kind {
         Rpf9BodyKind::Zlib(run) if run.content == Rpf9Content::ClipRoot => {
             let resource = run.resource.ok_or("this run starts no headerless resource")?;
@@ -556,7 +548,7 @@ fn skeleton_at(
     limit: u64,
 ) -> Result<or_io::gta6::headerless::Skeleton, String> {
     use or_io::container::rpf::{Rpf9BodyKind, Rpf9Role};
-    let (find, bytes) = body(path, offset, limit)?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, crate::rpf::parse_offset(offset)?, limit)?;
     let Rpf9BodyKind::Zlib(run) = find.kind else {
         return Err("the body there is no headerless resource".into());
     };
@@ -779,7 +771,7 @@ fn report(resource: &AnimResource) -> serde_json::Value {
         })
         .collect();
     let motions: Vec<_> = (resource.motions.iter())
-        .map(|m| json!({ "name": m.name, "key": m.key, "kind": m.kind.raw(), "looped": m.looped, "clips": m.clips, "parameters": m.parameters.len(), "groups": m.groups.len(), "read": crate::gta6::motion_detail::report(m) }))
+        .map(|m| json!({ "name": m.name, "key": m.key, "kind": m.kind.raw(), "looped": m.looped, "clips": m.clips, "parameters": m.parameters.len(), "groups": m.groups.len(), "read": motion_detail::report(m) }))
         .collect();
     json!({
         "root": root, "name": resource.name, "key": resource.key, "root_word": resource.root_word,
@@ -792,7 +784,7 @@ fn report(resource: &AnimResource) -> serde_json::Value {
         "animation_keys": resource.animation_keys.len(),
         "clips": clips,
         "motions": motions,
-        "matchers": crate::gta6::matcher::report(resource),
+        "matchers": matcher::report(resource),
         "dictionaries": resource.dictionaries,
         "end_region": resource.end_region.as_ref().map(|r| json!({ "names": r.names, "word": r.word })),
     })

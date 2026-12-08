@@ -81,7 +81,7 @@ pub(crate) fn cmd_scan_census(args: &[String]) -> Result<(), String> {
     println!(
         "  census        {} of {seen} {} rows (every {every}{}), each through `rpf scan-open` in a process of its own, {jobs} at a time; nothing is written",
         rows.len(),
-        kind.as_deref().unwrap_or("metadata"),
+        kind.unwrap_or("metadata"),
         sample.map_or(String::new(), |n| format!(
             ", at most {n} of a row, evenly spaced"
         )),

@@ -1,9 +1,7 @@
 //! What the in-memory inverse checks share: one scanned body read, and a line for each edit saying
 //! whether the edit and its inverse give the stored body back. Nothing is written.
 
-use std::fs;
-
-use or_io::container::rpf::{read_rpf9_body, Rpf9ScanFind, Rpf9Sections};
+use or_io::container::rpf::{Rpf9ScanFind, Rpf9Sections};
 
 /// The verdict of an inverse that compares bytes.
 pub(crate) const BYTES: &str = "its sections are the stored body's, byte for byte";
@@ -29,8 +27,7 @@ pub(crate) fn scanned(args: &[String], usage: &str) -> Result<(Rpf9ScanFind, Vec
         return Err(usage.to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;
-    let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())
+    crate::rpf::rpf9_body(path, offset, limit)
 }
 
 /// The body `args` name and its sections.

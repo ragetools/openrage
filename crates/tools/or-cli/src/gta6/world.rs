@@ -6,7 +6,7 @@ use std::fs;
 use std::ops::Range;
 
 use or_io::container::rpf::rpf9_scan::Rpf9BodyReader;
-use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Scan, Rpf9ScanCarry, Rpf9ZlibRun};
+use or_io::container::rpf::{Rpf9BodyKind, Rpf9Scan, Rpf9ScanCarry, Rpf9ZlibRun};
 use or_io::gta6::map::lanes::{LaneBody, LaneGraph};
 use or_io::gta6::map::lights::{self, LightAttr, LightOwner, MapLights};
 use or_io::gta6::map::world::{Census, Counted};
@@ -348,20 +348,16 @@ fn lights_lines(body: &MapBody, found: &MapLights) -> Vec<String> {
 }
 
 pub(crate) fn cmd_scan_lights(args: &[String]) -> Result<(), String> {
-    let parsed = crate::args::parse(args, &["--limit"], &[])?;
-    let limit = crate::rpf::limit_of(&parsed)?;
-    let [path, offset] = parsed.positional.as_slice() else {
-        return Err(LIGHTS_USAGE.to_string());
-    };
-    let offset = crate::rpf::parse_offset(offset)?;
-    let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = crate::gta6::inverse::scanned(args, LIGHTS_USAGE)?;
     let Rpf9BodyKind::Zlib(Rpf9ZlibRun {
         resource: Some(resource),
         ..
     }) = find.kind
     else {
-        return Err(format!("no headerless resource starts at {offset:#X}"));
+        return Err(format!(
+            "no headerless resource starts at {:#X}",
+            find.offset
+        ));
     };
     let (virtual_section, physical) = resource.sections(&bytes);
     let body = map::from_sections(virtual_section, physical)

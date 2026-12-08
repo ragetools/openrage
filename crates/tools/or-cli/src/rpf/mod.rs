@@ -234,7 +234,7 @@ fn find_install_root(archive_path: &Path) -> Option<PathBuf> {
 fn keys_of(keys_path: Option<&Path>) -> Result<ReadKeys, String> {
     Ok(match keys_path {
         Some(p) => {
-            let cache = KeysCache::read_from(&p)
+            let cache = KeysCache::read_from(p)
                 .map_err(|e| format!("read keys cache: {e}"))?
                 .ok_or_else(|| format!("keys cache not found: {}", p.display()))?;
             let keys = cache
@@ -743,6 +743,16 @@ pub(crate) fn limit_of(parsed: &Parsed) -> Result<u64, String> {
         .map_or(Ok(SCAN_BODY_LIMIT), parse_offset)
 }
 
+/// The body at `offset` of the GTA VI archive at `path`, read to `limit` bytes.
+pub(crate) fn rpf9_body(
+    path: &str,
+    offset: u64,
+    limit: u64,
+) -> Result<(Rpf9ScanFind, Vec<u8>), String> {
+    let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
+    read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())
+}
+
 /// An archive's path and the offset of a body in it.
 type AtOffset = (String, u64);
 
@@ -759,8 +769,7 @@ fn effects_at_offset(
     limit: u64,
 ) -> Result<or_io::gta5::shaders::shader_defs::ShaderDefinitions, String> {
     use or_io::gta5::shaders::sgd5::{shader_definitions, Sgd5File};
-    let file = fs::File::open(&path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(file, at, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = rpf9_body(&path, at, limit)?;
     if !matches!(find.kind, Rpf9BodyKind::Sgd5 { .. }) {
         return Err(format!("--effects {at:#X} is not an SGD5 effect container"));
     }
@@ -1242,8 +1251,7 @@ fn cmd_scan_export(args: &[String]) -> Result<(), Failure> {
         .map(or_gta6_interchange::export::open_packs)
         .transpose()
         .map_err(|e| Run(e.to_string()))?;
-    let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = rpf9_body(path, offset, limit)?;
     let Rpf9BodyKind::Zlib(Rpf9ZlibRun {
         resource: Some(resource),
         signature: Some(signature),

@@ -2,9 +2,7 @@
 //! `--validate` whether it and its GPU buffers read and its in-place writer gives its section
 //! back unchanged.
 
-use std::fs;
-
-use or_io::container::rpf::{read_rpf9_body, Rpf9BodyKind, Rpf9Role, Rpf9Sections};
+use or_io::container::rpf::{Rpf9BodyKind, Rpf9Role, Rpf9Sections};
 use or_io::gta6::headerless::{
     class_of_bit, read_particle_effects, read_particle_gpu_buffers, write_particle_effects,
     HeaderlessError, ParticleEffects,
@@ -21,8 +19,7 @@ pub(crate) fn cmd_scan_particles(args: &[String]) -> Result<(), String> {
         return Err(USAGE.to_string());
     };
     let offset = crate::rpf::parse_offset(offset)?;
-    let file = fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, offset, limit)?;
     let sections = Rpf9Sections::of(&find, &bytes)
         .ok_or_else(|| format!("the body at {offset:#X} is not a resource"))?;
     let role = match find.kind {

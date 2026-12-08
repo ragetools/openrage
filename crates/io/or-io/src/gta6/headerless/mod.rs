@@ -87,7 +87,6 @@ pub use surfaces::Surface;
 pub use texture::DictionaryTexture;
 pub use write::stated_words;
 pub use write::write_embedded_texture;
-pub use write::write_volume_texture;
 pub use write::{
     add_bound_primitive, add_bound_vertex, copy_bound_child, delete_bound_child,
     delete_bound_primitive, delete_bound_vertex, fit_composite_box, reshape_bound_body,
@@ -120,6 +119,7 @@ pub use write::{
     replace_geometry, streamed_geometry, GeometryReplaceError, GeometryReplaced, Streamed,
 };
 pub use write::{shader_layout_holds, write_materials, write_materials_with, MaterialLayoutError};
+pub use write::{share_volume_planes, write_volume_texture};
 pub use write::{vertex_move_holds, write_bound_vertices};
 pub use write::{write_dictionary_textures, HeldTexture, TexturePlanError};
 pub use write::{write_filter_tracks, write_record_bones, ElementsError};

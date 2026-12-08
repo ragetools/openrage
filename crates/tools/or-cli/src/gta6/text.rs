@@ -63,7 +63,9 @@ pub fn print_table(virtual_section: &[u8]) -> Result<(), String> {
     }
     println!("  probe         group distance -> keys {probe:?}");
     let texts: Vec<usize> = table.texts().map(|(_, t)| t.len() + 1).collect();
-    let chars = (layout.blocks.iter()).filter(|b| b.kind == 0x10).count();
+    let chars = (layout.blocks.iter())
+        .filter(|b| b.holds_characters())
+        .count();
     println!(
         "  texts         {} ({} of them variants, in {sets} variant entries) in {} bytes, {chars} block(s)",
         texts.len(),
@@ -79,8 +81,7 @@ pub fn print_table(virtual_section: &[u8]) -> Result<(), String> {
 
 /// Every text of the text table at `offset` of `path`, a line each: key, variant form, text.
 pub fn print_texts(path: &str, offset: u64, limit: u64) -> Result<(), String> {
-    let file = std::fs::File::open(path).map_err(|e| format!("open({path}): {e}"))?;
-    let (find, bytes) = read_rpf9_body(&file, offset, limit).map_err(|e| e.to_string())?;
+    let (find, bytes) = crate::rpf::rpf9_body(path, offset, limit)?;
     let table = table_at(&find, &bytes)?;
     for e in &table.entries {
         match &e.item {
