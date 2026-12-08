@@ -2201,3 +2201,74 @@ fn written(
     );
     out
 }
+
+/// A function at 0x40 binds the lambda at 0x200, which returns 1 where its `p1` is nought and `last` after.
+fn truths_bound(last: Expr) -> (tree::Function, tree::Function) {
+    let mut outer = made_with(0, param(0));
+    outer.push(bound_to(0, 1, 0x200));
+    outer.push(eval(local_call(0x90, vec![local(1)])));
+    let compared = |op: BinOp, n: i32| Expr::Binary {
+        op,
+        at: Kind::I32,
+        l: Box::new(param(1)),
+        r: Box::new(Expr::Const(Const::i32(n))),
+    };
+    let body = vec![
+        tree::Stmt::If {
+            cond: compared(BinOp::Eq, 0),
+            then: vec![tree::Stmt::Return(Some(Expr::Const(Const::i32(1))))],
+            els: Vec::new(),
+        },
+        tree::Stmt::Return(Some(match last {
+            Expr::Const(c) if c.bits == 5 => compared(BinOp::Gt, 5),
+            last => last,
+        })),
+    ];
+    let lambda = tree::Function {
+        head: Head {
+            returns: Returns::Cell,
+            ..head(0x200, 2)
+        },
+        body,
+    };
+    (
+        tree::Function {
+            head: head(0x40, 2),
+            body: outer,
+        },
+        lambda,
+    )
+}
+
+#[test]
+fn a_lambda_in_place_that_returns_a_truth_and_constants_returns_the_constants_as_truths() {
+    let names = Names::default();
+    let cx = Context::new(&names, Project::empty(), Options::default());
+    let written = |last: Expr| {
+        let (binder, lambda) = truths_bound(last);
+        let mut lambdas = Lambdas::new();
+        lambdas.insert(0x200, &lambda);
+        let sited = bound_in_place(&binder, &lambdas, &cx);
+        let mut text = String::new();
+        method_in(
+            &mut text,
+            &Method::free(binder.clone()),
+            None,
+            0,
+            &cx,
+            &lambdas,
+        );
+        let read = crate::reparse::agrees_source_binding(
+            &binder, &text, cx.options, cx.project, &lambdas, &sited, &names,
+        );
+        assert_eq!(read, Ok(()), "{text}");
+        text
+    };
+    // `5` stands for the comparison `p1 > 5`.
+    let text = written(Expr::Const(Const::i32(5)));
+    assert!(text.contains("return true;"), "{text}");
+    assert!(text.contains("return p1 > 5;"), "{text}");
+    // A return of no truth leaves the constants numbers.
+    let text = written(param(1));
+    assert!(text.contains("return 1;"), "{text}");
+}

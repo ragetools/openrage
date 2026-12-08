@@ -415,6 +415,11 @@ pub(super) fn declared_lines(project: &Project) -> BTreeMap<FunctionKey, Vec<Fun
     lines_through(project, |iface| !of_runtime(project, iface))
 }
 
+/// The functions a virtual slot holds, by the lines down the types and across the types that implement any one interface.
+pub(super) fn all_lines(project: &Project) -> BTreeMap<FunctionKey, Vec<FunctionKey>> {
+    lines_through(project, |_| true)
+}
+
 /// Whether an interface is the runtime's: one of its own, or an instance of a generic type of its own.
 fn of_runtime(project: &Project, iface: TypeKey) -> bool {
     let generic = project

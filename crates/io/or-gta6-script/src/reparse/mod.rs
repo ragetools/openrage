@@ -4083,6 +4083,22 @@ impl Held<'_> {
         if let Some(read) = self.boxed(callee, args, d)? {
             return Ok(read);
         }
+        let own = (self.on(Pass::Fields) && self.bound.is_none()).then_some(self.this);
+        if let (true, Some((addr, offset))) = (
+            self.true_sharp() && self.on(Pass::Receivers),
+            super::print::value_receiver(callee, args, own.flatten()),
+        ) {
+            // ⚠ The field at byte 0 of `this` is named as any other, where a place there reads as
+            // what the address points at.
+            let receiver = match offset {
+                0 => Sk::Op("->", vec![self.sk(addr, d)?, Sk::Num(0, Lit::Int)]),
+                _ => self.place(addr, offset, false, d)?,
+            };
+            return Ok(called(
+                member(receiver, &self.called_name(callee)),
+                self.list(&args[1..], d)?,
+            ));
+        }
         let name = unquoted(self.callee_name(callee));
         if let (true, Some((handed, _))) = (self.true_sharp(), handed_result(callee, args)) {
             let value = match handed {

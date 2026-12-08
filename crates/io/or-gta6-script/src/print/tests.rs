@@ -5946,3 +5946,73 @@ fn a_cell_read_out_of_an_enum_boxed_by_the_runtime_is_unboxed_and_reads_back() {
     reparse::agrees_source_with(&f, &text, cx.options, false, &project)
         .expect("an unboxed enum reads back");
 }
+
+#[test]
+fn a_numbers_member_handed_the_address_of_a_field_of_this_is_called_on_the_field() {
+    use crate::class::{Method, Role};
+    use crate::project::{FieldFacts, TypeFacts};
+    use crate::reparse;
+    // A struct whose fields at 0 and at 8 are `int`s.
+    let owner = TypeKey(0xAB);
+    let mut project = Project::default();
+    project.types.insert(
+        owner,
+        TypeFacts {
+            byte_size: 16,
+            flags: 0x04,
+            ..TypeFacts::default()
+        },
+    );
+    let field = |offset: u32| FieldFacts {
+        offset,
+        bytes: 4,
+        kind: Kind::I32,
+    };
+    project.fields.insert(owner, vec![field(0), field(8)]);
+    let hashed = |receiver: Expr| Expr::Call {
+        callee: Callee::Builtin {
+            path: "System.Int32.GetHashCode".to_owned(),
+            ty: 11,
+            method: 2,
+        },
+        args: vec![receiver],
+        returns: Some(1),
+    };
+    let at_8 = Expr::ByteOffset {
+        addr: Box::new(param(0)),
+        offset: Box::new(int(8)),
+    };
+    let body = vec![
+        simple(Stmt::Assign {
+            target: Var::Local(0),
+            value: hashed(param(0)),
+        }),
+        simple(Stmt::Assign {
+            target: Var::Local(1),
+            value: hashed(at_8),
+        }),
+    ];
+    let member = Method {
+        function: function_of(head(), body),
+        role: Role::Method,
+        is_static: false,
+        is_async: false,
+        slot: None,
+        overrides: false,
+    };
+    let names = Names::default();
+    let cx = Context::new(&names, &project, Options::default());
+    let mut out = String::new();
+    method(
+        &mut out,
+        &member,
+        Some((owner, "type_00000000000000AB")),
+        1,
+        &cx,
+    );
+    assert!(!out.contains("int.GetHashCode"), "{out}");
+    assert!(out.contains("f_0.GetHashCode()"), "{out}");
+    assert!(out.contains("f_8.GetHashCode()"), "{out}");
+    reparse::agrees_source_with(&member.function, &out, cx.options, true, &project)
+        .unwrap_or_else(|why| panic!("{why}\n{out}"));
+}

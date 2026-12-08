@@ -17,6 +17,7 @@ use crate::class::Role;
 use crate::ir::{
     self, BinOp, Callee, Expr, FunctionKey, Head, Kind, Scalar, TypeKey, Var, VarInfo, Width,
 };
+use crate::passes::types::generic;
 use crate::tree::{self, Stmt, Sugar};
 use crate::{Context, Pass, Stats};
 
@@ -120,11 +121,137 @@ pub fn rewrite(f: &mut tree::Function, cx: &Context<'_>) -> Found {
             }
         }
         f.head.vars.extend(items);
+        if foreach && cx.options.on(Pass::Kinds) {
+            typed_items(f, cx);
+        }
     }
     if cx.options.on(Pass::ZeroInit) {
         dead_zero_overwrites(f, cx);
     }
     found
+}
+
+/// Gives the variable a `foreach` takes its item into the kind of what its collection holds, where the kinds left it none, a pointer or bare cells, and nothing else assigns it or takes its address.
+// ⚠ A list's item is read out of its enumerator's cells, and an array's out of a field's, of which
+// no kind is stated: the collection's own type says what each value is.
+fn typed_items(f: &mut tree::Function, cx: &Context<'_>) {
+    let mut assigned: BTreeMap<Var, usize> = BTreeMap::new();
+    tree::each_simple(&f.body, &mut |s| {
+        for target in s.targets() {
+            *assigned.entry(*target).or_default() += 1;
+        }
+    });
+    let mut addressed: BTreeSet<Var> = BTreeSet::new();
+    tree::each_expr(&f.body, &mut |top| {
+        top.walk(&mut |e| {
+            if let Expr::AddrOf { var, .. } = e {
+                addressed.insert(*var);
+            }
+        });
+    });
+    let head = &f.head;
+    let mut typed: Vec<(Var, Kind)> = Vec::new();
+    tree::each_sugar(&f.body, &mut |sugar| {
+        let (item, collection) = match sugar {
+            Sugar::InlinedForeach { setup, item, .. } => {
+                // The variable the setup takes the list into says its type before the list does.
+                let taken = match setup.as_slice() {
+                    [_, ir::Stmt::Assign { target, .. }, ..] if setup.len() == 7 => {
+                        held_kind(&Expr::Var(*target), head, cx)
+                    }
+                    _ => None,
+                };
+                let listed = lists::listed(setup).and_then(|list| held_kind(list, head, cx));
+                (item, taken.or(listed))
+            }
+            Sugar::Foreach { item, .. } => {
+                let array = match &**item {
+                    ir::Stmt::Assign { value, .. } => match lists_bare(value) {
+                        Expr::Call {
+                            callee: Callee::Intrinsic { name, .. },
+                            args,
+                            ..
+                        } if name.starts_with("array_get_") => args.first(),
+                        _ => None,
+                    },
+                    _ => None,
+                };
+                (item, array.and_then(|array| held_kind(array, head, cx)))
+            }
+            _ => return,
+        };
+        let ir::Stmt::Assign { target, .. } = &**item else {
+            return;
+        };
+        // A variable the head says nothing of is one cell of no kind.
+        let (was, width) = match head.vars.get(target) {
+            Some(info) => (&info.kind, info.width),
+            None => (&Kind::Unknown, Width::Cell),
+        };
+        let alone = assigned.get(target) == Some(&1) && !addressed.contains(target);
+        let element = collection
+            .and_then(|kind| generic::enumerated_item(cx.project, cx.names, &kind))
+            .filter(|kind| fits(was, width, kind));
+        if let (true, Some(kind)) = (alone, element) {
+            typed.push((*target, kind));
+        }
+    });
+    for (var, kind) in typed {
+        let info = f.head.vars.entry(var);
+        info.or_insert_with(|| VarInfo::new(Width::Cell)).kind = kind;
+    }
+}
+
+/// Whether a variable of `width` the kinds left `was` may be declared a value of `kind`: one of no kind, a pointer or bare cells, as many cells as the value takes.
+fn fits(was: &Kind, width: Width, kind: &Kind) -> bool {
+    let one = !matches!(
+        kind,
+        Kind::Unknown | Kind::Aggregate(_) | Kind::Vector | Kind::Handle
+    ) && !matches!(kind, Kind::Value { cells, .. } if *cells > 1);
+    match (was, width) {
+        (Kind::Unknown, Width::Cell) => one,
+        // What the kinds proved an address stays one: a reference.
+        (Kind::Pointer, Width::Cell) => {
+            matches!(kind, Kind::Object(_) | Kind::Array(_) | Kind::String)
+        }
+        (Kind::Aggregate(cells), Width::Cells) => {
+            matches!(kind, Kind::Value { cells: of, .. } if of == cells)
+        }
+        _ => false,
+    }
+}
+
+/// `e` with every cast and source reading taken off.
+fn lists_bare(e: &Expr) -> &Expr {
+    match e {
+        Expr::Cast { e, .. } | Expr::Sugar { e, .. } => lists_bare(e),
+        other => other,
+    }
+}
+
+/// The kind of the collection `e` is: a variable's as the kinds declare it, a field's as its type declares it.
+fn held_kind(e: &Expr, head: &Head, cx: &Context<'_>) -> Option<Kind> {
+    let mut e = e;
+    loop {
+        match e {
+            Expr::Cast {
+                to: Scalar::I64 | Scalar::U64,
+                e: inner,
+            } => e = &**inner,
+            Expr::Sugar {
+                kind: ir::ExprSugar::Field { owner },
+                e: load,
+            } => {
+                let Expr::Load { offset, .. } = &**load else {
+                    return None;
+                };
+                let field = cx.project.field(*owner, *offset)?;
+                return (field.bytes == 8).then(|| field.kind.clone());
+            }
+            Expr::Var(var) => return head.vars.get(var).map(|info| info.kind.clone()),
+            _ => return None,
+        }
+    }
 }
 
 /// The cell count of `var` from `head`, or `None` for an unsized multi-cell variable.

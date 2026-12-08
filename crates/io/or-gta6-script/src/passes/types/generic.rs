@@ -39,16 +39,22 @@ const MEMBERS: &[(&str, &str, &[Option<Taken>])] = &[
     ("HashSet_1", "Remove", &[Some(In(0))]),
 ];
 
-/// Each getter of an element by the generic type it is of, and the type argument it yields a value of.
-const ELEMENTS: &[(&str, usize)] = &[("Dictionary_2", 1), ("List_1", 0)];
+/// Each getter of an element by the generic type it is of, its name, and the type argument it yields a value of.
+const ELEMENTS: &[(&str, &str, usize)] = &[
+    ("Dictionary_2", "get_Item", 1),
+    ("List_1", "get_Item", 0),
+    ("IList_1", "get_Item", 0),
+    ("IReadOnlyList_1", "get_Item", 0),
+    ("IEnumerator_1", "get_Current", 0),
+];
 
-/// The script type a call of `callee` yields a value of, where it is the getter of an element of a runtime generic collection: the type argument of its elements.
+/// The script type a call of `callee` yields a value of, where it is the getter of an element of a runtime generic collection or the item of an enumerator of one: the type argument of its elements.
 pub(crate) fn element(project: &Project, names: &Names, callee: &Callee) -> Option<TypeKey> {
     let (collection, called, args) = named(project, names, callee)?;
-    let (_, at) = ELEMENTS.iter().find(|(owner, _)| *owner == collection)?;
-    (called == "get_Item")
-        .then(|| args.get(*at).copied())
-        .flatten()
+    let (.., at) = ELEMENTS
+        .iter()
+        .find(|(owner, getter, _)| *owner == collection && *getter == called)?;
+    args.get(*at).copied()
 }
 
 /// The generic type a virtual call's instance is made from, as a list names it without its namespace, the member its slot is, and the instance's type arguments.
@@ -99,6 +105,60 @@ pub(crate) fn argument(
     match params.get(n.checked_sub(1)?).copied().flatten()? {
         In(at) => Some((*args.get(at)?, false)),
         Out(at) => Some((*args.get(at)?, true)),
+    }
+}
+
+/// The generic types a value of which is enumerated as values of its one type argument, as a list names each without its namespace.
+const ENUMERABLE: &[&str] = &[
+    "IEnumerable_1",
+    "ICollection_1",
+    "IList_1",
+    "IReadOnlyCollection_1",
+    "IReadOnlyList_1",
+    "List_1",
+    "HashSet_1",
+];
+
+/// The types followed up from a collection's type to the bases that declare its interfaces: no line is that long, and a ring of bases must end.
+const MAX_BASES: usize = 64;
+
+/// The kind of each value a `foreach` over a collection of kind `collection` takes: of an array its elements', and of a script type its one enumerable generic interface's type argument; `None` where two say otherwise.
+pub(crate) fn enumerated_item(project: &Project, names: &Names, collection: &Kind) -> Option<Kind> {
+    let name = match collection {
+        Kind::Array(of) => return Some((**of).clone()),
+        Kind::Object(name) => name,
+        _ => return None,
+    };
+    let mut found: Option<TypeKey> = None;
+    let mut key = TypeKey::of_name(name)?;
+    for _ in 0..MAX_BASES {
+        let Some(facts) = project.types.get(&key) else {
+            break;
+        };
+        for ty in std::iter::once(key).chain(facts.interfaces.iter().copied()) {
+            if let Some(arg) = enumerable(project, names, ty) {
+                if found.is_some_and(|held| held != arg) {
+                    return None;
+                }
+                found = Some(arg);
+            }
+        }
+        match facts.base {
+            Some(base) => key = base,
+            None => break,
+        }
+    }
+    held(project, found?)
+}
+
+/// The type argument of `ty`, where it is made from a generic type [`ENUMERABLE`] names.
+fn enumerable(project: &Project, names: &Names, ty: TypeKey) -> Option<TypeKey> {
+    let (of, args) = project.types.get(&ty)?.generic.as_ref()?;
+    let made = names.type_name(of.0)?;
+    let made = made.rsplit('.').next().unwrap_or(made);
+    match args.as_slice() {
+        [arg] if ENUMERABLE.contains(&made) => Some(*arg),
+        _ => None,
     }
 }
 

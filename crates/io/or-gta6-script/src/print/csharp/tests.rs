@@ -499,6 +499,29 @@ mod casts {
             "p0.f_10 = (int)p1"
         );
     }
+
+    #[test]
+    fn a_store_of_two_bytes_into_a_field_of_the_other_sign_is_cast_to_the_fields_own() {
+        let mut declared = project();
+        if let Some(fields) = declared.fields.get_mut(&TypeKey(0xAB)) {
+            fields.push(FieldFacts {
+                offset: 0x28,
+                bytes: 2,
+                kind: Kind::I16,
+            });
+        }
+        let masked = Expr::Binary {
+            op: crate::ir::BinOp::And,
+            at: Kind::U32,
+            l: Box::new(cast(Scalar::U32, load(Scalar::U16, param(0), 0x28))),
+            r: Box::new(Expr::Const(Const::i32(-2))),
+        };
+        let text = written(&store(StoreKind::U16, 0x28, masked.clone()), &declared);
+        assert!(text.starts_with("p0.f_28 = (short)("), "{text}");
+        // A place no class declares keeps the reading the store makes.
+        let text = written(&store(StoreKind::U16, 0x28, masked), &Project::default());
+        assert!(text.starts_with("p0.f_28 = (ushort)("), "{text}");
+    }
 }
 
 #[test]

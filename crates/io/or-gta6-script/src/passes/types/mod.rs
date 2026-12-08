@@ -37,6 +37,8 @@ const LOOSE_ROUNDS: usize = 8;
 const VALUE: u32 = 0x1C;
 /// The flag, among those, of a struct.
 const STRUCT: u32 = 0x04;
+/// The flag of the runtime's numbers and truth, which no script type and no other builtin holds.
+const PRIMITIVE: u32 = 0x1_0000;
 /// The runtime's type every enum derives from.
 const ENUM: TypeKey = TypeKey(0x8000_0029);
 /// The instance members of the runtime's `System.Type` whose one parameter is a `System.Type`.
@@ -3916,15 +3918,31 @@ impl Typing<'_> {
     }
 }
 
-/// Whether `ty` names a non-enum script value struct that fits in one cell (1..=8 bytes).
+/// The builtin value type a call of the builtin at `path` of the type `ty` is an accessor of, its receiver's address the first argument.
+fn builtin_value_accessor(project: &Project, path: &str, ty: u32) -> Option<TypeKey> {
+    let member = path.rsplit('.').next()?;
+    if !(member.starts_with("get_") || member.starts_with("set_")) {
+        return None;
+    }
+    let key = TypeKey(u64::from(0x8000_0000 | ty));
+    project
+        .types
+        .get(&key)
+        .is_some_and(|facts| facts.is_value() && facts.base != Some(ENUM))
+        .then_some(key)
+}
+
+/// Whether `ty` names a non-enum value struct, a script's or the runtime's, that fits in one cell (1..=8 bytes).
 fn small_value_struct(project: &Project, ty: &str) -> bool {
-    let Some(key) = TypeKey::of_name(ty).filter(|key| key.builtin().is_none()) else {
+    let Some(key) = TypeKey::of_name(ty) else {
         return false;
     };
     let Some(facts) = project.types.get(&key) else {
         return false;
     };
-    facts.is_value()
+    let primitive = key.builtin().is_some() && facts.flags & PRIMITIVE != 0;
+    !primitive
+        && facts.is_value()
         && facts.flags & STRUCT != 0
         && facts.constants.is_empty()
         && facts.base != Some(ENUM)
@@ -4079,12 +4097,15 @@ fn values(cfg: &cfg::Cfg, head: &Head, project: &Project) -> Vec<(Var, String, O
                             name(*var, ty.to_owned());
                         }
                     }
-                    // A builtin value made in place: its constructor is handed its address.
-                    (Callee::Builtin { path, .. }, [Expr::AddrOf { var, cell: 0 }, ..])
+                    // A builtin value made in place: its constructor is handed its address; and
+                    // an accessor of a builtin value type is handed its receiver's.
+                    (Callee::Builtin { path, ty, .. }, [Expr::AddrOf { var, cell: 0 }, ..])
                         if !matches!(var, Var::Global { .. }) =>
                     {
                         if let Some(ty) = path.strip_suffix(".Ctor") {
                             name(*var, ty.to_owned());
+                        } else if let Some(key) = builtin_value_accessor(project, path, *ty) {
+                            name(*var, key.to_string());
                         }
                     }
                     (_, [Expr::AddrOf { var, cell: 0 }, ..])

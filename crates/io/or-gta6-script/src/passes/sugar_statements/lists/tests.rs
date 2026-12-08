@@ -569,3 +569,103 @@ fn a_search_keeps_its_value_for_nothing_found_where_it_is_a_global_a_call_may_re
     was.push(used(global));
     kept(was);
 }
+
+/// A project in which `p0.f_10` is a list of `type_0000000700000001`, a class: its type implements the runtime's `IEnumerable_1` of that class.
+fn enumerable() -> (Names, Project) {
+    use crate::ir::TypeKey;
+    use crate::project::{FieldFacts, TypeFacts};
+    const IENUMERABLE: TypeKey = TypeKey(0x8000_005B);
+    const HELD: TypeKey = TypeKey(0x0000_0007_0000_0001);
+    const OVER: TypeKey = TypeKey(0x0000_0007_0000_0002);
+    const COLLECTION: TypeKey = TypeKey(0x0000_0007_0000_0003);
+    const OWNER: TypeKey = TypeKey(0x0000_0007_0000_0004);
+    let mut names = Names::default();
+    names.types.insert(
+        IENUMERABLE.0,
+        "System.Collections.Generic.IEnumerable_1".to_owned(),
+    );
+    let mut project = Project::default();
+    let class = |interfaces: Vec<TypeKey>| TypeFacts {
+        byte_size: 24,
+        interfaces,
+        ..TypeFacts::default()
+    };
+    project.types.insert(HELD, class(Vec::new()));
+    project.types.insert(OWNER, class(Vec::new()));
+    project.types.insert(COLLECTION, class(vec![OVER]));
+    project.types.insert(
+        OVER,
+        TypeFacts {
+            generic: Some((IENUMERABLE, vec![HELD])),
+            ..TypeFacts::default()
+        },
+    );
+    project.fields.insert(
+        OWNER,
+        vec![FieldFacts {
+            offset: 0x10,
+            bytes: 8,
+            kind: Kind::Object(COLLECTION.to_string()),
+        }],
+    );
+    (names, project)
+}
+
+#[test]
+fn a_list_enumerators_item_is_of_the_type_the_lists_enumerable_interface_is_of() {
+    use crate::{print, reparse};
+    let (names, project) = enumerable();
+    let cx = Context::new(&names, &project, Options::default());
+    let item = "type_0000000700000001";
+    // The list taken into a variable the kinds declare a list.
+    let used = eval(native("USE", vec![Expr::Var(ITEM)]));
+    let mut f = function(site(false, vec![used]));
+    let list = VarInfo {
+        width: Width::Cell,
+        kind: Kind::Object("type_0000000700000003".to_owned()),
+        name: None,
+        single: false,
+    };
+    f.head.vars.insert(LIST, list);
+    f.head.vars.insert(
+        ITEM,
+        VarInfo {
+            kind: Kind::Pointer,
+            ..VarInfo::new(Width::Cell)
+        },
+    );
+    assert_eq!(rewrite(&mut f, &cx).lists, 1);
+    assert_eq!(f.head.vars[&ITEM].kind, Kind::Object(item.to_owned()));
+    let mut text = String::new();
+    print::function_in(&mut text, &f, &cx);
+    assert!(
+        text.contains(&format!("foreach ({item} local_3 in p0.f_10)")),
+        "{text}"
+    );
+    assert_eq!(
+        reparse::agrees_source_with(&f, &text, cx.options, false, &project),
+        Ok(()),
+        "{text}"
+    );
+    // An item made for the reference the body reads in place, of a list a field holds.
+    let current = || own(E, 0x10, Scalar::U64);
+    let mut f = function(bare_site(true, vec![eval(native("USE", vec![current()]))]));
+    if let Stmt::Simple(ir::Stmt::Assign { value, .. }) = &mut f.body[1] {
+        let load = through_var(Var::Param(0), 0x10, Scalar::U64);
+        *value = Expr::sugar(
+            ir::ExprSugar::Field {
+                owner: crate::ir::TypeKey(0x0000_0007_0000_0004),
+            },
+            load,
+        );
+    }
+    assert_eq!(rewrite(&mut f, &cx).lists, 1);
+    let made = Var::Value { at: 0x10, index: 0 };
+    assert_eq!(f.head.vars[&made].kind, Kind::Object(item.to_owned()));
+    // A list of no type the project knows leaves the item as it was.
+    let none = Project::default();
+    let bare = Context::new(&names, &none, Options::default());
+    let mut f = function(site(false, Vec::new()));
+    rewrite(&mut f, &bare);
+    assert!(!f.head.vars.contains_key(&ITEM));
+}

@@ -656,3 +656,25 @@ fn dead_zero_init_immediately_overwritten_is_removed_only_when_sound() {
     rewrite(&mut f, &Context::new(&names, Project::empty(), off));
     assert_eq!(f.body, vec![set(0, int(0)), set(0, int(5))]);
 }
+
+#[test]
+fn an_arrays_item_is_of_the_kind_of_its_elements() {
+    let was = vec![counted(vec![eval(call(vec![local(6)]))])];
+    let mut f = function(was);
+    let held = Kind::Object("type_0000000700000001".to_owned());
+    let array = VarInfo {
+        kind: Kind::Array(Box::new(held.clone())),
+        ..VarInfo::new(Width::Cell)
+    };
+    f.head.vars.insert(Var::Local(4), array);
+    let names = Names::default();
+    let cx = Context::new(&names, Project::empty(), Options::default());
+    assert_eq!(rewrite(&mut f, &cx).arrays, 1);
+    assert_eq!(f.head.vars[&Var::Local(6)].kind, held);
+    let mut text = String::new();
+    crate::print::function_in(&mut text, &f, &cx);
+    let head = "foreach (type_0000000700000001 local_6 in local_4)";
+    assert!(text.contains(head), "{text}");
+    let back = crate::reparse::agrees_source(&f, &text, cx.options, false);
+    assert_eq!(back, Ok(()), "{text}");
+}

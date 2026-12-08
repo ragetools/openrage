@@ -522,6 +522,7 @@ impl Writer<'_> {
             let value = match form {
                 Inline::Value(value) => Some(inner.value(value)),
                 Inline::Block(stmts) => {
+                    inner.truths = inner.hands_truths(stmts);
                     inner.block(stmts, 1);
                     None
                 }
@@ -535,6 +536,30 @@ impl Writer<'_> {
                 format!("del(({params}) =>\n{pad}{{\n{text}{pad}}})")
             }
         })
+    }
+
+    /// Whether every `return` of `body` hands back a truth or the constant 0 or 1, and one a truth: true C# gives a lambda of such a body no one type of result unless its constants are written as truths.
+    fn hands_truths(&self, body: &[tree::Stmt]) -> bool {
+        if !self.sharp {
+            return false;
+        }
+        let mut truth = false;
+        let mut work = vec![body];
+        while let Some(list) = work.pop() {
+            for stmt in list {
+                if let tree::Stmt::Return(Some(value)) = stmt {
+                    match unread(value) {
+                        Expr::Const(c) if c.bits <= 1 && !c.kind.is_float() => {}
+                        Expr::Binary { op, .. } if op.is_logical() => truth = true,
+                        Expr::Unary { op: UnOp::Not, .. } => truth = true,
+                        e if self.prints_bool(e) => truth = true,
+                        _ => return false,
+                    }
+                }
+                work.extend(super::lambda::nested_ref(stmt));
+            }
+        }
+        truth
     }
 
     /// Writes a group as the one statement it reads as, then whatever of it that statement does not hold.
@@ -598,6 +623,7 @@ impl Writer<'_> {
             let value = match form {
                 Inline::Value(value) => Some(inner.value(value)),
                 Inline::Block(stmts) => {
+                    inner.truths = inner.hands_truths(stmts);
                     inner.block(stmts, 1);
                     None
                 }
