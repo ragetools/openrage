@@ -65,7 +65,7 @@ fn held_inside(
     names: &dyn Fn(u32) -> Option<String>,
 ) -> Result<Inside, String> {
     let said = |refused: Error| match refused {
-        Error::Source { why, .. } => why,
+        Error::Source { why, .. } => why.to_string(),
         other => other.to_string(),
     };
     let inside = if extension == CMapTypes::EXTENSION {
@@ -185,7 +185,7 @@ fn said(folder: &Path, refused: Error, of_a_step: bool) -> String {
             file = xml_of(folder, &at).display().to_string()
         )
         .to_string(),
-        Error::Refused { why, .. } if !of_a_step => why,
+        Error::Refused { why, .. } if !of_a_step => why.to_string(),
         other => other.to_string(),
     }
 }

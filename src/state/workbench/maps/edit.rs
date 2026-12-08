@@ -24,7 +24,7 @@ use crate::state::AppState;
 /// The reason alone of a record the session could not give, which is what a toast reads.
 fn format_session_error(refused: Error) -> String {
     match refused {
-        Error::Source { why, .. } => why,
+        Error::Source { why, .. } => why.to_string(),
         other => other.to_string(),
     }
 }

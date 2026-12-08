@@ -7,8 +7,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 use or_maps::import::{add_files, Incoming};
+use or_maps::interior::operation::NOT_A_ROOM;
 use or_maps::interior::{interiors_of, InFile, INTERIOR_RULES};
-use or_maps::operation::NOT_A_ROOM;
 use or_maps::sample::{
     types_file_with_interiors, Entity, EntitySet, Interior, Portal, Room, VILLA,
 };

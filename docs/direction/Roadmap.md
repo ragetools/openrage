@@ -10149,7 +10149,7 @@ their fixed point with 0 problems; of the Enhanced install, 556 interiors in 2,8
 The operations and the rules of an interior are built with no screen
 ([in full, with what is left](../reference/Crate_Reference.md#domain-crates)). The operations are
 those of `or_maps::operation`, with its `expects`, its session and its list
-(`crates/domain/or-maps/src/operation/interior.rs`): a room, a portal, an entity set, a time cycle
+(`crates/domain/or-maps/src/interior/operation.rs`): a room, a portal, an entity set, a time cycle
 modifier and an entity of an interior added, taken out, stated, attached or moved into a set, each
 renumbering every index it moves and giving its inverse
 (`every_operation_followed_by_its_inverse_leaves_every_source_byte_for_byte_as_it_was`). On the installs

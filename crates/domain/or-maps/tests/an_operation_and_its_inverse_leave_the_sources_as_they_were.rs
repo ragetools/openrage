@@ -8,10 +8,8 @@ use std::path::{Path, PathBuf};
 
 use or_maps::edit::{read_archetype, read_entity};
 use or_maps::import::{add_files, Incoming};
-use or_maps::operation::{
-    apply, Attached, EntityAddress, Extents, Operation, PortalMembers, PoseData, Record,
-    RoomMembers,
-};
+use or_maps::interior::operation::{Attached, PortalMembers, RoomMembers};
+use or_maps::operation::{apply, EntityAddress, Extents, Operation, PoseData, Record};
 use or_maps::sample::{
     child_map_file, map_file, types_file, types_file_with_interiors, Archetype, Entity, VILLA,
 };

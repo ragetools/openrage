@@ -807,7 +807,8 @@ impl Pack {
                 if nothing {
                     continue;
                 }
-                apply_to_map(map, &operation).map_err(|why| refused(&operation, why))?;
+                apply_to_map(map, &operation)
+                    .map_err(|why| refused(&operation, why.to_string()))?;
                 built.operations.push((file, operation));
             }
         }
@@ -1047,7 +1048,7 @@ impl Pack {
                 apply_to_map(map, &operation).map_err(|why| Error::Refused {
                     name: operation.name(),
                     at: held.source.clone(),
-                    why,
+                    why: why.to_string(),
                 })?;
                 built.operations.push((of, operation));
             }

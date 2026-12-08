@@ -10,9 +10,10 @@ use std::path::{Path, PathBuf};
 use or_io::meta::instance::HashedString;
 use or_maps::edit::{read_archetype, read_entity};
 use or_maps::import::{add_files, Incoming};
+use or_maps::interior::operation::{Attached, PortalMembers, RoomMembers};
 use or_maps::operation::{
-    apply, digest_of, Attached, EntityAddress, Error, Extents, Inserted, Operation, PortalMembers,
-    PoseData, Record, RoomMembers, Session,
+    apply, digest_of, EntityAddress, Error, Extents, Inserted, Operation, PoseData, Record,
+    Session, Why,
 };
 use or_maps::sample::{
     child_map_file, map_file, types_file, types_file_with_interiors, Archetype, Entity, VILLA,
@@ -912,7 +913,8 @@ fn the_last_record_of_a_class_taken_out_of_a_file_is_put_back_by_the_xml() {
     assert!(
         matches!(
             &refused,
-            Error::Refused { name: "add_entity", at, why } if at == YARD && why.contains("signature")
+            Error::Refused { name: "add_entity", at, why: Why::Record(why) }
+                if at == YARD && why.to_string().contains("signature")
         ),
         "{refused:?}"
     );

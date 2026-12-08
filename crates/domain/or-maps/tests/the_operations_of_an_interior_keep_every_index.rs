@@ -14,9 +14,9 @@ use std::path::{Path, PathBuf};
 use or_io::meta::typed::{CBaseArchetypeDefAny, CMloArchetypeDef};
 use or_maps::edit::read_archetype;
 use or_maps::import::{add_files, Incoming};
+use or_maps::interior::operation::{Attached, PortalMembers, RoomMembers, NOT_A_ROOM};
 use or_maps::operation::{
-    apply, apply_all, digest_of, inverses, Attached, Error, Operation, PortalMembers, PoseData,
-    RoomMembers, Session, NOT_A_ROOM,
+    apply, apply_all, digest_of, inverses, Error, Operation, PoseData, Session,
 };
 use or_maps::sample::{
     map_file, types_file_with_interiors, Archetype, Entity, EntitySet, Interior, Portal, VILLA,

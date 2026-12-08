@@ -1043,7 +1043,7 @@ fn xml_of(folder: &Path, operations: &[Operation]) -> Result<Vec<Arc<str>>, oper
         }
         let unread = |why: String| operation::Error::Source {
             at: source.to_string(),
-            why,
+            why: why.into(),
         };
         if !stays_inside(source) {
             return Err(unread("it leaves the folder of the content".to_string()));
