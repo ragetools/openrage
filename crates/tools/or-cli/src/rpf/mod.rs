@@ -234,7 +234,7 @@ fn find_install_root(archive_path: &Path) -> Option<PathBuf> {
 fn keys_of(keys_path: Option<&Path>) -> Result<ReadKeys, String> {
     Ok(match keys_path {
         Some(p) => {
-            let cache = KeysCache::read_from(&p)
+            let cache = KeysCache::read_from(p)
                 .map_err(|e| format!("read keys cache: {e}"))?
                 .ok_or_else(|| format!("keys cache not found: {}", p.display()))?;
             let keys = cache
