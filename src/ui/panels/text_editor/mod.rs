@@ -1109,7 +1109,6 @@ fn schedule_fold_compute(state: &mut EditorState, rope: &Rope, language: Languag
             tree.carry_collapsed_state(&prev_tree);
         }
         state.folds.compute = FoldComputeState::Ready(tree);
-        state.folds.computed_for_revision = state.revision;
     } else {
         let cancel = Arc::new(AtomicBool::new(false));
         state.folds.gen_counter = state.folds.gen_counter.wrapping_add(1);
@@ -1168,7 +1167,6 @@ fn drain_fold_updates(state: &mut EditorState) {
             tree.carry_collapsed_state(&prev_tree);
         }
         state.folds.compute = FoldComputeState::Ready(tree);
-        state.folds.computed_for_revision = state.revision;
     }
 }
 
