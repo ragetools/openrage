@@ -1030,11 +1030,13 @@ fn dispatch_replace_all(state: &mut EditorState, rope: &Rope) {
         }
     };
     let cancel = Arc::new(AtomicBool::new(false));
+    state.find.cancel.store(true, Ordering::Relaxed);
     state.find.cancel = cancel.clone();
     state.find.gen = state.find.gen.wrapping_add(1);
     state.find.searching = true;
     let job = ReplaceJob {
         gen: state.find.gen,
+        rope_revision: state.rope_revision,
         rope: Arc::new(rope.clone()),
         query,
         replacement: state.find.replacement.clone(),
@@ -1049,12 +1051,18 @@ fn drain_replace_updates(state: &mut EditorState, rope: &mut Rope) {
         return;
     };
     while let Some(upd) = worker.try_recv() {
-        let ReplaceUpdate { gen, before, after } = upd;
+        let ReplaceUpdate {
+            gen,
+            rope_revision,
+            before,
+            after,
+        } = upd;
         if gen != state.find.gen {
             continue;
         }
         state.find.searching = false;
-        let Some(after) = after else {
+        // ⚠ Text typed while the job ran is newer than its result, which is dropped rather than written over it.
+        let Some(after) = after.filter(|_| rope_revision == state.rope_revision) else {
             continue;
         };
         let cursor_before = state.caret.cursor;
@@ -1873,5 +1881,38 @@ mod tests {
         state.rope_revision = state.rope_revision.wrapping_add(1);
         settle_folds(&mut state, &rope);
         assert_eq!(fold_count(&state), Some(3));
+    }
+
+    #[test]
+    fn typing_during_a_replace_all_keeps_what_was_typed() {
+        let mut state = EditorState::default();
+        let mut rope = Rope::from_str("foo bar foo");
+        state.find.query = "foo".into();
+        state.find.replacement = "baz".into();
+        dispatch_replace_all(&mut state, &rope);
+
+        apply_replace(&mut state, &mut rope, "X", true);
+        state.revision = state.revision.wrapping_add(1);
+        state.rope_revision = state.rope_revision.wrapping_add(1);
+
+        let deadline = Instant::now() + DEADLINE;
+        while state.find.searching {
+            assert!(
+                Instant::now() < deadline,
+                "timed out waiting for replace-all"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+            drain_replace_updates(&mut state, &mut rope);
+        }
+        assert_eq!(rope.to_string(), "Xfoo bar foo");
+    }
+
+    #[test]
+    fn a_replace_all_cancels_the_running_search() {
+        let mut state = EditorState::default();
+        let search = Arc::clone(&state.find.cancel);
+        state.find.query = "foo".into();
+        dispatch_replace_all(&mut state, &Rope::from_str("foo"));
+        assert!(search.load(Ordering::Relaxed));
     }
 }
