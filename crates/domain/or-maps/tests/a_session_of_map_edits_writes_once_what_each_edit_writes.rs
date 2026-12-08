@@ -10,9 +10,10 @@ use std::path::{Path, PathBuf};
 use or_io::meta::instance::HashedString;
 use or_maps::edit::{read_archetype, read_entity};
 use or_maps::import::{add_files, Incoming};
+use or_maps::interior::operation::{Attached, PortalMembers, RoomMembers};
 use or_maps::operation::{
-    apply, digest_of, Attached, EntityAddress, Error, Extents, Inserted, Operation, PortalMembers,
-    PoseData, Record, RoomMembers, Session, Why,
+    apply, digest_of, EntityAddress, Error, Extents, Inserted, Operation, PoseData, Record,
+    Session, Why,
 };
 use or_maps::sample::{
     child_map_file, map_file, types_file, types_file_with_interiors, Archetype, Entity, VILLA,

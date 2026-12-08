@@ -29,8 +29,8 @@ use or_io::meta::typed::{
 use or_world_gta5::authoring::validate::Holder;
 use serde::{Deserialize, Serialize};
 
-use super::{first_entity, name_of, Changed, Context, Operation, Record, Why};
 use crate::edit;
+use crate::operation::{first_entity, name_of, Changed, Context, Operation, Record, Why};
 
 /// The room of an interior that is the outside.
 pub const OUTSIDE: usize = 0;
@@ -496,7 +496,7 @@ const THE_OUTSIDE: &str =
 /// ⚠ Only where the inverse states again what the operation replaced and nothing is renumbered or counted: members of a room, members
 /// of a portal that leave its two rooms as they are, and an entity put into or taken out of one list. What the operation refuses
 /// needs no inverse.
-pub(super) fn sure(types: &CMapTypes, operation: &Operation) -> bool {
+pub(crate) fn sure(types: &CMapTypes, operation: &Operation) -> bool {
     let interior = |archetype: &usize| interior_at(types, *archetype).ok();
     match operation {
         Operation::SetRoom {
@@ -549,7 +549,7 @@ pub(super) fn sure(types: &CMapTypes, operation: &Operation) -> bool {
 }
 
 /// Do `operation`, one of an interior, to `types`; a refusal leaves `types` as it was.
-pub(super) fn change(
+pub(crate) fn change(
     types: &mut CMapTypes,
     operation: &Operation,
     context: &Context,

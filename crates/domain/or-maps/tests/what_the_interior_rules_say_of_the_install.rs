@@ -24,7 +24,8 @@ use or_io::decl::File;
 use or_io::meta::typed::{CBaseArchetypeDefAny, CMapTypes, CMloArchetypeDef};
 use or_maps::facts::{inside_of, Inside};
 use or_maps::import::{add_files, Incoming};
-use or_maps::operation::{apply_all, inverses, Operation, PortalMembers, RoomMembers, OUTSIDE};
+use or_maps::interior::operation::{PortalMembers, RoomMembers, OUTSIDE};
+use or_maps::operation::{apply_all, inverses, Operation};
 use or_test_support::{game_roots, skip_install, GAME_ROOT_ENV};
 use or_title::MountedGame;
 

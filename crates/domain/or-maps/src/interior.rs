@@ -2,7 +2,7 @@
 //!
 //! A rule is a row of [`INTERIOR_RULES`]. [`check`] reads one interior through `or-world`'s read view and gives a [`Found`] for each
 //! rule that applies to it, with the places named in its sentence; [`crate::check`] says them among the findings of a map set, beside
-//! `interior-broken`, which holds the indexes a save refuses. The operations that edit an interior are in [`crate::operation`].
+//! `interior-broken`, which holds the indexes a save refuses. The operations that edit an interior are in [`operation`].
 //!
 //! ⚠ **Each rule is one the installs keep, and the one they do not is a note.** Measured over every interior of the Legacy and of the
 //! Enhanced install (`what_the_interior_rules_say_of_the_install`, 2026-11-25): room 0 is the outside, named `limbo` in all 541 and
@@ -24,10 +24,12 @@ use or_world_gta5::{map::keys, MapTypes};
 use serde::Serialize;
 
 use crate::facts::{name_at, Name, Names};
-use crate::operation::{NOT_A_ROOM, OUTSIDE};
 use crate::rules::{Rule, Severity};
+use operation::{NOT_A_ROOM, OUTSIDE};
 
 use Severity::{Info, Warning};
+
+pub mod operation;
 
 /// The rules of an interior, in the order a report lists them.
 pub const INTERIOR_RULES: &[Rule] = &[

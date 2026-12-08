@@ -30,7 +30,7 @@
 //!
 //! ⚠ **An interior is edited inside its type file, by the same operations.** The ones that name a room, a portal, an entity set, a
 //! time cycle modifier or an entity of an interior edit the interior a type file declares at `archetype`, renumber every index of
-//! it that names what they move, and give as their inverse another of them (`operation/interior.rs`). An inverse that states members
+//! it that names what they move, and give as their inverse another of them (`interior/operation.rs`). An inverse that states members
 //! again, or puts one entity into or takes it out of one list, holds by construction; every other is proven as the rest are.
 //!
 //! ⚠ **The boxes the extents grow to hold are the pack's own.** An operation that places an entity reads the type files of every map set
@@ -54,12 +54,11 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::edit::{self, in_parent_map, Edited};
 use crate::facts::{stays_inside, Name};
+use crate::interior::operation::{Attached, PortalMembers, RoomMembers, SetEntity};
 use crate::model::{self, Maps};
 use or_world::transform::Pose;
 
-mod interior;
 mod session;
-pub use interior::{Attached, PortalMembers, RoomMembers, SetEntity, NOT_A_ROOM, OUTSIDE};
 pub use session::{Done, Session, Written};
 
 /// The file a list of operations states it is.
@@ -197,7 +196,7 @@ impl From<Pose> for PoseData {
 
 impl PoseData {
     /// The pose with its rotation at length one, refused when a number of it is not finite, its rotation has no length or its scale is not above nought.
-    fn checked(&self) -> Result<Pose, String> {
+    pub(crate) fn checked(&self) -> Result<Pose, String> {
         let pose = Pose {
             position: Vec3::from_array(self.position),
             rotation: Quat::from_array(self.rotation),
@@ -957,21 +956,21 @@ impl Boxes {
 
 /// What an operation reads besides the file it edits.
 #[derive(Default)]
-struct Context {
+pub(crate) struct Context {
     boxes: Arc<Boxes>,
     /// The entity an added one is a copy of, when it is in another source.
     entity: Option<CEntityDefAny>,
     /// The archetype an added one is a copy of, when it is in another source.
     archetype: Option<CBaseArchetypeDefAny>,
     /// What the operation went without, a sentence each, for [`Applied::notes`].
-    notes: RefCell<Vec<String>>,
+    pub(crate) notes: RefCell<Vec<String>>,
 }
 
 /// The first entity of a map that holds none: `placed` at `pose`, built here with what `like` states of itself.
 ///
 /// ⚠ Never a copy. A map with no entity states no class of one, and a copy keeps the tree of the file it was read from, which this
 /// file cannot lay out; a record built here is laid out as `or-io` declares its class, in a PSO, and refused by name in an RBM file.
-fn first_entity(
+pub(crate) fn first_entity(
     placed: Name,
     pose: Pose,
     like: Option<&CEntityDefAny>,
@@ -1038,7 +1037,7 @@ fn first_archetype(
 }
 
 /// The operation that takes a change back, and the index of what the change added.
-type Changed = (Operation, Option<usize>);
+pub(crate) type Changed = (Operation, Option<usize>);
 
 fn entity_at(map: &CMapData, index: usize) -> Result<&CEntityDefAny, String> {
     let held = map.entities.len();
@@ -1056,7 +1055,7 @@ fn archetype_at(types: &CMapTypes, index: usize) -> Result<&CBaseArchetypeDefAny
 }
 
 /// The name `text` spells: a hash alone for `hash_XXXXXXXX`.
-fn name_of(text: &str) -> Name {
+pub(crate) fn name_of(text: &str) -> Name {
     let spelled = HashedString::from_xml_text(text);
     Name {
         hash: spelled.hash,
@@ -1453,7 +1452,9 @@ fn sure_in_types(types: &CMapTypes, operation: &Operation) -> bool {
         | Operation::MoveEntityIntoSet { .. }
         | Operation::MoveEntityOutOfSet { .. }
         | Operation::AddTimeCycleModifier { .. }
-        | Operation::RemoveTimeCycleModifier { .. } => interior::sure(types, operation),
+        | Operation::RemoveTimeCycleModifier { .. } => {
+            crate::interior::operation::sure(types, operation)
+        }
         _ => true,
     }
 }
@@ -1943,7 +1944,9 @@ fn change_types(
         | Operation::MoveEntityIntoSet { .. }
         | Operation::MoveEntityOutOfSet { .. }
         | Operation::AddTimeCycleModifier { .. }
-        | Operation::RemoveTimeCycleModifier { .. } => interior::change(types, operation, context),
+        | Operation::RemoveTimeCycleModifier { .. } => {
+            crate::interior::operation::change(types, operation, context)
+        }
         Operation::PlaceEntity { .. }
         | Operation::AddEntity { .. }
         | Operation::RemoveEntity { .. }
