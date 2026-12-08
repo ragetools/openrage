@@ -141,6 +141,54 @@ fn a_clothing_content_is_locked_in_no_kind_of_build_because_it_is_laid_out_for_e
     }
 }
 
+/// `Go to File types` is offered while a file is told no type, never because a build is called File types.
+#[test]
+fn a_build_named_file_types_does_not_offer_to_go_to_file_types() {
+    let _serial = theme::serial();
+    let dir = tempfile::tempdir().unwrap();
+    let mut shell = a_project_shell(dir.path(), ThemeChoice::Dark);
+    shell
+        .state
+        .add_build("File types", OutputKind::SingleplayerDlc, None)
+        .unwrap();
+    shell.until("the lock of the script", |s| {
+        s.state
+            .workbench
+            .cannot_ship("files", &OutputKind::SingleplayerDlc)
+            .is_some()
+    });
+    open_the_window(&mut shell);
+    assert!(
+        shows(&shell, "Go to File types"),
+        "a file with no type offers File types: {:?}",
+        names(&shell)
+    );
+    // Every file is given a type and a type file is stated loose, so the lock is about an archive and no file lacks a type.
+    for path in shell.state.workbench.untyped_files("files").to_vec() {
+        let typed = shell.state.state_file_type(&path, Some("HANDLING_FILE"));
+        typed.unwrap();
+    }
+    let loose = (shell.state).state_file_type("stream/props.ytyp", Some("DLC_ITYP_REQUEST"));
+    loose.unwrap();
+    shell.until("the lock of the loose type file", |s| {
+        s.state.workbench.untyped_files("files").is_empty()
+            && (s.state.workbench)
+                .cannot_ship("files", &OutputKind::SingleplayerDlc)
+                .is_some_and(|why| why.contains("props.ytyp"))
+    });
+    shell.settled();
+    assert!(
+        shows(&shell, "in File types would be refused"),
+        "{:?}",
+        names(&shell)
+    );
+    assert!(
+        !shows(&shell, "Go to File types"),
+        "a lock with no untyped file offers File types: {:?}",
+        names(&shell)
+    );
+}
+
 #[test]
 fn a_ceiling_dragged_on_a_project_another_window_writes_changes_nothing_and_says_so_at_most_once() {
     let _serial = theme::serial();

@@ -580,6 +580,7 @@ fn matrix(ui: &mut egui::Ui, state: &mut AppState) {
             .color(theme::TEXT_SECONDARY),
     );
     let mut reasons: Vec<String> = Vec::new();
+    let mut to_the_types = false;
     egui::Grid::new("builds_matrix")
         .striped(true)
         .num_columns(container.outputs.len() + 1)
@@ -623,6 +624,8 @@ fn matrix(ui: &mut egui::Ui, state: &mut AppState) {
                                     .color(theme::WARNING),
                             )
                             .on_hover_text(why);
+                            to_the_types |= build.kind == OutputKind::SingleplayerDlc
+                                && !state.workbench.untyped_files(&module.id).is_empty();
                             if taken {
                                 reasons.push(tr!(
                                     "{name} would be refused: {why}",
@@ -648,7 +651,6 @@ fn matrix(ui: &mut egui::Ui, state: &mut AppState) {
                 ui.end_row();
             }
         });
-    let to_the_types = reasons.iter().any(|reason| reason.contains("File types"));
     for reason in reasons {
         ui.add(
             egui::Label::new(
