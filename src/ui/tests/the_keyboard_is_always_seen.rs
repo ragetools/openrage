@@ -5,7 +5,7 @@
 use egui::{Rect, Shape};
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::shell::{key, Shell};
 use crate::ui::theme;
 

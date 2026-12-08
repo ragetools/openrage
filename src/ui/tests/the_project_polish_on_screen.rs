@@ -1,7 +1,7 @@
 //! The words of the project screens, and the options the Build tab and the project settings offer, as they are drawn.
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows};
 

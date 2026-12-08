@@ -11,8 +11,9 @@ use crate::state::front_door::Template;
 use crate::state::panel_ids as ids;
 use crate::state::workbench::{held, Workbench};
 use crate::state::AppState;
+use crate::state::Workspace;
 use crate::ui::commands::Action;
-use crate::ui::dock::{Tab, Workspace};
+use crate::ui::dock::Tab;
 
 /// How a template starts a project on a task screen.
 pub struct Starts {
@@ -168,8 +169,8 @@ const WEAPONS: TaskScreen = TaskScreen {
         ],
         goal: tr_key!("Drop weapon models, textures and weapon files: OpenRage reads what they define, checks the pack and builds a FiveM resource."),    }),
     data_sources: Some(or_weapons::DATA_FOLDER),
-    held: Some(crate::state::workbench::weapons_held),
-    on_disk: crate::state::workbench::weapons_on_disk,
+    held: Some(crate::state::workbench::weapons::held_by),
+    on_disk: crate::state::workbench::weapons::on_disk,
     showing: |state| state.workbench.weapons.module.as_ref(),
     show: |state, id| state.workbench.weapons.module = Some(id.to_string()),
     offered_by: |_| false,
@@ -206,8 +207,8 @@ const PARTICLES: TaskScreen = TaskScreen {
         pins: &[Workspace::Project, Workspace::Particle, Workspace::Texture],
         goal: tr_key!("Drop .ypt files: OpenRage keeps each as rules and textures you can read and change, checks the pack and builds a FiveM resource."),    }),
     data_sources: None,
-    held: Some(crate::state::workbench::particles_held),
-    on_disk: crate::state::workbench::particles_on_disk,
+    held: Some(crate::state::workbench::particles::held_by),
+    on_disk: crate::state::workbench::particles::on_disk,
     showing: |state| state.workbench.particles.module.as_ref(),
     show: |state, id| state.workbench.particles.module = Some(id.to_string()),
     offered_by: |_| false,
@@ -257,8 +258,8 @@ const MAPS: TaskScreen = TaskScreen {
         goal: tr_key!("Add .ymap and .ytyp files: OpenRage shows what they place, lets you move each thing with a manipulator, checks the pack and builds a FiveM resource."),    }),
     // ⚠ A map file is a binary metadata source and ships at `stream/` like every cooked source; this content keeps no text `.meta`.
     data_sources: None,
-    held: Some(crate::state::workbench::maps_held),
-    on_disk: crate::state::workbench::maps_on_disk,
+    held: Some(crate::state::workbench::maps::held_by),
+    on_disk: crate::state::workbench::maps::on_disk,
     showing: |state| state.workbench.maps.module.as_ref(),
     show: |state, id| state.workbench.maps.module = Some(id.to_string()),
     // A scanned GTA VI map shows on it while it is the active document.

@@ -192,7 +192,7 @@ pub(super) fn ydd_entry_section_textures(
                 });
                 if clicked {
                     state.selection.select(doc_id, sel);
-                    state.active_workspace = crate::ui::dock::Workspace::Texture;
+                    state.active_workspace = crate::state::Workspace::Texture;
                 }
             }
         },

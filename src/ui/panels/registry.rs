@@ -1,8 +1,8 @@
 use crate::state::panel_ids::PanelId;
 use crate::state::AppState;
+use crate::state::Workspace;
 use crate::ui::panel_registry::{Panel, PanelContext, PanelRegistry};
 use crate::ui::panels;
-use crate::ui::Workspace;
 
 use crate::state::panel_ids as ids;
 
@@ -425,7 +425,8 @@ mod tests {
     /// ⚠ View ▸ Panels lists every panel, which is a list and not a door: a panel only it leads to is one nobody finds.
     #[test]
     fn every_panel_is_docked_by_a_default_layout_or_shown_by_something_named() {
-        use crate::ui::dock::{Workspace, WorkspaceDocks};
+        use crate::state::Workspace;
+        use crate::ui::dock::WorkspaceDocks;
 
         // Each panel no default layout docks, with what shows it.
         const SHOWN_BY: [(PanelId, &str); 6] = [

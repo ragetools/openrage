@@ -155,8 +155,8 @@ pub(crate) fn primary_of(kind: DocumentKind) -> Action {
     match kind {
         DocumentKind::Ydr | DocumentKind::Ydd | DocumentKind::Yft => Action::ExportGltf,
         DocumentKind::Ytd | DocumentKind::Dds => Action::ReplaceTextureFromImage,
-        kind => match crate::ui::dock::Workspace::for_kind(kind) {
-            crate::ui::dock::Workspace::Browse => Action::GoToFile,
+        kind => match crate::state::Workspace::for_kind(kind) {
+            crate::state::Workspace::Browse => Action::GoToFile,
             _ => Action::Save,
         },
     }

@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 use egui::accesskit::Role;
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::panels::settings::SettingsCategory;
 use crate::ui::tests::support::accessibility::mute;
 use crate::ui::tests::support::shell::{key, Shell};

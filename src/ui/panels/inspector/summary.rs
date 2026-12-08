@@ -222,7 +222,7 @@ fn fragment_facts<T: DrawableTarget>(fragment: &GtaFragType<T>) -> Facts {
 
 /// `composite, 3 parts`: a bound's type and what it is made of.
 pub(super) fn bound_words(bound: &PhBoundAny) -> String {
-    let kind = crate::ui::panels::hierarchy::bound_type_name(bound);
+    let kind = crate::state::cloth_helpers::bound_type_name(bound);
     match bound {
         PhBoundAny::PhBoundComposite(c) => tr_n!(
             "{kind}, {count} part",
@@ -230,7 +230,7 @@ pub(super) fn bound_words(bound: &PhBoundAny) -> String {
             c.bounds.len(),
             kind = kind
         ),
-        _ => match crate::ui::panels::hierarchy::bound_geometry(bound) {
+        _ => match crate::state::cloth_helpers::bound_geometry(bound) {
             Some(g) => tr_n!(
                 "{kind}, {count} polygon",
                 "{kind}, {count} polygons",

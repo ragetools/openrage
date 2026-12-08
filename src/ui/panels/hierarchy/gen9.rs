@@ -66,7 +66,7 @@ pub(super) fn draw_ytd_gen9(ui: &mut egui::Ui, state: &mut AppState, doc_id: Doc
             .inner;
         if clicked {
             state.selection.select(doc_id, sel_id);
-            state.active_workspace = crate::ui::dock::Workspace::Texture;
+            state.active_workspace = crate::state::Workspace::Texture;
         }
     }
 }

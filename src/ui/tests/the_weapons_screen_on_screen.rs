@@ -6,7 +6,7 @@
 
 use crate::state::front_door::cards::read_card;
 use crate::state::front_door::Template;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::front_door::{a_project, click_on, waits_for};
 use crate::ui::tests::support::project_screens::centre_of;
 use crate::ui::tests::support::shell::{key, names, shows, Shell};

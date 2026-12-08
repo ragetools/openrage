@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::cloth_helpers::bound_type_name;
 
 pub(super) fn draw_yft(
     ui: &mut egui::Ui,

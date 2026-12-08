@@ -43,7 +43,7 @@ fn scanned_title_of_the_tab(state: &AppState) -> Option<Game> {
 
 /// The GTA VI build while the World screen flies through its folder Settings names, which is read by scan and never the open install; not once that folder was found to hold no world.
 fn world_title(state: &AppState) -> Option<Game> {
-    let on = state.active_workspace == crate::ui::dock::Workspace::World;
+    let on = state.active_workspace == crate::state::Workspace::World;
     let shown = on && crate::ui::panels::world_viewer::offered(state);
     let failed = || {
         crate::state::gta6::world::view::worldview::viewer(&state.gta6.world)
@@ -199,7 +199,7 @@ fn draw_project_menu(ui: &mut egui::Ui, state: &mut AppState) {
         );
     }
     if ui.button(tr!("Project workspace")).clicked() {
-        state.active_workspace = crate::ui::dock::Workspace::Project;
+        state.active_workspace = crate::state::Workspace::Project;
         ui.close_kind(egui::UiKind::Menu);
     }
     // ⚠ The commands the File menu and the palette hold, so a recent project is one action wherever it is offered.
@@ -270,7 +270,7 @@ fn draw_project(ui: &mut egui::Ui, state: &mut AppState) {
 
 /// Where to open a file from, and its key as the user bound it.
 fn nothing_open_hint(state: &AppState) -> String {
-    use crate::ui::dock::Workspace;
+    use crate::state::Workspace;
 
     // ⚠ On a screen of the project the hint is the project's: what a drop does there and the command that does it from a picker.
     let projects = match (state.project_path.is_some(), state.active_workspace) {

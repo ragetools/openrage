@@ -7,8 +7,8 @@ use or_renderer::ShadingMode;
 
 use crate::state::front_door::{Step as DialogStep, Template};
 use crate::state::prefs::Game;
+use crate::state::Workspace;
 use crate::state::{AppearancePrefs, ThemeChoice};
-use crate::ui::dock::Workspace;
 use crate::ui::panels::settings::SettingsCategory;
 
 #[derive(Debug, Clone, PartialEq)]

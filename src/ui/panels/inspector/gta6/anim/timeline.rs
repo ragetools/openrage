@@ -11,7 +11,7 @@ use or_io::gta6::anim::{AnimAt, AnimResource, Animation, Clip, ClipEntry, ClipGr
 use or_io::gta6::headerless::Skeleton;
 use or_transport::TimeRange;
 
-use super::play::Choice;
+use crate::state::gta6::anim::anim_play::Choice;
 use crate::ui::panels::timeline_ycd::{ROTATION, SCALE, TAG_SPAN, TRANSLATION};
 use crate::ui::theme;
 use crate::ui::timeline::{

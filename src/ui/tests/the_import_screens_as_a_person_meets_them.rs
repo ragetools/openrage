@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use egui::epaint::ClippedShape;
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 use crate::ui::theme;

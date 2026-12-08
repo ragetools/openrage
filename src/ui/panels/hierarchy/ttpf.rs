@@ -151,7 +151,7 @@ pub(super) fn draw_ttpf(ui: &mut egui::Ui, state: &mut AppState, doc_id: Documen
         state
             .selection
             .select(doc_id, SelectionKey::Row(index as u64));
-        state.active_workspace = crate::ui::dock::Workspace::Texture;
+        state.active_workspace = crate::state::Workspace::Texture;
     }
 }
 

@@ -47,7 +47,7 @@ pub struct TextHistory {
     seen: bool,
     live: bool,
     /// The document in front, and the workspace it was in front in, when the tabs last were fitted to it.
-    fitted: Option<(crate::state::DocumentId, crate::ui::dock::Workspace)>,
+    fitted: Option<(crate::state::DocumentId, crate::state::Workspace)>,
 }
 
 impl crate::state::panel_state::PanelState for TextHistory {

@@ -8,8 +8,8 @@ use egui_phosphor::regular as ph;
 
 use crate::state::panel_ids as ids;
 use crate::state::AppState;
+use crate::state::Workspace;
 use crate::ui::commands::{self, Action, Command};
-use crate::ui::dock::Workspace;
 use crate::ui::theme;
 
 const SIDE: f32 = 30.0;

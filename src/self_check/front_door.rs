@@ -9,7 +9,8 @@ use std::time::{Duration, Instant};
 use super::{draw_unit, Outcome, Painted, Report};
 use crate::state::front_door::{Loaded, NewProject, Step, Template};
 use crate::state::AppState;
-use crate::ui::dock::{Tab, Workspace};
+use crate::state::Workspace;
+use crate::ui::dock::Tab;
 
 /// ⚠ `config_root` is the run's own scratch folder, which the run removes however it ends, so the projects made here are never left in the temporary folder.
 pub(super) fn front_door_units(

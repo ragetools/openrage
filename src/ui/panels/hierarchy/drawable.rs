@@ -1,4 +1,5 @@
 use super::*;
+use crate::state::cloth_helpers::{bound_geometry, bound_type_name};
 use crate::ui::panels::inspector::plural;
 use or_io::decl::{Gen8, Gen9};
 use or_io::gta5::{gen8, gen9, DrawableTarget, RmcDrawable};
@@ -116,7 +117,7 @@ pub(super) fn section_drawable_textures(
     rows: &[TextureRow],
     id_root: egui::Id,
 ) {
-    use crate::ui::dock::Workspace;
+    use crate::state::Workspace;
 
     let filter_active = !super::ui_state(state).filter.is_empty();
     let filter_lc = super::ui_state(state).filter.to_ascii_lowercase();

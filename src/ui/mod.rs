@@ -22,8 +22,6 @@ pub mod virtual_rows;
 use crate::render::RenderBridge;
 use crate::state::AppState;
 
-pub use dock::Workspace;
-
 /// Whom the popup open now belongs to, as its contents say while they draw.
 #[derive(Clone, Copy)]
 enum Owner {

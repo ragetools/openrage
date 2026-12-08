@@ -45,7 +45,7 @@ pub(super) fn draw_bound_grid(ui: &mut egui::Ui, id: &str, target: &PhBoundAny) 
         row(
             ui,
             tr!("Type"),
-            &crate::ui::panels::hierarchy::bound_type_name(target),
+            &crate::state::cloth_helpers::bound_type_name(target),
         );
         row(
             ui,
@@ -58,7 +58,7 @@ pub(super) fn draw_bound_grid(ui: &mut egui::Ui, id: &str, target: &PhBoundAny) 
             tr!("Centroid"),
             &format!("({:.3}, {:.3}, {:.3})", c.x, c.y, c.z),
         );
-        if let Some(g) = crate::ui::panels::hierarchy::bound_geometry(target) {
+        if let Some(g) = crate::state::cloth_helpers::bound_geometry(target) {
             row(
                 ui,
                 tr!("Vertices"),

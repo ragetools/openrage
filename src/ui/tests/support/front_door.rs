@@ -2,7 +2,7 @@
 
 use crate::state::front_door::{NewProject, Template};
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::shell::{names, shows, Shell};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};

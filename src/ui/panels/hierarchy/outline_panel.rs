@@ -61,8 +61,7 @@ fn nothing_to_outline(state: &AppState) -> String {
                         effects to see its parts here"
     );
     // ⚠ In the Project workspace the install tab is not what this is about: an asset opened from the table is.
-    if state.project_path.is_some() && state.active_workspace == crate::ui::dock::Workspace::Project
-    {
+    if state.project_path.is_some() && state.active_workspace == crate::state::Workspace::Project {
         return tr!("Nothing to outline here\n\nDouble-click an asset to open it; its parts are listed here")
             .to_string();
     }
@@ -72,7 +71,7 @@ fn nothing_to_outline(state: &AppState) -> String {
         Some(doc)
             if matches!(doc.payload, DocPayload::Rpf(_))
                 && state.project_path.is_some()
-                && state.active_workspace == crate::ui::dock::Workspace::Project =>
+                && state.active_workspace == crate::state::Workspace::Project =>
         {
             tr!("Nothing selected\n\nSelect an asset in Assets and press Enter to see its parts here")
                 .to_string()

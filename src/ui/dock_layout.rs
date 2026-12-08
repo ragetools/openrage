@@ -12,7 +12,8 @@ use egui_dock::DockState;
 
 use crate::state::prefs::dock_layouts::{SavedLayouts, LAYOUT_SCHEMA};
 use crate::state::AppState;
-use crate::ui::dock::{Tab, Workspace, WorkspaceDocks};
+use crate::state::Workspace;
+use crate::ui::dock::{Tab, WorkspaceDocks};
 use crate::ui::panel_registry;
 
 /// The revision of a workspace's default arrangement a saved one must be of: one saved before it changed starts over, and the other workspaces keep theirs.

@@ -10,9 +10,9 @@ use or_io::gta6::anim::{AnimResource, ClipPlay};
 
 use super::timeline::{Gta6Timeline, Playing};
 use super::ROWS_IN_VIEW;
-pub(super) use crate::state::gta6::anim::anim_play::{choice, Choice, Model, PlayState};
 use crate::state::gta6::anim::anim_play::{
-    choice_count, choice_label, external_sets, may_hold_a_skeleton, publish, take, Shown,
+    choice, choice_count, choice_label, external_sets, may_hold_a_skeleton, publish, take, Choice,
+    Model, PlayState, Shown,
 };
 use crate::state::panel_state::PanelState;
 use crate::state::{AppState, DocPayload, DocumentId, DocumentKind, SelectionKey, Workspace};

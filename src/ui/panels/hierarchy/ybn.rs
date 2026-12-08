@@ -18,7 +18,7 @@ pub(super) fn draw_ybn(
     draw_ybn_node(ui, state, doc_id, bound, &mut next_id, id_root, "Root");
 }
 
-pub(crate) use crate::state::cloth_helpers::{bound_geometry, bound_type_name};
+use crate::state::cloth_helpers::{bound_geometry, bound_type_name};
 
 fn draw_ybn_node(
     ui: &mut egui::Ui,

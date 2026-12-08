@@ -2,7 +2,7 @@
 //! the mode's bar and the axis gizmo, each below the last; and what the box at its bottom left says.
 
 use crate::state::AppState;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 
 pub(crate) const GIZMO_SIZE: f32 = 84.0;
 

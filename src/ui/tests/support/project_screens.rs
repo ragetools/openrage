@@ -3,8 +3,8 @@
 use crate::state::front_door::{NewProject, Template};
 use crate::state::workbench::{Fix, Question};
 use crate::state::ThemeChoice;
+use crate::state::Workspace;
 use crate::ui::commands::{self, Action};
-use crate::ui::dock::Workspace;
 use crate::ui::tests::support::shell::{names, Shell};
 use std::path::{Path, PathBuf};
 

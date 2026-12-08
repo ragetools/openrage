@@ -7,8 +7,8 @@ use super::assets::AssetsUi;
 use super::{command_button, fitted, REFRESH};
 use crate::state::workbench::{content_name, BuildDot, Scope};
 use crate::state::AppState;
+use crate::state::Workspace;
 use crate::ui::commands::Action;
-use crate::ui::dock::Workspace;
 use crate::ui::task_screens;
 use crate::ui::theme;
 

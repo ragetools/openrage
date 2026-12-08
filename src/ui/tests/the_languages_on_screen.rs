@@ -8,8 +8,8 @@ use egui::Shape;
 use crate::state::front_door::{NewProject, Step, Template};
 use crate::state::tests::support::scratch::run_with_a_temporary_folder_of_its_own;
 use crate::state::ThemeChoice;
+use crate::state::Workspace;
 use crate::ui::commands::{self, Action};
-use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::a_first_launch;
 use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows, Shell};
@@ -261,7 +261,7 @@ fn the_french_screens_clip_break_and_overflow_nothing_the_english_ones_do_not_at
             "sparks",
             Template::Particles,
         ));
-    empty.state.active_workspace = crate::ui::dock::Workspace::Particle;
+    empty.state.active_workspace = crate::state::Workspace::Particle;
     screens.push((
         "the Particle screen of an empty pack",
         drawn_in(&mut empty, "en"),

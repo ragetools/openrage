@@ -2,7 +2,8 @@
 
 use super::{draw_unit, Painted, Report};
 use crate::state::AppState;
-use crate::ui::dock::{Tab, Workspace};
+use crate::state::Workspace;
+use crate::ui::dock::Tab;
 
 /// Every kind's unit, in the order the report lists them.
 pub(super) fn kind_units(

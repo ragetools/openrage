@@ -9,7 +9,7 @@ use egui_winit::accesskit_winit::WindowEvent;
 
 use crate::app::accessibility::on_event;
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::shell::Shell;
 use crate::ui::{panel_registry, theme};
 

@@ -12,7 +12,7 @@ use super::Shell;
 use crate::state::drivers::WeatherState;
 use crate::state::gta6::world::view::worldview::viewer;
 use crate::state::AppState;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::panels::world_viewer::{self, Capture, Pose};
 
 /// How many frames in a row nothing may be waited for or change before the world counts as settled.

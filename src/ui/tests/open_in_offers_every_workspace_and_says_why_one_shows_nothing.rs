@@ -2,7 +2,7 @@
 //! the content says in a sentence why, under its name and again when it is pressed.
 
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::{a_project_shell, click_nearest, right_click_on};
 use crate::ui::tests::support::shell::{names, shows};
 

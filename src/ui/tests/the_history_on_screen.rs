@@ -5,7 +5,7 @@ use or_project::OutputKind;
 
 use crate::state::panel_ids as ids;
 use crate::state::ThemeChoice;
-use crate::ui::dock::Workspace;
+use crate::state::Workspace;
 use crate::ui::tests::support::project_screens::a_project_shell;
 use crate::ui::tests::support::shell::{names, shows};
 use crate::ui::theme;

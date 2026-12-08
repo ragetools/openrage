@@ -9,8 +9,8 @@ use std::path::Path;
 
 use crate::state::front_door::{NewProject, Step, Template};
 use crate::state::ThemeChoice;
+use crate::state::Workspace;
 use crate::ui::commands;
-use crate::ui::dock::Workspace;
 use crate::ui::tests::support::front_door::{a_first_launch, a_project, waits_for};
 use crate::ui::tests::support::project_screens::{
     a_project_shell, centre_of, click_nearest, right_click_on, the_questions,
