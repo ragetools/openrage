@@ -86,7 +86,8 @@ pub enum Error {
         name: &'static str,
         /// The source it names.
         at: String,
-        why: String,
+        #[source]
+        why: Why,
     },
     #[error("{}", crate::envelope::format_stale(.name, .at, .expects, .found))]
     Stale {
@@ -101,14 +102,19 @@ pub enum Error {
     )]
     Unwritten {
         at: String,
-        why: String,
+        #[source]
+        why: Why,
         /// Counted from one, among the operations done to the source since it was last written.
         number: usize,
         of: usize,
         name: &'static str,
     },
     #[error("`{at}`: {why}")]
-    Source { at: String, why: String },
+    Source {
+        at: String,
+        #[source]
+        why: Why,
+    },
     #[error(
         "`{at}` was changed on disk since the session read it, so what the session holds of it was not written over it; no source was written"
     )]
@@ -135,6 +141,37 @@ pub enum Error {
     Write(String),
     #[error("{0}")]
     Record(#[from] or_io::Error),
+}
+
+/// Why an operation was not done to its source: a sentence of its own, or the error of what it read, cooked or edited.
+#[derive(Debug, thiserror::Error)]
+pub enum Why {
+    #[error("{0}")]
+    Said(String),
+    #[error("{0}")]
+    Record(#[from] or_io::Error),
+    #[error("{}", problems(.0))]
+    Source(Vec<or_source::Problem>),
+    #[error("{0}")]
+    Edit(#[from] edit::Error),
+    #[error("the donor in `{at}`: {why}")]
+    Donor {
+        at: String,
+        #[source]
+        why: Box<Why>,
+    },
+}
+
+impl From<String> for Why {
+    fn from(said: String) -> Self {
+        Self::Said(said)
+    }
+}
+
+impl From<&str> for Why {
+    fn from(said: &str) -> Self {
+        Self::Said(said.to_string())
+    }
 }
 
 /// A pose as data: where an entity stands, the rotation that places it as `x, y, z, w`, which is stored at length one, and its two scales.
@@ -267,20 +304,20 @@ pub struct EntityAddress {
 pub struct Record(pub Value);
 
 impl Record {
-    pub fn entity(entity: &CEntityDefAny) -> Result<Self, Error> {
+    pub fn entity(entity: &CEntityDefAny) -> Result<Self, or_io::Error> {
         Ok(Self(entity.to_value()?))
     }
 
-    pub fn archetype(archetype: &CBaseArchetypeDefAny) -> Result<Self, Error> {
+    pub fn archetype(archetype: &CBaseArchetypeDefAny) -> Result<Self, or_io::Error> {
         Ok(Self(archetype.to_value()?))
     }
 
-    pub(crate) fn to_entity(&self) -> Result<CEntityDefAny, String> {
-        CEntityDefAny::from_value(&self.0).map_err(|e| e.to_string())
+    pub(crate) fn to_entity(&self) -> Result<CEntityDefAny, or_io::Error> {
+        CEntityDefAny::from_value(&self.0)
     }
 
-    fn to_archetype(&self) -> Result<CBaseArchetypeDefAny, String> {
-        CBaseArchetypeDefAny::from_value(&self.0).map_err(|e| e.to_string())
+    fn to_archetype(&self) -> Result<CBaseArchetypeDefAny, or_io::Error> {
+        CBaseArchetypeDefAny::from_value(&self.0)
     }
 }
 
@@ -938,12 +975,12 @@ fn first_entity(
     placed: Name,
     pose: Pose,
     like: Option<&CEntityDefAny>,
-) -> Result<CEntityDefAny, String> {
+) -> Result<CEntityDefAny, Why> {
     if like.is_some_and(|like| like.as_mlo_instance().is_some()) {
-        return Err(
+        return Err(Why::Said(
             "the first entity of a map is built here and not copied, and an interior instance cannot be built from nothing yet: name a `donor` that is no interior"
                 .to_string(),
-        );
+        ));
     }
     let archetype = match placed.text {
         Some(text) => HashedString::new(text),
@@ -957,7 +994,7 @@ fn first_entity(
         ..or_world_gta5::authoring::create::Placed::at(archetype, pose.position, 0.0)
     };
     let mut entity =
-        or_world_gta5::authoring::create::entity(&chosen, 1).map_err(|e| e.to_string())?;
+        or_world_gta5::authoring::create::entity(&chosen, 1).map_err(edit::Error::from)?;
     if let Some(like) = like {
         entity.lod_dist = like.lod_dist;
         entity.child_lod_dist = like.child_lod_dist;
@@ -1097,11 +1134,11 @@ fn container_lods_hold(map: &CMapData, lowest: usize) -> Result<(), String> {
 fn remove_entities(
     map: &mut CMapData,
     named: &[usize],
-) -> Result<(Vec<Inserted>, Vec<Counted>), String> {
+) -> Result<(Vec<Inserted>, Vec<Counted>), Why> {
     let removed = ascending(named)?;
     let held = map.entities.len();
     if let Some(past) = removed.iter().find(|index| **index >= held) {
-        return Err(format!("entity {past} is past the {held} the map holds"));
+        return Err(format!("entity {past} is past the {held} the map holds").into());
     }
     container_lods_hold(map, removed[0])?;
     let goes = |index: usize| removed.binary_search(&index).is_ok();
@@ -1120,7 +1157,7 @@ fn remove_entities(
     for &index in &removed {
         inserted.push(Inserted {
             entity: index,
-            record: Record::entity(&map.entities[index]).map_err(|e| e.to_string())?,
+            record: Record::entity(&map.entities[index])?,
             children: orphans.remove(&index).unwrap_or_default(),
         });
     }
@@ -1165,7 +1202,7 @@ fn insert_entities(
     map: &mut CMapData,
     named: &[Inserted],
     counted: &[Counted],
-) -> Result<Vec<usize>, String> {
+) -> Result<Vec<usize>, Why> {
     let mut sorted: Vec<&Inserted> = named.iter().collect();
     sorted.sort_by_key(|put| put.entity);
     let inserted = ascending(&sorted.iter().map(|put| put.entity).collect::<Vec<_>>())?;
@@ -1175,7 +1212,8 @@ fn insert_entities(
             return Err(format!(
                 "entity {index} is past the end of the {} the map holds by then",
                 held + earlier
-            ));
+            )
+            .into());
         }
     }
     let total = held + inserted.len();
@@ -1186,13 +1224,14 @@ fn insert_entities(
         .collect::<Result<Vec<_>, _>>()?;
     let children = sorted.iter().flat_map(|put| &put.children);
     if let Some(past) = children.clone().find(|child| **child >= held) {
-        return Err(format!("child {past} is past the {held} the map holds"));
+        return Err(format!("child {past} is past the {held} the map holds").into());
     }
     if let Some(past) = counted.iter().find(|count| count.entity >= total) {
         return Err(format!(
             "entity {} is past the {total} the map holds once they are in",
             past.entity
-        ));
+        )
+        .into());
     }
     for (index, record) in inserted.iter().zip(&records) {
         links_hold(record, *index, total)?;
@@ -1284,7 +1323,7 @@ fn classes_stay<E>(
     held: &[E],
     taken: &[usize],
     replacing: Option<&Record>,
-    record: fn(&E) -> Result<Record, Error>,
+    record: fn(&E) -> Result<Record, or_io::Error>,
 ) -> bool {
     let mut needed = BTreeSet::new();
     for index in taken {
@@ -1424,7 +1463,7 @@ fn change_map(
     map: &mut CMapData,
     operation: &Operation,
     context: &Context,
-) -> Result<Changed, String> {
+) -> Result<Changed, Why> {
     let source = operation.source().to_string();
     let was = Extents::of(map);
     let grow = |map: &mut CMapData| {
@@ -1444,9 +1483,9 @@ fn change_map(
     match operation {
         Operation::PlaceEntity { entity, pose, .. } => {
             let stands = entity_at(map, *entity)?;
-            let record = Record::entity(stands).map_err(|e| e.to_string())?;
+            let record = Record::entity(stands)?;
             let (stated, stored) = (edit::pose_of(stands).rotation, stands.rotation);
-            edit::place_entity(map, *entity, pose.checked()?).map_err(|e| e.to_string())?;
+            edit::place_entity(map, *entity, pose.checked()?)?;
             // ⚠ A pose that restates the rotation the entity has turns nothing, and the four numbers stay as the file stores
             // them: a stored rotation is a little off length one for about one entity of the game in six, and taken to length
             // one it would read as a turn beside the move.
@@ -1472,7 +1511,7 @@ fn change_map(
             let pose = pose.checked()?;
             let placed = name_of(archetype);
             if placed.is_empty() {
-                return Err("an entity places an archetype, and none is named".to_string());
+                return Err("an entity places an archetype, and none is named".into());
             }
             // ⚠ The class of the record follows the archetype: every reader of a map tells an interior by it.
             let (hash, shown) = (placed.hash, placed.shown());
@@ -1500,7 +1539,7 @@ fn change_map(
                     entity_at(map, at.index)?;
                 }
                 if interior {
-                    return Err(unfit());
+                    return Err(unfit().into());
                 }
                 map.entities
                     .push(first_entity(placed, pose, context.entity.as_ref())?);
@@ -1530,7 +1569,7 @@ fn change_map(
         } => {
             let index = *entity;
             let removed = entity_at(map, index)?;
-            let record = Record::entity(removed).map_err(|e| e.to_string())?;
+            let record = Record::entity(removed)?;
             container_lods_hold(map, index)?;
             if let Some(extents) = extents {
                 extents.finite()?;
@@ -1548,7 +1587,7 @@ fn change_map(
                 })
                 .map(|(at, _)| if at > index { at - 1 } else { at })
                 .collect();
-            edit::remove_entity(map, index).map_err(|e| e.to_string())?;
+            edit::remove_entity(map, index)?;
             if let Some(extents) = extents {
                 extents.apply_to(map)?;
             }
@@ -1574,15 +1613,15 @@ fn change_map(
             let index = *entity;
             let held = map.entities.len();
             if index > held {
-                return Err(format!(
-                    "entity {index} is past the end of the {held} the map holds"
-                ));
+                return Err(
+                    format!("entity {index} is past the end of the {held} the map holds").into(),
+                );
             }
             let stated = i32::try_from(index)
                 .map_err(|_| format!("entity {index} is past what a LOD link can name"))?;
             let inserted = record.to_entity()?;
             if let Some(past) = children.iter().find(|child| **child >= held) {
-                return Err(format!("child {past} is past the {held} the map holds"));
+                return Err(format!("child {past} is past the {held} the map holds").into());
             }
             // ⚠ Every refusal comes before the first change: a session keeps the map an operation was refused on.
             links_hold(&inserted, index, held + 1)?;
@@ -1592,14 +1631,12 @@ fn change_map(
                 .filter(|_| !in_parent_map(inserted.flags));
             if parent_num_children.is_some() && parent.is_none() {
                 return Err(
-                    "the record names no LOD parent in this map to count children for".to_string(),
+                    "the record names no LOD parent in this map to count children for".into(),
                 );
             }
             if (map.entities.iter()).any(|e| !in_parent_map(e.flags) && e.parent_index == i32::MAX)
             {
-                return Err(
-                    "a LOD link past what an index can state cannot be renumbered".to_string(),
-                );
+                return Err("a LOD link past what an index can state cannot be renumbered".into());
             }
             if let Some(extents) = extents {
                 extents.finite()?;
@@ -1695,7 +1732,7 @@ fn change_map(
                     // ⚠ A link with nothing to name would be put back by no renumbering: the entity goes first.
                     return Err(format!(
                         "entity {index} names entity {parent} of the parent map as its LOD parent, which is taken out: take entity {index} out of this map first"
-                    ));
+                    ).into());
                 }
                 Ok(after_removal(parent, &removed))
             })?;
@@ -1722,7 +1759,7 @@ fn change_map(
             extents,
             ..
         } => {
-            let before = Record::entity(entity_at(map, *entity)?).map_err(|e| e.to_string())?;
+            let before = Record::entity(entity_at(map, *entity)?)?;
             let replacing = record.to_entity()?;
             links_hold(&replacing, *entity, map.entities.len())?;
             if let Some(extents) = extents {
@@ -1787,17 +1824,18 @@ fn change_map(
         | Operation::RewriteSource { .. } => Err(format!(
             "{} does not edit a map file, which this source is",
             operation.name()
-        )),
+        )
+        .into()),
     }
 }
 
 /// Do `operation` to `map`, a root that is no source of a pack, with no box of any archetype to grow the extents by.
-pub(crate) fn apply_to_map(map: &mut CMapData, operation: &Operation) -> Result<(), String> {
+pub(crate) fn apply_to_map(map: &mut CMapData, operation: &Operation) -> Result<(), Why> {
     change_map(map, operation, &Context::default()).map(|_| ())
 }
 
 /// Do `operation` to `types`, a root that is no source of a pack.
-pub(crate) fn apply_to_types(types: &mut CMapTypes, operation: &Operation) -> Result<(), String> {
+pub(crate) fn apply_to_types(types: &mut CMapTypes, operation: &Operation) -> Result<(), Why> {
     change_types(types, operation, &Context::default()).map(|_| ())
 }
 
@@ -1806,7 +1844,7 @@ fn change_types(
     types: &mut CMapTypes,
     operation: &Operation,
     context: &Context,
-) -> Result<Changed, String> {
+) -> Result<Changed, Why> {
     let source = operation.source().to_string();
     let once = "the type file already declares that name, and the game resolves a name once";
     match operation {
@@ -1815,7 +1853,7 @@ fn change_types(
         } => {
             let name = name.trim();
             if name.is_empty() {
-                return Err("an archetype has a name, and none is given".to_string());
+                return Err("an archetype has a name, and none is given".into());
             }
             let copied = match (&context.archetype, donor) {
                 (Some(archetype), _) => Some(archetype.clone()),
@@ -1824,11 +1862,9 @@ fn change_types(
             };
             let added = match (types.archetypes.is_empty(), &copied) {
                 (true, Some(like)) => {
-                    edit::add_new_archetype(types, first_archetype(like, name, asset.as_deref())?)
-                        .map_err(|e| e.to_string())?
+                    edit::add_new_archetype(types, first_archetype(like, name, asset.as_deref())?)?
                 }
-                _ => edit::add_archetype(types, copied.as_ref(), name, asset.as_deref())
-                    .map_err(|e| e.to_string())?,
+                _ => edit::add_archetype(types, copied.as_ref(), name, asset.as_deref())?,
             };
             let inverse = Operation::RemoveArchetype {
                 source,
@@ -1838,9 +1874,8 @@ fn change_types(
             Ok((inverse, Some(added)))
         }
         Operation::RemoveArchetype { archetype, .. } => {
-            let record =
-                Record::archetype(archetype_at(types, *archetype)?).map_err(|e| e.to_string())?;
-            edit::remove_archetype(types, *archetype).map_err(|e| e.to_string())?;
+            let record = Record::archetype(archetype_at(types, *archetype)?)?;
+            edit::remove_archetype(types, *archetype)?;
             let inverse = Operation::InsertArchetype {
                 source,
                 expects: None,
@@ -1856,11 +1891,12 @@ fn change_types(
             if *archetype > held {
                 return Err(format!(
                     "archetype {archetype} is past the end of the {held} the type file holds"
-                ));
+                )
+                .into());
             }
             let inserted = record.to_archetype()?;
             if (types.archetypes.iter()).any(|a| a.name.hash == inserted.name.hash) {
-                return Err(once.to_string());
+                return Err(once.into());
             }
             types.archetypes.insert(*archetype, inserted);
             let inverse = Operation::RemoveArchetype {
@@ -1874,13 +1910,13 @@ fn change_types(
             archetype, record, ..
         } => {
             let held = archetype_at(types, *archetype)?;
-            let before = Record::archetype(held).map_err(|e| e.to_string())?;
+            let before = Record::archetype(held)?;
             let replacing = record.to_archetype()?;
             // A name the file declares twice already is not this operation's to refuse: only a name it would newly share is.
             if replacing.name.hash != held.name.hash
                 && (types.archetypes.iter()).any(|a| a.name.hash == replacing.name.hash)
             {
-                return Err(once.to_string());
+                return Err(once.into());
             }
             types.archetypes[*archetype] = replacing;
             let inverse = Operation::ReplaceArchetype {
@@ -1923,11 +1959,12 @@ fn change_types(
         | Operation::RewriteSource { .. } => Err(format!(
             "{} does not edit a type file, which this source is",
             operation.name()
-        )),
+        )
+        .into()),
     }
 }
 
-fn problems(found: Vec<or_source::Problem>) -> String {
+fn problems(found: &[or_source::Problem]) -> String {
     found
         .iter()
         .map(ToString::to_string)
@@ -1943,7 +1980,7 @@ fn proven<R: File + Clone>(
     after: &R,
     inverse: &Operation,
     was: &[u8],
-    change: fn(&mut R, &Operation, &Context) -> Result<Changed, String>,
+    change: fn(&mut R, &Operation, &Context) -> Result<Changed, Why>,
 ) -> Option<Operation> {
     let read_back: Operation = serde_json::from_str(&serde_json::to_string(inverse).ok()?).ok()?;
     let mut back = after.clone();
@@ -1958,7 +1995,7 @@ fn restores<R: File>(
     inputs: &Inputs,
     xml: &[u8],
     inverse: &Operation,
-    change: fn(&mut R, &Operation, &Context) -> Result<Changed, String>,
+    change: fn(&mut R, &Operation, &Context) -> Result<Changed, Why>,
 ) -> bool {
     let mut written = inputs.clone();
     written.set_xml(xml.to_vec());
@@ -1980,17 +2017,17 @@ fn through<R: File + Clone>(
     inputs: &Inputs,
     operation: &Operation,
     context: &Context,
-    change: fn(&mut R, &Operation, &Context) -> Result<Changed, String>,
+    change: fn(&mut R, &Operation, &Context) -> Result<Changed, Why>,
     sure: fn(&R, &Operation) -> bool,
-) -> Result<(Vec<u8>, Operation, Option<usize>), String> {
-    let cooked = inputs.compile().map_err(problems)?.bytes;
-    let mut root = R::from_bytes(&cooked).map_err(|e| e.to_string())?;
+) -> Result<(Vec<u8>, Operation, Option<usize>), Why> {
+    let cooked = inputs.compile().map_err(Why::Source)?.bytes;
+    let mut root = R::from_bytes(&cooked)?;
     // What the file saves as before the change: what an inverse has to save again.
     let untouched = root.to_bytes().ok();
     let sure = sure(&root, operation);
     let (inverse, added) = change(&mut root, operation, context)?;
-    let bytes = root.to_bytes().map_err(|e| e.to_string())?;
-    let xml = inputs.xml_of(&bytes).map_err(problems)?;
+    let bytes = root.to_bytes()?;
+    let xml = inputs.xml_of(&bytes).map_err(Why::Source)?;
     // ⚠ An inverse is proven on the root the change was made to, and, unless it holds by construction, on the file the new XML cooks
     // to as well: that root keeps the type table of the file it was read from, which states a class the cooked file loses with its
     // last element.
@@ -2010,33 +2047,36 @@ fn through<R: File + Clone>(
 }
 
 /// The XML `inputs` hold, which an inverse carries as text.
-fn text_of(inputs: &Inputs) -> Result<String, String> {
+fn text_of(inputs: &Inputs) -> Result<String, Why> {
     String::from_utf8(inputs.xml().to_vec()).map_err(|_| {
-        "the XML of the source is not UTF-8, so the operation could not be taken back".to_string()
+        Why::Said(
+            "the XML of the source is not UTF-8, so the operation could not be taken back"
+                .to_string(),
+        )
     })
 }
 
 /// The folder and the inputs of the source `source` of the pack `model` in `folder`; a name no set of the pack holds, or one that leaves its folder, is refused, so an operation reaches nothing else.
-fn opened(folder: &Path, model: &Maps, source: &str) -> Result<(PathBuf, Inputs), String> {
+fn opened(folder: &Path, model: &Maps, source: &str) -> Result<(PathBuf, Inputs), Why> {
     let named = (model.maps.iter()).any(|set| set.sources.iter().any(|s| s == source));
     if !named {
-        return Err("no map set of the pack names this source".to_string());
+        return Err("no map set of the pack names this source".into());
     }
     // ⚠ The pack's file is a file anyone can edit, and a name in it with `..` would be written beside the pack.
     if !stays_inside(source) {
         return Err(
             "the source leaves the folder of the pack, and an operation edits what is inside it"
-                .to_string(),
+                .into(),
         );
     }
     let dir = folder.join(source.replace('/', std::path::MAIN_SEPARATOR_STR));
-    let opened = or_source::asset::Source::open(&dir).map_err(|p| p.to_string())?;
-    let inputs = Inputs::read(&opened).map_err(problems)?;
+    let opened = or_source::asset::Source::open(&dir).map_err(|p| Why::Source(vec![p]))?;
+    let inputs = Inputs::read(&opened).map_err(Why::Source)?;
     Ok((dir, inputs))
 }
 
 /// Why `operation` was not done.
-fn refused(operation: &Operation, why: String) -> Error {
+fn refused(operation: &Operation, why: Why) -> Error {
     Error::Refused {
         name: operation.name(),
         at: operation.source().to_string(),
@@ -2067,7 +2107,7 @@ fn declare(boxes: &mut Boxes, types: &CMapTypes) {
 }
 
 /// The sentence an operation says of the type file `path`, which declares no box because it does not cook.
-fn does_not_cook(path: &str, why: &str) -> String {
+fn does_not_cook(path: &str, why: &Why) -> String {
     format!(
         "the type file `{path}` does not cook, so the extents are grown without the boxes it declares: {why}"
     )
@@ -2169,9 +2209,9 @@ trait Pack {
     /// The boxes of the archetypes that the type files of every set naming `source` declare, and a sentence for each type file that does not cook, which declares none.
     fn boxes(&mut self, source: &str) -> (Arc<Boxes>, Vec<String>);
     /// The entity `at` names.
-    fn entity(&mut self, at: &EntityAddress) -> Result<CEntityDefAny, String>;
+    fn entity(&mut self, at: &EntityAddress) -> Result<CEntityDefAny, Why>;
     /// The archetype `at` names.
-    fn archetype(&mut self, at: &EntityAddress) -> Result<CBaseArchetypeDefAny, String>;
+    fn archetype(&mut self, at: &EntityAddress) -> Result<CBaseArchetypeDefAny, Why>;
     /// Every source the pack names, once each.
     fn sources(&self) -> Vec<String>;
     /// What the map file `source` states of its place among the maps; none for a source that is no map file or does not cook.
@@ -2179,10 +2219,13 @@ trait Pack {
 }
 
 /// What `operation` reads besides the file it edits.
-fn context(pack: &mut impl Pack, operation: &Operation) -> Result<Context, String> {
+fn context(pack: &mut impl Pack, operation: &Operation) -> Result<Context, Why> {
     let source = operation.source();
     let elsewhere = |donor: &Option<EntityAddress>| donor.clone().filter(|at| at.source != source);
-    let named = |at: &EntityAddress, why: String| format!("the donor in `{}`: {why}", at.source);
+    let named = |at: &EntityAddress, why: Why| Why::Donor {
+        at: at.source.clone(),
+        why: Box::new(why),
+    };
     let mut context = Context::default();
     match operation {
         Operation::PlaceEntity { .. } | Operation::GrowExtents { .. } => {
@@ -2255,13 +2298,13 @@ fn context(pack: &mut impl Pack, operation: &Operation) -> Result<Context, Strin
 fn write_all(changed: &[(&Path, &[u8], &[u8])]) -> Result<(), Error> {
     for (at, (dir, xml, _)) in changed.iter().enumerate() {
         if let Err(why) = or_source::metadata::write_xml(dir, xml) {
-            let mut said = problems(why);
+            let mut said = problems(&why);
             for (earlier, _, was) in &changed[..at] {
                 if let Err(left) = or_source::metadata::write_xml(earlier, was) {
                     said.push_str(&format!(
                         "; and {} could not be put back as it was: {}",
                         earlier.display(),
-                        problems(left)
+                        problems(&left)
                     ));
                 }
             }
@@ -2298,7 +2341,7 @@ impl<'a> Work<'a> {
     }
 
     /// The source `source`, opened once.
-    fn hold(&mut self, source: &str) -> Result<&mut Held, String> {
+    fn hold(&mut self, source: &str) -> Result<&mut Held, Why> {
         if !self.held.contains_key(source) {
             let (dir, inputs) = opened(self.folder, &self.model, source)?;
             let on_disk = inputs.xml().to_vec();
@@ -2311,21 +2354,22 @@ impl<'a> Work<'a> {
         }
         self.held
             .get_mut(source)
-            .ok_or_else(|| "the source was not opened".to_string())
+            .ok_or_else(|| Why::Said("the source was not opened".to_string()))
     }
 
     /// The file the source `source` cooks to, as the root `R` whose files have the extension it states.
-    fn root<R: File>(&mut self, source: &str) -> Result<R, String> {
+    fn root<R: File>(&mut self, source: &str) -> Result<R, Why> {
         let held = self.hold(source)?;
         let extension = held.inputs.extension();
         if extension != R::EXTENSION {
             return Err(format!(
                 "it is a .{extension} source, and a .{} is asked of it",
                 R::EXTENSION
-            ));
+            )
+            .into());
         }
-        let cooked = held.inputs.compile().map_err(problems)?.bytes;
-        R::from_bytes(&cooked).map_err(|e| e.to_string())
+        let cooked = held.inputs.compile().map_err(Why::Source)?.bytes;
+        Ok(R::from_bytes(&cooked)?)
     }
 
     /// The boxes of the archetypes that the type files of every set naming `source` declare, and a sentence for each type file that does not cook, which declares none.
@@ -2369,7 +2413,7 @@ impl<'a> Work<'a> {
     }
 
     /// Do `operation` to the XML the work holds of its source.
-    fn change(&mut self, operation: &Operation) -> Result<Applied, String> {
+    fn change(&mut self, operation: &Operation) -> Result<Applied, Why> {
         let source = operation.source();
         let extension = self.hold(source)?.inputs.extension().to_string();
         let mut notes = Vec::new();
@@ -2380,7 +2424,7 @@ impl<'a> Work<'a> {
                 // ⚠ XML that does not compile would be a source nothing cooks.
                 let mut candidate = held.inputs.clone();
                 candidate.set_xml(xml.clone().into_bytes());
-                candidate.compile().map_err(problems)?;
+                candidate.compile().map_err(Why::Source)?;
                 let inverse = Operation::RewriteSource {
                     source: source.to_string(),
                     expects: None,
@@ -2407,7 +2451,8 @@ impl<'a> Work<'a> {
             (_, other) => {
                 return Err(format!(
                     "it is a .{other} source, and an operation edits a map file or a type file"
-                ))
+                )
+                .into())
             }
         };
         self.linked.remove(source);
@@ -2448,13 +2493,14 @@ impl Pack for Work<'_> {
         (Arc::new(boxes), notes)
     }
 
-    fn entity(&mut self, at: &EntityAddress) -> Result<CEntityDefAny, String> {
-        (self.root::<CMapData>(&at.source)).and_then(|map| entity_at(&map, at.index).cloned())
+    fn entity(&mut self, at: &EntityAddress) -> Result<CEntityDefAny, Why> {
+        let map = self.root::<CMapData>(&at.source)?;
+        Ok(entity_at(&map, at.index)?.clone())
     }
 
-    fn archetype(&mut self, at: &EntityAddress) -> Result<CBaseArchetypeDefAny, String> {
-        (self.root::<CMapTypes>(&at.source))
-            .and_then(|types| archetype_at(&types, at.index).cloned())
+    fn archetype(&mut self, at: &EntityAddress) -> Result<CBaseArchetypeDefAny, Why> {
+        let types = self.root::<CMapTypes>(&at.source)?;
+        Ok(archetype_at(&types, at.index)?.clone())
     }
 
     fn sources(&self) -> Vec<String> {

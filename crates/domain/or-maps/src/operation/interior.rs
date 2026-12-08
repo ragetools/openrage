@@ -29,7 +29,7 @@ use or_io::meta::typed::{
 use or_world_gta5::authoring::validate::Holder;
 use serde::{Deserialize, Serialize};
 
-use super::{first_entity, name_of, Changed, Context, Operation, Record};
+use super::{first_entity, name_of, Changed, Context, Operation, Record, Why};
 use crate::edit;
 
 /// The room of an interior that is the outside.
@@ -553,7 +553,7 @@ pub(super) fn change(
     types: &mut CMapTypes,
     operation: &Operation,
     context: &Context,
-) -> Result<Changed, String> {
+) -> Result<Changed, Why> {
     let source = operation.source().to_string();
     match operation {
         Operation::AddRoom {
@@ -569,16 +569,17 @@ pub(super) fn change(
             if index > held {
                 return Err(format!(
                     "room {index} is past the end of the {held} the interior holds"
-                ));
+                )
+                .into());
             }
             if index == OUTSIDE && held > 0 {
-                return Err(format!("{THE_OUTSIDE}, so no room is put before it"));
+                return Err(format!("{THE_OUTSIDE}, so no room is put before it").into());
             }
             word(held, "room")?;
             members.checked()?;
             let name = members.name.as_deref().unwrap_or_default();
             if name.trim().is_empty() {
-                return Err("a room has a name, and none is given".to_string());
+                return Err("a room has a name, and none is given".into());
             }
             name_is_free(mlo, name, None)?;
             attached_hold(attached_objects, mlo.entities.len())?;
@@ -608,7 +609,8 @@ pub(super) fn change(
             if index == OUTSIDE && mlo.rooms.len() > 1 {
                 return Err(format!(
                     "{THE_OUTSIDE}, so it is not taken out while the interior holds another room"
-                ));
+                )
+                .into());
             }
             let at = word(index, "room")?;
             let portals: Vec<String> = (mlo.portals.iter().enumerate())
@@ -619,7 +621,8 @@ pub(super) fn change(
                 return Err(format!(
                     "portal(s) {} name the room: take each out, or lead it to another room, first",
                     portals.join(", ")
-                ));
+                )
+                .into());
             }
             let placed = (mlo.entity_sets.iter().enumerate())
                 .find(|(_, set)| set.locations.contains(&at))
@@ -627,7 +630,7 @@ pub(super) fn change(
             if let Some(set) = placed {
                 return Err(format!(
                     "entity set {set} places an entity in the room: move it out of the set, or take the set out, first"
-                ));
+                ).into());
             }
             let inverse = Operation::AddRoom {
                 source,
@@ -649,12 +652,12 @@ pub(super) fn change(
         } => {
             let mlo = interior_at_mut(types, *archetype)?;
             if *room >= mlo.rooms.len() {
-                return Err(past(Holder::Room(*room), mlo));
+                return Err(past(Holder::Room(*room), mlo).into());
             }
             members.checked()?;
             if let Some(name) = &members.name {
                 if name.trim().is_empty() {
-                    return Err("a room has a name, and none is given".to_string());
+                    return Err("a room has a name, and none is given".into());
                 }
                 name_is_free(mlo, name, Some(*room))?;
             }
@@ -681,12 +684,12 @@ pub(super) fn change(
             if index > held {
                 return Err(format!(
                     "portal {index} is past the end of the {held} the interior holds"
-                ));
+                )
+                .into());
             }
             if index != held && states_what_is_no_room(mlo) {
                 return Err(
-                    "an entity set of the interior states a location that is no room, which this build does not read, so a portal is added last here"
-                        .to_string(),
+                    "an entity set of the interior states a location that is no room, which this build does not read, so a portal is added last here".into(),
                 );
             }
             members.checked()?;
@@ -694,8 +697,7 @@ pub(super) fn change(
                 (members.room_from, members.room_to, &members.corners)
             else {
                 return Err(
-                    "a portal has two rooms and four corners, and `room_from`, `room_to` and `corners` are not all stated"
-                        .to_string(),
+                    "a portal has two rooms and four corners, and `room_from`, `room_to` and `corners` are not all stated".into(),
                 );
             };
             let rooms = joined(mlo, from, to)?;
@@ -723,8 +725,7 @@ pub(super) fn change(
             let held = (mlo.portals.get(index)).ok_or_else(|| past(Holder::Portal(index), mlo))?;
             if states_what_is_no_room(mlo) {
                 return Err(
-                    "an entity set of the interior states a location that is no room, which this build does not read and a portal taken out could leave naming another: no portal is taken out here"
-                        .to_string(),
+                    "an entity set of the interior states a location that is no room, which this build does not read and a portal taken out could leave naming another: no portal is taken out here".into(),
                 );
             }
             let rooms = rooms_of(held.room_from, held.room_to, mlo.rooms.len());
@@ -797,21 +798,22 @@ pub(super) fn change(
             let holder = holder(*room, *portal)?;
             let held = mlo.entities.len();
             if *entity >= held {
-                return Err(format!(
-                    "entity {entity} is past the {held} the interior holds"
-                ));
+                return Err(
+                    format!("entity {entity} is past the {held} the interior holds").into(),
+                );
             }
             let named = word(*entity, "entity")?;
             let list = attached_of(mlo, holder)?;
             if list.contains(&named) {
-                return Err(format!("{holder} attaches entity {entity} already"));
+                return Err(format!("{holder} attaches entity {entity} already").into());
             }
             let place = at.unwrap_or(list.len());
             if place > list.len() {
                 return Err(format!(
                     "{holder} attaches {} entities, and place {place} is past their end",
                     list.len()
-                ));
+                )
+                .into());
             }
             if let Some(list) = attached_of_mut(mlo, holder) {
                 list.insert(place, named);
@@ -868,16 +870,15 @@ pub(super) fn change(
             let mlo = interior_at_mut(types, *archetype)?;
             let pose = pose.checked()?;
             if placed.is_empty() {
-                return Err("an entity places an archetype, and none is named".to_string());
+                return Err("an entity places an archetype, and none is named".into());
             }
             if an_interior {
                 return Err(
-                    "the archetype named is an interior this file declares, and an interior holds no interior"
-                        .to_string(),
+                    "the archetype named is an interior this file declares, and an interior holds no interior".into(),
                 );
             }
             if let Some(room) = room.filter(|room| *room >= mlo.rooms.len()) {
-                return Err(past(Holder::Room(room), mlo));
+                return Err(past(Holder::Room(room), mlo).into());
             }
             let index = mlo.entities.len();
             let named = word(index, "entity")?;
@@ -922,7 +923,7 @@ pub(super) fn change(
             let held = mlo.entities.len();
             let removed = (mlo.entities.get(*entity))
                 .ok_or_else(|| format!("entity {entity} is past the {held} the interior holds"))?;
-            let record = Record::entity(removed).map_err(|e| e.to_string())?;
+            let record = Record::entity(removed)?;
             no_lod_parent(mlo)?;
             let (_, attached) = take_out(mlo, *entity);
             let inverse = Operation::InsertInteriorEntity {
@@ -947,15 +948,15 @@ pub(super) fn change(
             if *entity > held {
                 return Err(format!(
                     "entity {entity} is past the end of the {held} the interior holds"
-                ));
+                )
+                .into());
             }
             word(held, "entity")?;
             let inserted = record.to_entity()?;
             no_lod_parent(mlo)?;
             if inserted.parent_index >= 0 {
                 return Err(
-                    "the record names a LOD parent, which no entity of an interior of the installs does"
-                        .to_string(),
+                    "the record names a LOD parent, which no entity of an interior of the installs does".into(),
                 );
             }
             attachments_hold(mlo, attached)?;
@@ -981,11 +982,12 @@ pub(super) fn change(
             if index > held {
                 return Err(format!(
                     "entity set {index} is past the end of the {held} the interior holds"
-                ));
+                )
+                .into());
             }
             let named = name_of(name);
             if named.is_empty() {
-                return Err("an entity set has a name, and none is given".to_string());
+                return Err("an entity set has a name, and none is given".into());
             }
             if mlo
                 .entity_sets
@@ -993,8 +995,7 @@ pub(super) fn change(
                 .any(|set| set.name.hash == named.hash)
             {
                 return Err(
-                    "the interior already holds an entity set of that name, and a set is turned on by its name"
-                        .to_string(),
+                    "the interior already holds an entity set of that name, and a set is turned on by its name".into(),
                 );
             }
             let mut built = CMloEntitySet::default();
@@ -1022,10 +1023,10 @@ pub(super) fn change(
                 .map(|(location, entity)| {
                     Ok(SetEntity {
                         location: *location,
-                        record: Record::entity(entity).map_err(|e| e.to_string())?,
+                        record: Record::entity(entity)?,
                     })
                 })
-                .collect::<Result<Vec<_>, String>>()?;
+                .collect::<Result<Vec<_>, or_io::Error>>()?;
             let inverse = Operation::AddEntitySet {
                 source,
                 expects: None,
@@ -1048,16 +1049,17 @@ pub(super) fn change(
             let mlo = interior_at_mut(types, *archetype)?;
             let held = mlo.entities.len();
             if *entity >= held {
-                return Err(format!(
-                    "entity {entity} is past the {held} the interior holds"
-                ));
+                return Err(
+                    format!("entity {entity} is past the {held} the interior holds").into(),
+                );
             }
             let holds = set_at(mlo, *set)?.entities.len();
             let place = at.unwrap_or(holds);
             if place > holds {
                 return Err(format!(
                     "entity set {set} holds {holds} entities, and place {place} is past their end"
-                ));
+                )
+                .into());
             }
             location_is_a_room(mlo, *location)?;
             no_lod_parent(mlo)?;
@@ -1089,14 +1091,16 @@ pub(super) fn change(
             if *entity >= holds {
                 return Err(format!(
                     "entity {entity} is past the {holds} that entity set {set} holds"
-                ));
+                )
+                .into());
             }
             let held = mlo.entities.len();
             let index = to.unwrap_or(held);
             if index > held {
                 return Err(format!(
                     "entity {index} is past the end of the {held} the interior holds"
-                ));
+                )
+                .into());
             }
             word(held, "entity")?;
             no_lod_parent(mlo)?;
@@ -1133,15 +1137,15 @@ pub(super) fn change(
             if index > held {
                 return Err(format!(
                     "time cycle modifier {index} is past the end of the {held} the interior holds"
-                ));
+                )
+                .into());
             }
             if name_of(name).is_empty() {
-                return Err("a time cycle modifier has a name, and none is given".to_string());
+                return Err("a time cycle modifier has a name, and none is given".into());
             }
             if !(finite(sphere) && finite(&[*percentage, *range])) {
                 return Err(
-                    "a sphere, a percentage or a range that is not a finite number cannot be stored"
-                        .to_string(),
+                    "a sphere, a percentage or a range that is not a finite number cannot be stored".into(),
                 );
             }
             let mut built = CMloTimeCycleModifier::default();
@@ -1186,7 +1190,7 @@ pub(super) fn change(
             mlo.time_cycle_modifiers.remove(*modifier);
             Ok((inverse, None))
         }
-        other => Err(format!("{} does not edit an interior", other.name())),
+        other => Err(format!("{} does not edit an interior", other.name()).into()),
     }
 }
 

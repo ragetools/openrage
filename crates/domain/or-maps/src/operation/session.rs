@@ -30,9 +30,9 @@ use or_source::metadata::Inputs;
 use sha2::{Digest, Sha256};
 
 use super::{
-    archetype_at, change_map, change_types, context, declare, digest_of, entity_at, opened,
-    problems, proven, refused, restores, settle_notes, sure_in_map, sure_in_types, text_of,
-    write_all, Boxes, Changed, Context, EntityAddress, Error, Linked, Operation, Pack,
+    archetype_at, change_map, change_types, context, declare, digest_of, entity_at, opened, proven,
+    refused, restores, settle_notes, sure_in_map, sure_in_types, text_of, write_all, Boxes,
+    Changed, Context, EntityAddress, Error, Linked, Operation, Pack, Why,
 };
 use crate::model::Maps;
 
@@ -72,35 +72,34 @@ enum Root {
 }
 
 impl Root {
-    fn open(inputs: &Inputs) -> Result<Self, String> {
+    fn open(inputs: &Inputs) -> Result<Self, Why> {
         let map = match inputs.extension() {
             CMapData::EXTENSION => true,
             CMapTypes::EXTENSION => false,
             other => {
                 return Err(format!(
                     "it is a .{other} source, and an operation edits a map file or a type file"
-                ))
+                )
+                .into())
             }
         };
-        let cooked = inputs.compile().map_err(problems)?.bytes;
-        if map {
-            CMapData::from_bytes(&cooked).map(|map| Self::Map(Box::new(map)))
+        let cooked = inputs.compile().map_err(Why::Source)?.bytes;
+        Ok(if map {
+            Self::Map(Box::new(CMapData::from_bytes(&cooked)?))
         } else {
-            CMapTypes::from_bytes(&cooked).map(|types| Self::Types(Box::new(types)))
-        }
-        .map_err(|e| e.to_string())
+            Self::Types(Box::new(CMapTypes::from_bytes(&cooked)?))
+        })
     }
 
-    fn save(&self) -> Result<Vec<u8>, String> {
+    fn save(&self) -> Result<Vec<u8>, or_io::Error> {
         match self {
             Self::Map(map) => map.to_bytes(),
             Self::Types(types) => types.to_bytes(),
         }
-        .map_err(|e| e.to_string())
     }
 
     /// Do `operation` to the root; a refusal leaves it as it was.
-    fn change(&mut self, operation: &Operation, context: &Context) -> Result<Changed, String> {
+    fn change(&mut self, operation: &Operation, context: &Context) -> Result<Changed, Why> {
         match self {
             Self::Map(map) => change_map(map, operation, context),
             Self::Types(types) => change_types(types, operation, context),
@@ -231,7 +230,7 @@ impl Held {
     }
 
     /// The root, opened from the XML when it is not held.
-    fn open_root(&mut self) -> Result<&mut Root, String> {
+    fn open_root(&mut self) -> Result<&mut Root, Why> {
         if self.root.is_none() {
             let root = Root::open(&self.inputs)?;
             let saved = root.save().ok();
@@ -240,16 +239,16 @@ impl Held {
         }
         self.root
             .as_mut()
-            .ok_or_else(|| "the source was not opened".to_string())
+            .ok_or_else(|| Why::Said("the source was not opened".to_string()))
     }
 
     /// The root, of a source whose file has the extension `asked`.
-    fn root_as(&mut self, asked: &str) -> Result<&Root, String> {
+    fn root_as(&mut self, asked: &str) -> Result<&Root, Why> {
         let extension = self.inputs.extension();
         if extension != asked {
-            return Err(format!(
-                "it is a .{extension} source, and a .{asked} is asked of it"
-            ));
+            return Err(
+                format!("it is a .{extension} source, and a .{asked} is asked of it").into(),
+            );
         }
         self.open_root().map(|root| &*root)
     }
@@ -315,7 +314,7 @@ impl Held {
     }
 
     /// Why the root cannot be written, with the first operation after which it could not be.
-    fn unwritten(&self, source: &str, why: String) -> Error {
+    fn unwritten(&self, source: &str, why: Why) -> Error {
         let of = self.pending.len();
         // ⚠ Halved, on the reading that a root that cannot be written stays so: the root as it was settled can be, and as it is cannot.
         let (mut can, mut cannot) = (0, of);
@@ -346,8 +345,8 @@ impl Held {
         let (Some(root), false) = (&self.root, self.pending.is_empty()) else {
             return Ok(());
         };
-        let written = root.save().and_then(|saved| {
-            let xml = self.inputs.xml_of(&saved).map_err(problems)?;
+        let written = root.save().map_err(Why::Record).and_then(|saved| {
+            let xml = self.inputs.xml_of(&saved).map_err(Why::Source)?;
             Ok((saved, xml))
         });
         let (saved, xml) = match written {
@@ -420,7 +419,7 @@ impl Session {
     }
 
     /// The source `source`, read once.
-    fn hold(&mut self, source: &str) -> Result<&mut Held, String> {
+    fn hold(&mut self, source: &str) -> Result<&mut Held, Why> {
         if !self.held.contains_key(source) {
             let (dir, inputs) = opened(&self.folder, &self.model, source)?;
             let content = digest_of(inputs.xml());
@@ -442,20 +441,20 @@ impl Session {
         }
         self.held
             .get_mut(source)
-            .ok_or_else(|| "the source was not opened".to_string())
+            .ok_or_else(|| Why::Said("the source was not opened".to_string()))
     }
 
-    fn map_of(&mut self, source: &str) -> Result<&CMapData, String> {
+    fn map_of(&mut self, source: &str) -> Result<&CMapData, Why> {
         match self.hold(source)?.root_as(CMapData::EXTENSION)? {
             Root::Map(map) => Ok(map),
-            Root::Types(_) => Err("it is not a map file".to_string()),
+            Root::Types(_) => Err(Why::Said("it is not a map file".to_string())),
         }
     }
 
-    fn types_of(&mut self, source: &str) -> Result<&CMapTypes, String> {
+    fn types_of(&mut self, source: &str) -> Result<&CMapTypes, Why> {
         match self.hold(source)?.root_as(CMapTypes::EXTENSION)? {
             Root::Types(types) => Ok(types),
-            Root::Map(_) => Err("it is not a type file".to_string()),
+            Root::Map(_) => Err(Why::Said("it is not a type file".to_string())),
         }
     }
 
@@ -529,10 +528,11 @@ impl Session {
             return None;
         }
         let file = held.inputs.output_name();
-        Some(held.open_root().and_then(|root| match root {
-            Root::Map(map) => Ok((file, (**map).clone())),
-            Root::Types(_) => Err("it is not a map file".to_string()),
-        }))
+        Some(match held.open_root() {
+            Ok(Root::Map(map)) => Ok((file, (**map).clone())),
+            Ok(Root::Types(_)) => Err("it is not a map file".to_string()),
+            Err(why) => Err(why.to_string()),
+        })
     }
 
     /// The name of the state `source` is in: the digest of its XML, or a token of this session for a state no XML holds yet. An operation that states it applies to that state alone.
@@ -655,7 +655,7 @@ impl Session {
     /// Hold `xml` as the XML of the source of `operation`; the operation that holds the XML it held.
     fn rewrite(&mut self, operation: &Operation, xml: &str) -> Result<Operation, Error> {
         let source = operation.source();
-        let no = |why: String| refused(operation, why);
+        let no = |why: Why| refused(operation, why);
         let held = self.hold(source).map_err(no)?;
         // What takes it back is the XML before it, which a root with operations done to it is yet to be written as.
         held.settle(source)?;
@@ -663,7 +663,9 @@ impl Session {
         let mut candidate = held.inputs.clone();
         candidate.set_xml(xml.as_bytes().to_vec());
         // ⚠ XML that does not compile would be a source nothing cooks.
-        candidate.compile().map_err(|found| no(problems(found)))?;
+        candidate
+            .compile()
+            .map_err(|found| no(Why::Source(found)))?;
         held.inputs = candidate;
         held.content = digest_of(xml.as_bytes());
         held.root = None;
@@ -682,12 +684,13 @@ impl Session {
         operation: &Operation,
     ) -> Result<(Operation, Option<usize>, bool, Vec<String>), Error> {
         let source = operation.source();
-        let no = |why: String| refused(operation, why);
+        let no = |why: Why| refused(operation, why);
         let extension = self.hold(source).map_err(no)?.inputs.extension();
         if extension != CMapData::EXTENSION && extension != CMapTypes::EXTENSION {
             return Err(no(format!(
                 "it is a .{extension} source, and an operation edits a map file or a type file"
-            )));
+            )
+            .into()));
         }
         let context = context(self, operation).map_err(no)?;
         let held = self.hold(source).map_err(no)?;
@@ -707,8 +710,8 @@ impl Session {
             held.settle(source)?;
             let mut next = held.open_root().map_err(no)?.clone();
             let (inverse, added) = next.change(operation, &context).map_err(no)?;
-            let saved = next.save().map_err(no)?;
-            let xml = (held.inputs.xml_of(&saved)).map_err(|found| no(problems(found)))?;
+            let saved = next.save().map_err(|why| no(Why::Record(why)))?;
+            let xml = (held.inputs.xml_of(&saved)).map_err(|found| no(Why::Source(found)))?;
             let proven = (held.reference.as_deref())
                 .and_then(|was| next.proven(&inverse, was))
                 .filter(|inverse| next.restores(&held.inputs, &xml, inverse));
@@ -815,12 +818,14 @@ impl Pack for Session {
         read
     }
 
-    fn entity(&mut self, at: &EntityAddress) -> Result<CEntityDefAny, String> {
-        (self.map_of(&at.source)).and_then(|map| entity_at(map, at.index).cloned())
+    fn entity(&mut self, at: &EntityAddress) -> Result<CEntityDefAny, Why> {
+        let map = self.map_of(&at.source)?;
+        Ok(entity_at(map, at.index)?.clone())
     }
 
-    fn archetype(&mut self, at: &EntityAddress) -> Result<CBaseArchetypeDefAny, String> {
-        (self.types_of(&at.source)).and_then(|types| archetype_at(types, at.index).cloned())
+    fn archetype(&mut self, at: &EntityAddress) -> Result<CBaseArchetypeDefAny, Why> {
+        let types = self.types_of(&at.source)?;
+        Ok(archetype_at(types, at.index)?.clone())
     }
 
     fn sources(&self) -> Vec<String> {
