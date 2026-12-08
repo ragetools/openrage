@@ -403,7 +403,7 @@ fn paint_editor(
     if !read_only {
         drain_replace_updates(state, rope);
     }
-    drain_fold_updates(state, rope);
+    drain_fold_updates(state);
 
     schedule_fold_compute(state, rope, language);
 
@@ -917,10 +917,10 @@ fn apply_find_bar_outcome(
         state.find.last_input = Instant::now();
     }
     if outcome.go_next {
-        navigate_match(state, rope, 1);
+        navigate_match(state, 1);
     }
     if outcome.go_prev {
-        navigate_match(state, rope, -1);
+        navigate_match(state, -1);
     }
     if outcome.replace_one && !read_only {
         replace_active_match(state, rope);
@@ -930,7 +930,7 @@ fn apply_find_bar_outcome(
     }
 }
 
-fn navigate_match(state: &mut EditorState, _rope: &mut Rope, delta: i32) {
+fn navigate_match(state: &mut EditorState, delta: i32) {
     if state.find.matches.is_empty() {
         return;
     }
@@ -1146,7 +1146,7 @@ fn take_previous_tree(compute: &mut FoldComputeState) -> Option<FoldTree> {
     }
 }
 
-fn drain_fold_updates(state: &mut EditorState, _rope: &mut Rope) {
+fn drain_fold_updates(state: &mut EditorState) {
     let Some(worker) = state.folds.worker.as_ref() else {
         return;
     };
@@ -1843,7 +1843,7 @@ mod tests {
     fn settle_folds(state: &mut EditorState, rope: &Rope) {
         let deadline = Instant::now() + DEADLINE;
         loop {
-            drain_fold_updates(state, &mut rope.clone());
+            drain_fold_updates(state);
             schedule_fold_compute(state, rope, Language::Xml);
             if matches!(state.folds.compute, FoldComputeState::Ready(_)) {
                 return;
