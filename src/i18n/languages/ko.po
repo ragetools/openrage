@@ -13108,6 +13108,9 @@ msgstr ".nametable은 해당 .dat에 담긴 것의 이름을 붙입니다. OpenR
 msgid "a .rel is opened and saved as it was read; OpenRage does not author an empty one"
 msgstr ".rel는 열어서 읽은 그대로 저장합니다. OpenRage는 빈 .rel를 만들지 않습니다"
 
+msgid "a .ysc holds compiled bytecode; OpenRage reads one and does not write one"
+msgstr ".ysc에는 컴파일된 바이트코드가 들어 있습니다. OpenRage는 이를 읽기만 하고 기록하지 않습니다"
+
 msgid "a clip"
 msgstr "클립"
 

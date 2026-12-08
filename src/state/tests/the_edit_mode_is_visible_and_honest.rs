@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use crate::state::document::{DocumentId, RpfNodeId};
 use crate::state::prefs::EditMode;
 use crate::state::tests::support::archives::node_at;
-use crate::state::{AppState, GateOutcome, RetailEditDecision};
+use crate::state::{AppState, EditRefused, GateOutcome, RetailEditDecision};
 
 /// An install holding a shipped `update` folder, mounted as the app mounts one.
 fn mounted_install() -> (tempfile::TempDir, PathBuf, AppState, DocumentId, RpfNodeId) {
@@ -201,4 +201,36 @@ fn a_refused_write_offers_to_change_the_mode() {
     );
     state.apply_pending_retail_edit(RetailEditDecision::YesSession);
     assert!(install.join("update/wanted").is_dir());
+}
+
+/// An error toast shows every message it is given, the gate's own sentence included.
+#[test]
+fn an_error_toast_shows_every_message_it_is_given() {
+    let mut state = AppState::new();
+    let said = tr!("Awaiting retail-edit confirmation");
+    state.show_error_toast(said);
+    assert!(
+        state.toasts.iter().any(|t| t.message == said),
+        "the error toast dropped {said:?}"
+    );
+}
+
+/// A write the gate refuses or asks about comes back as that, not as a sentence, and its toast is the gate's own.
+#[test]
+fn a_gated_write_is_refused_by_its_kind_and_toasts_nothing_more() {
+    let (_tmp, _install, mut state, doc, update) = mounted_install();
+    for mode in [EditMode::ReadOnly, EditMode::Everything] {
+        state.prefs.edit_mode = mode;
+        let refused = state
+            .rpf_add_folder(doc, update, "wanted")
+            .expect_err("the base game is gated");
+        assert_eq!(refused, EditRefused::Gated, "{mode:?}");
+        let toasts = state.toasts.iter().count();
+        state.show_refusal_toast(refused);
+        assert_eq!(
+            state.toasts.iter().count(),
+            toasts,
+            "{mode:?}: the gate's refusal is said twice"
+        );
+    }
 }

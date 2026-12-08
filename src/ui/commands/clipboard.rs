@@ -81,7 +81,7 @@ fn paste(state: &mut AppState, target: &Target) {
     match *target {
         Target::Rows { doc, into, .. } => {
             if let Err(e) = state.paste_rows(doc, into) {
-                state.show_error_toast(e);
+                state.show_refusal_toast(e);
             }
         }
         Target::Records(doc) => {
@@ -97,7 +97,7 @@ fn delete(state: &mut AppState, target: &Target) {
         Target::Rows { doc, rows, .. } => {
             if let [row] = rows[..] {
                 if let Err(e) = state.rpf_delete_node(*doc, row) {
-                    state.show_error_toast(e);
+                    state.show_refusal_toast(e);
                 }
             }
         }

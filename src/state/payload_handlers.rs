@@ -20,6 +20,8 @@ pub struct PayloadHandler {
     pub id: FormatId,
     pub parse: ParseFn,
     pub serialize: SerializeFn,
+    /// Why a document of this format is never written, as a `tr_key!`; none for a format that is.
+    pub never_written: Option<&'static str>,
     /// A blank document of this format, built from a compiled default.
     pub empty: fn() -> DocPayload,
 }
@@ -36,65 +38,78 @@ impl PayloadHandler {
     }
 }
 
+const READ_ONLY_YSC: &str =
+    tr_key!("a .ysc holds compiled bytecode; OpenRage reads one and does not write one");
+
 pub(super) static HANDLERS: &[PayloadHandler] = &[
     PayloadHandler {
         id: FormatId::new(ResourceType::Ypt, Generation::Gen8),
         parse: parse_ypt,
         serialize: save_ypt,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::Particles(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ypt, Generation::Gen9),
         parse: parse_ypt,
         serialize: save_ypt,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::ParticlesGen9(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ytd, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::TextureDict(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ytd, Generation::Gen9),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::TextureDictGen9(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ydr, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::Drawable(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ydr, Generation::Gen9),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::DrawableGen9(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ydd, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::DrawableDict(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ydd, Generation::Gen9),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::DrawableDictGen9(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Yft, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::Fragment(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Yft, Generation::Gen9),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::FragmentGen9(Default::default())),
     },
     // No Gen9 row for `.ybn`, `.yld`, `.ybd` or `.ynv`: each opens at one
@@ -103,6 +118,7 @@ pub(super) static HANDLERS: &[PayloadHandler] = &[
         id: FormatId::new(ResourceType::Ybn, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         // A blank bound is a sphere: its type is zero.
         empty: || {
             DocPayload::Resource(Asset::Bounds(PhBoundAny::PhBoundSphere(Default::default())))
@@ -112,12 +128,14 @@ pub(super) static HANDLERS: &[PayloadHandler] = &[
         id: FormatId::new(ResourceType::Yld, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::ClothDict(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ycd, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::Clips(Default::default())),
     },
     // No Gen9 row for these three: both installs ship `.yed` at version 25,
@@ -126,12 +144,14 @@ pub(super) static HANDLERS: &[PayloadHandler] = &[
         id: FormatId::new(ResourceType::Yed, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::ExpressionDict(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Yfd, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::FrameFilterDict(Default::default())),
     },
     PayloadHandler {
@@ -141,18 +161,21 @@ pub(super) static HANDLERS: &[PayloadHandler] = &[
         id: FormatId::new(ResourceType::Ybd, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::BoundsDict(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ynd, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::PathRegion(Default::default())),
     },
     PayloadHandler {
         id: FormatId::new(ResourceType::Ynv, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::NavMesh(Default::default())),
     },
     PayloadHandler {
@@ -160,6 +183,7 @@ pub(super) static HANDLERS: &[PayloadHandler] = &[
         id: FormatId::new(ResourceType::Yvr, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::VehicleRecording(Default::default())),
     },
     PayloadHandler {
@@ -167,6 +191,7 @@ pub(super) static HANDLERS: &[PayloadHandler] = &[
         id: FormatId::new(ResourceType::Ywr, Generation::Gen8),
         parse: parse_owned,
         serialize: save_resource,
+        never_written: None,
         empty: || DocPayload::Resource(Asset::WaypointRecording(Default::default())),
     },
     PayloadHandler {
@@ -180,9 +205,8 @@ pub(super) static HANDLERS: &[PayloadHandler] = &[
                 .map_err(parse_error)
         },
         // The create menu asks this too, so it shows `.ysc` greyed with this reason.
-        serialize: |_, _| {
-            Err("a .ysc holds compiled bytecode; OpenRage reads one and does not write one".into())
-        },
+        serialize: |_, _| Err(crate::i18n::tr(READ_ONLY_YSC).to_string()),
+        never_written: Some(READ_ONLY_YSC),
         empty: || ScriptDocument::default().into_payload(),
     },
 ];
@@ -385,6 +409,24 @@ mod tests {
                 .save(&payload)
                 .is_err(),
             "nothing writes a .ysc"
+        );
+    }
+
+    /// A `.ysc` refuses to save in the language in use.
+    #[test]
+    fn a_ysc_refuses_to_save_in_the_language_in_use() {
+        let _french = crate::i18n::pin("fr");
+        let handler = handler_for(ResourceType::Ysc, Generation::Gen8).expect("a handler");
+        let refused = (handler.save(&ScriptDocument::default().into_payload()))
+            .expect_err("nothing writes a .ysc");
+        assert_ne!(
+            refused, "a .ysc holds compiled bytecode; OpenRage reads one and does not write one",
+            "the refusal is not translated"
+        );
+        assert_eq!(
+            Some(refused.as_str()),
+            handler.never_written.map(crate::i18n::tr),
+            "the row's save and its never_written give different words"
         );
     }
 

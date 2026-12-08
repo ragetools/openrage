@@ -98,6 +98,7 @@ fn register_synthetic_format() -> FormatId {
                     .ok_or_else(|| "not a synthetic document".to_string())?;
                 Ok((vec![0u8; doc.byte_count], Vec::new()))
             },
+            never_written: None,
             // ⚠ Non-zero: an empty document that serializes
             // to no bytes is a format the create menu offers and cannot
             // author, which `nothing_offered_would_refuse_if_clicked`

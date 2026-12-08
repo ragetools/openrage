@@ -197,12 +197,14 @@ pub(super) fn maybe_drop_into_folder(
     // ⚠ Let go over a row it carries, a drag went nowhere, as in Explorer.
     if !rows.contains(&folder_id) {
         let done = if ctx.input(|i| i.modifiers.ctrl) {
-            state.rpf_copy_nodes(doc_id, &rows, folder_id)
+            state
+                .rpf_copy_nodes(doc_id, &rows, folder_id)
+                .map_err(Into::into)
         } else {
             state.rpf_move_nodes(doc_id, &rows, folder_id)
         };
         if let Err(e) = done {
-            state.show_error_toast(e);
+            state.show_refusal_toast(e);
         }
     }
     ctx.data_mut(|d| d.remove::<RpfNodeId>(drag_key));

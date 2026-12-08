@@ -38,7 +38,12 @@ fn unhandled(kind: DocumentKind, what: &str) -> String {
 
 /// Why a document of `kind` is never written, for the kinds that never are: what greys Save and Save as… over one.
 pub fn never_written(kind: DocumentKind) -> Option<&'static str> {
-    match kind_io(kind)?.save {
+    let Some(io) = kind_io(kind) else {
+        let handler =
+            payload_handlers::handler_for(kind.resource_type()?, or_io::Generation::Gen8)?;
+        return handler.never_written.map(crate::i18n::tr);
+    };
+    match io.save {
         Save::Never(why) => Some(crate::i18n::tr(why)),
         Save::Writes(_) | Save::Elsewhere(_) => None,
     }
@@ -654,7 +659,7 @@ mod tests {
     /// the match's catch-all and becomes a format
     /// that is offered in the Open dialog, opens to an error and creates
     /// nothing.
-    /// Save is greyed for a kind exactly when its row has no save, and the save refuses in the same words.
+    /// Save is greyed for a kind exactly when its row, or its payload handler's, has no save, and the save refuses in the same words.
     #[test]
     fn a_kind_is_never_written_exactly_when_its_row_has_no_save() {
         let _english = crate::i18n::pin("en");
@@ -672,6 +677,24 @@ mod tests {
                 no_save,
                 "{kind:?}: Save is greyed by one answer and the row's save gives another"
             );
+        }
+        for handler in payload_handlers::HANDLERS {
+            let kind = DocumentKind::for_resource(handler.id.resource);
+            let no_save = handler.never_written.map(crate::i18n::tr);
+            assert_eq!(
+                never_written(kind),
+                no_save,
+                "{:?}: Save is greyed by one answer and the handler's row gives another",
+                handler.id
+            );
+            if let Some(why) = no_save {
+                assert_eq!(
+                    handler.save(&(handler.empty)()).err().as_deref(),
+                    Some(why),
+                    "{:?}: the save refuses in other words than grey Save",
+                    handler.id
+                );
+            }
         }
         let hex = DocPayload::Hex(document::HexDocument {
             bytes: vec![0],

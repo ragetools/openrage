@@ -2,7 +2,9 @@
 //! once, and the moves or the copies one undo step.
 
 use crate::state::document::{DocumentId, RpfNodeId};
-use crate::state::{AppState, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt};
+use crate::state::{
+    AppState, DocPayload, EditRefused, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt,
+};
 
 impl AppState {
     /// Move `rows` of `doc` into the row `folder`, asking the edit gate once for every archive or folder the moves write.
@@ -16,7 +18,7 @@ impl AppState {
         doc: DocumentId,
         rows: &[RpfNodeId],
         folder: RpfNodeId,
-    ) -> Result<(), String> {
+    ) -> Result<(), EditRefused> {
         let rows = self.rows_to_place(doc, rows, folder, "move")?;
         if rows.is_empty() {
             return Ok(());
@@ -29,7 +31,7 @@ impl AppState {
         let mut ask = None;
         for target in targets {
             match self.gate_permits(target.as_deref()) {
-                GateOutcome::Refused => return Err(crate::state::retail_pending_message()),
+                GateOutcome::Refused => return Err(EditRefused::Gated),
                 GateOutcome::Confirm(path) => ask = ask.or(Some(path)),
                 GateOutcome::Proceed => {}
             }
@@ -44,9 +46,9 @@ impl AppState {
                 target_path,
                 verb: "move",
             });
-            return Err(crate::state::retail_pending_message());
+            return Err(EditRefused::Gated);
         }
-        self.rpf_move_nodes_inner(doc, &rows, folder)
+        Ok(self.rpf_move_nodes_inner(doc, &rows, folder)?)
     }
 
     /// Copy `rows` of `doc` into the row `folder`, as a drop with Ctrl held does: the clipboard is left alone, the edit gate is asked once and the copies are one undo step.

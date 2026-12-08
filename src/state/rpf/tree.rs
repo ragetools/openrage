@@ -6,7 +6,7 @@ impl AppState {
         doc_id: DocumentId,
         parent_id: RpfNodeId,
         name: &str,
-    ) -> Result<RpfNodeId, String> {
+    ) -> Result<RpfNodeId, EditRefused> {
         let target = self.affected_disk_path(doc_id, parent_id);
         self.gate_tree_edit(
             target.as_deref(),
@@ -17,7 +17,7 @@ impl AppState {
             },
             tr!("create folder in"),
         )?;
-        self.rpf_add_folder_inner(doc_id, parent_id, name)
+        Ok(self.rpf_add_folder_inner(doc_id, parent_id, name)?)
     }
 
     pub(in crate::state) fn rpf_add_folder_inner(
@@ -70,7 +70,7 @@ impl AppState {
         doc_id: DocumentId,
         node_id: RpfNodeId,
         name: &str,
-    ) -> Result<(), String> {
+    ) -> Result<(), EditRefused> {
         // ⚠ Before the gate: a name the row already has changes nothing, so it asks and writes nothing.
         let unchanged = matches!(
             self.document(doc_id).map(|d| &d.payload),
@@ -90,7 +90,7 @@ impl AppState {
             },
             "rename",
         )?;
-        self.rpf_rename_node_inner(doc_id, node_id, name)
+        Ok(self.rpf_rename_node_inner(doc_id, node_id, name)?)
     }
 
     pub(in crate::state) fn rpf_rename_node_inner(
@@ -154,14 +154,14 @@ impl AppState {
         &mut self,
         doc_id: DocumentId,
         node_id: RpfNodeId,
-    ) -> Result<(), String> {
+    ) -> Result<(), EditRefused> {
         let target = self.affected_disk_path(doc_id, node_id);
         self.gate_tree_edit(
             target.as_deref(),
             PendingRetailEdit::DeleteNode { doc_id, node_id },
             "delete",
         )?;
-        self.ask_delete(doc_id, node_id)
+        Ok(self.ask_delete(doc_id, node_id)?)
     }
 
     /// Delete the row `node_id`: inside an archive as a step, on disk into the Recycle Bin at once, handing back the rows it took.
@@ -204,7 +204,7 @@ impl AppState {
         doc_id: DocumentId,
         node_id: RpfNodeId,
         new_parent: RpfNodeId,
-    ) -> Result<(), String> {
+    ) -> Result<(), EditRefused> {
         self.rpf_move_nodes(doc_id, &[node_id], new_parent)
     }
 
@@ -274,7 +274,7 @@ impl AppState {
         doc_id: DocumentId,
         folder_id: RpfNodeId,
         file_path: PathBuf,
-    ) -> Result<RpfNodeId, String> {
+    ) -> Result<RpfNodeId, EditRefused> {
         let target = self.affected_disk_path(doc_id, folder_id);
         self.gate_tree_edit(
             target.as_deref(),
@@ -285,7 +285,7 @@ impl AppState {
             },
             tr!("copy into"),
         )?;
-        self.rpf_import_file_to_folder_inner(doc_id, folder_id, file_path)
+        Ok(self.rpf_import_file_to_folder_inner(doc_id, folder_id, file_path)?)
     }
 
     pub(in crate::state) fn rpf_import_file_to_folder_inner(

@@ -235,11 +235,14 @@ impl super::AppState {
     }
 
     pub fn show_error_toast(&mut self, message: impl Into<String>) {
-        let msg = message.into();
-        if msg == super::retail_pending_message() {
-            return;
+        self.toasts.error(message);
+    }
+
+    /// An error toast for an edit that failed; one the edit gate refused or asked about is already said.
+    pub fn show_refusal_toast(&mut self, refused: super::EditRefused) {
+        if let super::EditRefused::Failed(why) = refused {
+            self.show_error_toast(why);
         }
-        self.toasts.error(msg);
     }
 
     pub fn clear_toasts(&mut self) {

@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use super::gta6::modding::mod_package::inside;
 use super::prefs::{Game, Prefs};
 use super::{
-    retail_pending_message, save_prefs, AppState, EditMode, GateOutcome, PendingRetailEdit,
+    save_prefs, AppState, EditMode, EditRefused, GateOutcome, PendingRetailEdit,
     PendingRetailEditPrompt, RetailEditDecision, RetailGuard,
 };
 
@@ -256,17 +256,17 @@ impl AppState {
         target: Option<&Path>,
         action: PendingRetailEdit,
         verb: &'static str,
-    ) -> Result<(), String> {
+    ) -> Result<(), EditRefused> {
         match self.gate_permits(target) {
             GateOutcome::Proceed => Ok(()),
-            GateOutcome::Refused => Err(retail_pending_message()),
+            GateOutcome::Refused => Err(EditRefused::Gated),
             GateOutcome::Confirm(target_path) => {
                 self.prompts.retail_edit = Some(PendingRetailEditPrompt {
                     action,
                     target_path,
                     verb,
                 });
-                Err(retail_pending_message())
+                Err(EditRefused::Gated)
             }
         }
     }
