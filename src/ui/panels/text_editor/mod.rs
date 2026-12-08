@@ -1086,8 +1086,8 @@ fn schedule_fold_compute(state: &mut EditorState, rope: &Rope, language: Languag
         return;
     }
     let needs_recompute = match &state.folds.compute {
-        FoldComputeState::Ready(t) => t.rope_revision != state.revision,
-        FoldComputeState::Pending { .. } => false,
+        FoldComputeState::Ready(t) => t.rope_revision != state.rope_revision,
+        FoldComputeState::Pending { rope_revision, .. } => *rope_revision != state.rope_revision,
         FoldComputeState::Idle => true,
     };
     if !needs_recompute {
@@ -1096,9 +1096,8 @@ fn schedule_fold_compute(state: &mut EditorState, rope: &Rope, language: Languag
     if rope.len_bytes() <= FOLD_INLINE_BYTES {
         let cancel = AtomicBool::new(false);
         let (ranges, tags, pool) = folds::compute_xml_folds(rope, &cancel, &mut |_| {});
-        let prev = std::mem::replace(&mut state.folds.compute, FoldComputeState::Idle);
-        let mut tree = FoldTree::new(state.revision, ranges, tags, pool);
-        if let FoldComputeState::Ready(prev_tree) = prev {
+        let mut tree = FoldTree::new(state.rope_revision, ranges, tags, pool);
+        if let Some(prev_tree) = take_previous_tree(&mut state.folds.compute) {
             tree.carry_collapsed_state(&prev_tree);
         }
         state.folds.compute = FoldComputeState::Ready(tree);
@@ -1107,28 +1106,35 @@ fn schedule_fold_compute(state: &mut EditorState, rope: &Rope, language: Languag
         let cancel = Arc::new(AtomicBool::new(false));
         state.folds.gen_counter = state.folds.gen_counter.wrapping_add(1);
         let gen = state.folds.gen_counter;
+        let rope_revision = state.rope_revision;
         let job = FoldJob {
             gen,
+            rope_revision,
             rope: Arc::new(rope.clone()),
             cancel: cancel.clone(),
         };
         let worker = state.folds.worker.get_or_insert_with(FoldWorker::spawn);
         if worker.dispatch(job) {
-            let prev_state = std::mem::replace(&mut state.folds.compute, FoldComputeState::Idle);
-            let prev = match prev_state {
-                FoldComputeState::Ready(tree) => Some(tree),
-                FoldComputeState::Pending {
-                    prev,
-                    cancel: old_cancel,
-                    ..
-                } => {
-                    old_cancel.store(true, std::sync::atomic::Ordering::Relaxed);
-                    prev
-                }
-                FoldComputeState::Idle => None,
+            let prev = take_previous_tree(&mut state.folds.compute);
+            state.folds.compute = FoldComputeState::Pending {
+                gen,
+                rope_revision,
+                prev,
+                cancel,
             };
-            state.folds.compute = FoldComputeState::Pending { gen, prev, cancel };
         }
+    }
+}
+
+/// The tree a new one carries the collapsed state of, cancelling the job that was replacing it.
+fn take_previous_tree(compute: &mut FoldComputeState) -> Option<FoldTree> {
+    match std::mem::replace(compute, FoldComputeState::Idle) {
+        FoldComputeState::Ready(tree) => Some(tree),
+        FoldComputeState::Pending { prev, cancel, .. } => {
+            cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+            prev
+        }
+        FoldComputeState::Idle => None,
     }
 }
 
@@ -1145,7 +1151,7 @@ fn drain_fold_updates(state: &mut EditorState, _rope: &mut Rope) {
             continue;
         }
         let prev = std::mem::replace(&mut state.folds.compute, FoldComputeState::Idle);
-        let mut tree = FoldTree::new(state.revision, upd.ranges, upd.tag_indices, upd.tag_pool);
+        let mut tree = FoldTree::new(upd.rope_revision, upd.ranges, upd.tag_indices, upd.tag_pool);
         if let FoldComputeState::Pending {
             prev: Some(prev_tree),
             ..
@@ -1801,4 +1807,71 @@ fn draw_footer(
                 },
             );
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+
+    const DEADLINE: Duration = Duration::from_secs(20);
+
+    fn fold_count(state: &EditorState) -> Option<usize> {
+        state.folds.tree().map(|t| t.ranges.len())
+    }
+
+    /// An XML document past `FOLD_INLINE_BYTES` with `elements` foldable elements, so its folds compute on the worker.
+    fn large_xml(elements: usize) -> Rope {
+        let mut text = String::from("<root>\n");
+        for _ in 0..elements {
+            text.push_str("<a>\n</a>\n");
+        }
+        text.push_str(&" ".repeat(FOLD_INLINE_BYTES));
+        text.push_str("\n</root>\n");
+        Rope::from_str(&text)
+    }
+
+    fn settle_folds(state: &mut EditorState, rope: &Rope) {
+        let deadline = Instant::now() + DEADLINE;
+        loop {
+            drain_fold_updates(state, &mut rope.clone());
+            schedule_fold_compute(state, rope, Language::Xml);
+            if matches!(state.folds.compute, FoldComputeState::Ready(_)) {
+                return;
+            }
+            assert!(Instant::now() < deadline, "timed out waiting for folds");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn a_visual_edit_refolds_the_text() {
+        let mut state = EditorState::default();
+        let mut rope = Rope::from_str("<root>\n<a>\n</a>\n</root>\n");
+        schedule_fold_compute(&mut state, &rope, Language::Xml);
+        assert_eq!(fold_count(&state), Some(2));
+
+        rope = Rope::from_str("<root>\n<a>\n</a>\n<b>\n</b>\n</root>\n");
+        state.rope_revision = state.rope_revision.wrapping_add(1);
+        schedule_fold_compute(&mut state, &rope, Language::Xml);
+        assert_eq!(fold_count(&state), Some(3));
+    }
+
+    #[test]
+    fn an_edit_while_the_worker_folds_is_refolded() {
+        let mut state = EditorState::default();
+        let rope = large_xml(1);
+        schedule_fold_compute(&mut state, &rope, Language::Xml);
+        assert!(matches!(
+            state.folds.compute,
+            FoldComputeState::Pending { .. }
+        ));
+
+        let rope = large_xml(2);
+        state.revision = state.revision.wrapping_add(1);
+        state.rope_revision = state.rope_revision.wrapping_add(1);
+        settle_folds(&mut state, &rope);
+        assert_eq!(fold_count(&state), Some(3));
+    }
 }

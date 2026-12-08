@@ -9,12 +9,14 @@ use super::folds::{compute_xml_folds, FoldRange};
 
 pub struct FoldJob {
     pub gen: u64,
+    pub rope_revision: u64,
     pub rope: Arc<Rope>,
     pub cancel: Arc<AtomicBool>,
 }
 
 pub struct FoldUpdate {
     pub gen: u64,
+    pub rope_revision: u64,
     pub ranges: Vec<FoldRange>,
     pub tag_indices: Vec<u32>,
     pub tag_pool: Vec<String>,
@@ -59,6 +61,7 @@ fn worker_loop(job_rx: Receiver<FoldJob>, update_tx: SyncSender<FoldUpdate>) {
         }
         let _ = update_tx.send(FoldUpdate {
             gen: job.gen,
+            rope_revision: job.rope_revision,
             ranges,
             tag_indices,
             tag_pool,

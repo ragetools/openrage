@@ -346,6 +346,7 @@ pub enum FoldComputeState {
     Idle,
     Pending {
         gen: u64,
+        rope_revision: u64,
         prev: Option<FoldTree>,
         cancel: Arc<std::sync::atomic::AtomicBool>,
     },
