@@ -38,7 +38,10 @@ fn an_archive_renamed_or_moved_while_an_extraction_reads_it_is_refused() {
         let why = done
             .err()
             .unwrap_or_else(|| panic!("the {what} went ahead"));
-        assert!(why.contains("extraction of sub"), "the {what}: {why}");
+        assert!(
+            why.to_string().contains("extraction of sub"),
+            "the {what}: {why}"
+        );
     }
     assert!(
         sub.join("x.rpf").is_file(),

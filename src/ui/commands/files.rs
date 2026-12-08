@@ -321,7 +321,7 @@ pub(super) const IMPORT_FILE: Spec = Spec {
             };
             match state.rpf_import_file_to_folder(doc, into, file.clone()) {
                 Ok(_) => state.show_toast(tr!("Copied {file} in", file = file.display())),
-                Err(e) => state.show_error_toast(e),
+                Err(e) => state.show_refusal_toast(e),
             }
         },
     }),

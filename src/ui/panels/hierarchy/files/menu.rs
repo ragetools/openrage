@@ -65,7 +65,7 @@ pub(crate) fn add_items(
                 };
                 state.show_toast(tr!("Added {name}", name = name.unwrap_or_default()));
             }
-            Err(e) => state.show_error_toast(e),
+            Err(e) => state.show_refusal_toast(e),
         }
     }
     commands::offer(ui, state, Action::ImportFile, target, asked);
@@ -112,7 +112,7 @@ pub(crate) fn new_folder(
                 state.navigation.reveal = Some(Location::archive_node(doc_id, id));
             }
         }
-        Err(e) => state.show_error_toast(e),
+        Err(e) => state.show_refusal_toast(e),
     }
 }
 

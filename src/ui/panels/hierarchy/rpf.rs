@@ -241,8 +241,8 @@ pub(super) fn finish_rename(
             let new_name = rename.buffer.trim().to_string();
             if new_name.is_empty() || new_name == old_name {
             } else if let Err(e) = state.rpf_rename_node(doc_id, node_id, &new_name) {
-                let gated = e == crate::state::retail_pending_message();
-                state.show_error_toast(e);
+                let gated = e == crate::state::EditRefused::Gated;
+                state.show_refusal_toast(e);
                 // ⚠ The edit mode's refusal closes the editor: its window takes the focus, the field loses it, and a reopened editor commits again every frame. Any other refusal reopens it with what was typed.
                 if !gated {
                     super::ui_state(state).renaming = Some(RenameState {
@@ -465,7 +465,7 @@ pub(super) fn rpf_context_menu(
                     };
                     if ui.button(label).clicked() {
                         if let Err(e) = state.rpf_move_node(doc_id, node_id, target_id) {
-                            state.show_error_toast(e);
+                            state.show_refusal_toast(e);
                         }
                         ui.close_kind(egui::UiKind::Menu);
                     }

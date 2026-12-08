@@ -126,10 +126,9 @@ pub use materials_palette::{MaterialPaletteLoadResult, MaterialPaletteStatus};
 pub use meta_edit::MetaEdit;
 pub use models::{DocumentModel, ModelListing};
 pub use or_title::format_recovery_hint;
-pub(crate) use pending_prompts::retail_pending_message;
 pub(in crate::state) use pending_prompts::RetailGuard;
 pub use pending_prompts::{
-    EnhancedOpenDecision, GateOutcome, PendingEnhancedOpen, PendingRetailEdit,
+    EditRefused, EnhancedOpenDecision, GateOutcome, PendingEnhancedOpen, PendingRetailEdit,
     PendingRetailEditPrompt, RetailEditDecision,
 };
 #[cfg(test)]
@@ -750,7 +749,7 @@ impl AppState {
         doc_id: DocumentId,
         parent_folder: RpfNodeId,
         kind: DocumentKind,
-    ) -> Result<RpfNodeId, String> {
+    ) -> Result<RpfNodeId, EditRefused> {
         let target = self.affected_disk_path(doc_id, parent_folder);
         self.gate_tree_edit(
             target.as_deref(),
@@ -761,7 +760,7 @@ impl AppState {
             },
             "add new file to",
         )?;
-        self.rpf_add_empty_file_inner(doc_id, parent_folder, kind)
+        Ok(self.rpf_add_empty_file_inner(doc_id, parent_folder, kind)?)
     }
 
     fn rpf_add_empty_file_inner(

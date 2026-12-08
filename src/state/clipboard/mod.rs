@@ -18,8 +18,8 @@ use super::document::{DocumentId, RpfNodeId};
 use super::os_drop::DRAG_OUT_LIMIT;
 use super::rpf::session::RpfEditSession;
 use super::{
-    AppState, ArchiveSource, DocPayload, GateOutcome, PendingRetailEdit, PendingRetailEditPrompt,
-    RpfNodeBacking,
+    AppState, ArchiveSource, DocPayload, EditRefused, GateOutcome, PendingRetailEdit,
+    PendingRetailEditPrompt, RpfNodeBacking,
 };
 use crate::platform::clipboard;
 
@@ -88,20 +88,20 @@ impl AppState {
     }
 
     /// Paste into the row `folder` of `doc` the files Explorer copied last, else what Copy or Cut held.
-    pub fn paste_rows(&mut self, doc: DocumentId, folder: RpfNodeId) -> Result<(), String> {
+    pub fn paste_rows(&mut self, doc: DocumentId, folder: RpfNodeId) -> Result<(), EditRefused> {
         let elsewhere = clipboard::files_from_elsewhere();
         let held = self.held_rows();
         let files = match (&held, elsewhere.is_empty()) {
             (_, false) => elsewhere.clone(),
             (Some(held), true) => held.files.clone(),
             (None, true) => {
-                return Err(
+                return Err(EditRefused::Failed(
                     tr!("Nothing to paste: copy or cut files first, here or in Explorer").into(),
-                )
+                ))
             }
         };
         if let Some(why) = self.importing_into_itself(doc, folder, &files) {
-            return Err(why);
+            return Err(why.into());
         }
         if !elsewhere.is_empty() {
             self.import_paths_into_folder(doc, folder, elsewhere);
@@ -128,7 +128,7 @@ impl AppState {
         let mut ask = None;
         for target in targets {
             match self.gate_permits(target.as_deref()) {
-                GateOutcome::Refused => return Err(super::retail_pending_message()),
+                GateOutcome::Refused => return Err(EditRefused::Gated),
                 GateOutcome::Confirm(path) => ask = ask.or(Some(path)),
                 GateOutcome::Proceed => {}
             }
@@ -142,7 +142,7 @@ impl AppState {
                 target_path,
                 verb: tr!("paste into"),
             });
-            return Err(super::retail_pending_message());
+            return Err(EditRefused::Gated);
         }
         self.paste_rows_inner(doc, folder);
         Ok(())
@@ -210,7 +210,8 @@ impl AppState {
             let movable =
                 self.disk_path_for_node(from, row).is_some() == self.is_disk_folder(doc, folder);
             if from == doc && movable {
-                return self.rpf_move_node(doc, row, folder);
+                return (self.rpf_move_node(doc, row, folder))
+                    .map_err(|refused| refused.to_string());
             }
         }
         let (mut files, mut failures) = (0, Vec::new());

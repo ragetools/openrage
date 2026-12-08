@@ -131,9 +131,20 @@ pub enum GateOutcome {
     Confirm(PathBuf),
 }
 
-/// A gated edit's `Err` once the gate has prompted or refused; the gate already told the user, so it is never toasted.
-pub(crate) fn retail_pending_message() -> String {
-    tr!("Awaiting retail-edit confirmation").to_string()
+/// Why a gated edit did not run.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum EditRefused {
+    /// The edit gate refused the edit or raised its question, and has already said so.
+    #[error("{}", tr!("Awaiting retail-edit confirmation"))]
+    Gated,
+    #[error("{0}")]
+    Failed(String),
+}
+
+impl From<String> for EditRefused {
+    fn from(why: String) -> Self {
+        Self::Failed(why)
+    }
 }
 
 /// A folder a copy's files are staged in, taken away when the last hold on it goes: the question
