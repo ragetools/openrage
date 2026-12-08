@@ -10,6 +10,7 @@ use super::search::{find_iter, Query};
 
 pub struct ReplaceJob {
     pub gen: u64,
+    pub rope_revision: u64,
     pub rope: Arc<Rope>,
     pub query: Query,
     pub replacement: String,
@@ -20,6 +21,7 @@ pub struct ReplaceJob {
 /// A finished or cancelled replace; `after` is `None` when it was cancelled.
 pub struct ReplaceUpdate {
     pub gen: u64,
+    pub rope_revision: u64,
     pub before: Arc<Rope>,
     pub after: Option<Arc<Rope>>,
 }
@@ -78,6 +80,7 @@ fn run_one_job(job: ReplaceJob, update_tx: &SyncSender<ReplaceUpdate>) {
     if job.cancel.load(std::sync::atomic::Ordering::Relaxed) {
         let _ = update_tx.send(ReplaceUpdate {
             gen: job.gen,
+            rope_revision: job.rope_revision,
             before: rope,
             after: None,
         });
@@ -97,6 +100,7 @@ fn run_one_job(job: ReplaceJob, update_tx: &SyncSender<ReplaceUpdate>) {
         if job.cancel.load(std::sync::atomic::Ordering::Relaxed) {
             let _ = update_tx.send(ReplaceUpdate {
                 gen: job.gen,
+                rope_revision: job.rope_revision,
                 before: rope,
                 after: None,
             });
@@ -125,6 +129,7 @@ fn run_one_job(job: ReplaceJob, update_tx: &SyncSender<ReplaceUpdate>) {
     let after = Arc::new(builder.finish());
     let _ = update_tx.send(ReplaceUpdate {
         gen: job.gen,
+        rope_revision: job.rope_revision,
         before: rope,
         after: Some(after),
     });
@@ -153,6 +158,7 @@ mod tests {
         let q1 = build_query("foo", FindOptions::default()).unwrap();
         assert!(worker.dispatch(ReplaceJob {
             gen: 1,
+            rope_revision: 0,
             rope: Arc::clone(&rope),
             query: q1,
             replacement: "baz".into(),
@@ -183,6 +189,7 @@ mod tests {
         .unwrap();
         assert!(worker.dispatch(ReplaceJob {
             gen: 2,
+            rope_revision: 0,
             rope,
             query: q2,
             replacement: "[$1]".into(),

@@ -43,8 +43,6 @@ impl RbfDataType {
 #[derive(Debug, Clone)]
 pub(crate) struct Descriptor {
     pub(crate) name: String,
-    #[allow(dead_code)]
-    pub(crate) ty: RbfDataType,
 }
 
 pub fn parse(library: &SchemaLibrary, bytes: &[u8]) -> Result<MetaInstance> {
@@ -175,10 +173,7 @@ pub(crate) fn parse_full(
             let name = take(&mut cursor, name_length.into(), "descriptor name")?;
             let name = String::from_utf8_lossy(name).into_owned();
             layout.note_descriptor(&name);
-            descriptors.push(Descriptor {
-                name,
-                ty: data_type,
-            });
+            descriptors.push(Descriptor { name });
             descriptors.len() - 1
         } else {
             descriptor_index as usize

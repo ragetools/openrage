@@ -45,8 +45,6 @@ pub struct SinglePassAllocator {
     is_virtual: bool,
     leaf_size: usize,
     heap_offset: usize,
-    #[allow(dead_code)]
-    heap_size: usize,
     allocations: Vec<DatAllocation>,
     buckets: Vec<Bucket>,
     bucket_counts: [u8; 9],
@@ -61,7 +59,6 @@ impl SinglePassAllocator {
             is_virtual,
             leaf_size,
             heap_offset: 0,
-            heap_size,
             allocations: Vec::with_capacity(heap_size / 256),
             buckets: Vec::new(),
             bucket_counts: [0; 9],

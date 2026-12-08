@@ -346,6 +346,7 @@ pub enum FoldComputeState {
     Idle,
     Pending {
         gen: u64,
+        rope_revision: u64,
         prev: Option<FoldTree>,
         cancel: Arc<std::sync::atomic::AtomicBool>,
     },
@@ -357,7 +358,6 @@ pub struct FoldState {
     pub compute: FoldComputeState,
     pub worker: Option<FoldWorker>,
     pub gen_counter: u64,
-    pub computed_for_revision: u64,
 }
 
 impl FoldState {
@@ -367,7 +367,6 @@ impl FoldState {
             compute: FoldComputeState::Idle,
             worker: None,
             gen_counter: 0,
-            computed_for_revision: u64::MAX,
         }
     }
 
