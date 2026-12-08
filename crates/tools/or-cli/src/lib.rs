@@ -223,22 +223,7 @@ pub fn run(args: &[String]) -> ExitCode {
         "ttpf" => ttpf::run(rest),
         "gta6-save" => gta6::save::run(rest),
         "gta6-project" => with_cli_tracing(|| gta6::project::run(rest)),
-        "gta6" if rest.first().is_some_and(|w| w == "anim") => {
-            with_cli_tracing(|| gta6::anim::run(&rest[1..]))
-        }
-        "gta6" if rest.first().is_some_and(|w| w == "mod") => gta6::package::run(&rest[1..]),
-        "gta6" if rest.first().is_some_and(|w| w == "character") => {
-            with_cli_tracing_at("warn", || gta6::character::run(&rest[1..]))
-        }
-        "gta6" if rest.first().is_some_and(|w| w == "cutscene") => {
-            with_cli_tracing_at("warn", || gta6::cutscene::run(&rest[1..]))
-        }
-        "gta6" if rest.first().is_some_and(|w| w == "text") => {
-            with_cli_tracing(|| gta6::text::run(&rest[1..]))
-        }
-        "gta6" if rest.first().is_some_and(|w| w == "refs") => {
-            with_cli_tracing_at("warn", || gta6::refs::run(&rest[1..]))
-        }
+        "gta6" => gta6::run(rest),
         "mod" => with_cli_tracing(|| gta6::mods::run(rest)),
         "keys" => with_cli_tracing(|| gta6::keys::run(rest)),
         "hashes" => with_cli_tracing_at("warn", || gta6::names::hashes::run(rest)),
@@ -278,7 +263,7 @@ pub fn run(args: &[String]) -> ExitCode {
     }
 }
 
-fn with_cli_tracing(f: impl FnOnce() -> ExitCode) -> ExitCode {
+pub(crate) fn with_cli_tracing(f: impl FnOnce() -> ExitCode) -> ExitCode {
     with_cli_tracing_at("info", f)
 }
 
@@ -286,7 +271,7 @@ fn with_cli_tracing(f: impl FnOnce() -> ExitCode) -> ExitCode {
 /// volume: the first whole-install `search --verify` spent 787 s, nearly all
 /// of it writing two log lines per file to stderr for 321,200 files.
 /// `RUST_LOG` still wins, because the default is a default.
-fn with_cli_tracing_at(reader_level: &str, f: impl FnOnce() -> ExitCode) -> ExitCode {
+pub(crate) fn with_cli_tracing_at(reader_level: &str, f: impl FnOnce() -> ExitCode) -> ExitCode {
     let _ = tracing_subscriber::registry()
         .with(tracing_subscriber::fmt::layer().with_writer(std::io::stderr))
         .with(
