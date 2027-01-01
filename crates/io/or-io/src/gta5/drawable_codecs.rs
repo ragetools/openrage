@@ -14,7 +14,7 @@ use crate::decl::{
     WriteCtx,
 };
 use crate::desc::value::{BlobCodecs, BlobReader, BlobSource, ScalarValue};
-use crate::desc::{FieldRepr, Image, Pack, PackType, Scalar, Value, ValueError};
+use crate::desc::{FieldRepr, Image, Pack, PackType, Scalar, Unresolvable, Value, ValueError};
 use crate::error::Error;
 use crate::write::{BlobHeap, BlobWriter, BlobWriters, BuildError, Owner, Placement};
 
@@ -51,7 +51,6 @@ const PARAM_INFOS_TYPE: &str = "ShaderParamInfos";
 const NUM_BUFFERS: &str = "num_buffers";
 const NUM_TEXTURES: &str = "num_textures";
 const NUM_UNKNOWNS: &str = "num_unknowns";
-#[cfg_attr(not(feature = "gen9"), allow(dead_code))]
 const NUM_SAMPLERS: &str = "num_samplers";
 const BUFFER_COPIES: &str = "buffer_copies";
 const G9_SIBLINGS: &[&str; 2] = &["texture_refs", "other_refs"];
@@ -661,9 +660,19 @@ enum Run {
 }
 
 /// Where each slot table of an Enhanced material's block is, as a byte offset and a slot count.
+///
+/// ⚠ **The block may be two allocations.** Some exporters of Enhanced models
+/// write the texture and other slots and the samplers apart from the buffers,
+/// where `texture_refs` points, and count both in `param_data_size`; the
+/// block is then read as the one allocation a save writes, the buffers' part
+/// first. A run of no slots is none, whatever its pointer says: exporters also
+/// point an empty run at the samplers where retail files write null.
 #[derive(Debug, Clone, Copy)]
 struct Windows {
+    address: u64,
     total: usize,
+    /// The address of the part apart from the buffers, and the length of the buffers' part.
+    apart: Option<(u64, usize)>,
     table: (usize, usize),
     textures: Option<(usize, usize)>,
     others: Option<(usize, usize)>,
@@ -720,22 +729,49 @@ impl Windows {
         let buffers = count(NUM_BUFFERS)?;
         let textures = count(NUM_TEXTURES)?;
         let others = count(NUM_UNKNOWNS)?;
+        let samplers = count(NUM_SAMPLERS)?;
         // ⚠ At least one copy: a file stating zero must not collapse the
         // tables to nothing and lose every slot.
         let copies = count(BUFFER_COPIES)?.max(1);
 
-        let run = |field: &str, per_copy: usize| -> Result<Option<(usize, usize)>, ValueError> {
-            let raw = ptr_at(image, owner, owner_at, field).ok_or_else(|| missing(field))?;
-            if raw == 0 {
+        let pointer =
+            |field: &str| ptr_at(image, owner, owner_at, field).ok_or_else(|| missing(field));
+        let texture_refs = pointer(G9_SIBLINGS[0])?;
+        let other_refs = pointer(G9_SIBLINGS[1])?;
+        // The first run with slots starts the part after the buffers.
+        let lead = match (textures, others) {
+            (0, 0) => 0,
+            (0, _) => other_refs,
+            _ => texture_refs,
+        };
+        let mut windows = Windows {
+            address,
+            total,
+            apart: None,
+            table: (0, 0),
+            textures: None,
+            others: None,
+        };
+        // The slots and samplers after the buffers, in either layout.
+        let after = ((textures + others) * copies * SLOT_WIDTH).saturating_add(samplers);
+        // ⚠ A part apart may also lie within `param_data_size` of `params`, past
+        // the buffers' part: a run that does not fit before the block's end is apart.
+        let fits = windows
+            .offset(lead)
+            .is_some_and(|at| at.checked_add(after).is_some_and(|end| end <= total));
+        if lead != 0 && !fits {
+            let head = total
+                .checked_sub(after)
+                .ok_or_else(|| malformed(owner_at))?;
+            windows.apart = Some((lead, head));
+        }
+
+        let run = |raw: u64, per_copy: usize| -> Result<Option<(usize, usize)>, ValueError> {
+            let slots = per_copy * copies;
+            if raw == 0 || slots == 0 {
                 return Ok(None);
             }
-            // ⚠ Checked, not wrapped: a garbage pointer subtracts to near
-            // `usize::MAX`, and a debug and a release build would disagree
-            // about whether the file is refused.
-            let Some(offset) = raw.checked_sub(address).map(|o| o as usize) else {
-                return Err(malformed(owner_at));
-            };
-            let slots = per_copy * copies;
+            let offset = windows.offset(raw).ok_or_else(|| malformed(owner_at))?;
             let end = offset
                 .checked_add(slots * SLOT_WIDTH)
                 .ok_or_else(|| malformed(owner_at))?;
@@ -746,15 +782,13 @@ impl Windows {
         };
 
         let table = (0usize, buffers * copies);
-        if table.1 * SLOT_WIDTH > total {
+        if table.1 * SLOT_WIDTH > windows.apart.map_or(total, |(_, head)| head) {
             return Err(malformed(owner_at));
         }
-        let windows = Windows {
-            total,
-            table,
-            textures: run(G9_SIBLINGS[0], textures)?,
-            others: run(G9_SIBLINGS[1], others)?,
-        };
+        let (textures, others) = (run(texture_refs, textures)?, run(other_refs, others)?);
+        windows.table = table;
+        windows.textures = textures;
+        windows.others = others;
         let runs = windows.runs();
         for (i, (start, slots, _)) in runs.iter().enumerate() {
             for (other, other_slots, _) in runs.iter().skip(i + 1) {
@@ -766,6 +800,25 @@ impl Windows {
             }
         }
         Ok(windows)
+    }
+
+    /// Where `raw` is in the block as a save lays it out, or `None` outside it.
+    fn offset(&self, raw: u64) -> Option<usize> {
+        // ⚠ Checked, not wrapped: a garbage pointer subtracts to near
+        // `usize::MAX`, and a debug and a release build would disagree
+        // about whether the file is refused.
+        let within = |base: u64, at: usize, len: usize| {
+            raw.checked_sub(base)
+                .and_then(|o| usize::try_from(o).ok())
+                .filter(|o| *o < len)
+                .map(|o| at + o)
+        };
+        match self.apart {
+            Some((tail, head)) => {
+                within(self.address, 0, head).or_else(|| within(tail, head, self.total - head))
+            }
+            None => within(self.address, 0, self.total),
+        }
     }
 
     fn runs(&self) -> Vec<(usize, usize, Run)> {
@@ -797,51 +850,62 @@ impl BlobReader for ParamBlock {
         let image = blob.image();
         let windows = Windows::of(pack, image, owner, owner_at, address)?;
 
-        let mut bytes = image
-            .slice_at(blob_at, windows.total)
-            .map_err(|reason| ValueError::BadPointer {
-                field: PARAMS.to_string(),
-                reason,
-            })?
-            .to_vec();
-        for (start, count, _) in windows.runs() {
-            for i in 0..count {
-                let at = start + i * SLOT_WIDTH;
-                if let Some(slot) = bytes.get_mut(at..at + SLOT_WIDTH) {
-                    slot.fill(0);
-                }
+        let bad = |field: &str| {
+            let field = field.to_string();
+            move |reason: Unresolvable| ValueError::BadPointer { field, reason }
+        };
+        let mut bytes = match windows.apart {
+            None => image
+                .slice_at(blob_at, windows.total)
+                .map_err(bad(PARAMS))?
+                .to_vec(),
+            Some((tail, head)) => {
+                let tail_at = image.resolve(tail).map_err(bad(G9_SIBLINGS[0]))?;
+                let mut bytes = image.slice_at(blob_at, head).map_err(bad(PARAMS))?.to_vec();
+                bytes.extend_from_slice(
+                    image
+                        .slice_at(tail_at, windows.total - head)
+                        .map_err(bad(G9_SIBLINGS[0]))?,
+                );
+                bytes
             }
-        }
-
-        let end = address.saturating_add(windows.total as u64);
-        let (mut ats, mut targets) = (Vec::new(), Vec::new());
+        };
+        let mut slots = Vec::new();
         for (start, count, run) in windows.runs() {
             for i in 0..count {
                 let at = start + i * SLOT_WIDTH;
-                let raw =
-                    image
-                        .pointer_at(blob_at + at)
-                        .map_err(|reason| ValueError::BadPointer {
-                            field: PARAMS.to_string(),
-                            reason,
+                let slot =
+                    bytes
+                        .get_mut(at..at + SLOT_WIDTH)
+                        .ok_or_else(|| ValueError::Truncated {
+                            offset: owner_at,
+                            type_name: BLOCK.to_string(),
                         })?;
-                let target = if raw == 0 {
-                    Value::Ptr {
-                        source: 0,
-                        target: None,
-                    }
-                } else if raw >= address && raw < end {
-                    Value::Scalar(ScalarValue::Int((raw - address) as i128))
-                } else if run == Run::Textures {
-                    blob.follow(TEXTURE_G9, raw)?
-                } else if image.resolve(raw).is_ok() {
-                    Value::UndescribedPtr(raw)
-                } else {
-                    Value::NotAnAddress(raw)
-                };
-                ats.push(Value::Scalar(ScalarValue::Int(at as i128)));
-                targets.push(target);
+                let mut raw = [0u8; SLOT_WIDTH];
+                raw.copy_from_slice(slot);
+                slot.fill(0);
+                slots.push((at, run, u64::from_le_bytes(raw)));
             }
+        }
+
+        let (mut ats, mut targets) = (Vec::new(), Vec::new());
+        for (at, run, raw) in slots {
+            let target = if raw == 0 {
+                Value::Ptr {
+                    source: 0,
+                    target: None,
+                }
+            } else if let Some(offset) = windows.offset(raw) {
+                Value::Scalar(ScalarValue::Int(offset as i128))
+            } else if run == Run::Textures {
+                blob.follow(TEXTURE_G9, raw)?
+            } else if image.resolve(raw).is_ok() {
+                Value::UndescribedPtr(raw)
+            } else {
+                Value::NotAnAddress(raw)
+            };
+            ats.push(Value::Scalar(ScalarValue::Int(at as i128)));
+            targets.push(target);
         }
         let sibling = |window: Option<(usize, usize)>| match window {
             Some((at, _)) => Value::Scalar(ScalarValue::Int(at as i128)),

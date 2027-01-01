@@ -641,7 +641,9 @@ pub mod gen9 {
     ///
     /// ⚠ **`params`, `texture_refs` and `other_refs` address one allocation**,
     /// whose parts the counts in `param_infos` locate, so the codec lays it
-    /// out and writes those counts and `param_data_size` from it.
+    /// out and writes those counts and `param_data_size` from it. A file
+    /// whose slots and samplers lie apart from its buffers opens as that one
+    /// allocation.
     #[record(size = 0x40, target = "gen9", recompute = Self::slots)]
     pub struct GrcInstanceDataG9 {
         /// The hash of the shader's name.

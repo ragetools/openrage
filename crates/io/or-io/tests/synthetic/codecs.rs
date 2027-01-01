@@ -13,6 +13,7 @@ use or_io::decl::{self, Aligned, Hash32, Owned, Plain, Raw, Record, Vec4, WriteC
 use or_io::desc::{Pack, TypeName};
 use or_io::gta5::drawable_codecs;
 use or_io::gta5::drawable_codecs::gen8::{EntryData, GrcInstanceDataEntry};
+use or_io::gta5::drawable_codecs::gen9::Params;
 use or_io::write::{build_into_with, read_using, ElementTypes};
 
 pub mod legacy {
@@ -240,4 +241,101 @@ fn a_texture_a_file_puts_after_a_constant_opens_ahead_of_it() {
         bytes.bytes(),
         "and it saves as the one that does"
     );
+}
+
+fn block() -> enhanced::GrcInstanceDataG9 {
+    enhanced::GrcInstanceDataG9 {
+        shader: Hash32::of("default"),
+        params: Params {
+            buffers: vec![(0..16).collect(), (16..48).collect()],
+            textures: vec![
+                Some(Box::new(enhanced::GrcTextureReferenceG9 {
+                    name: Hash32::of("diffuse"),
+                    width: 64,
+                    height: 32,
+                    ..Default::default()
+                })),
+                None,
+            ],
+            samplers: vec![1, 2, 3],
+            others: 0,
+        },
+        param_infos: Box::new(enhanced::ShaderParamInfos {
+            buffer_copies: 2,
+            ..Default::default()
+        }),
+        ..Default::default()
+    }
+}
+
+/// `field` of the root, a pointer, set to `to`.
+fn point(bytes: &mut [u8], root: usize, field: usize, to: u64) {
+    bytes[root + field..root + field + size_of::<u64>()].copy_from_slice(&to.to_le_bytes());
+}
+
+/// A file whose texture slots and samplers are an allocation of their own after the virtual
+/// section's end, as some exporters write Enhanced models, opens as the block a save writes.
+#[test]
+fn a_block_whose_slots_and_samplers_lie_apart_opens_as_one() {
+    let value = block();
+    let saved = save("gen9", &value).unwrap();
+    let (bytes, virtual_size, root) = &saved;
+    let raw = peek::<enhanced::GrcInstanceDataG9>(&saved);
+    let params = (raw.params.raw() - FIXED_VIRTUAL_BASE) as usize;
+    let tail = (raw.texture_refs.raw() - FIXED_VIRTUAL_BASE) as usize;
+    let end = params + usize::from(raw.param_data_size);
+    assert!(
+        params < tail && tail < end,
+        "the save lays the block out as one"
+    );
+
+    // The slots and samplers move past the virtual section; their old place holds garbage.
+    let mut edited = bytes.bytes()[..*virtual_size].to_vec();
+    let moved = edited.len().next_multiple_of(16);
+    edited.resize(moved, 0);
+    edited.extend_from_slice(&bytes.bytes()[tail..end]);
+    let moved_size = edited.len().next_multiple_of(16);
+    edited.resize(moved_size, 0);
+    edited[tail..end].fill(0xAA);
+    edited.extend_from_slice(&bytes.bytes()[*virtual_size..]);
+    point(
+        &mut edited,
+        *root,
+        std::mem::offset_of!(Raw<enhanced::GrcInstanceDataG9>, texture_refs),
+        FIXED_VIRTUAL_BASE + moved as u64,
+    );
+    let file = (Aligned::from_bytes(&edited), moved_size, *root);
+
+    let opened: enhanced::GrcInstanceDataG9 = open("gen9", &file).unwrap();
+    assert_eq!(opened, value);
+    assert_eq!(
+        save("gen9", &opened).unwrap().0.bytes(),
+        bytes.bytes(),
+        "and it saves as one block"
+    );
+}
+
+/// A file whose block holds no other slots but points `other_refs` at its samplers, where
+/// retail files write null, opens as the block it is.
+#[test]
+fn an_empty_run_whose_pointer_is_not_null_opens() {
+    let value = block();
+    let saved = save("gen9", &value).unwrap();
+    let (bytes, virtual_size, root) = &saved;
+    let raw = peek::<enhanced::GrcInstanceDataG9>(&saved);
+    assert_eq!(raw.other_refs.raw(), 0, "a save writes the empty run null");
+    let samplers = raw.params.raw() + u64::from(raw.param_data_size) - 3;
+
+    let mut edited = bytes.bytes().to_vec();
+    point(
+        &mut edited,
+        *root,
+        std::mem::offset_of!(Raw<enhanced::GrcInstanceDataG9>, other_refs),
+        samplers,
+    );
+    let file = (Aligned::from_bytes(&edited), *virtual_size, *root);
+
+    let opened: enhanced::GrcInstanceDataG9 = open("gen9", &file).unwrap();
+    assert_eq!(opened, value);
+    assert_eq!(save("gen9", &opened).unwrap().0.bytes(), bytes.bytes());
 }
